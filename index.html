@@ -125,6 +125,34 @@
   .ie-ink-row .btn{padding:7px 12px;font-size:13px;}
   #ie-nv{margin-top:8px;}
 
+  /* ---- 플래시 (단어 → 뜻·단원 자동 재생) ---- */
+  .flash-top{margin:0 0 14px;}
+  .flash-start-btn{background:var(--hl);color:var(--on-hl);border:none;border-radius:var(--r-pill);padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .memo-flash-btn{background:none;border:1px solid var(--line);color:var(--ink-soft);font-size:11px;padding:3px 8px;cursor:pointer;flex:none;white-space:nowrap;}
+  .memo-flash-btn:hover{color:var(--ink);border-color:var(--ink-soft);}
+  #fl-view{display:none;position:fixed;inset:0;z-index:270;flex-direction:column;background:var(--paper);color:var(--ink);padding-top:var(--safe-top);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;}
+  #fl-view.show{display:flex;}
+  #fl-bar{height:4px;background:var(--line);flex:none;}
+  #fl-bar-fill{display:block;height:100%;width:0;background:var(--hl);}
+  .fl-top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;flex:none;}
+  .fl-top button{background:none;border:1px solid var(--line);color:var(--ink-soft);border-radius:var(--r-pill);min-width:44px;height:38px;padding:0 14px;font-size:14px;cursor:pointer;font-family:inherit;}
+  #fl-count{font-family:var(--font-num);font-size:13px;color:var(--pencil);}
+  .fl-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px 26px;gap:26px;cursor:pointer;min-height:0;overflow:hidden;}
+  .fl-term{font-family:var(--font-display);font-size:clamp(40px,12vw,88px);line-height:1.15;word-break:keep-all;overflow-wrap:anywhere;max-width:100%;animation:flIn .25s ease;}
+  .fl-term.long{font-size:clamp(28px,8vw,56px);}
+  .fl-term.xlong{font-size:clamp(22px,5.5vw,38px);line-height:1.35;}
+  .fl-ans{min-height:110px;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%;visibility:hidden;}
+  .fl-ans.on{visibility:visible;animation:flIn .25s ease;}
+  .fl-def{font-size:clamp(22px,6vw,40px);line-height:1.4;color:var(--ink);font-weight:500;white-space:pre-wrap;word-break:keep-all;overflow-wrap:break-word;max-width:100%;}
+  .fl-cat{display:inline-block;background:var(--hl-soft);color:var(--on-hl);border-radius:var(--r-pill);padding:5px 14px;font-size:14px;font-weight:700;}
+  .fl-ctrl{display:flex;align-items:center;justify-content:center;gap:22px;padding:8px 14px calc(22px + env(safe-area-inset-bottom,0px));flex:none;}
+  .fl-ctrl button{width:60px;height:60px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--sh-card);padding:0;}
+  .fl-ctrl button#fl-pause{width:72px;height:72px;background:var(--hl);color:var(--on-hl);border:none;}
+  .fl-ctrl svg{width:26px;height:26px;fill:currentColor;}
+  .fl-stage.paused .fl-term{opacity:.75;}
+  @keyframes flIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  @media(prefers-reduced-motion:reduce){.fl-term,.fl-ans.on{animation:none;}}
+
   /* ---- cover screen ---- */
   #cover-screen{
     position:fixed;inset:0;background:var(--brand);color:#EFF1EC;
@@ -678,7 +706,7 @@
   .memo-group-sel-btn{background:none;border:1px solid var(--line);color:var(--ink-soft);font-size:11px;padding:3px 8px;cursor:pointer;flex:none;white-space:nowrap;}
   .memo-group-sel-btn:hover{color:var(--ink);border-color:var(--ink-soft);}
   .memo-group:not(.selecting) .memo-toolbar{display:none;}
-  .memo-group.selecting .memo-reveal-all-btn,.memo-group.selecting .memo-group-del-btn,.memo-group.selecting .memo-group-ren-btn,.memo-group.selecting .memo-meta-row .row-actions,.memo-group.selecting .memo-fav-btn{display:none;}
+  .memo-group.selecting .memo-reveal-all-btn,.memo-group.selecting .memo-flash-btn,.memo-group.selecting .memo-group-del-btn,.memo-group.selecting .memo-group-ren-btn,.memo-group.selecting .memo-meta-row .row-actions,.memo-group.selecting .memo-fav-btn{display:none;}
   #memo-list .memo-row.sel{background:#EEF2FA;}
   .memo-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
   .memo-toolbar button{font-size:13px;padding:6px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap;}
@@ -1310,7 +1338,7 @@
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261126-A</span></p>
+    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261209-A</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -1573,6 +1601,24 @@
       <canvas id="ne-canvas"></canvas>
     </div>
     <button class="ne-small ne-grow" id="ne-grow">+ 아래로 늘리기</button>
+  </div>
+</div>
+
+<div id="fl-view" role="dialog" aria-label="플래시">
+  <div id="fl-bar"><i id="fl-bar-fill"></i></div>
+  <div class="fl-top">
+    <button id="fl-close" type="button" aria-label="닫기">✕</button>
+    <span id="fl-count"></span>
+    <button id="fl-speed" type="button" aria-label="넘어가는 속도">3초</button>
+  </div>
+  <div class="fl-stage" id="fl-stage">
+    <div class="fl-term" id="fl-term"></div>
+    <div class="fl-ans" id="fl-ans"><div class="fl-def" id="fl-def"></div><div class="fl-cat" id="fl-cat"></div></div>
+  </div>
+  <div class="fl-ctrl">
+    <button id="fl-prev" type="button" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg></button>
+    <button id="fl-pause" type="button" aria-label="일시정지"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+    <button id="fl-next" type="button" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM4 6v12l10.5-6z"/></svg></button>
   </div>
 </div>
 
@@ -3955,11 +4001,12 @@ function renderMemoList(){
 
   const validIds = new Set(items.map(q=>q.id));
   Array.from(memoSel).forEach(id=>{ if(!validIds.has(id)) memoSel.delete(id); });
-  container.innerHTML = catNames.map(cat=>{
+  container.innerHTML = `<div class="flash-top"><button class="flash-start-btn" type="button" data-flash="all">▶ 전체 플래시</button></div>` + catNames.map(cat=>{
     const rows = groups[cat].slice().sort((a,b)=>a.question.localeCompare(b.question,'ko'));
     return `<div class="memo-group" data-cat="${escapeAttr(cat)}">
       <div class="memo-group-title-row">
         <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(cat)} <span class="memo-group-count">(${rows.length})</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
+        <button class="memo-flash-btn" type="button" data-flash="cat" data-cat="${escapeAttr(cat)}">▶ 플래시</button>
         <button class="memo-reveal-all-btn">뜻 모두 보기</button>
         <button class="memo-group-sel-btn" type="button">선택</button>
         <button class="memo-group-del-btn" data-cat="${escapeAttr(cat)}">카테고리 삭제</button>
@@ -4043,11 +4090,12 @@ function renderFavoritesList(){
   });
   const catNames = Object.keys(groups).sort(naturalCompare);
 
-  container.innerHTML = catNames.map(cat=>{
+  container.innerHTML = `<div class="flash-top"><button class="flash-start-btn" type="button" data-flash="fav">▶ 즐겨찾기 플래시</button></div>` + catNames.map(cat=>{
     const rows = groups[cat].slice().sort((a,b)=>a.question.localeCompare(b.question,'ko'));
     return `<div class="memo-group">
       <div class="memo-group-title-row">
         <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(cat)} <span class="memo-group-count">(${rows.length})</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
+        <button class="memo-flash-btn" type="button" data-flash="cat" data-fav="1" data-cat="${escapeAttr(cat)}">▶ 플래시</button>
         <button class="memo-reveal-all-btn">뜻 모두 보기</button>
       </div>
       <div class="memo-group-rows">
@@ -7195,6 +7243,142 @@ document.addEventListener('click', e=>{
   if(!b) return;
   e.stopPropagation(); e.preventDefault();
   ieRename(!b.closest('#wrong-note-list'), b.dataset.cat);
+}, true);
+
+/* ---------- 플래시: 단어를 크게 → 몇 초 뒤 뜻·단원 → 다음 단어 (랜덤으로 계속) ---------- */
+/* 복습 기록에는 영향을 주지 않는 보기 전용 화면이다. */
+const FL = { on:false, list:[], order:[], pos:0, phase:0, paused:false, sec:3, t:null, t0:0, left:0, dur:0, lock:null };
+const FL_SECS = [2,3,5,8];
+const flEl = i => document.getElementById(i);
+try{ const v = parseInt(localStorage.getItem('noah-note-flash-sec'), 10); if(FL_SECS.includes(v)) FL.sec = v; }catch(_){}
+
+function flItems(scope, cat, fav){
+  let a = data.questions.filter(q=>q.type==='memo' && String(q.question||'').trim() && String(q.answer||'').trim());
+  if(scope==='fav' || fav) a = a.filter(q=>q.favorite);
+  if(scope==='cat') a = a.filter(q=>(q.part||'기타')===cat);
+  return a;
+}
+function flShuffle(avoidFirstId){
+  let o = shuffleArray(FL.list.map((_,i)=>i));
+  if(o.length > 1 && avoidFirstId != null && FL.list[o[0]].id === avoidFirstId){ const k = 1 + Math.floor(Math.random()*(o.length-1)); [o[0], o[k]] = [o[k], o[0]]; }
+  FL.order = o; FL.pos = 0;
+}
+function flCur(){ return FL.list[FL.order[FL.pos]]; }
+
+function flRender(){
+  const q = flCur(); if(!q) return;
+  const term = flEl('fl-term'), ans = flEl('fl-ans');
+  const t = String(q.question||'').trim();
+  if(term.dataset.id !== q.id){
+    term.dataset.id = q.id;
+    term.textContent = t;
+    term.className = 'fl-term' + (t.length > 40 ? ' xlong' : t.length > 16 ? ' long' : '');
+    flEl('fl-def').textContent = String(q.answer||'').trim();
+    flEl('fl-cat').textContent = q.part || '기타';
+    term.style.animation = 'none'; void term.offsetWidth; term.style.animation = '';
+  }
+  ans.classList.toggle('on', FL.phase === 1);
+  flEl('fl-count').textContent = `${FL.pos+1} / ${FL.order.length}`;
+  flEl('fl-stage').classList.toggle('paused', FL.paused);
+}
+function flBar(pct, ms){
+  const f = flEl('fl-bar-fill');
+  f.style.transition = 'none'; f.style.width = pct + '%'; void f.offsetWidth;
+  if(ms > 0){ f.style.transition = `width ${ms}ms linear`; f.style.width = '100%'; }
+}
+function flArm(ms){
+  clearTimeout(FL.t);
+  FL.left = ms; FL.t0 = Date.now();
+  FL.t = setTimeout(flAuto, ms);
+  flBar(100 - (ms / FL.dur) * 100, ms);
+}
+function flStart(){ FL.dur = FL.sec * 1000; flRender(); if(!FL.paused) flArm(FL.dur); else { FL.left = FL.dur; flBar(0, 0); } }
+function flAuto(){ if(!FL.on || FL.paused) return; if(FL.phase === 0){ FL.phase = 1; } else { flAdvance(); return; } flStart(); }
+function flAdvance(){
+  FL.phase = 0;
+  if(FL.pos + 1 >= FL.order.length) flShuffle(flCur() && flCur().id); else FL.pos++;
+  flStart();
+}
+function flNext(){
+  if(FL.paused && FL.phase === 0){ FL.phase = 1; FL.left = FL.dur; flBar(0, 0); flRender(); return; }   // 멈춘 상태에선 먼저 뜻을 보여 주고, 한 번 더 누르면 다음 단어
+  flAdvance();
+}
+function flPrev(){ FL.phase = 0; FL.pos = Math.max(0, FL.pos - 1); flStart(); }
+function flSetPause(on){
+  if(!FL.on || FL.paused === on) return;
+  FL.paused = on;
+  if(on){
+    clearTimeout(FL.t);
+    FL.left = Math.max(300, FL.left - (Date.now() - FL.t0));
+    const f = flEl('fl-bar-fill'), par = f.parentNode.offsetWidth || 1;
+    const w = f.getBoundingClientRect().width / par * 100;
+    f.style.transition = 'none'; f.style.width = w + '%';
+  } else {
+    flArm(FL.left);
+  }
+  flEl('fl-pause').innerHTML = on
+    ? '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+  flEl('fl-pause').setAttribute('aria-label', on ? '재생' : '일시정지');
+  flRender();
+}
+function flSpeedLabel(){ flEl('fl-speed').textContent = FL.sec + '초'; }
+function flCycleSpeed(){
+  FL.sec = FL_SECS[(FL_SECS.indexOf(FL.sec) + 1) % FL_SECS.length];
+  try{ localStorage.setItem('noah-note-flash-sec', String(FL.sec)); }catch(_){}
+  flSpeedLabel();
+  if(FL.on){ FL.dur = FL.sec * 1000; if(!FL.paused) flArm(FL.dur); }
+}
+async function flWake(on){
+  try{
+    if(on){ if('wakeLock' in navigator && !FL.lock){ FL.lock = await navigator.wakeLock.request('screen'); FL.lock.addEventListener('release', ()=>{ FL.lock = null; }); } }
+    else if(FL.lock){ await FL.lock.release(); FL.lock = null; }
+  }catch(_){ FL.lock = null; }
+}
+function flOpen(list){
+  if(FL.on) return;
+  if(!list.length){ showToast('플래시로 볼 단어가 없어요'); return; }
+  FL.on = true; FL.list = list; FL.paused = false; FL.phase = 0;
+  flShuffle(null);
+  flEl('fl-term').dataset.id = '';
+  flEl('fl-pause').innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+  flSpeedLabel();
+  flEl('fl-view').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  flWake(true);
+  flStart();
+}
+function flClose(){
+  if(!FL.on) return;
+  FL.on = false; clearTimeout(FL.t);
+  flEl('fl-view').classList.remove('show');
+  document.body.style.overflow = '';
+  flWake(false);
+}
+flEl('fl-close').addEventListener('click', flClose);
+flEl('fl-next').addEventListener('click', flNext);
+flEl('fl-prev').addEventListener('click', flPrev);
+flEl('fl-pause').addEventListener('click', ()=>flSetPause(!FL.paused));
+flEl('fl-speed').addEventListener('click', flCycleSpeed);
+flEl('fl-stage').addEventListener('click', ()=>flSetPause(!FL.paused));
+document.addEventListener('keydown', e=>{
+  if(!FL.on) return;
+  if(e.key==='Escape') flClose();
+  else if(e.key===' ' || e.key==='Enter') flSetPause(!FL.paused);
+  else if(e.key==='ArrowRight') flNext();
+  else if(e.key==='ArrowLeft') flPrev();
+  else return;
+  e.preventDefault(); e.stopPropagation();
+}, true);
+document.addEventListener('visibilitychange', ()=>{
+  if(!FL.on) return;
+  if(document.hidden) flSetPause(true); else flWake(true);
+});
+document.addEventListener('click', e=>{
+  const b = e.target.closest && e.target.closest('[data-flash]');
+  if(!b) return;
+  e.stopPropagation(); e.preventDefault();
+  flOpen(flItems(b.dataset.flash, b.dataset.cat, !!b.dataset.fav));
 }, true);
 
 function renderJournal(){
