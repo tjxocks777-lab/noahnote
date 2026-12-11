@@ -1394,7 +1394,7 @@
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261211-C</span></p>
+    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261211-D</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -5256,16 +5256,24 @@ async function scanOne(file, prompt, maxTokens){
   if(r.cut || resData.stop_reason === 'max_tokens') scanCut = true;
   return r.value;
 }
+const SCAN_PAR = 3;   // 여러 장은 한 번에 이만큼씩 동시에 보낸다 (결과 순서는 사진 순서 그대로)
 async function scanAll(prompt, maxTokens, kind){
   const status = document.getElementById('scan-status');
-  const files = scanFiles.slice(), results = [];
-  let fail = 0, lastErr = null;
+  const files = scanFiles.slice(), got = new Array(files.length);
+  let fail = 0, lastErr = null, done = 0, next = 0;
   scanCut = false;
-  for(let i=0;i<files.length;i++){
-    if(files.length>1) status.textContent = `${i+1}/${files.length}장 분석하고 있어요...`;
-    try{ results.push(await scanOne(files[i], prompt, maxTokens)); }
-    catch(e){ fail++; lastErr = e; }
-  }
+  const tick = ()=>{ if(files.length>1) status.textContent = `분석하고 있어요... ${done}/${files.length}장`; };
+  const worker = async ()=>{
+    while(next < files.length){
+      const i = next++;
+      try{ got[i] = { v: await scanOne(files[i], prompt, maxTokens) }; }
+      catch(e){ fail++; lastErr = e; }
+      done++; tick();
+    }
+  };
+  tick();
+  await Promise.all(Array.from({ length: Math.min(SCAN_PAR, files.length) }, worker));
+  const results = got.filter(Boolean).map(x=>x.v);
   if(!results.length) throw (lastErr || new Error('scan'));
   if(fail) showToast(`${fail}장은 인식에 실패해서 제외했어요`);
   if(kind==='raw') return results;
