@@ -1313,6 +1313,8 @@
       <textarea id="bulk-text" style="margin-top:14px;min-height:180px;font-family:var(--font-num);font-size:12.5px;" placeholder="여기에 붙여넣으세요"></textarea>
       <div class="btn-row" style="margin-top:14px;">
         <button class="btn" id="bulk-add-btn">일괄 추가</button>
+        <button class="btn outline" id="bulk-file-btn">파일에서 불러오기</button>
+        <input type="file" id="bulk-file-input" accept=".txt,text/plain" style="display:none;">
       </div>
       <div id="bulk-result" style="margin-top:12px;font-size:12px;color:var(--pencil);white-space:pre-line;"></div>
     </details></div>
@@ -1372,7 +1374,7 @@
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261210-B</span></p>
+    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261211-A</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -2183,6 +2185,21 @@ document.getElementById('bulk-add-btn').addEventListener('click', async ()=>{
   if(currentInputType==='quiz'){ renderCatSummary(); } else { renderMemoList(); populateCategoryOptions(); }
   renderStatStrip();
   showToast(`${added}${itemLabel}을 추가했어요`);
+});
+
+/* 붙여넣기 대신 txt 파일을 골라 바로 추가 (암기 형식 파일이면 암기로 자동 전환) */
+document.getElementById('bulk-file-btn').addEventListener('click', ()=>document.getElementById('bulk-file-input').click());
+document.getElementById('bulk-file-input').addEventListener('change', async e=>{
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  let txt;
+  try{
+    txt = (f.text ? await f.text() : await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsText(f); }));
+  }catch(_){ showToast('파일을 열지 못했어요'); return; }
+  if(!txt.trim()){ showToast('파일이 비어 있어요'); return; }
+  if(currentInputType!=='memo' && /^\s*용어\s*[:：]/m.test(txt)) setInputType('memo');
+  document.getElementById('bulk-text').value = txt;
+  document.getElementById('bulk-add-btn').click();
 });
 
 /* ---------- 암기 리스트 (MEMO) ---------- */
