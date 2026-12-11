@@ -131,6 +131,19 @@
   .flash-start-btn{background:var(--hl);color:var(--on-hl);border:none;border-radius:var(--r-pill);padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
   .memo-flash-btn{background:none;border:1px solid var(--line);color:var(--ink-soft);font-size:11px;padding:3px 8px;cursor:pointer;flex:none;white-space:nowrap;}
   .memo-flash-btn:hover{color:var(--ink);border-color:var(--ink-soft);}
+  /* 문서 스캔(카메라 사진 → 종이 찾기·펴기·선명하게) */
+  #ds-view{display:none;position:fixed;inset:0;z-index:285;flex-direction:column;background:#10141c;color:#fff;padding-top:var(--safe-top);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;}
+  #ds-view.show{display:flex;}
+  .ds-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;flex:none;}
+  .ds-top .grp{display:flex;gap:8px;}
+  #ds-view button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:var(--r-pill);min-width:44px;height:40px;padding:0 16px;font-size:14px;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  #ds-view button.on{background:var(--hl);border-color:var(--hl);color:var(--on-hl);font-weight:700;}
+  .ds-stage{flex:1;position:relative;min-height:0;overflow:hidden;}
+  #ds-cv{position:absolute;left:0;top:0;touch-action:none;}
+  #ds-loupe{position:absolute;top:10px;width:96px;height:96px;border-radius:50%;border:2px solid var(--hl);box-shadow:0 4px 14px rgba(0,0,0,.5);display:none;pointer-events:none;background:#000;}
+  .ds-bot{display:flex;gap:10px;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));flex:none;}
+  .ds-bot button{flex:1;height:50px;font-size:15px;}
+  #ds-view .ds-bot button#ds-ok{flex:1.5;background:var(--hl);border-color:var(--hl);color:var(--on-hl);font-weight:700;}
   #fl-view{display:none;position:fixed;inset:0;z-index:270;flex-direction:column;background:var(--paper);color:var(--ink);padding-top:var(--safe-top);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;}
   #fl-view.show{display:flex;}
   #fl-bar{height:4px;background:var(--line);flex:none;}
@@ -1374,7 +1387,7 @@
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261211-A</span></p>
+    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261211-B</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -1637,6 +1650,19 @@
       <canvas id="ne-canvas"></canvas>
     </div>
     <button class="ne-small ne-grow" id="ne-grow">+ 아래로 늘리기</button>
+  </div>
+</div>
+
+<div id="ds-view" role="dialog" aria-label="문서 스캔">
+  <div class="ds-top">
+    <button id="ds-close" type="button" aria-label="닫기">✕</button>
+    <span class="grp"><button id="ds-full" type="button">전체</button><button id="ds-enh" type="button" class="on">선명하게</button></span>
+  </div>
+  <div class="ds-stage" id="ds-stage"><canvas id="ds-cv"></canvas><canvas id="ds-loupe" width="96" height="96"></canvas></div>
+  <div class="ds-bot">
+    <button id="ds-retake" type="button">다시 찍기</button>
+    <button id="ds-more" type="button">한 장 더</button>
+    <button id="ds-ok" type="button">✓ 스캔</button>
   </div>
 </div>
 
@@ -4831,8 +4857,275 @@ function resetScan(){
   ['scan-file','scan-cam'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
   renderScanThumbs();
 }
+/* ---------- 문서 스캔: 카메라 사진에서 종이를 찾아 펴고 선명하게 ---------- */
+const DS = { on:false, work:null, prev:null, q:[], enh:true, pending:0, drag:-1, grab:null, L:null, file:null };
+try{ DS.enh = localStorage.getItem('noah-note-ds-enh') !== '0'; }catch(_){}
+const dsEl = id => document.getElementById(id);
+function dsLoad(file){
+  return new Promise((res, rej)=>{
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = ()=>{ URL.revokeObjectURL(u); res({src:im, w:im.naturalWidth, h:im.naturalHeight}); };
+    im.onerror = ()=>{ URL.revokeObjectURL(u); neLoadBitmap(file).then(res, rej); };
+    im.src = u;
+  });
+}
+// 최대/최소 필터(가로·세로 분리, 가장자리는 창을 줄여서 처리)
+function dsRank(a, w, h, r, isMax){
+  const t = new Uint8Array(a.length), o = new Uint8Array(a.length), init = isMax ? 0 : 255;
+  for(let y=0;y<h;y++){ const row=y*w; for(let x=0;x<w;x++){ let v=init; const x1=Math.min(w-1,x+r); for(let k=Math.max(0,x-r);k<=x1;k++){ const p=a[row+k]; if(isMax ? p>v : p<v) v=p; } t[row+x]=v; } }
+  for(let x=0;x<w;x++){ for(let y=0;y<h;y++){ let v=init; const y1=Math.min(h-1,y+r); for(let k=Math.max(0,y-r);k<=y1;k++){ const p=t[k*w+x]; if(isMax ? p>v : p<v) v=p; } o[y*w+x]=v; } }
+  return o;
+}
+function dsBlur(a, w, h, r){
+  let src = Float32Array.from(a);
+  for(let pass=0;pass<2;pass++){
+    const t = new Float32Array(src.length), o = new Float32Array(src.length);
+    for(let y=0;y<h;y++){ const row=y*w; for(let x=0;x<w;x++){ let s=0,c=0; const x1=Math.min(w-1,x+r); for(let k=Math.max(0,x-r);k<=x1;k++){ s+=src[row+k]; c++; } t[row+x]=s/c; } }
+    for(let x=0;x<w;x++){ for(let y=0;y<h;y++){ let s=0,c=0; const y1=Math.min(h-1,y+r); for(let k=Math.max(0,y-r);k<=y1;k++){ s+=t[k*w+x]; c++; } o[y*w+x]=s/c; } }
+    src = o;
+  }
+  return src;
+}
+function dsOtsu(g){
+  const hist = new Array(256).fill(0); for(let i=0;i<g.length;i++) hist[g[i]]++;
+  const tot = g.length; let sum = 0; for(let i=0;i<256;i++) sum += i*hist[i];
+  let sB=0, wB=0, best=-1, T=128;
+  for(let t=0;t<256;t++){ wB += hist[t]; if(!wB) continue; const wF = tot-wB; if(!wF) break; sB += t*hist[t]; const mB=sB/wB, mF=(sum-sB)/wF, v=wB*wF*(mB-mF)*(mB-mF); if(v>best){ best=v; T=t; } }
+  return T;
+}
+function dsArea(q){ let s=0; for(let i=0;i<4;i++){ const a=q[i], b=q[(i+1)%4]; s += a.x*b.y - b.x*a.y; } return Math.abs(s)/2; }
+function dsConvex(q, minEdge){
+  let sg = 0;
+  for(let i=0;i<4;i++){
+    const a=q[i], b=q[(i+1)%4], c=q[(i+2)%4];
+    if(Math.hypot(b.x-a.x, b.y-a.y) < minEdge) return false;
+    const z = (b.x-a.x)*(c.y-b.y) - (b.y-a.y)*(c.x-b.x);
+    if(Math.abs(z) < 1e-6) return false;
+    if(!sg) sg = z>0 ? 1 : -1; else if((z>0 ? 1 : -1) !== sg) return false;
+  }
+  return true;
+}
+function dsFullQuad(work, inset){
+  const W=work.width, H=work.height, dx=W*inset, dy=H*inset;
+  return [{x:dx,y:dy},{x:W-dx,y:dy},{x:W-dx,y:H-dy},{x:dx,y:H-dy}];
+}
+// 밝은 종이 덩어리를 찾아 네 모서리를 돌려준다. 못 찾으면 null
+function dsDetect(work){
+  const S = 220, k = S/Math.max(work.width, work.height);
+  const w = Math.max(16, Math.round(work.width*k)), h = Math.max(16, Math.round(work.height*k));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const c = cv.getContext('2d', {willReadFrequently:true}); c.imageSmoothingQuality = 'high'; c.drawImage(work, 0, 0, w, h);
+  const d = c.getImageData(0, 0, w, h).data, n = w*h;
+  let g = new Uint8Array(n);
+  for(let i=0;i<n;i++) g[i] = (d[4*i]*77 + d[4*i+1]*150 + d[4*i+2]*29) >> 8;
+  g = dsRank(dsRank(g, w, h, 3, true), w, h, 3, false);       // 닫기: 글씨 같은 어두운 점을 지움
+  const T = dsOtsu(g);
+  let m = new Uint8Array(n); for(let i=0;i<n;i++) m[i] = g[i] > T ? 1 : 0;
+  m = dsRank(dsRank(m, w, h, 2, false), w, h, 2, true);       // 열기: 가는 연결을 끊음
+  const lab = new Int32Array(n), st = new Int32Array(n); let best = 0, bestId = 0, id = 0;
+  for(let s=0;s<n;s++){
+    if(!m[s] || lab[s]) continue;
+    id++; let sp = 0, area = 0; st[sp++] = s; lab[s] = id;
+    while(sp){
+      const p = st[--sp]; area++; const x = p % w, y = (p / w) | 0;
+      if(x>0   && m[p-1] && !lab[p-1]){ lab[p-1]=id; st[sp++]=p-1; }
+      if(x<w-1 && m[p+1] && !lab[p+1]){ lab[p+1]=id; st[sp++]=p+1; }
+      if(y>0   && m[p-w] && !lab[p-w]){ lab[p-w]=id; st[sp++]=p-w; }
+      if(y<h-1 && m[p+w] && !lab[p+w]){ lab[p+w]=id; st[sp++]=p+w; }
+    }
+    if(area > best){ best = area; bestId = id; }
+  }
+  if(!bestId) return null;
+  let tl=1e9, br=-1e9, tr=-1e9, bl=1e9, P={};
+  for(let p=0;p<n;p++){
+    if(lab[p] !== bestId) continue;
+    const x = p % w, y = (p / w) | 0, a = x+y, b = x-y;
+    if(a < tl){ tl=a; P.tl={x:x, y:y}; }
+    if(a > br){ br=a; P.br={x:x+1, y:y+1}; }
+    if(b > tr){ tr=b; P.tr={x:x+1, y:y}; }
+    if(b < bl){ bl=b; P.bl={x:x, y:y+1}; }
+  }
+  const q = [P.tl, P.tr, P.br, P.bl];
+  if(q.some(v=>!v)) return null;
+  const qa = dsArea(q);
+  if(qa < n*0.12 || best/qa < 0.72 || !dsConvex(q, Math.max(w,h)*0.06)) return null;
+  const fx = work.width/w, fy = work.height/h;
+  const cx = (q[0].x+q[1].x+q[2].x+q[3].x)/4, cy = (q[0].y+q[1].y+q[2].y+q[3].y)/4;
+  // 책상이 한 줄 섞여 들어오지 않게 가장자리를 아주 조금(0.6%) 안쪽으로
+  return q.map(v=>({ x:Math.min(work.width, Math.max(0, (cx+(v.x-cx)*0.994)*fx)), y:Math.min(work.height, Math.max(0, (cy+(v.y-cy)*0.994)*fy)) }));
+}
+// 네 모서리 → 반듯한 사각형으로 펴기 (원근 보정)
+function dsWarp(work, q){
+  const d = (a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
+  let W = Math.max(d(q[0],q[1]), d(q[3],q[2])), H = Math.max(d(q[0],q[3]), d(q[1],q[2]));
+  const k = Math.min(1, 2000/Math.max(W,H));
+  W = Math.max(32, Math.round(W*k)); H = Math.max(32, Math.round(H*k));
+  const sw = work.width, sh = work.height, sd = work.getContext('2d').getImageData(0, 0, sw, sh).data;
+  const p0=q[0], p1=q[1], p2=q[2], p3=q[3];
+  const dx1=p1.x-p2.x, dx2=p3.x-p2.x, dx3=p0.x-p1.x+p2.x-p3.x, dy1=p1.y-p2.y, dy2=p3.y-p2.y, dy3=p0.y-p1.y+p2.y-p3.y;
+  let a,b,c,e,f,g,h,dd;
+  if(Math.abs(dx3)<1e-9 && Math.abs(dy3)<1e-9){ g=0; h=0; a=p1.x-p0.x; b=p3.x-p0.x; dd=p1.y-p0.y; e=p3.y-p0.y; }
+  else{
+    const den = dx1*dy2 - dx2*dy1;
+    g = (dx3*dy2 - dx2*dy3)/den; h = (dx1*dy3 - dx3*dy1)/den;
+    a = p1.x-p0.x+g*p1.x; b = p3.x-p0.x+h*p3.x; dd = p1.y-p0.y+g*p1.y; e = p3.y-p0.y+h*p3.y;
+  }
+  c = p0.x; f = p0.y;
+  const out = new Uint8ClampedArray(W*H*4), mx = sw-1.001, my = sh-1.001;
+  for(let j=0;j<H;j++){
+    const v = (j+.5)/H;
+    for(let i=0;i<W;i++){
+      const u = (i+.5)/W, den = g*u + h*v + 1;
+      let x = (a*u + b*v + c)/den - .5, y = (dd*u + e*v + f)/den - .5;
+      if(x<0) x=0; else if(x>mx) x=mx; if(y<0) y=0; else if(y>my) y=my;
+      const x0=x|0, y0=y|0, fx=x-x0, fy=y-y0, i00=(y0*sw+x0)*4, i10=i00+4, i01=i00+sw*4, i11=i01+4, o=(j*W+i)*4;
+      for(let ch=0;ch<3;ch++) out[o+ch] = (sd[i00+ch]*(1-fx)+sd[i10+ch]*fx)*(1-fy) + (sd[i01+ch]*(1-fx)+sd[i11+ch]*fx)*fy;
+      out[o+3] = 255;
+    }
+  }
+  return { px:out, W, H };
+}
+// 종이 밝기 얼룩(그림자·조명)을 걷어내고 종이는 하얗게, 글씨는 또렷하게. 색은 유지
+const DS_LO = 0.30, DS_HI = 0.93;
+function dsEnhance(px, W, H){
+  const B = 8, bw = Math.ceil(W/B), bh = Math.ceil(H/B), maps = [];
+  for(let ch=0;ch<3;ch++){
+    let m = new Uint8Array(bw*bh);
+    for(let by=0;by<bh;by++) for(let bx=0;bx<bw;bx++){
+      let mx = 0; const y1=Math.min(H,(by+1)*B), x1=Math.min(W,(bx+1)*B);
+      for(let y=by*B;y<y1;y++){ let o=(y*W+bx*B)*4+ch; for(let x=bx*B;x<x1;x++,o+=4){ if(px[o]>mx) mx=px[o]; } }
+      m[by*bw+bx] = mx;
+    }
+    maps.push(dsBlur(dsRank(m, bw, bh, 3, true), bw, bh, 2));
+  }
+  const sc = 255/(DS_HI-DS_LO);
+  for(let y=0;y<H;y++){
+    let gy = (y+.5)/B-.5; if(gy<0) gy=0; const y0=Math.min(bh-1, gy|0), y1=Math.min(bh-1,y0+1), fy=gy-y0;
+    for(let x=0;x<W;x++){
+      let gx = (x+.5)/B-.5; if(gx<0) gx=0; const x0=Math.min(bw-1, gx|0), x1=Math.min(bw-1,x0+1), fx=gx-x0, o=(y*W+x)*4;
+      for(let ch=0;ch<3;ch++){
+        const m = maps[ch];
+        let bg = (m[y0*bw+x0]*(1-fx)+m[y0*bw+x1]*fx)*(1-fy) + (m[y1*bw+x0]*(1-fx)+m[y1*bw+x1]*fx)*fy;
+        if(bg < 60) bg = 60;
+        px[o+ch] = (px[o+ch]/bg - DS_LO)*sc;
+      }
+    }
+  }
+}
+async function dsRender(work, q, enh){
+  await new Promise(r=>setTimeout(r, 0));
+  const r = dsWarp(work, q);
+  if(enh) dsEnhance(r.px, r.W, r.H);
+  const cv = document.createElement('canvas'); cv.width = r.W; cv.height = r.H;
+  cv.getContext('2d').putImageData(new ImageData(r.px, r.W, r.H), 0, 0);
+  const blob = await canvasToJpeg(cv, 0.88); cv.width = cv.height = 0;
+  return blob;
+}
+/* --- 화면: 사진 위에서 네 모서리를 끌어 조정 --- */
+function dsLayout(){
+  const st = dsEl('ds-stage'), cv = dsEl('ds-cv'), dpr = Math.min(2, window.devicePixelRatio||1);
+  const sw = st.clientWidth, sh = st.clientHeight, pad = 26, wk = DS.work;
+  cv.width = Math.round(sw*dpr); cv.height = Math.round(sh*dpr); cv.style.width = sw+'px'; cv.style.height = sh+'px';
+  const k = Math.max(0.01, Math.min((sw-2*pad)/wk.width, (sh-2*pad)/wk.height));
+  DS.L = { sw, sh, dpr, k, ox:(sw-wk.width*k)/2, oy:(sh-wk.height*k)/2 };
+  const pv = document.createElement('canvas'); pv.width = Math.max(1, Math.round(wk.width*k*dpr)); pv.height = Math.max(1, Math.round(wk.height*k*dpr));
+  const pc = pv.getContext('2d'); pc.imageSmoothingQuality = 'high'; pc.drawImage(wk, 0, 0, pv.width, pv.height);
+  DS.prev = pv;
+}
+function dsPts(){ const L = DS.L; return DS.q.map(p=>({ x:L.ox+p.x*L.k, y:L.oy+p.y*L.k })); }
+function dsDraw(){
+  if(!DS.on || !DS.L) return;
+  const L = DS.L, c = dsEl('ds-cv').getContext('2d');
+  c.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); c.clearRect(0, 0, L.sw, L.sh);
+  c.drawImage(DS.prev, L.ox, L.oy, DS.work.width*L.k, DS.work.height*L.k);
+  const P = dsPts();
+  c.save(); c.fillStyle = 'rgba(8,12,20,.55)'; c.beginPath(); c.rect(0, 0, L.sw, L.sh);
+  c.moveTo(P[0].x, P[0].y); for(let i=1;i<4;i++) c.lineTo(P[i].x, P[i].y); c.closePath(); c.fill('evenodd'); c.restore();
+  c.lineWidth = 2; c.strokeStyle = '#F7D774'; c.beginPath(); c.moveTo(P[0].x, P[0].y); for(let i=1;i<4;i++) c.lineTo(P[i].x, P[i].y); c.closePath(); c.stroke();
+  P.forEach((p,i)=>{
+    c.beginPath(); c.arc(p.x, p.y, DS.drag===i ? 8 : 12, 0, 6.2832);
+    if(DS.drag===i){ c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+    else{ c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#F7D774'; c.stroke(); }
+  });
+}
+function dsLoupe(i){
+  const lp = dsEl('ds-loupe');
+  if(i < 0){ lp.style.display = 'none'; return; }
+  const L = DS.L, p = dsPts()[i], c = lp.getContext('2d'), R = 22;
+  c.clearRect(0, 0, 96, 96); c.save(); c.beginPath(); c.arc(48, 48, 48, 0, 6.2832); c.clip();
+  c.fillStyle = '#000'; c.fillRect(0, 0, 96, 96);
+  c.drawImage(DS.prev, (p.x-L.ox-R)*L.dpr, (p.y-L.oy-R)*L.dpr, 2*R*L.dpr, 2*R*L.dpr, 0, 0, 96, 96);
+  c.strokeStyle = '#F7D774'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(48, 36); c.lineTo(48, 60); c.moveTo(36, 48); c.lineTo(60, 48); c.stroke();
+  c.restore();
+  lp.style.left = p.x < L.sw/2 ? 'auto' : '10px'; lp.style.right = p.x < L.sw/2 ? '10px' : 'auto'; lp.style.display = 'block';
+}
+async function dsOpen(file){
+  let im, work;
+  try{
+    im = await dsLoad(file);
+    const sc = Math.min(1, 2600/Math.max(im.w, im.h));
+    work = document.createElement('canvas'); work.width = Math.max(1, Math.round(im.w*sc)); work.height = Math.max(1, Math.round(im.h*sc));
+    work.getContext('2d').drawImage(im.src, 0, 0, work.width, work.height);
+    if(im.src && im.src.close) im.src.close();
+  }catch(_){ addScanFiles([file]); return; }
+  DS.work = work; DS.file = file; DS.drag = -1;
+  let q = null; try{ q = dsDetect(work); }catch(_){}
+  DS.q = q || dsFullQuad(work, 0.04);
+  DS.on = true; dsEl('ds-view').classList.add('show');
+  dsEl('ds-enh').classList.toggle('on', DS.enh);
+  dsLayout(); dsDraw();
+}
+function dsClose(){ DS.on = false; DS.drag = -1; dsLoupe(-1); dsEl('ds-view').classList.remove('show'); DS.work = DS.prev = null; }
+async function dsConfirm(again){
+  if(!DS.on) return;
+  const work = DS.work, q = DS.q.map(p=>({x:p.x, y:p.y})), enh = DS.enh, file = DS.file;
+  dsClose();
+  if(again) dsEl('scan-cam').click();     // 사용자가 누른 순간 안에서 바로 카메라를 다시 연다
+  DS.pending++; dsEl('scan-status').textContent = '스캔 보정 중...';
+  try{
+    const blob = await dsRender(work, q, enh);
+    if(!blob) throw new Error('blob');
+    addScanFiles([new File([blob], 'scan-'+Date.now()+'.jpg', { type:'image/jpeg' })]);
+  }catch(e){ console.error('docscan', e); addScanFiles([file]); showToast('보정에 실패해서 원본 사진을 담았어요'); }
+  finally{ DS.pending--; if(!DS.pending && /보정 중/.test(dsEl('scan-status').textContent)) dsEl('scan-status').textContent = ''; }
+}
+(function dsInit(){
+  const cv = dsEl('ds-cv');
+  const pos = e=>{ const r = cv.getBoundingClientRect(); return { x:e.clientX-r.left, y:e.clientY-r.top }; };
+  cv.addEventListener('pointerdown', e=>{
+    if(!DS.on) return;
+    const p = pos(e), P = dsPts(); let bi = -1, bd = 1e9;
+    P.forEach((v,i)=>{ const dd = (v.x-p.x)**2 + (v.y-p.y)**2; if(dd < bd){ bd = dd; bi = i; } });
+    if(bd > 56*56) return;
+    DS.drag = bi; DS.grab = { x:P[bi].x-p.x, y:P[bi].y-p.y };
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+    dsDraw(); dsLoupe(bi); e.preventDefault();
+  });
+  cv.addEventListener('pointermove', e=>{
+    if(DS.drag < 0) return;
+    const L = DS.L, p = pos(e), i = DS.drag;
+    const nx = Math.min(DS.work.width, Math.max(0, (p.x+DS.grab.x-L.ox)/L.k)), ny = Math.min(DS.work.height, Math.max(0, (p.y+DS.grab.y-L.oy)/L.k));
+    const t = DS.q.map(v=>({x:v.x, y:v.y})); t[i] = { x:nx, y:ny };
+    if(dsConvex(t, 12)) DS.q = t;
+    dsDraw(); dsLoupe(i); e.preventDefault();
+  });
+  const up = ()=>{ if(DS.drag < 0) return; DS.drag = -1; dsLoupe(-1); dsDraw(); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  dsEl('ds-close').addEventListener('click', dsClose);
+  dsEl('ds-full').addEventListener('click', ()=>{ if(!DS.on) return; DS.q = dsFullQuad(DS.work, 0); dsDraw(); });
+  dsEl('ds-enh').addEventListener('click', ()=>{ DS.enh = !DS.enh; dsEl('ds-enh').classList.toggle('on', DS.enh); try{ localStorage.setItem('noah-note-ds-enh', DS.enh ? '1' : '0'); }catch(_){} });
+  dsEl('ds-ok').addEventListener('click', ()=>dsConfirm(false));
+  dsEl('ds-more').addEventListener('click', ()=>dsConfirm(true));
+  dsEl('ds-retake').addEventListener('click', ()=>{ dsClose(); dsEl('scan-cam').click(); });
+  window.addEventListener('resize', ()=>{ if(DS.on){ dsLayout(); dsDraw(); } });
+  document.addEventListener('keydown', e=>{ if(DS.on && e.key==='Escape') dsClose(); });
+})();
 ['scan-file','scan-cam'].forEach(id=>{
-  document.getElementById(id).addEventListener('change', e=>{ addScanFiles(e.target.files); e.target.value=''; });
+  document.getElementById(id).addEventListener('change', e=>{
+    const fs = Array.from(e.target.files||[]); e.target.value='';
+    if(id==='scan-cam' && fs.length===1 && (!fs[0].type || fs[0].type.startsWith('image/'))) dsOpen(fs[0]);
+    else addScanFiles(fs);
+  });
 });
 const SCAN_MODELS = { eco:'gemini-3.1-flash-lite', pro:'claude-sonnet-4-6' };
 function scanMode(){ let m=null; try{ m=localStorage.getItem('noah-note-scan-mode'); }catch(_){} return m==='pro' ? 'pro' : 'eco'; }
