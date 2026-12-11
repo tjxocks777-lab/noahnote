@@ -760,6 +760,13 @@
   .memo-toolbar button.danger{border-color:#D64545;color:#D64545;}
   .memo-group-rows{display:none;}
   .memo-group.expanded .memo-group-rows{display:block;}
+  #wrong-note-list .note-item-head .memo-sel-cb{margin:0 2px 0 0;}
+  #wrong-note-list .memo-group.selecting .note-item .row-actions{display:none;}
+  #wrong-note-list .note-item.sel{background:var(--hl-soft);}
+  @media(max-width:520px){
+    #wrong-note-list .memo-group-title-row{flex-wrap:wrap;justify-content:flex-end;row-gap:4px;}
+    #wrong-note-list .memo-group-title-row .memo-group-title{flex:1 1 100%;}
+  }
 
   .note-item{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-bottom:8px;}
 
@@ -1387,7 +1394,7 @@
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261211-B</span></p>
+    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261211-C</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -4067,9 +4074,11 @@ function attachMemoSelect(container){
     g.querySelector('.memo-sel-cancel').addEventListener('click', ()=>{ memoSelCat = null; memoSel.clear(); applyMemoSelUI(container); });
     g.querySelector('.memo-sel-del').addEventListener('click', ()=>{
       const n = memoSel.size; if(!n) return;
-      showConfirmModal(`'${g.dataset.cat}' 에서 선택한 암기 항목 ${n}개를 삭제하시겠습니까?`, async ()=>{
+      const cat = g.dataset.cat;
+      showConfirmModal(`'${cat}' 에서 선택한 암기 항목 ${n}개를 삭제하시겠습니까?`, async ()=>{
         data.questions = data.questions.filter(q=>!(q.type==='memo' && memoSel.has(q.id)));
-        memoSel.clear(); memoSelCat = null;
+        memoSel.clear();
+        if(!data.questions.some(q=>q.type==='memo' && (q.part||'기타')===cat)) memoSelCat = null;   // 남은 항목이 있으면 같은 분류에서 계속 고를 수 있게
         await saveData();
         renderMemoList(); renderStatStrip();
         showToast(`${n}개를 삭제했어요`);
@@ -4080,6 +4089,7 @@ function attachMemoSelect(container){
 }
 function renderMemoList(){
   const container = document.getElementById('memo-list');
+  const prevOpen = new Set(Array.from(container.querySelectorAll('.memo-group.expanded')).map(g=>g.dataset.cat));   // 지우거나 고친 뒤에도 펼쳐 둔 분류는 그대로
   const items = data.questions.filter(q=>q.type==='memo');
   if(items.length===0){
     memoSelCat = null; memoSel.clear();
@@ -4119,6 +4129,7 @@ function renderMemoList(){
     </div>`;
   }).join('');
 
+  container.querySelectorAll('.memo-group').forEach(g=>{ if(prevOpen.has(g.dataset.cat)) g.classList.add('expanded'); });
   container.querySelectorAll('.memo-group-title').forEach(title=>{
     title.addEventListener('click', ()=>{
       title.closest('.memo-group').classList.toggle('expanded');
@@ -6650,14 +6661,72 @@ function setupPenCanvas(canvas, initialDataUrl){
 
 /* 노트 탭 '오답노트': 오답노트로 써서 문제은행에 보낸 문제들을 파트별로 모아 보기 */
 let wrongOnly = false;
+let waSelCat = null;
+const waSel = new Set();
+function waApplySel(container){
+  container.querySelectorAll('.memo-group').forEach(g=>{
+    const on = waSelCat!==null && g.dataset.cat===waSelCat;
+    g.classList.toggle('selecting', on);
+    g.querySelector('.memo-group-sel-btn').textContent = on ? '분류 전체선택' : '선택';
+    if(on) g.classList.add('expanded');
+    g.querySelectorAll('.memo-sel-cb').forEach(cb=>{
+      cb.checked = waSel.has(cb.dataset.id);
+      cb.closest('.note-item').classList.toggle('sel', cb.checked);
+    });
+    const n = g.querySelectorAll('.memo-sel-cb:checked').length;
+    g.querySelector('.memo-sel-info').textContent = `${n}개 선택됨`;
+    g.querySelector('.memo-sel-del').disabled = n===0;
+  });
+}
+function waAttachSel(container){
+  container.querySelectorAll('.memo-group').forEach(g=>{
+    const cbs = ()=>Array.from(g.querySelectorAll('.memo-sel-cb'));
+    const toggleAll = ()=>{ const all = cbs().every(c=>c.checked); cbs().forEach(c=>{ c.checked = !all; c.dispatchEvent(new Event('change')); }); };
+    cbs().forEach(cb=>{
+      cb.addEventListener('click', e=>e.stopPropagation());
+      cb.addEventListener('change', ()=>{
+        if(cb.checked) waSel.add(cb.dataset.id); else waSel.delete(cb.dataset.id);
+        waApplySel(container);
+      });
+    });
+    g.querySelector('.memo-group-sel-btn').addEventListener('click', e=>{
+      e.stopPropagation();
+      if(waSelCat !== g.dataset.cat){ waSelCat = g.dataset.cat; waSel.clear(); waApplySel(container); return; }
+      toggleAll();
+    });
+    g.querySelector('.memo-sel-all').addEventListener('click', toggleAll);
+    g.querySelector('.memo-sel-cancel').addEventListener('click', ()=>{ waSelCat = null; waSel.clear(); waApplySel(container); });
+    g.querySelector('.memo-sel-del').addEventListener('click', ()=>{
+      const n = waSel.size; if(!n) return;
+      const cat = g.dataset.cat;
+      showConfirmModal(`'${cat}' 에서 선택한 문제 ${n}개를 삭제하시겠습니까?`, async ()=>{
+        const ids = new Set(waSel);
+        data.questions.filter(q=>ids.has(q.id)).forEach(q=>trashPut('q', q));
+        data.questions = data.questions.filter(q=>!ids.has(q.id));
+        waSel.clear();
+        if(!data.questions.some(q=>q.type!=='memo' && (q.part||'기타')===cat)) waSelCat = null;   // 남은 문제가 있으면 같은 분류에서 계속 고를 수 있게
+        await saveData();
+        renderWrongArchive(); renderCatSummary(); renderStatStrip();
+        if(statsViewOpen()){ try{ renderStatsView(); }catch(_){} }
+        showToast(`${n}개를 삭제했어요`);
+      });
+    });
+  });
+  waApplySel(container);
+}
 function renderWrongArchive(){
   const container = document.getElementById('wrong-note-list');
+  const prevOpen = new Set(Array.from(container.querySelectorAll('.memo-group.expanded')).map(g=>g.dataset.cat));   // 지우거나 고친 뒤에도 펼쳐 둔 분류·문제는 그대로
+  const prevItems = new Set(Array.from(container.querySelectorAll('.note-item.expanded')).map(n=>n.dataset.id));
   document.getElementById('wrong-f-all').classList.toggle('active', !wrongOnly);
   document.getElementById('wrong-f-wrong').classList.toggle('active', wrongOnly);
   const items = data.questions.filter(q=>q.type!=='memo' && (!wrongOnly || (q.wrongCount||0)>0));
   const pending = data.drafts.length;
   const pendNote = pending ? `<div style="margin-bottom:12px;font-size:12.5px;color:var(--ink-soft);line-height:1.6;">아직 저장하지 않은 문제 ${pending}개는 '넣기' 탭에서 볼 수 있어요.</div>` : '';
+  const validIds = new Set(items.map(q=>q.id));
+  Array.from(waSel).forEach(id=>{ if(!validIds.has(id)) waSel.delete(id); });
   if(!items.length){
+    waSelCat = null; waSel.clear();
     container.innerHTML = pendNote + `<div class="empty"><span class="display">${wrongOnly?'틀린 문제가 없어요':'저장한 문제가 없어요'}</span>${wrongOnly?'':"'넣기' 탭에서 문제를 써서 저장하면 여기에 모여요."}</div>`;
     return;
   }
@@ -6665,14 +6734,24 @@ function renderWrongArchive(){
   items.forEach(q=>{ (groups[q.part||'기타'] = groups[q.part||'기타'] || []).push(q); });
   container.innerHTML = pendNote + Object.keys(groups).sort(naturalCompare).map(cat=>{
     const rows = groups[cat].slice().sort((a,b)=>(b.wrongCount||0)-(a.wrongCount||0) || String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
-    return `<div class="memo-group">
-      <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(cat)} <span class="memo-group-count">(${rows.length})</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
+    return `<div class="memo-group" data-cat="${escapeAttr(cat)}">
+      <div class="memo-group-title-row">
+        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(cat)} <span class="memo-group-count">(${rows.length})</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
+        <button class="memo-group-sel-btn" type="button">선택</button>
+      </div>
       <div class="memo-group-rows">
+      <div class="memo-toolbar">
+        <span class="memo-sel-info" style="font-size:13px;"></span>
+        <button class="memo-sel-all" type="button">전체 선택/해제</button>
+        <button class="memo-sel-del danger" type="button">선택 삭제</button>
+        <button class="memo-sel-cancel" type="button">취소</button>
+      </div>
       ${rows.map(q=>{
         const [sc, st] = statusOf(q);
         const ch = q.choices ? Object.keys(q.choices).map(k=>`<div style="margin:2px 0;${k.toLowerCase()===String(q.answer).toLowerCase()?'font-weight:700;':''}">${k}. ${escapeHtml(q.choices[k])}</div>`).join('') : '';
         return `<div class="note-item" data-id="${q.id}">
           <div class="note-item-head">
+            <input type="checkbox" class="memo-sel-cb" data-id="${q.id}" aria-label="선택">
             <span class="note-item-title">${escapeHtml(q.question.length>60 ? q.question.slice(0,60)+'…' : q.question)}</span>
             <div class="row-actions">
               <button class="wa-edit" data-id="${q.id}">수정</button>
@@ -6693,8 +6772,14 @@ function renderWrongArchive(){
       </div>
     </div>`;
   }).join('');
+  container.querySelectorAll('.memo-group').forEach(g=>{ if(prevOpen.has(g.dataset.cat)) g.classList.add('expanded'); });
+  container.querySelectorAll('.note-item').forEach(n=>{ if(prevItems.has(n.dataset.id)) n.classList.add('expanded'); });
   container.querySelectorAll('.memo-group-title').forEach(el=>el.addEventListener('click', ()=>el.closest('.memo-group').classList.toggle('expanded')));
-  container.querySelectorAll('.note-item-title').forEach(el=>el.addEventListener('click', ()=>el.closest('.note-item').classList.toggle('expanded')));
+  container.querySelectorAll('.note-item-title').forEach(el=>el.addEventListener('click', ()=>{
+    if(el.closest('.memo-group.selecting')){ const cb = el.closest('.note-item').querySelector('.memo-sel-cb'); cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); return; }   // 고르는 중에는 누르면 선택/해제
+    el.closest('.note-item').classList.toggle('expanded');
+  }));
+  waAttachSel(container);
   container.querySelectorAll('.wa-edit').forEach(b=>b.addEventListener('click', e=>{ e.stopPropagation(); editQuestion(b.dataset.id); }));
   hydrateNV(container);
   container.querySelectorAll('.wa-del').forEach(b=>b.addEventListener('click', e=>{ e.stopPropagation(); confirmDelete(()=>deleteQuestion(b.dataset.id)); }));
@@ -6702,7 +6787,7 @@ function renderWrongArchive(){
 document.getElementById('wrong-f-all').addEventListener('click', ()=>{ wrongOnly = false; renderWrongArchive(); });
 document.getElementById('wrong-f-wrong').addEventListener('click', ()=>{ wrongOnly = true; renderWrongArchive(); });
 
-/* ---------- 문제 쓰기: 틀린 이유 · AI 단어/개념 뽑기 · 쌍둥이 문제 ---------- */
+/* ---------- 문제 쓰기: 틀린 이유 · AI 분석(단어·개념·보기) · 쌍둥이 문제 ---------- */
 const WY = [['vocab','단어 부족'],['concept','개념 부족'],['choice','선지 이해 못함'],['text','문제·지문 이해 못함'],['trap','헷갈림'],['slip','실수'],['time','시간 부족']];
 const wyLabel = k => (WY.find(x=>x[0]===k)||[])[1] || '';
 const WY_VOC_PART = '틀린 문제 단어';
@@ -6720,16 +6805,16 @@ function wyHtml(d){
   if(ai){
     const grp = (g, title, rows, fmt) => rows.length ? `<div class="wy-grp" data-g="${g}"><div class="wy-gh"><span>${title}</span><button type="button" class="wy-gall" data-g="${g}">전체</button></div><div class="wy-chips">${rows.map((x,i)=>`<button type="button" class="wy-c${x.on?' on':''}" data-g="${g}" data-i="${i}">${fmt(x)}</button>`).join('')}</div></div>` : '';
     const groups = {
-      vocab: grp('vocab', '단어 → 암기에 추가', ai.vocab||[], x=>`${escapeHtml(x.w)}<small>${escapeHtml(x.m)}</small>`),
-      concept: grp('concept', '개념 → 해설에 넣기', ai.concepts||[], x=>`${escapeHtml(x.t)}<small>${escapeHtml(x.d)}</small>`),
-      choice: grp('choice', '보기 분석 → 해설에 넣기', ai.choices||[], x=>`(${escapeHtml(x.c)}) <small>${escapeHtml(x.t)}</small>`)
+      vocab: grp('vocab', '단어', ai.vocab||[], x=>`${escapeHtml(x.w)}<small>${escapeHtml(x.m)}</small>`),
+      concept: grp('concept', '개념', ai.concepts||[], x=>`${escapeHtml(x.t)}<small>${escapeHtml(x.d)}</small>`),
+      choice: grp('choice', '보기 분석', ai.choices||[], x=>`(${escapeHtml(x.c)}) <small>${escapeHtml(x.t)}</small>`)
     };
     const order = ['vocab','concept','choice'].sort((a,b)=>(why.has(b)?1:0)-(why.has(a)?1:0));
     res = order.map(k=>groups[k]).join('') + (ai.twin ? `<div class="wy-twin-prev">${wyTwinText(ai.twin)}</div>` : '');
     if(!res) res = '<div class="wy-st" style="margin-bottom:10px;">뽑을 내용이 없었어요.</div>';
   }
   return `<label>틀린 이유</label><div class="wy-chips">${chips}</div>
-    <div class="wy-ai"><button type="button" class="btn outline wy-ai-btn">AI로 단어·개념 뽑기</button><span class="wy-st"></span></div>${res}
+    <div class="wy-ai"><button type="button" class="btn outline wy-ai-btn">AI 분석하기</button><span class="wy-st"></span></div>${res}
     <label class="wy-twin"><input type="checkbox" class="wy-twin-on"${wyTwinOk(d)?' checked':''}>쌍둥이 문제도 만들어 함께 저장</label>`;
 }
 function wyRefresh(card){
