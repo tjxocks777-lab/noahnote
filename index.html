@@ -921,7 +921,7 @@
   html{--dot:transparent;}
   html[data-theme="classic"]{--dot:transparent;}
   html[data-theme="dark"]{--dot:transparent;}
-  body{background-image:radial-gradient(var(--dot) 1.2px,transparent 1.4px);background-size:18px 18px;padding-bottom:calc(88px + env(safe-area-inset-bottom));}
+  body{background-image:radial-gradient(var(--dot) 1.2px,transparent 1.4px);background-size:18px 18px;padding-top:var(--safe-top);padding-bottom:calc(88px + env(safe-area-inset-bottom));}
   .wrap{padding-top:14px;}
 
   /* 머리글: 과목(글자) + 통계·설정 아이콘 */
@@ -1141,6 +1141,7 @@
   #panel-memo .memo-group-title-row>.memo-reveal-all-btn,#panel-memo .memo-group-title-row>.memo-group-sel-btn,#panel-memo .memo-group-title-row>.memo-group-del-btn{order:10;border:none;background:var(--paper);color:var(--ink);border-radius:var(--r-pill);font-size:13px;font-weight:600;padding:7px 13px;margin:0 6px 12px 0;text-decoration:none;}
   #panel-memo .memo-group-title-row>.memo-group-del-btn{color:var(--red);}
   #panel-memo .memo-group.selecting .memo-group-title-row>button{display:none !important;}
+  #panel-memo .memo-group>.memo-group-title{padding:0 16px;}   /* 요점 목록은 제목 줄 래퍼가 없어서 여백을 따로 */
   #panel-memo .memo-group-rows{padding:0 0 6px;}
   #panel-memo .memo-toolbar{padding:0 16px;}
   #panel-memo .memo-toolbar button{border:none;background:var(--paper);border-radius:var(--r-pill);font-weight:600;}
@@ -1588,7 +1589,7 @@
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261215-C</span></p>
+    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261215-D</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -6456,9 +6457,11 @@ function effDailyLimit(){
 }
 function goalTarget(){ const g=data.goal||{}; return Math.max(1, +g.target || data.questions.length || 1); }
 function renderGoalChip(){
+  const GOAL_CHIP_SHOW = false;
   const el = document.getElementById('goal-chip'); if(!el) return;
   const g = data.goal;
-  if(!g || (!g.name && !g.examDate && !g.target)){ el.style.display='none'; el.innerHTML=''; return; }
+  // 복습 홈 위쪽의 D-day·숙달도 칩은 화면에서 숨김(목표 설정·자동 복습량 기능은 그대로, 통계 화면에서 설정)
+  if(!GOAL_CHIP_SHOW || !g || (!g.name && !g.examDate && !g.target)){ el.style.display='none'; el.innerHTML=''; return; }
   const dl = daysToExam(), mastered = data.questions.filter(q=>q.mastered).length, tg = goalTarget();
   const pct = Math.min(100, Math.round(mastered/tg*100));
   const dtxt = dl===null ? '' : (dl>0 ? 'D-'+dl : (dl===0 ? 'D-DAY' : 'D+'+(-dl)));
