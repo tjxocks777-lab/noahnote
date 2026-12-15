@@ -921,7 +921,7 @@
   html{--dot:transparent;}
   html[data-theme="classic"]{--dot:transparent;}
   html[data-theme="dark"]{--dot:transparent;}
-  body{background-image:radial-gradient(var(--dot) 1.2px,transparent 1.4px);background-size:18px 18px;padding-bottom:calc(88px + env(safe-area-inset-bottom));}
+  body{background-image:radial-gradient(var(--dot) 1.2px,transparent 1.4px);background-size:18px 18px;padding-top:var(--safe-top);padding-bottom:calc(88px + env(safe-area-inset-bottom));}
   .wrap{padding-top:14px;}
 
   /* 머리글: 과목(글자) + 통계·설정 아이콘 */
@@ -1141,6 +1141,7 @@
   #panel-memo .memo-group-title-row>.memo-reveal-all-btn,#panel-memo .memo-group-title-row>.memo-group-sel-btn,#panel-memo .memo-group-title-row>.memo-group-del-btn{order:10;border:none;background:var(--paper);color:var(--ink);border-radius:var(--r-pill);font-size:13px;font-weight:600;padding:7px 13px;margin:0 6px 12px 0;text-decoration:none;}
   #panel-memo .memo-group-title-row>.memo-group-del-btn{color:var(--red);}
   #panel-memo .memo-group.selecting .memo-group-title-row>button{display:none !important;}
+  #panel-memo .memo-group>.memo-group-title{padding:0 16px;}   /* 요점 목록은 제목 줄 래퍼가 없어서 여백을 따로 */
   #panel-memo .memo-group-rows{padding:0 0 6px;}
   #panel-memo .memo-toolbar{padding:0 16px;}
   #panel-memo .memo-toolbar button{border:none;background:var(--paper);border-radius:var(--r-pill);font-weight:600;}
