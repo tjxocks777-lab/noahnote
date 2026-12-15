@@ -131,7 +131,20 @@
   .flash-start-btn{background:var(--hl);color:var(--on-hl);border:none;border-radius:var(--r-pill);padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
   .memo-flash-btn{background:none;border:1px solid var(--line);color:var(--ink-soft);font-size:11px;padding:3px 8px;cursor:pointer;flex:none;white-space:nowrap;}
   .memo-flash-btn:hover{color:var(--ink);border-color:var(--ink-soft);}
-  /* 문서 스캔(카메라 사진 → 종이 찾기·펴기·선명하게) */
+  /* 앱 안 카메라(셔터 소리 없음) */
+  #cam-view{display:none;position:fixed;inset:0;z-index:280;flex-direction:column;background:#000;color:#fff;padding-top:var(--safe-top);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;}
+  #cam-view.show{display:flex;}
+  .cam-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;flex:none;}
+  #cam-count{font-size:14px;opacity:.85;}
+  #cam-view .cam-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:var(--r-pill);min-width:44px;height:40px;padding:0 16px;font-size:14px;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .cam-stage{flex:1;position:relative;min-height:0;overflow:hidden;background:#000;}
+  #cam-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;}
+  #cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;}
+  #cam-msg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;font-size:15px;line-height:1.6;}
+  .cam-bot{display:flex;align-items:center;justify-content:center;padding:16px 14px calc(20px + env(safe-area-inset-bottom,0px));flex:none;}
+  #cam-shot{width:74px;height:74px;border-radius:50%;background:#fff;border:4px solid #000;box-shadow:0 0 0 4px #fff;cursor:pointer;padding:0;}
+  #cam-shot:active{transform:scale(.92);}
+  /* 문서 스캔(카메라 사진 → 범위를 사각형으로 지정·선명하게) */
   #ds-view{display:none;position:fixed;inset:0;z-index:285;flex-direction:column;background:#10141c;color:#fff;padding-top:var(--safe-top);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;}
   #ds-view.show{display:flex;}
   .ds-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;flex:none;}
@@ -1396,7 +1409,7 @@
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261214-A</span></p>
+    <p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261215-A</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -1660,6 +1673,19 @@
     </div>
     <button class="ne-small ne-grow" id="ne-grow">+ 아래로 늘리기</button>
   </div>
+</div>
+
+<div id="cam-view" role="dialog" aria-label="카메라">
+  <div class="cam-top">
+    <button id="cam-close" type="button" class="cam-btn" aria-label="닫기">✕</button>
+    <span id="cam-count"></span>
+  </div>
+  <div class="cam-stage" id="cam-stage">
+    <video id="cam-video" playsinline muted autoplay></video>
+    <div id="cam-flash"></div>
+    <div id="cam-msg"><div id="cam-msg-t"></div><button id="cam-native" type="button" class="cam-btn">기본 카메라로 열기</button></div>
+  </div>
+  <div class="cam-bot"><button id="cam-shot" type="button" aria-label="촬영"></button></div>
 </div>
 
 <div id="ds-view" role="dialog" aria-label="문서 스캔">
@@ -4864,14 +4890,60 @@ function addScanFiles(list){
   document.getElementById('note-preview-area').innerHTML = '';
   document.getElementById('scan-status').textContent = '';
   renderScanThumbs();
+  if(CAM.on) camCount();
 }
 function resetScan(){
   scanFiles = [];
   ['scan-file','scan-cam'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
   renderScanThumbs();
 }
-/* ---------- 문서 스캔: 카메라 사진에서 종이를 찾아 펴고 선명하게 ---------- */
-const DS = { on:false, work:null, prev:null, q:[], enh:true, pending:0, drag:-1, grab:null, L:null, file:null };
+/* ---------- 앱 안 카메라: 셔터 소리 없이 촬영 (폰의 기본 카메라 앱은 소리를 끌 수 없어서 영상 화면을 그대로 캡처) ---------- */
+const CAM = { on:false, stream:null, busy:false, tok:0 };
+const camEl = id => document.getElementById(id);
+function camCount(){ const n = scanFiles.length; camEl('cam-count').textContent = n ? `${n}장 담았어요` : ''; camEl('cam-close').textContent = n ? '완료' : '✕'; }
+function camStop(){ if(CAM.stream){ CAM.stream.getTracks().forEach(t=>t.stop()); CAM.stream = null; } const v = camEl('cam-video'); if(v) v.srcObject = null; }
+function camFail(e){
+  const n = e && e.name;
+  camEl('cam-msg-t').textContent = (n==='NotAllowedError' || n==='SecurityError') ? '카메라가 막혀 있어요. 브라우저(사이트) 설정에서 카메라를 허용해 주세요.'
+    : n==='NotFoundError' ? '카메라를 찾을 수 없어요.' : '카메라를 켜지 못했어요.';
+  camEl('cam-msg').style.display = 'flex';
+}
+async function camStart(){
+  camStop(); const my = ++CAM.tok;
+  camEl('cam-msg').style.display = 'none';
+  let st = null;
+  try{ st = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' }, width:{ ideal:4032 }, height:{ ideal:3024 } }, audio:false }); }
+  catch(e){ if(my === CAM.tok && CAM.on) camFail(e); return; }
+  if(my !== CAM.tok || !CAM.on){ st.getTracks().forEach(t=>t.stop()); return; }   // 기다리는 사이 닫혔음
+  CAM.stream = st;
+  const v = camEl('cam-video'); v.muted = true; v.srcObject = st;
+  try{ await v.play(); }catch(_){}
+  try{   // 글씨가 또렷하도록 연속 초점
+    const tr = st.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {};
+    if(cap.focusMode && cap.focusMode.indexOf('continuous') >= 0) await tr.applyConstraints({ advanced:[{ focusMode:'continuous' }] });
+  }catch(_){}
+}
+function camLive(){ if(CAM.on && !CAM.stream) camStart(); }
+function camOpen(){ CAM.on = true; camEl('cam-view').classList.add('show'); camCount(); camStart(); }
+function camClose(){ CAM.on = false; CAM.tok++; camStop(); camEl('cam-view').classList.remove('show'); }
+async function camShot(){
+  const v = camEl('cam-video');
+  if(!CAM.on || CAM.busy || !CAM.stream || !v.videoWidth) return;
+  CAM.busy = true;
+  try{
+    const sc = Math.min(1, 4096/Math.max(v.videoWidth, v.videoHeight));
+    const cv = document.createElement('canvas'); cv.width = Math.round(v.videoWidth*sc); cv.height = Math.round(v.videoHeight*sc);
+    cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+    const f = camEl('cam-flash'); f.style.transition = 'none'; f.style.opacity = '.55';
+    requestAnimationFrame(()=>{ f.style.transition = 'opacity .25s'; f.style.opacity = '0'; });
+    const blob = await canvasToJpeg(cv, 0.92); cv.width = cv.height = 0;
+    if(!blob) throw new Error('blob');
+    dsOpen(new File([blob], 'cam-'+Date.now()+'.jpg', { type:'image/jpeg' }), 'cam');
+  }catch(e){ console.error('camshot', e); showToast('사진을 찍지 못했어요'); }
+  finally{ CAM.busy = false; }
+}
+/* ---------- 문서 스캔: 카메라 사진에서 범위를 사각형으로 지정하고 선명하게 ---------- */
+const DS = { on:false, work:null, prev:null, r:null, enh:true, pending:0, drag:null, L:null, file:null, from:'native' };
 try{ DS.enh = localStorage.getItem('noah-note-ds-enh') !== '0'; }catch(_){}
 const dsEl = id => document.getElementById(id);
 function dsLoad(file){
@@ -4918,9 +4990,9 @@ function dsConvex(q, minEdge){
   }
   return true;
 }
-function dsFullQuad(work, inset){
+function dsFullRect(work, inset){
   const W=work.width, H=work.height, dx=W*inset, dy=H*inset;
-  return [{x:dx,y:dy},{x:W-dx,y:dy},{x:W-dx,y:H-dy},{x:dx,y:H-dy}];
+  return { x0:dx, y0:dy, x1:W-dx, y1:H-dy };
 }
 // 밝은 종이 덩어리를 찾아 네 모서리를 돌려준다. 못 찾으면 null
 function dsDetect(work){
@@ -4967,36 +5039,14 @@ function dsDetect(work){
   // 책상이 한 줄 섞여 들어오지 않게 가장자리를 아주 조금(0.6%) 안쪽으로
   return q.map(v=>({ x:Math.min(work.width, Math.max(0, (cx+(v.x-cx)*0.994)*fx)), y:Math.min(work.height, Math.max(0, (cy+(v.y-cy)*0.994)*fy)) }));
 }
-// 네 모서리 → 반듯한 사각형으로 펴기 (원근 보정)
-function dsWarp(work, q){
-  const d = (a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
-  let W = Math.max(d(q[0],q[1]), d(q[3],q[2])), H = Math.max(d(q[0],q[3]), d(q[1],q[2]));
-  const k = Math.min(1, 2000/Math.max(W,H));
-  W = Math.max(32, Math.round(W*k)); H = Math.max(32, Math.round(H*k));
-  const sw = work.width, sh = work.height, sd = work.getContext('2d').getImageData(0, 0, sw, sh).data;
-  const p0=q[0], p1=q[1], p2=q[2], p3=q[3];
-  const dx1=p1.x-p2.x, dx2=p3.x-p2.x, dx3=p0.x-p1.x+p2.x-p3.x, dy1=p1.y-p2.y, dy2=p3.y-p2.y, dy3=p0.y-p1.y+p2.y-p3.y;
-  let a,b,c,e,f,g,h,dd;
-  if(Math.abs(dx3)<1e-9 && Math.abs(dy3)<1e-9){ g=0; h=0; a=p1.x-p0.x; b=p3.x-p0.x; dd=p1.y-p0.y; e=p3.y-p0.y; }
-  else{
-    const den = dx1*dy2 - dx2*dy1;
-    g = (dx3*dy2 - dx2*dy3)/den; h = (dx1*dy3 - dx3*dy1)/den;
-    a = p1.x-p0.x+g*p1.x; b = p3.x-p0.x+h*p3.x; dd = p1.y-p0.y+g*p1.y; e = p3.y-p0.y+h*p3.y;
+// 처음 보여 줄 범위: 종이를 찾았으면 종이 안쪽에 들어가는 반듯한 사각형, 못 찾으면 사진 전체(가장자리 3% 안쪽)
+function dsInitRect(work){
+  let q = null; try{ q = dsDetect(work); }catch(_){}
+  if(q){
+    const x0 = Math.max(q[0].x, q[3].x), x1 = Math.min(q[1].x, q[2].x), y0 = Math.max(q[0].y, q[1].y), y1 = Math.min(q[2].y, q[3].y);
+    if(x1-x0 > work.width*0.2 && y1-y0 > work.height*0.2) return { x0, y0, x1, y1 };
   }
-  c = p0.x; f = p0.y;
-  const out = new Uint8ClampedArray(W*H*4), mx = sw-1.001, my = sh-1.001;
-  for(let j=0;j<H;j++){
-    const v = (j+.5)/H;
-    for(let i=0;i<W;i++){
-      const u = (i+.5)/W, den = g*u + h*v + 1;
-      let x = (a*u + b*v + c)/den - .5, y = (dd*u + e*v + f)/den - .5;
-      if(x<0) x=0; else if(x>mx) x=mx; if(y<0) y=0; else if(y>my) y=my;
-      const x0=x|0, y0=y|0, fx=x-x0, fy=y-y0, i00=(y0*sw+x0)*4, i10=i00+4, i01=i00+sw*4, i11=i01+4, o=(j*W+i)*4;
-      for(let ch=0;ch<3;ch++) out[o+ch] = (sd[i00+ch]*(1-fx)+sd[i10+ch]*fx)*(1-fy) + (sd[i01+ch]*(1-fx)+sd[i11+ch]*fx)*fy;
-      out[o+3] = 255;
-    }
-  }
-  return { px:out, W, H };
+  return dsFullRect(work, 0.03);
 }
 // 종이 밝기 얼룩(그림자·조명)을 걷어내고 종이는 하얗게, 글씨는 또렷하게. 색은 유지
 const DS_LO = 0.30, DS_HI = 0.93;
@@ -5025,16 +5075,20 @@ function dsEnhance(px, W, H){
     }
   }
 }
-async function dsRender(work, q, enh){
-  await new Promise(r=>setTimeout(r, 0));
-  const r = dsWarp(work, q);
-  if(enh) dsEnhance(r.px, r.W, r.H);
-  const cv = document.createElement('canvas'); cv.width = r.W; cv.height = r.H;
-  cv.getContext('2d').putImageData(new ImageData(r.px, r.W, r.H), 0, 0);
+async function dsRender(work, r, enh){
+  await new Promise(res=>setTimeout(res, 0));
+  const sx = Math.max(0, Math.round(r.x0)), sy = Math.max(0, Math.round(r.y0));
+  const sw = Math.max(1, Math.min(work.width-sx, Math.round(r.x1-r.x0))), sh = Math.max(1, Math.min(work.height-sy, Math.round(r.y1-r.y0)));
+  const k = Math.min(1, 2000/Math.max(sw, sh)), W = Math.max(16, Math.round(sw*k)), H = Math.max(16, Math.round(sh*k));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d', {willReadFrequently:true}); c.imageSmoothingQuality = 'high';
+  c.drawImage(work, sx, sy, sw, sh, 0, 0, W, H);
+  if(enh){ const id = c.getImageData(0, 0, W, H); dsEnhance(id.data, W, H); c.putImageData(id, 0, 0); }
   const blob = await canvasToJpeg(cv, 0.88); cv.width = cv.height = 0;
   return blob;
 }
-/* --- 화면: 사진 위에서 네 모서리를 끌어 조정 --- */
+/* --- 화면: 사진 위에서 사각형 범위를 지정 (빈 곳을 끌면 새 사각형, 모서리·변을 끌면 크기 조절) --- */
+const DS_MIN = 28;   // 화면에서 보이는 최소 크기(px)
 function dsLayout(){
   const st = dsEl('ds-stage'), cv = dsEl('ds-cv'), dpr = Math.min(2, window.devicePixelRatio||1);
   const sw = st.clientWidth, sh = st.clientHeight, pad = 26, wk = DS.work;
@@ -5045,34 +5099,49 @@ function dsLayout(){
   const pc = pv.getContext('2d'); pc.imageSmoothingQuality = 'high'; pc.drawImage(wk, 0, 0, pv.width, pv.height);
   DS.prev = pv;
 }
-function dsPts(){ const L = DS.L; return DS.q.map(p=>({ x:L.ox+p.x*L.k, y:L.oy+p.y*L.k })); }
+function dsRectS(){ const L = DS.L, r = DS.r; return { x0:L.ox+r.x0*L.k, y0:L.oy+r.y0*L.k, x1:L.ox+r.x1*L.k, y1:L.oy+r.y1*L.k }; }
 function dsDraw(){
   if(!DS.on || !DS.L) return;
   const L = DS.L, c = dsEl('ds-cv').getContext('2d');
   c.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); c.clearRect(0, 0, L.sw, L.sh);
   c.drawImage(DS.prev, L.ox, L.oy, DS.work.width*L.k, DS.work.height*L.k);
-  const P = dsPts();
-  c.save(); c.fillStyle = 'rgba(8,12,20,.55)'; c.beginPath(); c.rect(0, 0, L.sw, L.sh);
-  c.moveTo(P[0].x, P[0].y); for(let i=1;i<4;i++) c.lineTo(P[i].x, P[i].y); c.closePath(); c.fill('evenodd'); c.restore();
-  c.lineWidth = 2; c.strokeStyle = '#F7D774'; c.beginPath(); c.moveTo(P[0].x, P[0].y); for(let i=1;i<4;i++) c.lineTo(P[i].x, P[i].y); c.closePath(); c.stroke();
-  P.forEach((p,i)=>{
-    c.beginPath(); c.arc(p.x, p.y, DS.drag===i ? 8 : 12, 0, 6.2832);
-    if(DS.drag===i){ c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+  const S = dsRectS(), w = S.x1-S.x0, h = S.y1-S.y0, act = DS.drag ? DS.drag.mode : '';
+  c.save(); c.fillStyle = 'rgba(8,12,20,.55)'; c.beginPath(); c.rect(0, 0, L.sw, L.sh); c.rect(S.x0, S.y0, w, h); c.fill('evenodd'); c.restore();
+  c.lineWidth = 2; c.strokeStyle = '#F7D774'; c.strokeRect(S.x0, S.y0, w, h);
+  const pill = (cx, cy, horiz, on)=>{
+    const pw = horiz ? 30 : 8, ph = horiz ? 8 : 30;
+    c.beginPath(); if(c.roundRect) c.roundRect(cx-pw/2, cy-ph/2, pw, ph, 4); else c.rect(cx-pw/2, cy-ph/2, pw, ph);
+    c.fillStyle = on ? '#F7D774' : '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#F7D774'; c.stroke();
+  };
+  if(w > 110){ pill((S.x0+S.x1)/2, S.y0, true, act==='t'); pill((S.x0+S.x1)/2, S.y1, true, act==='b'); }
+  if(h > 110){ pill(S.x0, (S.y0+S.y1)/2, false, act==='l'); pill(S.x1, (S.y0+S.y1)/2, false, act==='r'); }
+  [['tl',S.x0,S.y0],['tr',S.x1,S.y0],['br',S.x1,S.y1],['bl',S.x0,S.y1]].forEach(([k,x,y])=>{
+    c.beginPath(); c.arc(x, y, act===k ? 8 : 12, 0, 6.2832);
+    if(act===k){ c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
     else{ c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#F7D774'; c.stroke(); }
   });
 }
-function dsLoupe(i){
+function dsLoupe(pt){
   const lp = dsEl('ds-loupe');
-  if(i < 0){ lp.style.display = 'none'; return; }
-  const L = DS.L, p = dsPts()[i], c = lp.getContext('2d'), R = 22;
+  if(!pt){ lp.style.display = 'none'; return; }
+  const L = DS.L, c = lp.getContext('2d'), R = 22;
   c.clearRect(0, 0, 96, 96); c.save(); c.beginPath(); c.arc(48, 48, 48, 0, 6.2832); c.clip();
   c.fillStyle = '#000'; c.fillRect(0, 0, 96, 96);
-  c.drawImage(DS.prev, (p.x-L.ox-R)*L.dpr, (p.y-L.oy-R)*L.dpr, 2*R*L.dpr, 2*R*L.dpr, 0, 0, 96, 96);
+  c.drawImage(DS.prev, (pt.x-L.ox-R)*L.dpr, (pt.y-L.oy-R)*L.dpr, 2*R*L.dpr, 2*R*L.dpr, 0, 0, 96, 96);
   c.strokeStyle = '#F7D774'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(48, 36); c.lineTo(48, 60); c.moveTo(36, 48); c.lineTo(60, 48); c.stroke();
   c.restore();
-  lp.style.left = p.x < L.sw/2 ? 'auto' : '10px'; lp.style.right = p.x < L.sw/2 ? '10px' : 'auto'; lp.style.display = 'block';
+  lp.style.left = pt.x < L.sw/2 ? 'auto' : '10px'; lp.style.right = pt.x < L.sw/2 ? '10px' : 'auto'; lp.style.display = 'block';
 }
-async function dsOpen(file){
+// 손가락이 닿은 곳이 어느 손잡이인지: 모서리 tl/tr/br/bl, 변 t/b/l/r, 아니면 null(= 새 사각형 시작)
+function dsHit(p){
+  const S = dsRectS(); let best = null, bd = 44*44;
+  [['tl',S.x0,S.y0],['tr',S.x1,S.y0],['br',S.x1,S.y1],['bl',S.x0,S.y1]].forEach(([k,x,y])=>{ const d = (x-p.x)**2 + (y-p.y)**2; if(d < bd){ bd = d; best = k; } });
+  if(best) return best;
+  const T = 26, inX = p.x > S.x0-T && p.x < S.x1+T, inY = p.y > S.y0-T && p.y < S.y1+T; let bv = T;
+  [['t', inX, Math.abs(p.y-S.y0)],['b', inX, Math.abs(p.y-S.y1)],['l', inY, Math.abs(p.x-S.x0)],['r', inY, Math.abs(p.x-S.x1)]].forEach(([k,ok,d])=>{ if(ok && d < bv){ bv = d; best = k; } });
+  return best;
+}
+async function dsOpen(file, from){
   let im, work;
   try{
     im = await dsLoad(file);
@@ -5081,22 +5150,26 @@ async function dsOpen(file){
     work.getContext('2d').drawImage(im.src, 0, 0, work.width, work.height);
     if(im.src && im.src.close) im.src.close();
   }catch(_){ addScanFiles([file]); return; }
-  DS.work = work; DS.file = file; DS.drag = -1;
-  let q = null; try{ q = dsDetect(work); }catch(_){}
-  DS.q = q || dsFullQuad(work, 0.04);
+  DS.work = work; DS.file = file; DS.drag = null; DS.from = from || 'native';
+  DS.r = dsInitRect(work);
   DS.on = true; dsEl('ds-view').classList.add('show');
   dsEl('ds-enh').classList.toggle('on', DS.enh);
   dsLayout(); dsDraw();
 }
-function dsClose(){ DS.on = false; DS.drag = -1; dsLoupe(-1); dsEl('ds-view').classList.remove('show'); DS.work = DS.prev = null; }
+function dsClose(){
+  const cam = DS.from === 'cam';
+  DS.on = false; DS.drag = null; dsLoupe(null); dsEl('ds-view').classList.remove('show'); DS.work = DS.prev = null;
+  if(cam) camLive();     // 앱 안 카메라로 찍었으면 촬영 화면으로 돌아감
+}
 async function dsConfirm(again){
   if(!DS.on) return;
-  const work = DS.work, q = DS.q.map(p=>({x:p.x, y:p.y})), enh = DS.enh, file = DS.file;
+  const work = DS.work, r = { x0:DS.r.x0, y0:DS.r.y0, x1:DS.r.x1, y1:DS.r.y1 }, enh = DS.enh, file = DS.file, cam = DS.from === 'cam';
   dsClose();
-  if(again) dsEl('scan-cam').click();     // 사용자가 누른 순간 안에서 바로 카메라를 다시 연다
+  if(cam){ if(!again) camClose(); }                      // ✓ 스캔 = 촬영도 끝, 한 장 더 = 촬영 화면 그대로
+  else if(again) dsEl('scan-cam').click();               // 기본 카메라 경로: 사용자가 누른 순간 안에서 바로 다시 연다
   DS.pending++; dsEl('scan-status').textContent = '스캔 보정 중...';
   try{
-    const blob = await dsRender(work, q, enh);
+    const blob = await dsRender(work, r, enh);
     if(!blob) throw new Error('blob');
     addScanFiles([new File([blob], 'scan-'+Date.now()+'.jpg', { type:'image/jpeg' })]);
   }catch(e){ console.error('docscan', e); addScanFiles([file]); showToast('보정에 실패해서 원본 사진을 담았어요'); }
@@ -5105,33 +5178,65 @@ async function dsConfirm(again){
 (function dsInit(){
   const cv = dsEl('ds-cv');
   const pos = e=>{ const r = cv.getBoundingClientRect(); return { x:e.clientX-r.left, y:e.clientY-r.top }; };
+  const toW = p=>{ const L = DS.L; return { x:Math.min(DS.work.width, Math.max(0, (p.x-L.ox)/L.k)), y:Math.min(DS.work.height, Math.max(0, (p.y-L.oy)/L.k)) }; };
   cv.addEventListener('pointerdown', e=>{
-    if(!DS.on) return;
-    const p = pos(e), P = dsPts(); let bi = -1, bd = 1e9;
-    P.forEach((v,i)=>{ const dd = (v.x-p.x)**2 + (v.y-p.y)**2; if(dd < bd){ bd = dd; bi = i; } });
-    if(bd > 56*56) return;
-    DS.drag = bi; DS.grab = { x:P[bi].x-p.x, y:P[bi].y-p.y };
+    if(!DS.on || DS.drag) return;
+    const p = pos(e), k = dsHit(p), S = dsRectS();
+    if(k){
+      // 손가락과 손잡이 사이의 간격을 유지해서 잡는 순간 튀지 않게
+      DS.drag = { mode:k, id:e.pointerId, off:{ x: k.indexOf('l')>=0 ? S.x0-p.x : k.indexOf('r')>=0 ? S.x1-p.x : 0, y: k.indexOf('t')>=0 ? S.y0-p.y : k.indexOf('b')>=0 ? S.y1-p.y : 0 } };
+    }else{
+      DS.drag = { mode:'new', id:e.pointerId, a:toW(p), prev:Object.assign({}, DS.r) };
+    }
     try{ cv.setPointerCapture(e.pointerId); }catch(_){}
-    dsDraw(); dsLoupe(bi); e.preventDefault();
+    dsDraw(); dsLoupe(p); e.preventDefault();
   });
   cv.addEventListener('pointermove', e=>{
-    if(DS.drag < 0) return;
-    const L = DS.L, p = pos(e), i = DS.drag;
-    const nx = Math.min(DS.work.width, Math.max(0, (p.x+DS.grab.x-L.ox)/L.k)), ny = Math.min(DS.work.height, Math.max(0, (p.y+DS.grab.y-L.oy)/L.k));
-    const t = DS.q.map(v=>({x:v.x, y:v.y})); t[i] = { x:nx, y:ny };
-    if(dsConvex(t, 12)) DS.q = t;
-    dsDraw(); dsLoupe(i); e.preventDefault();
+    const d = DS.drag; if(!d || (d.id !== undefined && e.pointerId !== d.id)) return;
+    const p = pos(e), L = DS.L, MIN = DS_MIN/L.k, W = DS.work.width, H = DS.work.height;
+    if(d.mode === 'new'){
+      const b = toW(p), a = d.a;
+      DS.r = { x0:Math.min(a.x,b.x), y0:Math.min(a.y,b.y), x1:Math.max(a.x,b.x), y1:Math.max(a.y,b.y) };
+      dsLoupe(p);
+    }else{
+      const m = d.mode, q = toW({ x:p.x+d.off.x, y:p.y+d.off.y }), r = DS.r;
+      if(m.indexOf('l')>=0) r.x0 = Math.min(q.x, r.x1-MIN);
+      if(m.indexOf('r')>=0) r.x1 = Math.min(W, Math.max(q.x, r.x0+MIN));
+      if(m.indexOf('t')>=0) r.y0 = Math.min(q.y, r.y1-MIN);
+      if(m.indexOf('b')>=0) r.y1 = Math.min(H, Math.max(q.y, r.y0+MIN));
+      const S = dsRectS();   // 돋보기는 지금 조절 중인 지점을 보여 줌
+      dsLoupe({ x: m.length===2 ? (m.indexOf('l')>=0 ? S.x0 : S.x1) : (m==='l' ? S.x0 : m==='r' ? S.x1 : Math.min(S.x1, Math.max(S.x0, p.x))),
+                y: m.length===2 ? (m.indexOf('t')>=0 ? S.y0 : S.y1) : (m==='t' ? S.y0 : m==='b' ? S.y1 : Math.min(S.y1, Math.max(S.y0, p.y))) });
+    }
+    dsDraw(); e.preventDefault();
   });
-  const up = ()=>{ if(DS.drag < 0) return; DS.drag = -1; dsLoupe(-1); dsDraw(); };
+  const up = ()=>{
+    const d = DS.drag; if(!d) return;
+    if(d.mode === 'new'){   // 너무 작게 그렸거나 그냥 톡 눌렀으면 원래대로
+      const L = DS.L, r = DS.r;
+      if((r.x1-r.x0)*L.k < DS_MIN || (r.y1-r.y0)*L.k < DS_MIN) DS.r = d.prev;
+    }
+    DS.drag = null; dsLoupe(null); dsDraw();
+  };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   dsEl('ds-close').addEventListener('click', dsClose);
-  dsEl('ds-full').addEventListener('click', ()=>{ if(!DS.on) return; DS.q = dsFullQuad(DS.work, 0); dsDraw(); });
+  dsEl('ds-full').addEventListener('click', ()=>{ if(!DS.on) return; DS.r = dsFullRect(DS.work, 0); dsDraw(); });
   dsEl('ds-enh').addEventListener('click', ()=>{ DS.enh = !DS.enh; dsEl('ds-enh').classList.toggle('on', DS.enh); try{ localStorage.setItem('noah-note-ds-enh', DS.enh ? '1' : '0'); }catch(_){} });
   dsEl('ds-ok').addEventListener('click', ()=>dsConfirm(false));
   dsEl('ds-more').addEventListener('click', ()=>dsConfirm(true));
-  dsEl('ds-retake').addEventListener('click', ()=>{ dsClose(); dsEl('scan-cam').click(); });
+  dsEl('ds-retake').addEventListener('click', ()=>{ const cam = DS.from === 'cam'; dsClose(); if(!cam) dsEl('scan-cam').click(); });
   window.addEventListener('resize', ()=>{ if(DS.on){ dsLayout(); dsDraw(); } });
-  document.addEventListener('keydown', e=>{ if(DS.on && e.key==='Escape') dsClose(); });
+  // 앱 안 카메라
+  const lab = document.querySelector('label[for="scan-cam"]');
+  if(lab) lab.addEventListener('click', e=>{
+    if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return;   // 지원하지 않으면 기본 카메라(입력창)로
+    e.preventDefault(); camOpen();
+  });
+  camEl('cam-shot').addEventListener('click', camShot);
+  camEl('cam-close').addEventListener('click', camClose);
+  camEl('cam-native').addEventListener('click', ()=>{ camClose(); dsEl('scan-cam').click(); });   // 카메라를 못 켤 때: 기본 카메라로
+  document.addEventListener('visibilitychange', ()=>{ if(!CAM.on) return; if(document.hidden) camStop(); else if(!DS.on) camStart(); });
+  document.addEventListener('keydown', e=>{ if(e.key !== 'Escape') return; if(DS.on) dsClose(); else if(CAM.on) camClose(); });
 })();
 ['scan-file','scan-cam'].forEach(id=>{
   document.getElementById(id).addEventListener('change', e=>{
