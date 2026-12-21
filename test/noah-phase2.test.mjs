@@ -31,3 +31,24 @@ test('voice comparison does not infer correctness for unmatched responses',()=>{
 test('PDF page search gives original offsets, handles fold expansion and caps results',()=>{
  assert.deepEqual(P.findText('Alpha alpha ALPHA','alpha'),[0,6,12]);assert.deepEqual(P.findText('İx x','x'),[1,3]);assert.deepEqual(P.findText('한글 한글','한글'),[0,3]);assert.deepEqual(P.findText('abc',' '),[]);assert.equal(P.findText('a'.repeat(2000),'a').length,1000);
 });
+
+test('PDF search preserves decomposed Korean, accent and expanded case offsets',()=>{
+ assert.deepEqual(P.findTextRanges('한글 한글','한글'),[{start:0,end:6},{start:7,end:9}]);
+ assert.deepEqual(P.findTextRanges('Cafe\u0301 CAFÉ','café'),[{start:0,end:5},{start:6,end:10}]);
+ assert.deepEqual(P.findTextRanges('İ X x','x'),[{start:2,end:3},{start:4,end:5}]);
+ assert.deepEqual(P.findTextRanges('x² x2','x2'),[{start:3,end:5}]);
+});
+test('voice answer does not equate scientific symbols or ambiguous choice text',()=>{
+ assert.equal(C.matchAnswer('x2',{answer:'x²'}),'review');
+ assert.equal(C.matchAnswer('mm',{answer:'mM'}),'review');
+ assert.equal(C.matchAnswer('correct phrase',{answer:'Correct phrase'}),'match');
+ assert.equal(C.matchAnswer('same',{answer:'A',choices:{A:'same',B:'same'}}),'review');
+ assert.equal(C.matchAnswer('Ｂ',{answer:'A',choices:{A:'B',B:'other'}}),'review');
+ assert.equal(C.matchAnswer('Ａ',{answer:'A',choices:{A:'one',B:'two'}}),'match');
+});
+test('textbook marks source excerpts without exposing unselected text',()=>{
+ const refs=C.sourceCatalog({A:{notes:[{id:'n',title:'Long',content:'a'.repeat(13000)}]}});
+ assert.equal(refs[0].sourceLength,13000);assert.equal(C.sourcePayload(refs[0],0,5000).text.length,5000);
+ assert.equal(C.sourcePayload(refs[0],0,5000).excerpt,true);
+ assert.equal(C.sourcePayload(C.sourceCatalog({A:{notes:[{id:'s',title:'Short',content:'text'}]}})[0],0).excerpt,false);
+});

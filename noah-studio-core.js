@@ -69,13 +69,13 @@
    for(const [book,b] of Object.entries(books||{}))for(const [type,items] of [['note',b?.notes],['question',b?.questions]]){
      const count=new Map();for(const x of arr(items))if(x&&x.id!=null)count.set(id(x),(count.get(id(x))||0)+1);
      for(const x of arr(items)){if(!x||x.id==null||count.get(id(x))!==1)continue;
-       const title=cut(x.title||x.question,240),text=cut(type==='note'?x.content:[x.question,x.answer,x.exp?.text||x.explanation,...Object.values(x.choices||{})].filter(Boolean).join('\n'),12000);
+       const title=cut(x.title||x.question,240),full=String(type==='note'?x.content??'':[x.question,x.answer,x.exp?.text||x.explanation,...Object.values(x.choices||{})].filter(Boolean).join('\n')).trim(),text=cut(full,12000);
        if(!title||!text)continue;
-       result.push({book,type,id:id(x),title,part:cut(x.part,120),text,snapshot:semanticSnapshot(x)});
+       result.push({book,type,id:id(x),title,part:cut(x.part,120),text,sourceLength:full.length,snapshot:semanticSnapshot(x)});
      }
    }return result;
  }
- function sourcePayload(ref,index){return {index,title:ref.title,book:ref.book,part:ref.part,text:ref.text};}
+ function sourcePayload(ref,index,max=12000){const text=ref.text.slice(0,max);return {index,title:ref.title,book:ref.book,part:ref.part,text,excerpt:(ref.sourceLength??ref.text.length)>text.length};}
  const strictText=(x,n)=>typeof x==='string'&&x.trim()&&x.length<=n?x.trim():'';
  function textbookReport(raw,sources){
    if(!Array.isArray(raw?.sections)||!raw.sections.length||raw.sections.length>8)throw Error('교재 응답 형식을 확인해 주세요.');
@@ -92,10 +92,21 @@
    return {verdict,reason,proposal};
  }
  function matchAnswer(input,q){
-   const clean=x=>String(x??'').normalize('NFKC').trim().toLowerCase().replace(/\s+/gu,' ');
-   const answer=clean(q?.answer),given=clean(input);if(!given||!answer)return 'unknown';
-   if(given===answer||q?.choices&&given===clean(q.choices[q.answer]))return 'match';
-   return 'review';
+   const clean=x=>typeof x==='string'?x.normalize('NFC').trim().replace(/\s+/gu,' '):'';
+   const given=clean(input),answer=clean(q?.answer);if(!given||!answer)return 'unknown';
+   // Fold option letters, not scientific notation or units.
+   const letter=x=>/^[A-Z]$/.test(x.normalize('NFKC').toUpperCase())?x.normalize('NFKC').toUpperCase():'';
+   const choices=q?.choices&&typeof q.choices==='object'?Object.entries(q.choices).filter(([,v])=>clean(v)):[];
+   const correct=choices.find(([k])=>k===q.answer);
+   const prose=x=>/^[A-Z]?[a-z]+(?: [a-z]+)+[.!?]?$/.test(x);
+   const equal=(a,b)=>a===b||(prose(a)&&prose(b)&&a.toLowerCase()===b.toLowerCase());
+   if(choices.length){
+     if(!correct)return 'review';
+     if(letter(given)&&choices.some(([k])=>k===letter(given)))return letter(given)===correct[0]?'match':'review';
+     const matches=choices.filter(([,v])=>equal(given,clean(v)));
+     return matches.length===1&&matches[0][0]===correct[0]?'match':'review';
+   }
+   return equal(given,answer)?'match':'review';
  }
  function difficultyRecorded(q,t){
    const dates=new Map();for(const r of arr(q?.recall)){if(!Array.isArray(r)||typeof r[0]!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r[0])||!Number.isFinite(Date.parse(r[0]))||new Date(r[0]).toISOString().slice(0,10)!==r[0]||r[0]>t||![0,1,true,false].includes(r[1]))continue;dates.set(r[0],Math.min(dates.get(r[0])??1,Number(r[1])));}
