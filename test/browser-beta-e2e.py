@@ -16,13 +16,15 @@ try:
         except Exception: time.sleep(.25)
     else: raise RuntimeError('isolated fixture failed to start')
     with sync_playwright() as p:
-        browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox'])
-        for width in (375,430,768,1280):
+        engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
+        assert engine in ('chromium','webkit')
+        browser=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox'])
+        for width in ((390,820) if engine=='webkit' else (375,430,768,1280)):
             invite=req('/api/beta?op=create',{'label':'Isolated '+str(width),'credits':30,'daily':2,'days':1},{'x-beta-admin-utf8':fixture_key.encode().hex()})
             token=invite['link'].split('#beta=')[1]
             auth={'x-beta-token':token}
             assert req('/api/beta?op=status',{},auth)['used']==0
-            page=browser.new_page(viewport={'width':width,'height':800},service_workers='allow' if width==375 else 'block',reduced_motion='reduce',has_touch=width<500,is_mobile=width<500)
+            page=browser.new_page(viewport={'width':width,'height':800},service_workers='allow' if width==375 else 'block',reduced_motion='reduce',has_touch=width<1000,is_mobile=width<500)
             page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
             assert '/start/#beta=' in invite['link']
             if width==375:
@@ -32,7 +34,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261222-INT111-STUDYOPS'
+            assert page.locator('#app-ver').text_content()=='20261222-INT112-PDFQA'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
@@ -45,6 +47,8 @@ try:
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='Math'")
             page.locator('[data-na-tab=scaninput]').click()
+            page.wait_for_timeout(700) # specifically observe delayed first-visit tutorial
+            assert page.locator('#tut').count()==0, 'invite must not be blocked by tutorial'
             page.locator('.bulk-acc summary').click()
             page.locator('#bulk-text').fill('번호: 1\n문제: 2 + 2 = ?\n정답: 4\n해설: 두 수의 합')
             page.locator('#bulk-add-btn').click()

@@ -46,3 +46,27 @@ test('QA excerpts rank query text without transmitting undisplayed long source',
  const src=C.qaSources(refs,'computed tomography')[0];assert.ok(src.text.includes('computed tomography'));assert.ok(src.text.length<=3600);
  assert.throws(()=>C.qaSources([], '질문'));
 });
+
+test('PDF QA uses actual extracted page text only, checks active page and does not save without action',async()=>{
+ const {readFileSync}=await import('node:fs'),src=readFileSync(new URL('../noah-studio.js',import.meta.url),'utf8');
+ const start=src.indexOf("on('studio-pdf-ask',"),end=src.indexOf('let findOffset=',start);
+ const code=src.slice(start,end);
+ let handler,providerResolve,calls=0,source;
+ const page={id:'pdf1',n:2,originalText:'Original source facts'},owner={},active={id:'pdf1',name:'PDF example'},root={isConnected:true},els={'studio-pdf-question':{value:'What facts?'},'studio-pdf-answer':{innerHTML:'',replaceChildren(){this.innerHTML='';}}};
+ let alive=true;
+ const fn=new Function('on','run','guard','owner','root','view','active','D','qaRevision','C','alive','safe','confirm','invoke','say','card','E',code);
+ fn((id,x)=>handler=x,x=>x(),()=>{},owner,root,page,active,id=>els[id],0,C,()=>alive,()=>true,()=>true,(_kind,prompt)=>{calls++;source=prompt;return new Promise(resolve=>providerResolve=resolve);},()=>{},x=>x,x=>x);
+ const pending=handler();assert.equal(calls,1);assert.match(source,/Original source facts/);assert.doesNotMatch(source,/memo|blob/);
+ alive=false;providerResolve({status:'supported',answer:'answer',citations:[{index:0,quote:'Original source facts'}]});await pending;
+ assert.equal(els['studio-pdf-answer'].innerHTML,'');
+});
+test('local text AI rejects repeated simultaneous request, then releases lock after success and failure',async()=>{
+ const {readFileSync}=await import('node:fs'),src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const code=src.slice(src.indexOf('const aiTextPending='),src.indexOf('function aiPanel('));
+ let resolve,requests=0,tracks=0;
+ const f=new Function('scanModel','scanHeaders','scanRequest','SCAN_ENDPOINT','aiResponseData','parseAiJson','aiUsageTrack',code+';return aiJson;')(()=> 'fixture',()=>({'x-beta-token':'fixture-only'}),()=>{requests++;return new Promise(r=>resolve=r);},'/fixture',r=>r,s=>({value:JSON.parse(s),cut:false}),()=>tracks++);
+ const first=f('question',100);await assert.rejects(f('question',100),/같은 AI 요청/);assert.equal(requests,1);
+ resolve({content:[{type:'text',text:'{"text":"answer"}'}]});assert.equal((await first).text,'answer');
+ const second=f('question',100);resolve({content:[{type:'text',text:'not json'}]});await assert.rejects(second);assert.equal(requests,2);
+ const third=f('question',100);resolve({content:[{type:'text',text:'{"text":"retry"}'}]});assert.equal((await third).text,'retry');assert.equal(tracks,3);
+});

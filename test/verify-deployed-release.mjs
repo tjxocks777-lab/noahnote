@@ -47,8 +47,15 @@ export async function verifyRelease(origin,fetcher=fetch){
    if(raw.length!==fileBytes[name]||sha256(raw)!==digest)throw Error(path+' bytes mismatch');
   }));
  }
+ // Invite routing must deliver the same exact bytes, even to an old PWA client.
+ const inviteFiles=['index.html','noah-tutor-evidence.js','noah-studio.js','noah-atelier.js','noah-atelier.css'];
+ for(const name of inviteFiles){
+   const path=name==='index.html'?'/start/':'/start/'+name;
+   const raw=await get(path,fileBytes[name],true);
+   if(raw.length!==fileBytes[name]||sha256(raw)!==expected[name])throw Error(path+' bytes mismatch');
+ }
  await checkHealth();
- return {...RELEASE,files:files.length,status:'read-only release verification passed'};
+ return {...RELEASE,files:files.length,inviteFiles:inviteFiles.length,status:'read-only release verification passed'};
 }
 // Known nonpublic files should never be served. Do not read or print their bodies.
 const PRIVATE_PROBES=Object.freeze(['/index.html.orig','/wrangler.jsonc','/worker/index.js','/worker/release.js','/functions/api/sync.js','/test/verify-deployed-release.mjs','/.assetsignore','/.env']);
