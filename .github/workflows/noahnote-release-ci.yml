@@ -37,6 +37,8 @@ jobs:
         run: |
           node --test test/noah-unit-groups.test.mjs
           CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-unit-groups-smoke.py
+      - name: Verify V7 appearance and isolated notebook data
+        run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-atelier-smoke.py
       - name: Build Worker without uploading or touching KV
         run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/noahnote-build"
       - name: Verify real local Worker using disposable KV and exact public bytes
