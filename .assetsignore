@@ -11,3 +11,4 @@ wrangler.jsonc
 .assetsignore
 .gitignore
 *.md
+.claude
