@@ -53,3 +53,11 @@ test('INT86 owner changing after binary read prevents delivery and cancels strea
  const {kv,call,owner,version}=fixture();await call('register');const get=kv.get;let cancelled=false;kv.get=async(k,t)=>{if(t==='stream'){await kv.put(owner,'b'.repeat(64));return new ReadableStream({cancel(){cancelled=true;}});}return get(k,t);};
  assert.equal((await call('read&v='+version(0))).status,503);assert.equal(cancelled,true);
 });
+
+// INT89: owner must still be authorized after an asynchronous version listing.
+test('INT89 changed owner during enumeration cannot disclose backup versions',async()=>{
+ for(const op of ['login','list']){const {kv,call,owner,prefix,version}=fixture();await call('register');await kv.put(prefix+version(0),packet.buffer);const list=kv.list;kv.list=async opts=>{const result=await list(opts);await kv.put(owner,'b'.repeat(64));return result;};const r=await call(op);assert.equal(r.status,503);assert.equal((await r.json()).versions,undefined);assert.equal(kv._map.has(prefix+version(0)),true);}
+});
+test('INT89 owner re-read error or unknown owner blocks backup list without writes',async()=>{
+ for(const bad of [null,undefined,'broken',new Error('unavailable')]){const {kv,call,owner,prefix,version}=fixture();await call('register');await kv.put(prefix+version(0),packet.buffer);const get=kv.get;let reads=0;kv.get=async(k,t)=>{if(k===owner&&++reads===2){if(bad instanceof Error)throw bad;return bad;}return get(k,t);};const r=await call('list');assert.equal(r.status,503);assert.equal((await r.json()).versions,undefined);assert.equal(kv._map.size,2);}
+});
