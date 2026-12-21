@@ -61,3 +61,10 @@ test('duplicate report lists all matching terms including different meanings, es
  const before=JSON.stringify(bank),rows=unitDuplicateRows(bank,{});assert.equal(rows.length,4);assert.equal(rows[0][5],2);assert.equal(rows[1][1],'회사');
  const csv=unitDuplicateCsv(rows);assert.ok(csv.startsWith('\uFEFF'));assert.ok(csv.includes('"\'=cmd"'));assert.equal(JSON.stringify(bank),before);
 });
+test('compound part-of-speech names with trailing or embedded grammar terms are recognized',()=>{
+ for(const name of ['감정타동사','명사짝꿍타동사','짝없는자동사','지각사역동사','To부정사목적어동사'])assert.equal(unitCategory(name),'동사',name);
+ for(const name of ['명사짝꿍형용사','헷갈리는형용사','수량형용사명사수일치','be+형용사+전치사'])assert.equal(unitCategory(name),'형용사',name);
+ for(const name of ['사람명사','헷갈리는명사','가산불가산비교','불가산대표','순수명사(동명사형태)'])assert.equal(unitCategory(name),'명사',name);
+ assert.equal(unitCategory('목적격보어(형용사명사)'),'보어');assert.equal(unitCategory('동사형식 5형식 toV목적보어'),'동사');
+ assert.equal(unitDisplayName('해커스 보카 Day 01 · 채용'),'Day 01 · 채용');
+});

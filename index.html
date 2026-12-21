@@ -11018,7 +11018,7 @@ function unitPublisher(name){return /해커스|\bhackers\b/i.test(String(name||'
 function unitDisplayName(name){
   const raw=String(name||'기타').normalize('NFKC').trim();
   if(!unitPublisher(raw)&&!/^단어장(?:$|[\s:/·_\-]|day|\d)/i.test(raw))return raw.replace(/\s+/g,' ');
-  const stripped=raw.replace(/해커스|\bhackers\b/gi,' ').replace(/^\s*(?:단어장|단어|vocab(?:ulary)?)\s*(?=[\s:·_\-–—/]|\d|day|$)/i,' ').replace(/^[\s:·_\-–—/]+|[\s:·_\-–—/]+$/g,'').replace(/\s+/g,' ').trim();
+  const stripped=raw.replace(/해커스|\bhackers\b/gi,' ').replace(/^\s*(?:단어장|단어|보카|vocab(?:ulary)?)\s*(?=[\s:·_\-–—/]|\d|day|$)/i,' ').replace(/^[\s:·_\-–—/]+|[\s:·_\-–—/]+$/g,'').replace(/\s+/g,' ').trim();
   return stripped||'단어';
 }
 function unitNameKey(name){
@@ -11091,18 +11091,18 @@ function unitCategory(name){
   const clean=raw.replace(/^(?:(?:part|unit|chapter)\s*\d+\s*[:.\-]\s*|\d+[.)-]\s*|\d+\s+)/i,'');
   const t=clean.replace(/\s+/g,'');
   if(unitPublisher(raw)||/^단어장(?:$|[:/\-]|day|\d)/i.test(t))return '단어장';
-  if(/^(?:동사형식|동사|자동사|타동사|수여동사|조동사|be동사|일반동사|불규칙동사|[1-5]형식)|목적어동사$/.test(t))return '동사';
+  if(/^(?:동사형식|동사|자동사|타동사|수여동사|조동사|be동사|일반동사|불규칙동사|[1-5]형식)|(?:자동사|타동사|사역동사|지각동사|목적어동사|수여동사)$/.test(t))return '동사';
   if(/^(?:동명사|to부정사|부정사|현재분사|과거분사|분사)/i.test(t))return '준동사';
   if(/^(?:명사절|부사절|형용사절)?(?:등위|종속|상관)?접속사|^접속부사/.test(t))return '접속사';
   if(/^(?:인칭|소유|재귀|지시|부정|관계|의문)?대명사/.test(t))return '대명사';
   if(/^(?:(?:주격|목적격|주어|목적어|목적)?보어)|보어$/.test(t))return '보어';
-  if(/^형용사|형용사$/.test(t))return '형용사';
+  if(/^(?:(?:수량|능수|be\+)?형용사)|형용사$/.test(t))return '형용사';
   if(/^부사/.test(t))return '부사';
-  if(/^(?:가산|불가산|복합|추상|집합|고유|보통)?명사/.test(t))return '명사';
+  if(/^(?:(?:가산|불가산|복합|추상|집합|고유|보통|순수|사람)?명사|가산불가산|불가산대표)|명사$/.test(t))return '명사';
   if(/^전치사/.test(t))return '전치사';
   if(/^(?:관사|한정사)/.test(t))return '관사·한정사';
   if(/^(?:숙어|관용표현|구동사|콜로케이션|연어|빈출표현)/.test(t))return '숙어·표현';
-  if(/^(?:문법|시제|수동태|능동태|가정법|비교급|최상급|수일치|도치|관계절|문장구조)/.test(t))return '구문·문법';
+  if(/^(?:문법|시제|수동태|능동태|가정법|비교급|최상급|수일치|도치|관계절|문장구조|품사접미사)/.test(t))return '구문·문법';
   const en=clean.match(/^(verb|adjective|adverb|noun|pronoun|preposition|conjunction|gerund|infinitive|participle|complement)s?(?:[\s:/\-]|$)/i);
   if(en)return ({verb:'동사',adjective:'형용사',adverb:'부사',noun:'명사',pronoun:'대명사',preposition:'전치사',conjunction:'접속사',gerund:'준동사',infinitive:'준동사',participle:'준동사',complement:'보어'})[en[1].toLowerCase()];
   const path=raw.split(/\s+[/›>]\s+|\s*[›>]\s*/);
