@@ -18,6 +18,11 @@ try:
             page.goto(base)
             page.wait_for_function('dataReady===true')
             if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+            assert not page.locator('#rescue').evaluate('(el)=>el.open')
+            assert page.locator('#nn-tools-picker').is_hidden()
+            assert page.locator('#na-create').inner_text()=='첫 공책 만들기'
+            page.locator('#rescue summary').click()
+            assert page.locator('#na-create').is_visible()
             page.locator('#na-create').click()
             assert page.locator('[data-na-design]').count()==9
             page.locator('[data-na-design="7"]').click()
@@ -80,6 +85,62 @@ try:
             assert page.evaluate("JSON.parse(localStorage.getItem('noah-atelier-v7-appearance')).TEST.paper")=='ruled'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.locator('#switch-subject-btn').click()
+            assert page.locator('#subject-list .na-book').count()==1
+            page.close()
+        # Tester invite, Instagram-style viewport, account login/back and signup.
+        for mode in ('login','register','existing-backup'):
+            page=b.new_page(viewport={'width':375,'height':667},is_mobile=True,has_touch=True,
+                user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Instagram',
+                service_workers='block',reduced_motion='reduce')
+            def api(route):
+                url=route.request.url
+                if '/api/vault?op=' in url:
+                    versions=['1766320800000-00000000-0000-4000-8000-000000000001'] if mode=='existing-backup' else []
+                    route.fulfill(json={'ok':True,'versions':versions})
+                elif '/api/beta?op=status' in url:
+                    route.fulfill(json={'used':0,'limit':1000,'today':0,'daily':20})
+                elif url.startswith(base): route.continue_()
+                else: route.abort()
+            page.route('**/*',api)
+            page.goto(base+'/#beta='+'a'*64)
+            page.wait_for_function('dataReady===true')
+            if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+            assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==('a'*64)
+            assert page.locator('#rescue').evaluate('(e)=>!e.open')
+            assert page.locator('#nn-tools-picker').is_hidden()
+            page.locator('#subject-picker .f-account').click()
+            if mode=='register':
+                page.locator('#f-swap').click()
+                page.locator('#f-repeat').fill('test-pass-only-123!')
+            else: page.locator('#f-id').fill('a'*24)
+            page.locator('#f-pw').fill('test-pass-only-123!')
+            page.locator('#f-submit').click()
+            page.locator('#f-start-notebook').wait_for(state='visible')
+            assert page.locator('#f-save').is_disabled()
+            assert page.locator('#f-auto').is_disabled()
+            assert page.locator('#f-versions [data-version]').count()==(1 if mode=='existing-backup' else 0)
+            if mode=='login':
+                # Exact tester back pattern: still able to create immediately.
+                page.locator('#v-back').click()
+                assert page.locator('#na-create').is_visible()
+                assert not page.locator('#rescue').evaluate('(el)=>el.open')
+                page.locator('#na-create').click()
+            else:
+                page.locator('#f-start-notebook').click()
+            assert page.locator('#na-dialog').is_visible()
+            page.locator('[data-na-design="7"]').click()
+            page.locator('#na-dialog [name=name]').fill('Tester Note')
+            page.locator('#na-dialog [name=subject]').fill('NEW')
+            page.locator('.na-submit').click()
+            page.wait_for_function("currentSubject==='NEW'")
+            assert page.locator('#app-shell').is_visible()
+            assert page.evaluate("Object.keys(allSubjects).join(',')")=='NEW'
+            page.wait_for_function("!!JSON.parse(localStorage.getItem('noah-note-srs-data')||'{}').subjects?.NEW")
+            page.reload()
+            page.wait_for_function('dataReady===true')
+            if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+            assert page.evaluate("Object.hasOwn(allSubjects,'NEW')")
+            assert page.locator('#nn-tools-picker').is_visible()
             assert page.locator('#subject-list .na-book').count()==1
             page.close()
         b.close()
