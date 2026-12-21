@@ -63,6 +63,45 @@
    }
    return hits;
  }
+ // Capture exact current source; duplicate IDs and missing/empty materials are excluded.
+ function sourceCatalog(books){
+   const result=[];
+   for(const [book,b] of Object.entries(books||{}))for(const [type,items] of [['note',b?.notes],['question',b?.questions]]){
+     const count=new Map();for(const x of arr(items))if(x&&x.id!=null)count.set(id(x),(count.get(id(x))||0)+1);
+     for(const x of arr(items)){if(!x||x.id==null||count.get(id(x))!==1)continue;
+       const title=cut(x.title||x.question,240),text=cut(type==='note'?x.content:[x.question,x.answer,x.exp?.text||x.explanation,...Object.values(x.choices||{})].filter(Boolean).join('\n'),12000);
+       if(!title||!text)continue;
+       result.push({book,type,id:id(x),title,part:cut(x.part,120),text,snapshot:semanticSnapshot(x)});
+     }
+   }return result;
+ }
+ function sourcePayload(ref,index){return {index,title:ref.title,book:ref.book,part:ref.part,text:ref.text};}
+ const strictText=(x,n)=>typeof x==='string'&&x.trim()&&x.length<=n?x.trim():'';
+ function textbookReport(raw,sources){
+   if(!Array.isArray(raw?.sections)||!raw.sections.length||raw.sections.length>8)throw Error('교재 응답 형식을 확인해 주세요.');
+   const title=strictText(raw.title,180);if(!title)throw Error('교재 제목이 없어요.');
+   const sections=raw.sections.map(r=>{
+     const heading=strictText(r?.heading,180),content=strictText(r?.content,4000),quiz=strictText(r?.question,500),answer=strictText(r?.answer,1000);
+     if(!heading||!content||!quiz||!answer||!Array.isArray(r.sources)||!r.sources.length||r.sources.some(i=>!Number.isInteger(i)||i<0||i>=sources.length))throw Error('교재의 출처 또는 확인 문제를 검토할 수 없어요.');
+     return {heading,content,question:quiz,answer,sources:[...new Set(r.sources)]};
+   });return {title,sections};
+ }
+ function verifyReport(raw){
+   const verdict=raw?.verdict,reason=strictText(raw?.reason,3000),proposal=strictText(raw?.proposal,4000);
+   if(!['consistent','conflict','uncertain'].includes(verdict)||!reason)throw Error('해설 검토 결과를 읽지 못했어요.');
+   return {verdict,reason,proposal};
+ }
+ function matchAnswer(input,q){
+   const clean=x=>String(x??'').normalize('NFKC').trim().toLowerCase().replace(/\s+/gu,' ');
+   const answer=clean(q?.answer),given=clean(input);if(!given||!answer)return 'unknown';
+   if(given===answer||q?.choices&&given===clean(q.choices[q.answer]))return 'match';
+   return 'review';
+ }
+ function difficultyRecorded(q,t){
+   const dates=new Map();for(const r of arr(q?.recall)){if(!Array.isArray(r)||typeof r[0]!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r[0])||!Number.isFinite(Date.parse(r[0]))||new Date(r[0]).toISOString().slice(0,10)!==r[0]||r[0]>t||![0,1,true,false].includes(r[1]))continue;dates.set(r[0],Math.min(dates.get(r[0])??1,Number(r[1])));}
+   const last=[...dates].sort(([a],[b])=>a.localeCompare(b)).slice(-6);if(last.length<2)return 'unknown';
+   const miss=last.filter(r=>!r[1]).length/last.length;return miss>=.5?'hard':miss===0?'easy':'medium';
+ }
  function csv(text){
   text=String(text??'').replace(/^\ufeff/,'');if(text.length>12*1024*1024)throw Error('가져올 내용이 너무 커요. 파일을 나눠 주세요.');
   // Detect a separator only outside quoted header fields, including multiline headers.
@@ -127,5 +166,5 @@
    for(let k=0;k<4;k++)data[(y*width+x)*4+k]=(rgba[(b*w+a)*4+k]*(1-fx)+rgba[(b*w+c)*4+k]*fx)*(1-fy)+(rgba[(d*w+a)*4+k]*(1-fx)+rgba[(d*w+c)*4+k]*fx)*fy;
   }return {width,height,data};
  }
- return {documentQuad,quadProject,warpDocument,semanticCandidates,semanticCurrent,semanticHits,norm,key,bank,similar,duplicates,tags,candidates,csv,importRows,difficulty,quizPool,workload,snapshotDiff,formula,rect,documentBounds};
+ return {sourceCatalog,sourcePayload,textbookReport,verifyReport,matchAnswer,difficultyRecorded,documentQuad,quadProject,warpDocument,semanticCandidates,semanticCurrent,semanticHits,norm,key,bank,similar,duplicates,tags,candidates,csv,importRows,difficulty,quizPool,workload,snapshotDiff,formula,rect,documentBounds};
 });

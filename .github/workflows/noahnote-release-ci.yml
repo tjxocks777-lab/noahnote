@@ -29,6 +29,10 @@ jobs:
           CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-tutor-learning-smoke.py
       - name: Verify integrated learning interactions in headless Chromium
         run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-priority-bundle-smoke.py
+      - name: Verify second-priority study tools
+        run: |
+          node --test test/noah-phase2.test.mjs
+          CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-phase2-smoke.py
       - name: Build Worker without uploading or touching KV
         run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/noahnote-build"
       - name: Verify real local Worker using disposable KV and exact public bytes
