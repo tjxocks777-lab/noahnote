@@ -33,6 +33,13 @@
    }
    lines.push(out);return lines.join('\n').trim();
  }
+ function findText(text,query){
+   if(typeof text!=='string'||typeof query!=='string'||!query.trim())return [];
+   // exact indices in the original text; use case-fold only when length is unchanged.
+   const lower=text.toLowerCase(),q=query.toLowerCase(),fold=lower.length===text.length&&q.length===query.length,hay=fold?lower:text,needle=fold?q:query,out=[];
+   for(let start=0;out.length<1000;){const at=hay.indexOf(needle,start);if(at<0)break;out.push(at);start=at+needle.length;}
+   return out;
+ }
  async function savePage({id,title,txt,ar,current,capture,put,store,remove,referenced}){
    let attempted=false,committed=false;
    try{
@@ -125,5 +132,5 @@
      ensure(current);commit(staged);committed=true;return staged;
    }finally{if(!committed)for(const row of staged){try{if(referenced(row.id)===false)await remove(row.id);}catch(_){}}}
  }
- return Object.freeze({validFile,scale,text,savePage,engineLoader,openTask,readBytes,encodePage,getPage,waitRender,readText,withDocument,capturePages,persistAttachments});
+ return Object.freeze({findText,validFile,scale,text,savePage,engineLoader,openTask,readBytes,encodePage,getPage,waitRender,readText,withDocument,capturePages,persistAttachments});
 });
