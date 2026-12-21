@@ -86,11 +86,19 @@
    const selected=own(modes,mode)?mode:'explain';
    return follow&&hasAnswer?'학생의 마지막 입력을 직전 확인 질문 및 이전 대화와 비교하여 구체적 피드백을 주세요. 질문인지 답변인지 불확실하면 확인하세요. 다음 행동을 하나만 제안하세요.':modes[selected];
  }
+ // Compress only the outbound context, never saved or displayed conversations.
+ function compactTurns(turns){
+   return (Array.isArray(turns)?turns:[]).slice(-3).map((r,i,a)=>({
+     text:clean(r?.text,500),answer:clean(r?.answer,i===a.length-1?1500:500),
+     next:clean(r?.next,400),keyPoint:clean(r?.keyPoint,300),
+     reason:clean(r?.reason,180),mode:own(modes,r?.mode)?r.mode:'explain'
+   }));
+ }
  function response(r){
    if(!r||typeof r!=='object'||Array.isArray(r))throw Error('format');
    const explanation=clean(r.explanation,6000);
    if(!explanation)throw Error('format');
    return {reason:clean(r.reason,500)||'오답 원인을 판단할 근거가 부족해요.',explanation,question:clean(r.question,400),action:clean(r.action,300),keyPoint:clean(r.keyPoint,500)};
  }
- return Object.freeze({recall,wrong,aggregate,context,response,sourceSignature,evidenceSignature,profile,uniqueQuestions,modeInstruction});
+ return Object.freeze({recall,wrong,aggregate,context,response,sourceSignature,evidenceSignature,profile,uniqueQuestions,modeInstruction,compactTurns});
 });

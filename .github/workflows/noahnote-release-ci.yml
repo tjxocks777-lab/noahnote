@@ -9,7 +9,7 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,6 +41,10 @@ jobs:
         run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-atelier-smoke.py
       - name: Verify tester invite through notebook, AI tutor, quota and reload
         run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-beta-e2e.py
+      - name: Verify Safari-like WebKit phone and tablet tester flow
+        run: |
+          python -m playwright install --with-deps webkit
+          NOAH_BROWSER_ENGINE=webkit python test/browser-beta-e2e.py
       - name: Build Worker without uploading or touching KV
         run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/noahnote-build"
       - name: Verify real local Worker using disposable KV and exact public bytes

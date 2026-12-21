@@ -107,3 +107,10 @@ test('long term comparison does not infer improvement from a small or absent sam
  assert.deepEqual(l.comparison,{deltaPercentagePoints:null,status:'limited'});
  assert.equal(l.older62.accuracy,null);
 });
+
+test('outbound tutor history is bounded but preserves latest question and original record',()=>{
+ const turns=Array.from({length:8},(_,i)=>({text:'student'+i,answer:'a'.repeat(6000),next:'question'+i,reason:'r'.repeat(600),keyPoint:'k'.repeat(900),mode:'check'}));
+ const before=JSON.stringify(turns), compact=E.compactTurns(turns);
+ assert.equal(compact.length,3);assert.equal(compact[2].next,'question7');assert.equal(compact[2].answer.length,1500);assert.equal(compact[0].answer.length,500);
+ assert.equal(JSON.stringify(turns),before);assert.ok(JSON.stringify(compact).length<6000);
+});
