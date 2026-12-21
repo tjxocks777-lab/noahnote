@@ -18,7 +18,7 @@ jobs:
       - name: Verify exact release bytes
         run: sha256sum -c .github/noahnote-release-sha256.txt
       - name: Run isolated sync, scan and vault regression tests
-        run: node --test test/sync-api.test.mjs test/scan-api.test.mjs test/scan-ingress.test.mjs test/noah-vault-enumeration.test.mjs test/noah-vault-pending.test.mjs test/noah-vault-registration-receipt.test.mjs test/noah-vault-restore-guard.test.mjs test/noah-vault-safety.test.mjs
+        run: node --test test/sync-api.test.mjs test/scan-api.test.mjs test/scan-ingress.test.mjs test/noah-vault-enumeration.test.mjs test/noah-vault-pending.test.mjs test/noah-vault-registration-receipt.test.mjs test/noah-vault-restore-guard.test.mjs test/noah-vault-safety.test.mjs test/noah-int1.test.mjs test/noah-pwa-cache.test.mjs
       - name: Build Worker without uploading or touching KV
         run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/noahnote-build"
       - name: Verify real local Worker using disposable KV and exact public bytes
