@@ -12,6 +12,11 @@
    if(/\d|[∑√∫±≤≥≠≈×÷∝∞ΔµμΩ°%]|\b(?:mGy|mSv|keV|MeV|kVp|mAs|Bq|MBq|Gy|Sv|mmHg|Hz)\b/i.test(s)||/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻₀₁₂₃₄₅₆₇₈₉]/u.test(raw))out.push('숫자·단위·수식 원본 대조');
    if(/\d[OIl](?=\d|[.,])|(?<=\d[.,])[OIl](?=\d)|(?:^|\s)[OIl](?=[.,]\d)|\d[.,]{2,}\d/u.test(s))out.push('혼동 문자·소수점 확인');
    if(/(?:\d\s*[eE][+−-]?\s*\d|\d\s*[:：/]\s*\d|[−–—]\s*\d|\d\s*(?:mm|cm|mg|mL|kV|mA|ms|s|kg|μm|µm)\b)/iu.test(s))out.push('부호·지수·비율·단위 대조');
+   // Structured table delimiters, uncertain OCR confusables and formula layout
+   // must be checked against the image, not auto-corrected or silently trusted.
+   if(/(?:^|\n)\s*(?:\|[^\n]+\||[^\n]*\t[^\n]*)/u.test(raw)||/(?:^|\n)\s*[^\n]+(?: {2,}[^\n]+){2,}/u.test(raw))out.push('표의 행·열 및 대응 값 확인');
+   if(/(?:\b[OIl][0-9]|[0-9][OIl]\b|[0-9]\s*[.,]\s*[OIl]|[OIl]\s*[.,]\s*[0-9])/u.test(s)&&!out.includes('혼동 문자·소수점 확인'))out.push('혼동 문자·소수점 확인');
+   if(/(?:\d\s*(?:\^|\*\*|[×x])\s*[-−+]?\s*\d|[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉]|\b(?:10|e)\s*[-−+]\s*\d)/u.test(raw))out.push('수식의 위첨자·아래첨자·지수 확인');
    return out;
  }
  function issues(row,original=''){return [...new Set([typeof original==='string'?original.trim():'',...warnings(row)].filter(Boolean))];}
