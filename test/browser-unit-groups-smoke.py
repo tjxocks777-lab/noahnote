@@ -57,6 +57,19 @@ with sync_playwright() as p:
         assert page.evaluate('JSON.stringify(data)===before')
         page.evaluate('renderMemoList()')
         assert page.locator('#memo-list .mn-folder').count()==3
+        assert page.locator('.mn-index-tab').count()==4
+        assert page.locator('.mn-index-tab[aria-current="page"]').inner_text()=='전체 노트'
+        assert page.locator('.mn-page').is_visible()
+        page.locator('.mn-index-tab').filter(has_text='형용사').click()
+        assert page.locator('.mn-index-tab[aria-current="page"]').inner_text()=='형용사'
+        assert page.locator('.mn-book').count()==1
+        page.locator('.mn-index-all').click()
+        assert page.locator('.mn-folder').count()==3
+        page.evaluate("document.documentElement.dataset.theme='dark'")
+        assert page.locator('.mn-page').evaluate("(el)=>getComputedStyle(el).backgroundColor")=='rgb(28, 38, 58)'
+        page.evaluate("delete document.documentElement.dataset.theme")
+        assert page.locator('.mn-page').evaluate("(el)=>getComputedStyle(el).backgroundColor")=='rgb(255, 253, 247)'
+        assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
         assert page.locator('#memo-list .memo-row').count()==0
         page.locator('#memo-list .mn-card').filter(has_text='동사').click()
         assert page.locator('#memo-list .mn-book').count()==2
@@ -67,6 +80,9 @@ with sync_playwright() as p:
         assert page.locator('.mn-book:visible').count()==1
         page.locator('.mn-book:visible').click()
         assert page.locator('.memo-row').count()==1
+        assert page.locator('.mn-index-tab[aria-current="page"]').inner_text()=='동사'
+        assert page.locator('.mn-word-grid').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length")==1
+        assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
         assert page.locator('.memo-def').get_attribute('aria-hidden')=='true'
         page.locator('.memo-click-area').click()
         assert page.locator('.memo-def').get_attribute('aria-hidden')=='false'
