@@ -1420,6 +1420,37 @@
 #fp-modal .ie-box{overflow-y:auto}
 #fp-list{min-height:76px}
 #fp-modal .ie-box>*:not(#fp-list){flex:none}
+/* Compact grouped unit picker with separate expand and select controls. */
+#fp-modal .fp-tools{flex-wrap:wrap;gap:6px;padding-bottom:6px}
+#fp-modal .fp-tools button+button{margin-left:0}
+#fp-modal .fp-tools #fp-view-mode{margin-left:auto}
+.fp-search-row{padding:0 18px 9px;display:flex;flex-direction:column;gap:6px}
+#fp-search{box-sizing:border-box;width:100%;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--paper);color:var(--ink);font:inherit}
+#fp-selected{font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+#fp-list{min-height:100px}
+.fp-group{border-bottom:1px solid var(--line)}
+.fp-group-head{display:flex;align-items:center;gap:8px;min-height:54px}
+.fp-group-head>input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)}
+.fp-group-head>button{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;padding:9px 0;min-height:48px;border:0;background:none;color:var(--ink);font:600 15px var(--font-body);cursor:pointer}
+.fp-group-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.fp-group-name small,.memo-parent summary small{display:block;color:var(--ink-soft);font-size:11px;font-weight:400;margin-top:3px}
+.fp-group-count{font-size:12px;color:var(--ink-soft);white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:400}
+.fp-chevron{display:block;flex:none;width:7px;height:7px;border-right:1.7px solid var(--ink-soft);border-bottom:1.7px solid var(--ink-soft);transform:rotate(-45deg);margin:0 5px 0 3px}
+[aria-expanded=true]>.fp-chevron,.memo-parent[open]>summary>.fp-chevron{transform:rotate(45deg)}
+.fp-group-rows{padding-left:12px;background:var(--paper);border-radius:12px;margin-bottom:6px}
+.fp-group-rows[hidden]{display:none}
+#fp-modal .fp-group-rows .fp-row{padding:11px 8px;min-height:44px;box-sizing:border-box}
+.fp-group-rows .fp-row:last-child{border-bottom:none}
+.fp-empty{text-align:center;color:var(--ink-soft);padding:20px 4px;font-size:14px}
+.memo-parent{border-bottom:1px solid var(--line)}
+.memo-parent:last-child{border-bottom:0}
+.memo-parent>summary{display:flex;align-items:center;gap:10px;min-height:58px;padding:12px 16px;box-sizing:border-box;cursor:pointer;font-weight:650;color:var(--ink);list-style:none}
+.memo-parent>summary::-webkit-details-marker{display:none}
+.memo-parent>summary>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.memo-parent-n{color:var(--ink-soft);font-weight:500;font-variant-numeric:tabular-nums}
+#memo-list .memo-parent>.memo-group{margin:0 0 0 12px}
+#memo-list .memo-parent[open]>summary{background:var(--paper)}
+
 #wt-stage button{touch-action:manipulation}
 #wt-stage button:disabled{cursor:default}
 .spell-wrap,.mem-wrap,.rain-wrap{width:100%;padding-top:9px;flex:none}
@@ -2316,7 +2347,7 @@ html[data-theme=dark] .v-boat{stroke:#626977}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT93-STUDY-TOOLS</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT94-UNIT-GROUPS</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -2679,7 +2710,7 @@ html[data-theme=dark] .v-boat{stroke:#626977}
       <div id="word-tabs"><button type="button" data-play="test" aria-pressed="true">4지선다 단어시험</button></div>
       <label class="scan-choice">단어 수<select id="word-count"><option value="5">5개</option><option value="10">10개</option><option value="20" selected>20개</option><option value="30">30개</option></select></label>
     </div>
-    <span id="word-error" role="status"></span><div class="fp-tools"><button type="button" id="fp-all">전체 선택</button><button type="button" id="fp-none">전체 해제</button></div>
+    <span id="word-error" role="status"></span><div class="fp-tools"><button type="button" id="fp-all">전체 선택</button><button type="button" id="fp-none">전체 해제</button><button type="button" id="fp-view-mode">단원별 보기</button></div><div class="fp-search-row"><input id="fp-search" type="search" placeholder="카테고리 · 단원 검색" aria-label="단원 검색"><span id="fp-selected" aria-live="polite"></span></div>
     <div class="ie-body" id="fp-list"></div>
     <div class="ie-foot">
       <button class="btn outline" id="fp-cancel" type="button">취소</button>
@@ -5357,7 +5388,7 @@ function applyMemoSelUI(container){
     const on = memoSelCat!==null && g.dataset.cat===memoSelCat;
     g.classList.toggle('selecting', on);
     g.querySelector('.memo-group-sel-btn').textContent = on ? '분류 전체선택' : '선택';
-    if(on) g.classList.add('expanded');
+    if(on){g.classList.add('expanded');const parent=g.closest('.memo-parent');if(parent)parent.open=true;}
     g.querySelectorAll('.memo-sel-cb').forEach(cb=>{
       cb.checked = memoSel.has(cb.dataset.id);
       cb.closest('.memo-row').classList.toggle('sel', cb.checked);
@@ -5407,6 +5438,7 @@ function attachMemoSelect(container){
 function renderMemoList(){
   const container = document.getElementById('memo-list');
   const prevOpen = new Set(Array.from(container.querySelectorAll('.memo-group.expanded')).map(g=>g.dataset.cat));   // 지우거나 고친 뒤에도 펼쳐 둔 분류는 그대로
+  const parentOpen=new Set(Array.from(container.querySelectorAll('.memo-parent[open]')).map(g=>g.dataset.unit));
   const items = data.questions.filter(q=>q.type==='memo');
   if(items.length===0){
     memoSelCat = null; memoSel.clear();
@@ -5414,7 +5446,7 @@ function renderMemoList(){
     return;
   }
 
-  const groups = {};
+  const groups = Object.create(null);
   items.forEach(q=>{
     const cat = q.part || '기타';
     if(!groups[cat]) groups[cat] = [];
@@ -5446,6 +5478,16 @@ function renderMemoList(){
     </div>`;
   }).join('');
 
+  const parents=unitGroups(catNames.map(cat=>[cat,groups[cat].length]));
+  if(parents.some(g=>g.name!=='기타 단원')){
+    const nodes=new Map([...container.querySelectorAll('.memo-group')].map(g=>[g.dataset.cat,g]));
+    for(const group of parents){
+      const details=document.createElement('details');details.className='memo-parent';details.dataset.unit=group.name;
+      details.open=parentOpen.has(group.name)||group.rows.some(([cat])=>prevOpen.has(cat));
+      const summary=document.createElement('summary');summary.innerHTML=`<span>${escapeHtml(group.name)}<small>${group.rows.length}개 단원</small></span><span class="memo-parent-n">${group.total}</span><span class="fp-chevron" aria-hidden="true"></span>`;
+      details.append(summary);for(const [cat] of group.rows)details.append(nodes.get(cat));container.append(details);
+    }
+  }
   container.querySelectorAll('.memo-group').forEach(g=>{ if(prevOpen.has(g.dataset.cat)) g.classList.add('expanded'); });
   container.querySelectorAll('.memo-group-title').forEach(title=>{
     title.addEventListener('click', ()=>{
@@ -10914,7 +10956,61 @@ function flItems(scope, cat, fav){
   return a;
 }
 
-const FP = { on:false, player:false, mode:'flash', sel:new Set(), wasPaused:false };
+/* Display-only category hierarchy. Never rewrite q.part, IDs, or study history. */
+function unitCategory(name){
+  const raw=String(name||'기타').normalize('NFKC').trim();
+  const clean=raw.replace(/^(?:(?:part|unit|chapter)\s*\d+\s*[:.\-]\s*|\d+[.)-]\s*|\d+\s+)/i,'');
+  const t=clean.replace(/\s+/g,'');
+  if(/^(?:동사형식|동사|자동사|타동사|수여동사|조동사|be동사|일반동사|불규칙동사|[1-5]형식)|목적어동사$/.test(t))return '동사';
+  if(/^(?:동명사|to부정사|부정사|현재분사|과거분사|분사)/i.test(t))return '준동사';
+  if(/^(?:명사절|부사절|형용사절)?(?:등위|종속|상관)?접속사|^접속부사/.test(t))return '접속사';
+  if(/^(?:인칭|소유|재귀|지시|부정|관계|의문)?대명사/.test(t))return '대명사';
+  if(/^형용사/.test(t))return '형용사';
+  if(/^부사/.test(t))return '부사';
+  if(/^(?:가산|불가산|복합|추상|집합|고유|보통)?명사/.test(t))return '명사';
+  if(/^전치사/.test(t))return '전치사';
+  if(/^(?:관사|한정사)/.test(t))return '관사·한정사';
+  if(/^(?:숙어|관용표현|구동사|콜로케이션|연어|빈출표현)/.test(t))return '숙어·표현';
+  if(/^(?:문법|시제|수동태|능동태|가정법|비교급|최상급|수일치|도치|관계절|문장구조)/.test(t))return '구문·문법';
+  const en=clean.match(/^(verb|adjective|adverb|noun|pronoun|preposition|conjunction|gerund|infinitive|participle)s?(?:[\s:/\-]|$)/i);
+  if(en)return ({verb:'동사',adjective:'형용사',adverb:'부사',noun:'명사',pronoun:'대명사',preposition:'전치사',conjunction:'접속사',gerund:'준동사',infinitive:'준동사',participle:'준동사'})[en[1].toLowerCase()];
+  const path=raw.split(/\s+[/›>]\s+|\s*[›>]\s*/);
+  if(path.length>1&&path.every(x=>x.trim()&&!/[<>]/.test(x)))return path[0].trim();
+  return '기타 단원';
+}
+function unitGroups(cats){
+  const order=['동사','준동사','명사','형용사','부사','전치사','접속사','대명사','관사·한정사','구문·문법','숙어·표현'];
+  const m=new Map();
+  for(const [name,count] of cats){const key=unitCategory(name);if(!m.has(key))m.set(key,[]);m.get(key).push([name,count]);}
+  const rank=k=>k==='기타 단원'?100:order.includes(k)?order.indexOf(k):50;
+  return [...m].sort(([a],[b])=>rank(a)-rank(b)||a.localeCompare(b,'ko')).map(([name,rows])=>({name,rows,total:rows.reduce((n,r)=>n+r[1],0)}));
+}
+function unitMatches(name,query){return String(name).normalize('NFKC').toLowerCase().replace(/\s+/g,'').includes(String(query).normalize('NFKC').toLowerCase().replace(/\s+/g,''));}
+function unitSelection(rows,sel){const selected=rows.filter(([cat])=>sel.has(cat));return {units:selected.length,count:selected.reduce((sum,[,k])=>sum+k,0),checked:rows.length>0&&selected.length===rows.length,mixed:selected.length>0&&selected.length<rows.length};}
+const FP = { on:false, player:false, mode:'flash', sel:new Set(), wasPaused:false, groups:[], expanded:new Set(), flat:false };
+function fpRender(){
+  const list=flEl('fp-list'),query=flEl('fp-search').value.trim(),groups=FP.groups,flat=FP.flat||groups.every(g=>g.name==='기타 단원');
+  const row=([c,k])=>`<label class="fp-row"><input type="checkbox" data-cat="${escapeAttr(c)}"${FP.sel.has(c)?' checked':''}><span class="fp-name">${escapeHtml(c)}</span><span class="fp-n">${k}</span></label>`;
+  if(flat){list.innerHTML=groups.flatMap(g=>g.rows).filter(([c])=>unitMatches(c,query)).sort((a,b)=>naturalCompare(a[0],b[0])).map(row).join('');}
+  else list.innerHTML=groups.map((g,i)=>{
+    const rows=unitMatches(g.name,query)?g.rows:g.rows.filter(([c])=>unitMatches(c,query));if(!rows.length)return '';
+    const open=!!query||FP.expanded.has(g.name),id='fp-group-rows-'+i;
+    return `<section class="fp-group"><div class="fp-group-head"><input type="checkbox" data-fp-group="${i}" aria-label="${escapeAttr(g.name+' 전체 선택')}"><button type="button" data-fp-expand="${i}" aria-expanded="${open}" aria-controls="${id}"><span class="fp-group-name">${escapeHtml(g.name)}<small>${g.rows.length}개 단원</small></span><span class="fp-group-count" data-fp-count="${i}"></span><span class="fp-chevron" aria-hidden="true"></span></button></div><div id="${id}" class="fp-group-rows"${open?'':' hidden'}>${rows.map(row).join('')}</div></section>`;
+  }).join('');
+  if(!list.innerHTML)list.innerHTML='<p class="fp-empty">검색 결과가 없어요.</p>';
+  flEl('fp-view-mode').textContent=FP.flat?'카테고리별 보기':'단원별 보기';flEl('fp-view-mode').hidden=groups.every(g=>g.name==='기타 단원');
+  fpSelectionUI();
+}
+function fpSelectionUI(){
+  const list=flEl('fp-list');
+  list.querySelectorAll('[data-cat]').forEach(i=>{i.checked=FP.sel.has(i.dataset.cat);});
+  list.querySelectorAll('[data-fp-group]').forEach(i=>{const g=FP.groups[+i.dataset.fpGroup],v=unitSelection(g.rows,FP.sel);i.checked=v.checked;i.indeterminate=v.mixed;});
+  list.querySelectorAll('[data-fp-count]').forEach(el=>{const g=FP.groups[+el.dataset.fpCount],v=unitSelection(g.rows,FP.sel);el.textContent=v.count+' / '+g.total;});
+  const rows=FP.groups.flatMap(g=>g.rows),v=unitSelection(rows,FP.sel);
+  flEl('fp-selected').textContent='선택 '+v.units+'/'+rows.length+'개 단원 · '+v.count+'개';
+  fpFoot();
+}
+
 function fpCount(){ let n = 0; flCats().forEach(([c,k])=>{ if(FP.sel.has(c)) n += k; }); return n; }
 function fpFoot(){
   $id('word-error').textContent='';
@@ -10955,7 +11051,8 @@ function fpOpen(player, mode){
   FP.on = true; FP.player = !!player; FP.sel = new Set(cats.filter(([c])=>!off.has(c)).map(([c])=>c));
   FP.wasPaused = FL.paused;
   if(player){ flSetPause(true); flPanel(false); }
-  flEl('fp-list').innerHTML = cats.map(([c,k])=>`<label class="fp-row"><input type="checkbox" data-cat="${escapeAttr(c)}"${FP.sel.has(c) ? ' checked' : ''}><span class="fp-name">${escapeHtml(c)}</span><span class="fp-n">${k}</span></label>`).join('');
+  FP.groups=unitGroups(cats); FP.expanded=new Set(); FP.flat=false; flEl('fp-search').value='';
+  fpRender();
   fpFoot();
   flEl('fp-modal').classList.add('show');
 }
@@ -11706,12 +11803,25 @@ flEl('fl-pick').addEventListener('click', ()=>fpOpen(true));
 flEl('fp-cancel').addEventListener('click', ()=>fpClose(true));
 flEl('fp-go').addEventListener('click', fpGo);
 flEl('fp-modal').addEventListener('click', e=>{ if(e.target === flEl('fp-modal')) fpClose(true); });
-flEl('fp-all').addEventListener('click', ()=>{ FP.sel = new Set(flCats().map(([c])=>c)); flEl('fp-list').querySelectorAll('input').forEach(i=>i.checked = true); fpFoot(); });
-flEl('fp-none').addEventListener('click', ()=>{ FP.sel = new Set(); flEl('fp-list').querySelectorAll('input').forEach(i=>i.checked = false); fpFoot(); });
+flEl('fp-all').addEventListener('click', ()=>{ FP.sel = new Set(flCats().map(([c])=>c)); fpSelectionUI(); });
+flEl('fp-none').addEventListener('click', ()=>{ FP.sel = new Set(); fpSelectionUI(); });
+flEl('fp-search').addEventListener('input',fpRender);
+flEl('fp-view-mode').addEventListener('click',()=>{FP.flat=!FP.flat;fpRender();});
+flEl('fp-list').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-fp-expand]');if(!btn)return;
+  const group=FP.groups[+btn.dataset.fpExpand];if(!group)return;
+  const open=btn.getAttribute('aria-expanded')==='true';
+  if(open)FP.expanded.delete(group.name);else FP.expanded.add(group.name);
+  btn.setAttribute('aria-expanded',String(!open));flEl(btn.getAttribute('aria-controls')).hidden=open;
+});
 flEl('fp-list').addEventListener('change', e=>{
-  const i = e.target; if(!i.dataset || i.dataset.cat == null) return;
-  if(i.checked) FP.sel.add(i.dataset.cat); else FP.sel.delete(i.dataset.cat);
-  fpFoot();
+  const i=e.target;if(!i.dataset)return;
+  if(i.dataset.fpGroup!=null){
+    const group=FP.groups[+i.dataset.fpGroup];if(!group)return;
+    for(const [cat] of group.rows){if(i.checked)FP.sel.add(cat);else FP.sel.delete(cat);}
+  }else if(i.dataset.cat!=null){if(i.checked)FP.sel.add(i.dataset.cat);else FP.sel.delete(i.dataset.cat);}
+  else return;
+  fpSelectionUI();
 });
 
 function renderJournal(){

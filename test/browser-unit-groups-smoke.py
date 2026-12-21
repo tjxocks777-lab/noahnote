@@ -1,0 +1,67 @@
+"""Synthetic unit selection and memo hierarchy; no real notebooks or network."""
+import os, shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+src=(root/'index.html').read_text()
+modal=src[src.index('<div id="fp-modal"'):src.index('<div id="ie-modal"')]
+picker=src[src.index('function unitCategory('):src.index('/* ---------- 단어시험')]
+listeners=src[src.index("flEl('fp-cancel').addEventListener"):src.index('function renderJournal',src.index("flEl('fp-cancel').addEventListener"))]
+memo=src[src.index('function renderMemoList(){'):src.index("/* 카테고리별 '뜻 모두 보기",src.index('function renderMemoList(){'))]
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+    for width in [390,1280]:
+        page=browser.new_page(viewport={'width':width,'height':800})
+        page.route('**/*',lambda r:r.abort())
+        page.set_content('<style>'+src[src.index('<style>')+7:src.index('</style>')]+'</style>'+modal+'<div id="memo-list"></div>')
+        page.add_script_tag(content="""
+        const flEl=id=>document.getElementById(id),$id=flEl;
+        const escapeHtml=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),escapeAttr=escapeHtml;
+        const naturalCompare=(a,b)=>a.localeCompare(b,'ko',{numeric:true});
+        const data={questions:[{id:'1',type:'memo',part:'동사형식 1형식 단독자동사',question:'one',answer:'하나'},{id:'2',type:'memo',part:'동사형식 2형식 동사',question:'two',answer:'둘'},{id:'3',type:'memo',part:'형용사',question:'three',answer:'셋'},{id:'4',type:'memo',part:'명사',question:'four',answer:'넷'}]};
+        const before=JSON.stringify(data),FL={paused:false},flOk=q=>q.type==='memo';
+        let off=new Set(),started=[],memoSelCat=null,memoSel=new Set();
+        const flOffGet=()=>off,flOffSet=x=>off=x,flTopRefresh=()=>{},flCats=()=>{const m=new Map();for(const q of data.questions)m.set(q.part,(m.get(q.part)||0)+1);return [...m];};
+        const flItems=()=>data.questions.filter(q=>!off.has(q.part)),miniPool=(m,items)=>items,miniReason=()=>'',wtOpen=list=>{started=list.map(q=>q.id);return true;},miniStart=(m,list)=>wtOpen(list);
+        const showToast=()=>{},flSetPause=()=>{},flPanel=()=>{},flOpen=()=>{},flStart=()=>{},flShuffle=()=>{};
+        const buildMemoRowHtml=q=>'<div class="memo-row">'+escapeHtml(q.question)+'</div>',attachMemoRowHandlers=()=>{},attachRevealAll=()=>{},attachMemoSelect=()=>{},showConfirmModal=()=>{};
+        """)
+        page.add_script_tag(content=picker+'\n'+listeners+'\n'+memo)
+        page.evaluate("fpOpen(false,'test')")
+        assert page.locator('.fp-group').count()==3
+        assert page.locator('.fp-group-rows:visible').count()==0
+        page.click('#fp-none')
+        verb=page.get_by_role('checkbox',name='동사 전체 선택',exact=True)
+        verb.check()
+        assert page.evaluate('FP.sel.size')==2
+        assert '2개' in page.locator('#fp-go').inner_text()
+        page.locator('[data-fp-expand="0"]').click()
+        page.locator('[data-cat="동사형식 1형식 단독자동사"]').uncheck()
+        assert verb.evaluate('(e)=>e.indeterminate')
+        page.fill('#fp-search','단독자동사')
+        assert page.locator('.fp-group').count()==1
+        assert page.locator('[data-cat]').count()==1
+        assert verb.evaluate('(e)=>e.indeterminate')
+        verb.check()
+        assert page.evaluate('FP.sel.size')==2
+        page.fill('#fp-search','')
+        page.click('#fp-view-mode')
+        assert page.locator('.fp-group').count()==0
+        assert page.locator('[data-cat]:checked').count()==2
+        page.click('#fp-view-mode')
+        page.click('#fp-go')
+        assert page.evaluate("JSON.stringify(started)===JSON.stringify(['1','2'])")
+        assert page.evaluate('JSON.stringify(data)===before')
+        page.evaluate('renderMemoList()')
+        assert page.locator('#memo-list .memo-parent').count()==3
+        assert page.locator('#memo-list .memo-group').count()==4
+        page.locator('[data-unit="동사"]>summary').click()
+        assert page.locator('[data-unit="동사"] .memo-group:visible').count()==2
+        page.locator('[data-unit="동사"] .memo-group-title').first.click()
+        assert page.locator('[data-unit="동사"] .memo-group.expanded').count()==1
+        page.evaluate('renderMemoList()')
+        assert page.locator('[data-unit="동사"]').evaluate('(e)=>e.open')
+        assert page.evaluate('JSON.stringify(data)===before')
+        page.close()
+    browser.close()
+print('Category selection, partial state, search, original view, selected test input and memo hierarchy passed at 390px and 1280px.')
