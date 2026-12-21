@@ -2,10 +2,11 @@
 The upstream AI alone is simulated. No production data or API calls."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import os, shutil, subprocess, time, json, urllib.request
+import os, shutil, subprocess, time, json, urllib.request, secrets
 root=Path(__file__).resolve().parents[1]
 base='http://127.0.0.1:8788'
-server=subprocess.Popen(['node','test/beta-e2e-server.mjs'],cwd=root)
+fixture_key='격리 테스트 '+secrets.token_hex(24)
+server=subprocess.Popen(['node','test/beta-e2e-server.mjs'],cwd=root,env={**os.environ,'NOAH_FIXTURE_ADMIN_KEY':fixture_key})
 def req(path,body=None,headers=None):
     r=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json',**(headers or {})})
     with urllib.request.urlopen(r,timeout=10) as f:return json.load(f)
@@ -17,7 +18,7 @@ try:
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox'])
         for width in (375,1280):
-            invite=req('/api/beta?op=create',{'label':'Isolated '+str(width),'credits':30,'daily':2,'days':1},{'x-beta-admin-utf8':'테스트전용관리자인증키가나다라마바사🔑'.encode().hex()})
+            invite=req('/api/beta?op=create',{'label':'Isolated '+str(width),'credits':30,'daily':2,'days':1},{'x-beta-admin-utf8':fixture_key.encode().hex()})
             token=invite['link'].split('#beta=')[1]
             auth={'x-beta-token':token}
             assert req('/api/beta?op=status',{},auth)['used']==0
@@ -39,7 +40,27 @@ try:
             page.locator('#bulk-text').fill('번호: 1\n문제: 2 + 2 = ?\n정답: 4\n해설: 두 수의 합')
             page.locator('#bulk-add-btn').click()
             page.wait_for_function("data.questions.some(q=>q.question.includes('2 + 2'))")
+            page.locator('[data-na-tab=review]').click()
+            assert page.locator('#rv-modes').evaluate("(e)=>getComputedStyle(e).display==='grid'")
+            assert page.locator('#rv-modes .rv-mode').first.evaluate("(e)=>e.getBoundingClientRect().height>=100")
             page.locator('[data-na-tab=settings]').click()
+            page.locator('#beta-block summary').click()
+            page.locator('#beta-admin-key').fill(fixture_key)
+            page.locator('#beta-admin-list').click()
+            page.locator('#beta-testers .beta-tester').filter(has_text='Isolated '+str(width)).wait_for()
+            assert page.locator('#beta-block').evaluate('''e=>[...e.querySelectorAll('input:not([hidden])')].every(n=>{const r=n.getBoundingClientRect(), b=e.getBoundingClientRect();return r.height>=44&&r.left>=b.left&&r.right<=b.right+1})''')
+            page.locator('#beta-name').fill('UI invite '+str(width))
+            page.locator('#beta-credits').fill('10')
+            page.locator('#beta-daily').fill('1')
+            page.locator('#beta-days').fill('1')
+            page.locator('#beta-create').click()
+            page.locator('#beta-copy').wait_for()
+            assert '#beta=' in page.locator('#beta-link').input_value()
+            page.locator('#beta-testers .beta-tester').filter(has_text='UI invite '+str(width)).wait_for()
+            assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==token
+            assert req('/api/beta?op=status',{},auth)['used']==0
+            page.locator('#beta-block summary').click()
+
             if not page.locator('#nn-tools-settings').is_visible(): page.locator('#sync-block > h3').click()
             page.locator('#nn-tools-settings').click()
             page.locator('[data-nn-tool=teacher]').click()
