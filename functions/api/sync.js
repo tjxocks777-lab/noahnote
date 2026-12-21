@@ -37,6 +37,9 @@ const validStamp = stamp => (typeof stamp === 'string' && stamp.length > 0 && st
 const isStream = value => value instanceof ReadableStream;
 const cancelStream = value => { if (isStream(value)) { try { void value.cancel().catch(() => {}); } catch (_) {} } };
 
+// A storage exception or stale replica is not proof that a write failed.
+const readUnavailable = () => j({ error: 'snapshot read unavailable' }, 503);
+const writeUnconfirmed = () => j({ error: 'write verification pending' }, 503);
 const TEXT_H = { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' };
 
 // The application limits are much smaller than the platform's HTTP limit.
@@ -104,7 +107,7 @@ export async function onRequest({ request, env }) {
   if (request.method === 'GET') {
     if (!att && u.searchParams.get('meta')) {
       // Distinguish an absent key from an invalid/unknown storage response.
-      const pair = await s.getWithMetadata(k, 'stream');
+      let pair; try { pair = await s.getWithMetadata(k, 'stream'); } catch (_) { return readUnavailable(); }
       if (!record(pair) || !Object.hasOwn(pair, 'value') || !Object.hasOwn(pair, 'metadata')) {
         cancelStream(pair?.value);
         return j({ error: 'snapshot read unavailable' }, 503);
@@ -115,7 +118,7 @@ export async function onRequest({ request, env }) {
         return j({ error: 'snapshot metadata unavailable' }, 503);
       return j({ savedAt: String(pair.metadata.savedAt) });
     }
-    const v = await s.get(key, 'stream');
+    let v; try { v = await s.get(key, 'stream'); } catch (_) { return readUnavailable(); }
     if (v === null) return j({ error: 'not found' }, 404);
     if (!isStream(v)) return j({ error: 'snapshot read unavailable' }, 503);
     return new Response(v, { status: 200, headers: att ? TEXT_H : H });
@@ -130,13 +133,18 @@ export async function onRequest({ request, env }) {
       if (!/^data:image\/(png|jpeg|webp|gif|jpg);base64,[A-Za-z0-9+/]+={0,2}$/i.test(text) || text.split(',')[1].length % 4 !== 0) return j({ error: 'invalid attachment' }, 400);
       // IDs identify immutable attachments. Identical retry is a no-op; a visible
       // different value is a conflict. KV read + write is NOT a distributed CAS.
-      const prior = await s.get(key);
+      let prior; try { prior = await s.get(key); } catch (_) { return j({error:'attachment read unavailable'},503); }
       if (prior !== null && typeof prior !== 'string') return j({error:'attachment read unavailable'},503);
       if (prior !== null) {
         if (prior === text) return j({ ok: true });
         return j({ error: 'attachment conflict' }, 409);
       }
-      await s.set(key, text);
+      // Verify the exact attachment after writing; never roll back on uncertainty
+      // (a concurrent device might already have published the same immutable ID).
+      try {
+        await s.set(key, text);
+        if (await s.get(key) !== text) return writeUnconfirmed();
+      } catch (_) { return writeUnconfirmed(); }
       return j({ ok: true });
     }
     const snapshot = inspectSnapshot(text);
@@ -146,10 +154,10 @@ export async function onRequest({ request, env }) {
     if(expect!==null&&expect.length>64)return j({error:'invalid expect'},400);
     // One KV read for the body + metadata avoids comparing two independently
     // cached reads. This is still NOT a distributed compare-and-swap.
-    const pair=expect!==null?await s.getWithMetadata(k):null;
+    let pair; try { pair=expect!==null?await s.getWithMetadata(k):null; } catch (_) { return readUnavailable(); }
     if(expect!==null&&(!pair||!Object.hasOwn(pair,'value')||!Object.hasOwn(pair,'metadata')||!(pair.value===null||typeof pair.value==='string')))
       return j({error:'snapshot read unavailable'},503);
-    const old=expect!==null?pair.value:await s.get(k);
+    let old; try { old=expect!==null?pair.value:await s.get(k); } catch (_) { return readUnavailable(); }
     if(old!==null&&typeof old!=='string')return j({error:'snapshot read unavailable'},503);
     const oldDoc=old===null?null:inspectSnapshot(old);
     if(old!==null&&!oldDoc)return j({error:'existing snapshot needs recovery'},422);
@@ -164,7 +172,16 @@ export async function onRequest({ request, env }) {
     }
     if(!populated&&oldDoc?.populated)return j({error:'empty overwrite blocked'},422);
     // Best-effort guard: distributed KV is not atomic CAS.
-    await s.set(key, text, { savedAt: String(savedAt).slice(0, 64) });
+    // A failed PUT or mismatched readback is uncertain. Preserve the client
+    // journal and never overwrite or delete on behalf of a failed verification.
+    // This remains best-effort KV, not a distributed compare-and-swap.
+    try {
+      await s.set(key, text, { savedAt: String(savedAt).slice(0, 64) });
+      const verified = await s.getWithMetadata(key);
+      if (!record(verified) || verified.value !== text || !record(verified.metadata) ||
+          !validStamp(verified.metadata.savedAt) || String(verified.metadata.savedAt) !== savedAt)
+        return writeUnconfirmed();
+    } catch (_) { return writeUnconfirmed(); }
     return j({ ok: true });
   }
   return j({ error: 'method' }, 405);
