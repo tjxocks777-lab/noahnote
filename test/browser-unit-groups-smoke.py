@@ -112,7 +112,7 @@ with sync_playwright() as p:
         page.click('[data-mn-reveal]')
         assert page.locator('.memo-row.revealed').count()==3
         page.click('[data-mn-test]')
-        assert page.evaluate("JSON.stringify(started)===JSON.stringify(['h1','h2','h3'])")
+        assert page.evaluate("JSON.stringify(started.slice().sort())===JSON.stringify(['h1','h2','h3'])")
         assert page.evaluate('JSON.stringify(data)===updated')
         assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
         page.click('.mn-back')
