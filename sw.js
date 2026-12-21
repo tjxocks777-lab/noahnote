@@ -1,25 +1,117 @@
 /* NOAH NOTE 서비스워커 — 앱 껍데기를 저장해 두어 오프라인에서도 열리게 함 */
-const VER = 'noah-note-v4';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
+const BUILD = '20261221-INT88-VAULT-RECEIPT-SEARCH';
+// Every release must use its own cache: never stage new files into the active release.
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png','noah-tools.css','ark.css','ark-core.js','ark.js','ark-harbor.css','ark-harbor-core.js','ark-harbor.js','noah-pro-core.js','noah-exam-safe.js','noah-pdf-quick.js','noah-ocr-review.js','noah-variant-core.js','noah-planner-core.js','noah-tutor-evidence.js','noah-review-priority.js','noah-pro.js','noah-pro.css','noah-white.css','noah-studio.css','noah-studio-core.js','noah-studio.js','noah-studio-backup.js','noah-pdf-session.js','noah-learning-records.js','noah-xlsx.js','noah-viewport.css','noah-viewport.js','ark-chart.webp','ark-ocean.webp'];
+// RELEASE_HASHES_BEGIN
+const RELEASE_HASHES = Object.freeze({
+  "./": "352b1802cc75c3fe27ac3720e42e1cdb491c86835ea29fb1ab9a57d715e58ff7",
+  "index.html": "352b1802cc75c3fe27ac3720e42e1cdb491c86835ea29fb1ab9a57d715e58ff7",
+  "manifest.webmanifest": "6f2ecc3aa69960741cd7cb0bd27d29a74d5647ae7447f20c8256fb17216c9ade",
+  "icon-192.png": "2ea8f8817c7676321589d5bb10c94ca16e13978901f26e6d84cd42a92c819bba",
+  "icon-512.png": "ceb0dd950cd8731d171ad6b2f2ffe3e42146c036d237051342f7c01752f3540f",
+  "icon-180.png": "e390900c21b84db6f207feef7f06de55794fffedf58d34bdfac1a554466ae9c0",
+  "noah-tools.css": "a94fb3fc7dcf75c858fd2162a9b64614ce29523a87c66b1c4aaa95fc3d5043d3",
+  "ark.css": "31087fc23ab27240688e4e79d2a5684070cb5dd8c4a8dc2aae69b872379c5943",
+  "ark-core.js": "b97d54d686264a41cb6eca92181db31acbaf5ed351d9caa6e05cb23b4d1bc8e3",
+  "ark.js": "77c8758fe75ce59ee81e6e81fc430282171e40beab2a69c3ebaa13d08a754b43",
+  "ark-harbor.css": "1edc7b6ef6ce786d661d6788542826836239645ac3216effff5a5dde516a9967",
+  "ark-harbor-core.js": "55955adb98bd50a79319d8623f0f247349e1cd418f962e7ee3b5283ac7afb31e",
+  "ark-harbor.js": "54142007942cae17941178715bce37d9150b401877c8b47f93acbc4967da77bc",
+  "noah-pro-core.js": "b3ad930b1a1be20c9833f76a5b8cb7e67e4b53320685974c776d1209ef166f64",
+  "noah-exam-safe.js": "d305839c5bcf675da50e8595ba2d10c6329392c8672e5a292950ee35fc7b0231",
+  "noah-pdf-quick.js": "d41bde0938698abb318ca70b71ab13a72730a24c8aa270b3708d85956904efdc",
+  "noah-ocr-review.js": "6f5143bf301f5cd342e02b1a0496297c550074c07a2e9751d7e1ed0f7e3150fd",
+  "noah-variant-core.js": "2f7847faeb15aad768dc822c3555bcbf2cc42d3327ef90ddc95a63e0bc326a8f",
+  "noah-planner-core.js": "212c6785238710f2d33dd2418c1c9f9d543313f4e46de2a24bbace2a60cf0f7a",
+  "noah-tutor-evidence.js": "9c759941452100e48dc90c12b0f42dffcffe723a21c0a34a3a9c1ccb825c1508",
+  "noah-review-priority.js": "d5ad309f4b35af5fe272343ee644b82a45bb4fca99ca14d16203aa57717b0dda",
+  "noah-pro.js": "850fed97ade3fadb0458d5569341196cb0cec35f511508cc0bb4cb5ce78c14eb",
+  "noah-pro.css": "faa4d990097d4b328f1f77f3fef670c3fb8b0fe155196de2cd33fbceec3bbf5a",
+  "noah-white.css": "ff48f55521370e35c21cd840e0266e3ce989caf7f1cc7747b94718d5e1ab8f10",
+  "noah-studio.css": "9638cecfa6bd4ecc549cdb588a1f2fd4114bf8031311dd981f2e1ad64790dbca",
+  "noah-studio-core.js": "5683c82ef7cf0e4f83fdb1d72a490fe7a7ce2d103d50d01b5df712682aae703f",
+  "noah-studio.js": "721ec30280d8e6387fecb553f1d94bb13a30e7d64d9e6aacce83f730888f0e6c",
+  "noah-studio-backup.js": "9368b4b228d3ade562d81d344b0e01b10f43811e3f3ee5fe6a849aea60fa18cc",
+  "noah-pdf-session.js": "da0d1247161f62b5d1540e9471a5d70b3feb76cf37f51a18447347affd74b21d",
+  "noah-learning-records.js": "b8cdafd16fb1fced8a86688ba92c50d446d22f5ee8f65332f396fbac48d6b352",
+  "noah-xlsx.js": "da911625845b78753f6e728f357e7a8b854a9ae4f3e54e3ba3575436a4f3618f",
+  "noah-viewport.css": "9f5a6529bf6a09a0dc44225391675abcc9c55e92830a9724eddbbc51b4e4c95e",
+  "noah-viewport.js": "d7c17573f577a16b9cd6e1ec17efb639b4cfa70a9c5895c1240ed19a610397a5",
+  "ark-chart.webp": "9bfd5a498a6add2e12f59d1d8efaac2c153d45e9e2067b410bfaa6af6e64960f",
+  "ark-ocean.webp": "f320c2fbd374dfb9c13c3dc3dcc643e78b68987670728c498d6724fbc2aca486"
+});
+const RELEASE_ID = "7d4a1fc9d087c676";
+// RELEASE_HASHES_END
+const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
+// Do not activate a partial shell or erase the last working offline cache.
+const shellURL = path => new URL(path, self.registration.scope);
+const shellPaths = new Set(SHELL.map(path => shellURL(path).pathname));
+const appPaths = new Set(['./','index.html'].map(path => shellURL(path).pathname));
+const appURL = shellURL('index.html').href;
+const pathKeys = new Map(SHELL.map(p=>[shellURL(p).pathname,p]));
+const marker = /id="app-ver">([^<]+)</;
+async function validApp(response, expected){
+  if(!response || !response.ok || response.redirected) return false;
+  if(!/text\/html/i.test(response.headers.get('content-type')||'')) return false;
+  try { const m=marker.exec(await response.clone().text()); return !!m && (!expected || m[1].trim()===expected); }
+  catch (_) { return false; }
+}
+// A successful HTTP response can still be an HTML login/error page in place of JS/CSS.
+function validAsset(response,path){
+  if(!response || !response.ok || response.redirected) return false;
+  const type=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+  if(path.endsWith('.js')) return /^(?:text|application)\/(?:x-)?(?:java|ecma)script$/.test(type);
+  if(path.endsWith('.css')) return type==='text/css';
+  if(path.endsWith('.webmanifest')) return type==='application/manifest+json'||type==='application/json';
+  if(path.endsWith('.png')) return type==='image/png';
+  if(path.endsWith('.webp')) return type==='image/webp';
+  return false;
+}
+// Match actual bytes, not just a status code/MIME/build label. The expected
+// digests are embedded in this worker, not fetched from a possibly newer release.
+async function validRelease(response,path){
+  const key=pathKeys.get(path);
+  if(!key||!Object.prototype.hasOwnProperty.call(RELEASE_HASHES,key))return false;
+  if(appPaths.has(path)?!await validApp(response,BUILD):!validAsset(response,path))return false;
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer());
+    const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+    return hex===RELEASE_HASHES[key];
+  }catch(_){return false;}
+}
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).catch(()=>{}).then(() => self.skipWaiting()));
+  e.waitUntil((async()=>{
+    const cache=await caches.open(VER);
+    await cache.addAll(SHELL.map(path=>new Request(shellURL(path), {cache:'reload'})));
+    for(const path of SHELL){
+      const url=shellURL(path);
+      if(!await validRelease(await cache.match(url.href),url.pathname))throw Error('Offline shell integrity mismatch: '+path);
+    }
+    // Natural waiting lifecycle: existing controlled tabs keep their own code.
+    // Never skipWaiting() into an older document or claim an uncontrolled tab.
+  })());
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async()=>{
+    const ks=await caches.keys();
+    await Promise.all(ks.filter(k=>k!==VER&&(k.startsWith('noah-note-v')||k.startsWith('noah-note-ark-'))).map(k=>caches.delete(k)));
+  })());
 });
 /* 다른 앱의 '공유' 메뉴로 보낸 사진·PDF·글을 받아 잠깐 보관했다가 앱으로 넘김 (안드로이드 설치 앱) */
 async function handleShare(req){
   try{
-    const fd = await req.formData();
-    const cache = await caches.open('noah-share');
-    for(const k of await cache.keys()) await cache.delete(k);
-    const files = fd.getAll('media').filter(f => f && typeof f !== 'string');
-    let i = 0;
-    for(const f of files){ await cache.put('/shared-file/' + (i++), new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream', 'x-name': encodeURIComponent(f.name || 'file') } })); }
-    const text = [fd.get('title'), fd.get('text'), fd.get('url')].filter(Boolean).join('\n');
-    await cache.put('/shared-text', new Response(text, { headers: { 'content-type': 'text/plain;charset=utf-8' } }));
-  }catch(_){}
-  return Response.redirect(new URL('./?share=1', self.registration.scope).href, 303);
+    const fd=await req.formData(),payload=new FormData();
+    for(const k of ['title','text','url']){const v=fd.get(k);if(typeof v==='string'&&v.trim())payload.append(k,v);}
+    for(const f of fd.getAll('media'))if(typeof f!=='string')payload.append('media',f,f.name||'file');
+    if(!Array.from(payload.keys()).length)throw Error('empty share');
+    // One cache write commits the entire request. Never clear an earlier share to make room.
+    const cache=await caches.open('noah-share-v2');
+    const key=shellURL('shared-batch/'+crypto.randomUUID()).href;
+    await cache.put(key,new Response(payload));
+    return Response.redirect(new URL('./?share=1',self.registration.scope).href,303);
+  }catch(_){
+    return new Response('공유 자료를 보관하지 못했어요. 저장 공간을 확인하고 원래 앱에서 다시 공유해 주세요. 기존 공유 원본은 지우지 않았어요.',{status:503,headers:{'content-type':'text/plain;charset=utf-8'}});
+  }
 }
 /* 복습 알림 */
 self.addEventListener('push', e => {
@@ -33,22 +125,34 @@ self.addEventListener('notificationclick', e => {
     return self.clients.openWindow('./');
   }));
 });
+async function serveShell(req, isApp){
+  const cache=await caches.open(VER).catch(()=>null);
+  const key=isApp?appURL:shellURL(pathKeys.get(new URL(req.url).pathname)).href;
+  const path=new URL(req.url).pathname;
+  const fallback=async()=>{try{
+    const saved=cache?await cache.match(key):undefined;
+    return await validRelease(saved,isApp?shellURL('index.html').pathname:path)?saved:undefined;
+  }catch(_){return undefined;}};
+  try{
+    // The installed shell is an immutable offline snapshot. Do not mix later
+    // HTML and JS/CSS into it while a different release is being installed.
+    const response=await fetch(req,{cache:'no-cache'});
+    const unexpected=response.ok&&!await validRelease(response,path);
+    if(!response.ok||unexpected){const saved=await fallback();if(saved)return saved;
+      if(unexpected)return new Response('Invalid app resource',{status:502,headers:{'content-type':'text/plain'}});
+    }
+    return response;
+  }catch(error){const saved=await fallback();if(saved)return saved;throw error;}
+}
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  const url = new URL(req.url);
-  if(req.method === 'POST' && url.pathname.endsWith('/share-target')){ e.respondWith(handleShare(req)); return; }
-  if(req.method !== 'GET') return;
-  if(url.protocol !== 'http:' && url.protocol !== 'https:') return;
-  if(url.pathname.startsWith('/api/')) return;
-  if(url.searchParams.has('_v')) return;                     // 앱의 새 버전 확인 요청 — 저장하지 않고 항상 인터넷으로
-  if(url.hostname === 'api.anthropic.com') return;           // 스캔(AI) 요청은 항상 인터넷으로
-  if(req.mode === 'navigate'){                                // 화면: 인터넷이 되면 최신, 안 되면 저장본
-    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(VER).then(c => c.put('index.html', cp)); return r; })
-      .catch(() => caches.match('index.html').then(r => r || caches.match('./'))));
-    return;
-  }
-  e.respondWith(caches.match(req).then(hit => {                // 나머지(아이콘·글꼴 등): 저장본 먼저, 뒤에서 갱신
-    const net = fetch(req).then(r => { if(r && (r.ok || r.type === 'opaque')){ const cp = r.clone(); caches.open(VER).then(c => c.put(req, cp)); } return r; }).catch(() => hit);
-    return hit || net;
-  }));
+  const req=e.request, url=new URL(req.url), scope=shellURL('./');
+  // API, external resources, and any non-shell GET must not enter the app cache.
+  if(url.origin!==scope.origin || !url.pathname.startsWith(scope.pathname))return;
+  if(req.method==='POST'&&url.pathname===shellURL('share-target').pathname){e.respondWith(handleShare(req));return;}
+  if(req.method!=='GET')return;
+  // Only the non-navigation app version probe may read the newer HTML.
+  if(req.mode!=='navigate'&&appPaths.has(url.pathname)&&url.searchParams.has('_v'))return;
+  if(req.mode==='navigate'&&appPaths.has(url.pathname)){e.respondWith(serveShell(req,true));return;}
+  if(req.mode==='navigate'||!shellPaths.has(url.pathname))return;
+  e.respondWith(serveShell(req,false));
 });

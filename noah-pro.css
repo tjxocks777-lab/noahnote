@@ -1,0 +1,14 @@
+.pro{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+.pro .v-card{min-width:0;display:grid;gap:8px}
+.pro .v-btn{min-height:44px;white-space:normal;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.pro input:not([type=checkbox]),.pro select,.pro textarea{display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-size:16px}
+.pro label{display:grid;gap:5px}
+.pro label.pro-check{display:flex;align-items:center;min-height:44px;gap:12px}
+.pro input[type=checkbox]{width:22px;height:22px;flex:none}
+.pro-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pro canvas{max-width:100%;height:auto;border-radius:8px;background:white}
+.pro progress{width:100%;accent-color:var(--hl)}
+.pro #pro-results{display:grid;gap:6px}
+.pro :focus-visible{outline:2px solid var(--hl);outline-offset:2px}
+@media(max-width:340px){.pro-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.pro *{animation:none!important;transition:none!important}}

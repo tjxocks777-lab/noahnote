@@ -8,8 +8,8 @@
   "id": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#EFF1EC",
-  "theme_color": "#16233F",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "icons": [
     {
       "src": "icon-192.png",
@@ -35,6 +35,11 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {"name":"오늘의 복습","url":"./?quick=review","icons":[{"src":"icon-192.png","sizes":"192x192"}]},
+    {"name":"스캔","url":"./?quick=scan","icons":[{"src":"icon-192.png","sizes":"192x192"}]},
+    {"name":"학습 리포트","url":"./?quick=report","icons":[{"src":"icon-192.png","sizes":"192x192"}]}
   ],
   "share_target": {
     "action": "./share-target",

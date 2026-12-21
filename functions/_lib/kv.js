@@ -8,6 +8,7 @@ export function store(env, name) {
   if (!kv) throw new Error('NOAH_KV 바인딩이 없어요');
   const p = name + ':';
   return {
+    getWithMetadata: (key, type = 'text') => kv.getWithMetadata(p + key, type),
     get: (key, type = 'text') => kv.get(p + key, type),                 // 'text' | 'json' | 'stream'
     set: (key, value, metadata) => kv.put(p + key, value, metadata ? { metadata } : undefined),
     setJSON: (key, obj, metadata) => kv.put(p + key, JSON.stringify(obj), metadata ? { metadata } : undefined),
@@ -20,6 +21,25 @@ export function store(env, name) {
       return r.metadata || {};
     },
     // prefix 로 시작하는 모든 키(이름 + 메타데이터)
+    // Strict enumeration for backup rotation: incomplete/foreign/duplicated
+    // pages are not evidence of a complete set of recoverable versions.
+    async listStrict(prefix) {
+      const full = p + prefix, out = [], seen = new Set(), cursors = new Set();
+      let cursor;
+      for (let i = 0; i < 20; i++) {
+        const r = await kv.list({ prefix: full, cursor });
+        if (!r || !Array.isArray(r.keys) || typeof r.list_complete !== 'boolean') throw new Error('incomplete list');
+        for (const k of r.keys) {
+          if (typeof k?.name !== 'string' || !k.name.startsWith(full) || seen.has(k.name)) throw new Error('invalid list');
+          seen.add(k.name);
+          out.push({ key: k.name.slice(p.length), metadata: k.metadata || null });
+        }
+        if (r.list_complete) return out;
+        if (typeof r.cursor !== 'string' || !r.cursor || cursors.has(r.cursor)) throw new Error('invalid cursor');
+        cursors.add(r.cursor); cursor = r.cursor;
+      }
+      throw new Error('list limit exceeded');
+    },
     async list(prefix) {
       const out = []; let cursor;
       for (let i = 0; i < 20; i++) {
