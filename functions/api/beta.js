@@ -67,7 +67,7 @@ export async function onRequest({request,env}){
       const credits=limit(body.credits,1000,100000),daily=limit(body.daily,20,200),days=limit(body.days,14,90);
       if(!credits||!daily||!days)return json(400,{error:'limits'});
       const token=random(),r=await ledger(env,'create',{id:await hash(token),label,credits,daily,days});
-      return json(r.status,r.status===200?{...r.body,link:url.origin+'/#beta='+token}:r.body);
+      return json(r.status,r.status===200?{...r.body,link:url.origin+'/start/#beta='+token}:r.body);
     }
     if(op==='revoke'&&!secretFormat.test(body.id||''))return json(400,{error:'id'});
     const r=await ledger(env,op,{id:body.id});return json(r.status,r.body);

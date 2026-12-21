@@ -20,10 +20,28 @@ const ROUTES = { '/api/beta':beta, '/api/study':study, '/api/vault': vault, '/ap
    여기서 직접 no-store 를 붙여 두면 경로와 상관없이 항상 최신이 나간다.
    (wrangler.jsonc 의 run_worker_first 에 "/" 와 "/index.html" 이 함께 들어가야 이 코드로 들어온다) */
 const SHELL = new Set(['/', '/index.html']);
+// The invitation route bypasses the immutable root PWA cache even on older
+// installed workers. Same origin: storage and invite entitlements are unchanged.
+const INVITE_ASSETS = new Set(['ark-chart.webp','ark-core.js','ark-harbor-core.js','ark-harbor.css','ark-harbor.js','ark-ocean.webp','ark.css','ark.js','icon-180.png','icon-192.png','icon-512.png','noah-exam-safe.js','noah-learning-records.js','noah-ocr-review.js','noah-pdf-quick.js','noah-pdf-session.js','noah-planner-core.js','noah-pro-core.js','noah-pro.css','noah-pro.js','noah-review-priority.js','noah-studio-backup.js','noah-studio-core.js','noah-studio.css','noah-studio.js','noah-tools.css','noah-tutor-evidence.js','noah-variant-core.js','noah-viewport.css','noah-viewport.js','noah-white.css','noah-xlsx.js','noah-atelier.css','noah-atelier.js']);
+async function inviteEntry(request, env, path) {
+  if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+  if(path==='/start')return new Response(null,{status:308,headers:{Location:'/start/','Cache-Control':'no-store'}});
+  const key=path.slice('/start/'.length);
+  if(key==='manifest.webmanifest')return new Response(null,{status:307,headers:{Location:'/manifest.webmanifest','Cache-Control':'no-store'}});
+  if(key && !INVITE_ASSETS.has(key))return new Response(null,{status:404});
+  const url=new URL(request.url);url.pathname=key?'/'+key:'/';url.search='';
+  const asset=await env.ASSETS.fetch(new Request(url,request));
+  const out=new Response(asset.body,asset);
+  out.headers.set('Cache-Control','no-store, must-revalidate');
+  out.headers.set('Referrer-Policy','no-referrer');
+  return out;
+}
+
 
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
+    if(path==='/start'||path.startsWith('/start/'))return inviteEntry(request,env,path);
     // Read-only version marker; never accesses user data or environment bindings.
     if (path === '/api/health') {
       if (request.method !== 'GET') return new Response(JSON.stringify({error:'method not allowed'}), {status:405, headers:{'Content-Type':'application/json','Cache-Control':'no-store','Allow':'GET'}});

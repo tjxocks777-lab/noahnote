@@ -29,6 +29,8 @@ globalThis.fetch=async(url,opts)=>{
 const server=createServer(async(req,res)=>{
  try{
   const base='http://127.0.0.1:'+server.address().port;
+  if(req.url==='/__legacy-entry'){res.setHeader('Content-Type','text/html');res.end('<html><script>navigator.serviceWorker.register("/__legacy-sw.js",{scope:"/"})</script></html>');return;}
+  if(req.url==='/__legacy-sw.js'){res.setHeader('Content-Type','application/javascript');res.setHeader('Service-Worker-Allowed','/');res.end(`self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(u.origin===self.location.origin&&(u.pathname==='/'||/^\\/[^/]+\\.(js|css)$/.test(u.pathname)))e.respondWith(new Response('legacy cache',{headers:{'Content-Type':'text/plain'}}));});`);return;}
   if(req.url==='/__fixture_counters'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({calls}));return;}
   const chunks=[];for await(const c of req)chunks.push(c);
   const r=await worker.fetch(new Request(base+req.url,{method:req.method,headers:req.headers,...(['GET','HEAD'].includes(req.method)?{}:{body:Buffer.concat(chunks)})}),env,{});
