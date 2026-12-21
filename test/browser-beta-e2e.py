@@ -1,0 +1,77 @@
+"""New tester from real invite creation through actual app UI and quota ledger.
+The upstream AI alone is simulated. No production data or API calls."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import os, shutil, subprocess, time, json, urllib.request
+root=Path(__file__).resolve().parents[1]
+base='http://127.0.0.1:8788'
+server=subprocess.Popen(['node','test/beta-e2e-server.mjs'],cwd=root)
+def req(path,body=None,headers=None):
+    r=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json',**(headers or {})})
+    with urllib.request.urlopen(r,timeout=10) as f:return json.load(f)
+try:
+    for _ in range(60):
+        try: req('/api/health');break
+        except Exception: time.sleep(.25)
+    else: raise RuntimeError('isolated fixture failed to start')
+    with sync_playwright() as p:
+        browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox'])
+        for width in (375,1280):
+            invite=req('/api/beta?op=create',{'label':'Isolated '+str(width),'credits':30,'daily':2,'days':1},{'x-beta-admin-utf8':'테스트전용관리자인증키가나다라마바사🔑'.encode().hex()})
+            token=invite['link'].split('#beta=')[1]
+            auth={'x-beta-token':token}
+            assert req('/api/beta?op=status',{},auth)['used']==0
+            page=browser.new_page(viewport={'width':width,'height':800},service_workers='block',reduced_motion='reduce',has_touch=width<500,is_mobile=width<500)
+            page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
+            page.goto(invite['link'])
+            page.wait_for_function('dataReady===true')
+            page.locator('#cover-screen').click()
+            assert page.locator('#rescue').evaluate('(e)=>!e.open')
+            assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')") == token
+            page.locator('#na-create').click()
+            page.locator('[data-na-design="7"]').click()
+            page.locator('#na-dialog [name=name]').fill('Tester Notebook')
+            page.locator('#na-dialog [name=subject]').fill('Math')
+            page.locator('.na-submit').click()
+            page.wait_for_function("currentSubject==='Math'")
+            page.locator('[data-na-tab=scaninput]').click()
+            page.locator('.bulk-acc summary').click()
+            page.locator('#bulk-text').fill('번호: 1\n문제: 2 + 2 = ?\n정답: 4\n해설: 두 수의 합')
+            page.locator('#bulk-add-btn').click()
+            page.wait_for_function("data.questions.some(q=>q.question.includes('2 + 2'))")
+            page.locator('[data-na-tab=settings]').click()
+            if not page.locator('#nn-tools-settings').is_visible(): page.locator('#sync-block > h3').click()
+            page.locator('#nn-tools-settings').click()
+            page.locator('[data-nn-tool=teacher]').click()
+            page.locator('#f-tutor-filter').select_option('all')
+            page.locator('[data-tq]').first.click()
+            before=req('/__fixture_counters')['calls']
+            page.locator('#f-explain').click()
+            page.get_by_text('격리 검증 AI: 2 + 2 = 4',exact=True).wait_for(timeout=20000)
+            status=req('/api/beta?op=status',{},auth)
+            assert status['today']==1 and status['used']>0
+            assert req('/__fixture_counters')['calls']==before+1
+            page.locator('#f-keep').click()
+            page.get_by_text('요점에 저장됨',exact=True).wait_for()
+            page.locator('#f-follow').fill('다시 설명해 줘')
+            page.locator('#f-ask').click()
+            page.wait_for_function("document.querySelectorAll('#f-dialog section').length===2")
+            assert req('/api/beta?op=status',{},auth)['today']==2
+            page.locator('#f-follow').fill('한 번 더')
+            page.locator('#f-ask').click()
+            page.wait_for_function("!document.getElementById('f-explain').disabled")
+            assert '개인 AI 이용 한도' in page.locator('#f-error').inner_text()
+            assert req('/__fixture_counters')['calls']==before+2
+            assert req('/api/beta?op=status',{},auth)['today']==2
+            page.reload()
+            page.wait_for_function('dataReady===true')
+            page.locator('#cover-screen').click()
+            assert page.evaluate("Object.hasOwn(allSubjects,'Math') && allSubjects.Math.questions.length===1 && allSubjects.Math.notes.length===1")
+            assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==token
+            assert page.evaluate("!localStorage.getItem('nn-vault-id') && !localStorage.getItem('noah-note-scan-code')")
+            page.close()
+        browser.close()
+    print('End-to-end isolated UI passed: fresh invite, notebook, question, tutor, quota, saved answer, limit and reload.')
+finally:
+    server.terminate()
+    server.wait(timeout=10)

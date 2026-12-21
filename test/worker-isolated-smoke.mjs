@@ -75,6 +75,8 @@ assert.match(token,/^[a-f0-9]{64}$/);
 assert.equal((await beta('status',{},auth)).status,200);
 assert.equal((await beta('status',{}, {'x-beta-token':'a'.repeat(64)})).status,403);
 assert.equal((await beta('list',{},admin)).status,200);
+assert.equal((await beta('list',{}, {'x-beta-admin-utf8':Buffer.from('test-admin-12345').toString('hex')})).status,200);
+assert.equal((await beta('list',{}, {'x-beta-admin-utf8':'ff'.repeat(16)})).status,403);
 const reserve=()=>request('/__test-reserve',{method:'POST',body:JSON.stringify({id:invitation.id,owner:false,credits:6,d:30,m:900,c:10000})});
 const concurrent=await Promise.all(Array.from({length:8},reserve));
 assert.equal(concurrent.filter(r=>r.status===200).length,2);

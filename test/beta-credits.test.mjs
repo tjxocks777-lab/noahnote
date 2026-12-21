@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reserveAI,scanCreditCost } from '../functions/api/beta.js';
+import { reserveAI,scanCreditCost,onRequest as betaRequest } from '../functions/api/beta.js';
 import { onRequest } from '../functions/api/scan.js';
 const text=[{role:'user',content:'example'}];
 test('credits scale with image, text size, output and legacy fallback allowance',()=>{
@@ -23,4 +23,17 @@ test('quota denial precedes all provider requests; owner and tester cannot bypas
  assert.equal(r.status,429);}
  assert.equal(count,2);
  }finally{globalThis.fetch=real;}
+});
+
+test('admin UTF-8 keys round-trip through ASCII headers, legacy works and malformed keys fail closed',async()=>{
+ const ascii='legacy-admin-only-123', unicode='테스트전용관리자인증키가나다라마바사🔑';
+ const hex=s=>Buffer.from(s,'utf8').toString('hex');
+ let calls=0;
+ const env=key=>({BETA_ADMIN_KEY:key,AI_LEDGER:{idFromName:x=>x,get:()=>({fetch:async()=>{calls++;return Response.json({testers:[]});}})}});
+ const req=(key,headers)=>betaRequest({env:env(key),request:new Request('https://app.example/api/beta?op=list',{method:'POST',headers})});
+ assert.equal((await req(ascii,{'x-beta-admin':ascii})).status,200);
+ assert.equal((await req(ascii,{'x-beta-admin-utf8':hex(ascii)})).status,200);
+ assert.equal((await req(unicode,{'x-beta-admin-utf8':hex(unicode)})).status,200);
+ for(const headers of [{'x-beta-admin-utf8':hex(unicode+'x')},{'x-beta-admin-utf8':'00zz'},{'x-beta-admin-utf8':'ff'.repeat(32)},{'x-beta-admin-utf8':'aa'.repeat(1025)},{'x-beta-admin':ascii,'x-beta-admin-utf8':hex(unicode)}])assert.equal((await req(unicode,headers)).status,403);
+ assert.equal(calls,3);
 });
