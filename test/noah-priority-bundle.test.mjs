@@ -54,3 +54,13 @@ test('planner surfaces actual reviews on rest days and capacity overage',()=>{
  const r=P.workload(items,t,[{day:t,n:10},{day:'2026-12-23',n:10}],new Set(['RC5']),false,10,2,'2026-12-25');
  assert.deepEqual(r.rows,[{day:t,n:10,review:2,over:true},{day:'2026-12-22',n:0,review:1,over:false},{day:'2026-12-23',n:10,review:1,over:true}]);assert.equal(r.overDays,2);assert.equal(JSON.stringify(items),before);
 });
+
+test('OCR flags table alignment, standalone confusables and superscript without mutating data',()=>{
+ const r={question:'| 물질 | 농도 |\n| A | 1O |',explanation:'2 × 10⁻³ Gy'};
+ const before=JSON.stringify(r),w=O.warnings(r);
+ assert.ok(w.includes('표의 행·열 및 대응 값 확인'));
+ assert.ok(w.includes('혼동 문자·소수점 확인'));
+ assert.ok(w.includes('수식의 위첨자·아래첨자·지수 확인'));
+ assert.ok(O.pending(r,'',false));assert.equal(O.pending(r,'',true),'');
+ assert.equal(JSON.stringify(r),before);
+});

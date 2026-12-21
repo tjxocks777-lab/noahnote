@@ -68,7 +68,18 @@
  function context(book,q,t){
    const r=recall(q,t),hits=r.filter(x=>x[1]===1).length,C=pro(),part=partOf(q);
    const short=C.period(book,t,7,0,part),prev=C.period(book,t,7,7,part),period=C.period(book,t,28,0,part);
-   return {windowDays:28,book:aggregate(book?.history,t),unit:aggregate(book?.history,t,part),question:{recordedFirstAttempts:r.length,correct:hits,wrong:r.length-hits,lastResult:r.length?(r.at(-1)[1]?'correct':'wrong'):'unknown',lastDay:r.at(-1)?.[0]||null},recentUnit:{last7:{attempts:short.done,correct:short.correct},previous7:{attempts:prev.done,correct:prev.correct},sample:period.done<5?'limited':'recorded'},limitations:'실제 기록만 집계. 기록 부족은 실력 부족을 의미하지 않음. 학습량은 집계 기준으로 개별 첫 시도와 다를 수 있음.'};
+   // Disjoint windows distinguish a recent change from persistent difficulty.
+   // Only bounded aggregate counts are sent after the existing explicit consent.
+   const summary=r=>({attempts:r.done,correct:r.correct,activeDays:r.active,accuracy:r.accuracy});
+   const current=C.period(book,t,28,0,part),older=C.period(book,t,62,28,part),long=C.period(book,t,90,0,part);
+   const longRows=recall(q,t,Infinity).filter(row=>row[0]>=ago(t,89));
+   const wrongDays=longRows.reduce((n,row)=>n+(row[1]===0),0),recentWrongDays=longRows.filter(row=>row[0]>=ago(t,27)&&row[1]===0).length;
+   const reliable=current.done>=5&&older.done>=5;
+   const longTerm={windowDays:90,unit:summary(long),recent28:summary(current),older62:summary(older),
+     comparison:reliable?{deltaPercentagePoints:current.accuracy-older.accuracy,status:'observed'}:{deltaPercentagePoints:null,status:'limited'},
+     question:{recordedDays:longRows.length,wrongDays,recentWrongDays,olderWrongDays:wrongDays-recentWrongDays},
+     interpretation:'최근 28일과 이전 62일은 서로 겹치지 않음. 집계는 설명 수준과 복습 초점을 조절할 참고 자료일 뿐 미래 점수나 능력 예측이 아님.'};
+   return {longTerm,windowDays:28,book:aggregate(book?.history,t),unit:aggregate(book?.history,t,part),question:{recordedFirstAttempts:r.length,correct:hits,wrong:r.length-hits,lastResult:r.length?(r.at(-1)[1]?'correct':'wrong'):'unknown',lastDay:r.at(-1)?.[0]||null},recentUnit:{last7:{attempts:short.done,correct:short.correct},previous7:{attempts:prev.done,correct:prev.correct},sample:period.done<5?'limited':'recorded'},limitations:'실제 기록만 집계. 기록 부족은 실력 부족을 의미하지 않음. 학습량은 집계 기준으로 개별 첫 시도와 다를 수 있음.'};
  }
  const modes=Object.freeze({explain:'정답 근거와 핵심 원리, 오답 선택지가 왜 맞지 않는지 단계별로 설명하세요.',hint:'정답이나 보기 번호 및 정답 문구를 공개하지 마세요. 첫 단서는 하나만 주고, 다음 단서를 알아낼 확인 질문을 하세요. reason은 비우세요.',wrong:'확인된 오답과 학생의 생각을 구분하고, 가능한 원인은 가설로만 표현하세요. 비슷한 실수를 방지할 구체적인 점검법을 주세요.',check:'학생이 직접 생각해 볼 새로운 짧은 확인 문제를 하나 제시하고 답은 공개하지 마세요. 학생 답변이 들어오면 근거를 바탕으로 피드백하세요.'});
  function modeInstruction(mode,follow,hasAnswer){

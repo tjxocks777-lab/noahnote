@@ -91,3 +91,19 @@ test('actual teacher guard rejects duplicate numeric/string ids and changed wron
 test('teacher note commits through the durable candidate path, never mutates live notes before storage',()=>{
  assert.match(teacher,/await sharedCommitNote\(teacherOwner,teacherBook,note,current\)/);assert.doesNotMatch(teacher,/teacherOwner\.notes\.push/);
 });
+
+test('90 day evidence separates periods, excludes invalid/future data and never predicts ability',()=>{
+ const book={history:{[t]:{RC5:{done:10,correct:8}},'2026-10-01':{RC5:{done:10,correct:3}},'2026-09-01':{RC5:{done:999,correct:999}},'2026-12-19':{RC5:{done:999,correct:999}},'2026-11-31':{RC5:{done:1,correct:1}},'2026-11-11':{RC5:{done:1,correct:2}}}};
+ const q={part:'RC5',recall:[[t,0],[t,1],['2026-10-01',0],['2026-10-03',1],['2026-09-01',0],['2026-12-19',0]]};
+ const before=JSON.stringify([book,q]),l=E.context(book,q,t).longTerm;
+ assert.deepEqual(l.unit,{attempts:20,correct:11,activeDays:2,accuracy:55});
+ assert.deepEqual(l.comparison,{deltaPercentagePoints:50,status:'observed'});
+ assert.deepEqual(l.question,{recordedDays:3,wrongDays:2,recentWrongDays:1,olderWrongDays:1});
+ assert.equal(JSON.stringify([book,q]),before);
+ assert.doesNotMatch(JSON.stringify(l),/RC5|2026-/);
+});
+test('long term comparison does not infer improvement from a small or absent sample',()=>{
+ const l=E.context({history:{[t]:{p:{done:4,correct:4}}}},{part:'p'},t).longTerm;
+ assert.deepEqual(l.comparison,{deltaPercentagePoints:null,status:'limited'});
+ assert.equal(l.older62.accuracy,null);
+});
