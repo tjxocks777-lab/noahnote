@@ -21,4 +21,5 @@
 
 ## 작업 흐름
 - UI 를 바꾼 뒤에는 `npx wrangler dev`(http://localhost:8787) 를 띄우고 Playwright 로 폰 크기 화면을 확인한다.
+- 화면 디자인을 다듬을 때는 Impeccable(`/impeccable`)을 쓴다. 처음 한 번 `/impeccable init` 으로 `PRODUCT.md`·`DESIGN.md` 를 만든다 (`*.md`·`.impeccable` 은 `.assetsignore` 로 공개되지 않는다). 기존 테마(포근한 모양, 심플 모양)와 사용자 테마 설정을 깨는 제안은 사용자에게 먼저 묻는다.
 - 배포 전 점검은 `release-check` 스킬.
