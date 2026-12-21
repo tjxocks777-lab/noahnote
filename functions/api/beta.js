@@ -6,6 +6,7 @@ const bytes=new TextEncoder();
 const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes.encode(x))),v=>v.toString(16).padStart(2,'0')).join('');
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
 const limit=(x,d,maximum=1000000)=>x===undefined||x===''?d:Number.isSafeInteger(Number(x))&&Number(x)>0&&Number(x)<=maximum?Number(x):0;
+const feedbackCategories=new Set(['onboarding','ai','sync','mobile','other']);
 const dayKey=(now=Date.now())=>new Date(now+9*3600000).toISOString().slice(0,10);
 export function scanCreditCost(messages,out,owner=false){
   let textBytes=0,images=0;
@@ -51,15 +52,23 @@ export async function onRequest({request,env}){
   const url=new URL(request.url);
   if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return json(403,{error:'origin'});
   const op=url.searchParams.get('op');
-  if(!['status','list','create','revoke'].includes(op))return json(400,{error:'op'});
-  if(op==='status'){
+  if(!['status','list','create','revoke','feedback','feedback-list'].includes(op))return json(400,{error:'op'});
+  if(op==='status'||op==='feedback'){
     const token=request.headers.get('x-beta-token')||'';
     if(!secretFormat.test(token))return json(401,{error:'beta_access'});
-    try{const r=await ledger(env,'status',{id:await hash(token)});return json(r.status,r.body);}catch{return json(503,{error:'usage_unavailable'});}
+    let data={};
+    if(op==='feedback'){
+      const b=await readSyncBody(request,4096,5000);if(b.status)return json(b.status,{error:'body'});
+      try{data=JSON.parse(b.text);}catch{return json(400,{error:'body'});}
+      if(!data||!feedbackCategories.has(data.category)||typeof data.message!=='string'||!data.message.trim()||data.message.length>500||typeof data.build!=='string'||!/^202[0-9]{5}-INT[0-9]{1,5}-[A-Z0-9-]{1,40}$/.test(data.build)||data.consent!==true)return json(400,{error:'feedback_format',message:'분류, 500자 이하 내용, 전송 동의를 확인해 주세요.'});
+      // Do not accept obvious credentials or an invitation link.
+      if(/(?:https?:\/\/|#beta=|[a-f0-9]{64}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:sk|AIza)[-_A-Za-z0-9]{12,})/i.test(data.message))return json(400,{error:'feedback_private',message:'링크, 이메일, 인증 정보는 제외하고 보내 주세요.'});
+    }
+    try{const r=await ledger(env,op,{id:await hash(token),...(op==='feedback'?{category:data.category,message:data.message.trim(),build:data.build}: {})});return json(r.status,r.body);}catch{return json(503,{error:'usage_unavailable'});}
   }
   if(!await isAdmin(request,env))return json(403,{error:'admin_required'});
   let body={};
-  if(op!=='list'){const b=await readSyncBody(request,4096,5000);if(b.status)return json(b.status,{error:'body'});try{body=JSON.parse(b.text);}catch{return json(400,{error:'body'});}if(!body||typeof body!=='object')return json(400,{error:'body'});}
+  if(op!=='list'&&op!=='feedback-list'){const b=await readSyncBody(request,4096,5000);if(b.status)return json(b.status,{error:'body'});try{body=JSON.parse(b.text);}catch{return json(400,{error:'body'});}if(!body||typeof body!=='object')return json(400,{error:'body'});}
   try{
     if(op==='create'){
       const label=typeof body.label==='string'?body.label.trim().slice(0,60):'';
@@ -80,6 +89,8 @@ export class AIQuotaLedger{
     // Additive-only schema; existing tester and quota rows are never rewritten.
     this.sql.exec('CREATE TABLE IF NOT EXISTS ai_attempt (attempt TEXT PRIMARY KEY,id TEXT NOT NULL,fp TEXT NOT NULL,day TEXT NOT NULL,month TEXT NOT NULL,credits INTEGER NOT NULL,state TEXT NOT NULL,expires INTEGER NOT NULL,alternatives INTEGER NOT NULL DEFAULT 0)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS ai_attempt_lookup ON ai_attempt(id,fp,expires)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS beta_feedback (receipt TEXT PRIMARY KEY,id TEXT NOT NULL,day TEXT NOT NULL,created INTEGER NOT NULL,category TEXT NOT NULL,message TEXT NOT NULL,build TEXT NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS beta_feedback_daily ON beta_feedback(id,day)');
   }
   one(query,...args){return this.sql.exec(query,...args).toArray()[0];}
   count(id,period){return this.one('SELECT calls,credits FROM quota WHERE id=? AND period=?',id,period)||{calls:0,credits:0};}
@@ -114,6 +125,17 @@ export class AIQuotaLedger{
       if(op==='list'){
         const testers=this.sql.exec('SELECT * FROM tester ORDER BY expires DESC LIMIT 500').toArray().map(u=>({...u,used:this.count(u.id,month).credits,today:this.count(u.id,day).calls}));
         return json(200,{testers,day,month,total:this.count('global',month),today:this.count('global',day)});
+      }
+      if(op==='feedback-list'){
+        const reports=this.sql.exec('SELECT receipt,created,category,message,build FROM beta_feedback ORDER BY created DESC LIMIT 200').toArray();
+        return json(200,{reports});
+      }
+      if(op==='feedback'){
+        if(!this.live(p.id,now))return json(403,{error:'beta_expired'});
+        if((this.one('SELECT COUNT(*) AS n FROM beta_feedback WHERE id=? AND day=?',p.id,day)?.n||0)>=3||(this.one('SELECT COUNT(*) AS n FROM beta_feedback')?.n||0)>=10000)return json(429,{error:'feedback_limit',message:'피드백 전송 한도에 도달했어요.'});
+        const receipt=random().slice(0,24);
+        this.sql.exec('INSERT INTO beta_feedback(receipt,id,day,created,category,message,build) VALUES(?,?,?,?,?,?,?)',receipt,p.id,day,now,p.category,p.message,p.build);
+        return json(200,{receipt});
       }
       if(op==='revoke'){this.sql.exec('UPDATE tester SET revoked=1 WHERE id=?',p.id);return json(200,{ok:true});}
       const u=p.owner?null:this.live(p.id,now);

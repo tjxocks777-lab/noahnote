@@ -17,7 +17,7 @@ try:
     else: raise RuntimeError('isolated fixture failed to start')
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox'])
-        for width in (375,1280):
+        for width in (375,430,768,1280):
             invite=req('/api/beta?op=create',{'label':'Isolated '+str(width),'credits':30,'daily':2,'days':1},{'x-beta-admin-utf8':fixture_key.encode().hex()})
             token=invite['link'].split('#beta=')[1]
             auth={'x-beta-token':token}
@@ -32,7 +32,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261222-INT110-LEARNING'
+            assert page.locator('#app-ver').text_content()=='20261222-INT111-STUDYOPS'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
@@ -53,11 +53,11 @@ try:
             assert page.locator('#rv-modes').evaluate("(e)=>getComputedStyle(e).display==='grid'")
             assert page.locator('#rv-modes .rv-mode').first.evaluate("(e)=>e.getBoundingClientRect().height>=100")
             page.locator('[data-na-tab=settings]').click()
-            page.locator('#beta-block summary').click()
+            page.locator('#beta-block .beta-admin summary').click()
             page.locator('#beta-admin-key').fill(fixture_key)
             page.locator('#beta-admin-list').click()
             page.locator('#beta-testers .beta-tester').filter(has_text='Isolated '+str(width)).wait_for()
-            assert page.locator('#beta-block').evaluate('''e=>[...e.querySelectorAll('input:not([hidden])')].every(n=>{const r=n.getBoundingClientRect(), b=e.getBoundingClientRect();return r.height>=44&&r.left>=b.left&&r.right<=b.right+1})''')
+            assert page.locator('#beta-block').evaluate('''e=>[...e.querySelectorAll('.beta-admin input:not([hidden])')].every(n=>{const r=n.getBoundingClientRect(), b=e.getBoundingClientRect();return r.height>=44&&r.left>=b.left&&r.right<=b.right+1})''')
             page.locator('#beta-name').fill('UI invite '+str(width))
             page.locator('#beta-credits').fill('10')
             page.locator('#beta-daily').fill('1')
@@ -68,7 +68,19 @@ try:
             page.locator('#beta-testers .beta-tester').filter(has_text='UI invite '+str(width)).wait_for()
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==token
             assert req('/api/beta?op=status',{},auth)['used']==0
-            page.locator('#beta-block summary').click()
+            page.locator('#beta-block .beta-admin summary').click()
+            page.locator('#beta-feedback summary').click()
+            page.locator('#beta-feedback-type').select_option('mobile')
+            page.locator('#beta-feedback-text').fill('격리 테스트 의견')
+            page.locator('#beta-feedback-consent').check()
+            page.locator('#beta-feedback-send').click()
+            page.locator('#beta-feedback-status').get_by_text('접수 완료',exact=False).wait_for()
+            assert req('/api/beta?op=status',{},auth)['used']==0
+            page.locator('#beta-feedback summary').click()
+            page.locator('#beta-block .beta-admin summary').click()
+            page.locator('#beta-feedback-list').click()
+            page.locator('#beta-feedback-reports').get_by_text('격리 테스트 의견',exact=True).first.wait_for()
+            page.locator('#beta-block .beta-admin summary').click()
 
             if not page.locator('#nn-tools-settings').is_visible(): page.locator('#sync-block > h3').click()
             page.locator('#nn-tools-settings').click()

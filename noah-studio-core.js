@@ -86,6 +86,34 @@
      return {heading,content,question:quiz,answer,sources:[...new Set(r.sources)]};
    });return {title,sections};
  }
+ // Send only selected text excerpts, with local exact-quotation verification.
+ function qaSources(refs,query){
+   if(!Array.isArray(refs)||refs.length<1||refs.length>8||typeof query!=='string'||!query.trim()||query.length>500)throw Error('질문과 자료를 확인해 주세요.');
+   const terms=words(query).slice(0,16);
+   return refs.map((ref,index)=>{
+     const text=typeof ref.text==='string'?ref.text:'';
+     if(!text.trim())throw Error('원문이 없어요.');
+     let best=text.slice(0,3600),rank=-1;
+     for(let start=0;start<text.length;start+=1800){
+       const chunk=text.slice(start,start+3600),n=norm(chunk),score=terms.reduce((sum,t)=>sum+(n.includes(t)?1:0),0);
+       if(score>rank){best=chunk;rank=score;}
+     }
+     return {index,title:ref.title,text:best};
+   });
+ }
+ function qaReport(raw,sources){
+   if(!raw||!['supported','insufficient'].includes(raw.status)||!Array.isArray(raw.citations))throw Error('질의응답 형식을 확인할 수 없어요.');
+   if(raw.status==='insufficient')return {status:'insufficient',answer:'선택한 자료에서 충분한 근거를 찾지 못했어요.',citations:[]};
+   const answer=strictText(raw.answer,4000);
+   if(!answer||raw.citations.length<1||raw.citations.length>8)throw Error('답변의 원문 근거를 확인할 수 없어요.');
+   const seen=new Set(),citations=raw.citations.map(c=>{
+     const quote=strictText(c?.quote,500),index=c?.index;
+     if(!Number.isInteger(index)||index<0||index>=sources.length||quote.length<3||!sources[index].text.includes(quote))throw Error('인용문이 전송된 원문과 일치하지 않아요.');
+     const k=JSON.stringify([index,quote]);if(seen.has(k))throw Error('중복 인용문이에요.');seen.add(k);
+     return {index,quote};
+   });
+   return {status:'supported',answer,citations};
+ }
  function verifyReport(raw){
    const verdict=raw?.verdict,reason=strictText(raw?.reason,3000),proposal=strictText(raw?.proposal,4000);
    if(!['consistent','conflict','uncertain'].includes(verdict)||!reason)throw Error('해설 검토 결과를 읽지 못했어요.');
@@ -166,5 +194,5 @@
    for(let k=0;k<4;k++)data[(y*width+x)*4+k]=(rgba[(b*w+a)*4+k]*(1-fx)+rgba[(b*w+c)*4+k]*fx)*(1-fy)+(rgba[(d*w+a)*4+k]*(1-fx)+rgba[(d*w+c)*4+k]*fx)*fy;
   }return {width,height,data};
  }
- return {sourceCatalog,sourcePayload,textbookReport,verifyReport,matchAnswer,difficultyRecorded,documentQuad,quadProject,warpDocument,semanticCandidates,semanticCurrent,semanticHits,norm,key,bank,similar,duplicates,tags,candidates,csv,importRows,difficulty,quizPool,workload,snapshotDiff,formula,rect,documentBounds};
+ return {sourceCatalog,sourcePayload,textbookReport,qaSources,qaReport,verifyReport,matchAnswer,difficultyRecorded,documentQuad,quadProject,warpDocument,semanticCandidates,semanticCurrent,semanticHits,norm,key,bank,similar,duplicates,tags,candidates,csv,importRows,difficulty,quizPool,workload,snapshotDiff,formula,rect,documentBounds};
 });

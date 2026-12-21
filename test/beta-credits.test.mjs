@@ -74,3 +74,28 @@ test('real SQLite: fallback, refund exactly once, unknown and duplicate protecti
   assert.equal(db.prepare('SELECT label FROM tester WHERE id=?').get(id).label,'existing');
  }finally{globalThis.fetch=real;db.close();}
 });
+
+test('feedback is opt-in, rate-limited, admin-only, and never consumes or exposes existing quota or tester ID',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const {AIQuotaLedger}=await import('../functions/api/beta.js');
+ const db=new DatabaseSync(':memory:');
+ const storage={sql:{exec(query,...params){const stmt=db.prepare(query);if(stmt.columns().length)return {toArray:()=>stmt.all(...params)};stmt.run(...params);return {toArray:()=>[]};}},transactionSync(fn){db.exec('BEGIN');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}};
+ const ledger=new AIQuotaLedger({storage}),admin='fixture-admin-only-123456',env={BETA_ADMIN_KEY:admin,AI_LEDGER:{idFromName:x=>x,get:()=>({fetch:(u,o)=>ledger.fetch(new Request(u,o))})}};
+ const request=(op,headers={},body={})=>betaRequest({env,request:new Request('https://app.example/api/beta?op='+op,{method:'POST',headers,body:JSON.stringify(body)})});
+ try{
+  const a={'x-beta-admin':admin},created=await (await request('create',a,{label:'fixture learner',credits:30,daily:5,days:1})).json(),token=created.link.split('#beta=')[1],h={'x-beta-token':token};
+  const before=await (await request('status',h)).json(),body={category:'mobile',message:'좁은 화면에서 입력이 어려워요.',build:'20261222-INT111-STUDYOPS',consent:true};
+  assert.equal((await request('feedback',{},body)).status,401);
+  assert.equal((await request('feedback',h,{...body,consent:false})).status,400);
+  assert.equal((await request('feedback',h,{...body,message:'https://example.org/#beta='+token})).status,400);
+  assert.equal((await request('feedback',h,{...body,message:'hello@example.org'})).status,400);
+  for(let i=0;i<3;i++)assert.equal((await request('feedback',h,body)).status,200);
+  assert.equal((await request('feedback',h,body)).status,429);
+  assert.equal((await request('feedback-list',h)).status,403);
+  const list=await (await request('feedback-list',a)).json();
+  assert.equal(list.reports.length,3);assert.equal(list.reports[0].message,body.message);
+  assert.ok(!JSON.stringify(list).includes(token));assert.ok(!Object.hasOwn(list.reports[0],'id'));
+  assert.deepEqual(await (await request('status',h)).json(),before);
+  assert.equal(db.prepare('SELECT label FROM tester').get().label,'fixture learner');
+ }finally{db.close();}
+});
