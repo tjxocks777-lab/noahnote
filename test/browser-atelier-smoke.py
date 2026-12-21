@@ -28,7 +28,7 @@ try:
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='TEST'")
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='grid'
-            page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'동사',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0});")
+            page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'동사',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0}, {id:'q3',type:'quiz',part:'RC5',question:'Second RC5 question',answer:'C',wrongCount:0});")
             snapshot=page.evaluate('JSON.stringify(data.questions)')
             for tab in ['note','memo','wrong','journal','review','scaninput','settings']:
                 page.locator('[data-na-tab='+tab+']').click()
@@ -40,13 +40,26 @@ try:
             assert page.locator('.wa-book-card:visible').count()==1
             page.locator('.wa-book-card:visible').click()
             assert page.locator('.wa-unit:visible').count()==1
-            assert 'following address' in page.locator('.wa-unit:visible .wa-question-text').inner_text()
-            page.locator('.wa-unit:visible .note-item-title').click()
-            assert page.locator('.wa-unit:visible .wa-answer').is_visible()
-            assert page.locator('.wa-unit:visible .wa-edit').is_visible()
-            assert page.locator('.wa-unit:visible .wa-del').is_visible()
+            assert page.locator('.wa-page-title').inner_text()=='문제모음'
+            assert page.locator('.wa-unit:visible .note-item:visible').count()==1
+            assert 'following address' in page.locator('.wa-unit:visible .note-item:visible .wa-question-text').inner_text()
+            assert page.locator('.wa-unit:visible .wa-choice:visible').count()==2
+            assert page.locator('.wa-unit:visible .wa-answer:visible').count()==0
+            page.locator('.wa-unit:visible .wa-reveal:visible').click()
+            assert page.locator('.wa-unit:visible .wa-answer:visible').is_visible()
+            assert page.locator('.wa-unit:visible .wa-edit:visible').is_visible()
+            assert page.locator('.wa-unit:visible .wa-del:visible').is_visible()
+            page.locator('.wa-unit:visible .wa-next').click()
+            assert 'Second RC5 question' in page.locator('.wa-unit:visible .note-item:visible .wa-question-text').inner_text()
+            assert page.locator('.wa-unit:visible .wa-counter').inner_text()=='2 / 2'
+            page.locator('.wa-unit:visible .wa-prev').click()
+            assert page.locator('.wa-unit:visible .wa-counter').inner_text()=='1 / 2'
+            page.locator('.wa-unit:visible [data-wa-page="1"]').click()
+            assert page.locator('.wa-unit:visible .wa-counter').inner_text()=='2 / 2'
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.locator('.wa-unit:visible .memo-group-sel-btn').click()
-            page.locator('.wa-unit:visible .memo-sel-cb').check()
+            assert page.locator('.wa-unit:visible .note-item:visible').count()==2
+            page.locator('.wa-unit:visible .memo-sel-cb[data-id=q1]').check()
             assert page.locator('.wa-unit:visible .memo-sel-info').inner_text()=='1개 선택됨'
             page.locator('.wa-unit:visible .memo-sel-cancel').click()
             page.locator('.wa-back').click()
