@@ -36,7 +36,10 @@ test('INT68 exact encrypted readback comparison rejects truncated, extra, corrup
  for(const x of [b.slice(0,-1),Uint8Array.from([...b,0]),b.map((v,i)=>i===2?v^1:v)])assert.equal(await verifyVaultPacket(new Blob([x]).stream(),b.buffer),false);
  let cancelled=false;assert.equal(await verifyVaultPacket(new ReadableStream({cancel(){cancelled=true;}}),b.buffer,10),false);assert.equal(cancelled,true);
 });
-test('INT68 missing new cloud snapshot readback returns uncertain 503 and never rotates older copies',async()=>{
+test('INT68 missing new cloud snapshot readback returns uncertain 503 and never rotates older copies',async(t)=>{
+ // Unique increasing timestamps make the stable-list rotation case deterministic.
+ // Same-millisecond UUID ordering may correctly defer rotation.
+ let tick=1767000000000;t.mock.method(Date,'now',()=>tick++);
  const map=new Map(),removed=[],id='c'.repeat(24),proof='d'.repeat(64);let hide=false;
  const kv={get:async(k,t)=>{const x=map.get(k);if(t==='stream'&&hide)return null;return t==='stream'&&x instanceof ArrayBuffer?new Blob([x]).stream():x??null;},put:async(k,v)=>map.set(k,v),list:async({prefix})=>({keys:[...map.keys()].filter(k=>k.startsWith(prefix)).map(name=>({name})),list_complete:true}),delete:async k=>{removed.push(k);map.delete(k);}};
  const call=(op,body)=>onRequest({request:new Request('https://example.test/api/vault?op='+op,{method:'POST',headers:{origin:'https://example.test','x-notebook':id,authorization:'Bearer '+proof,'cf-connecting-ip':'int68-isolated',...(body?{'content-length':String(body.length)}:{})},body}),env:{NOAH_KV:kv}});
