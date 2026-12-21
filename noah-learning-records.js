@@ -22,6 +22,15 @@
  function merge(current,imported){const a=state(current),b=state(imported),m=mergeRows(a.memory,b.memory,MAX_MEMORY),u=mergeRows(a.usage,b.usage,MAX_USAGE);return {state:{memory:m.rows,usage:u.rows},inserted:m.inserted+u.inserted,skipped:m.skipped+u.skipped,conflicts:m.conflicts+u.conflicts};}
  // Never send older, unverified question content or an edited question's conversation.
  function prior(s,book,q){const fp=fingerprint(q);return s.memory.filter(r=>r.book===book&&r.qid===String(q.id)&&r.fingerprint===fp).sort((a,b)=>a.at.localeCompare(b.at)).slice(-3).map(({student,explanation,question})=>({student,explanation,question}));}
+ // Read-only current-book memory overview, with duplicate/edited questions excluded.
+ function memorySummary(s,book,questions){
+  const current=new Map(),duplicates=new Set();
+  for(const q of Array.isArray(questions)?questions:[]){if(!q||q.id==null)continue;const id=String(q.id);if(current.has(id))duplicates.add(id);else current.set(id,q);}
+  for(const id of duplicates)current.delete(id);
+  const rows=(Array.isArray(s?.memory)?s.memory:[]).filter(r=>r.book===book),byQuestion=new Map();let currentCount=0;
+  for(const row of rows){const q=current.get(row.qid);if(!q||row.fingerprint!==fingerprint(q))continue;currentCount++;const x=byQuestion.get(row.qid)||{qid:row.qid,turns:0,lastAt:''};x.turns++;if(row.at>x.lastAt)x.lastAt=row.at;byQuestion.set(row.qid,x);}
+  return {total:rows.length,current:currentCount,archived:rows.length-currentCount,questions:[...byQuestion.values()].sort((a,b)=>b.lastAt.localeCompare(a.lastAt)||a.qid.localeCompare(b.qid))};
+ }
  function makeStore(indexedDB,name,legacyRead){
  let opening;function open(){
   if(opening)return opening;
@@ -49,5 +58,5 @@
  const sha=async text=>{if(!globalThis.crypto?.subtle)throw Error('안전한 백업 검증을 지원하지 않는 환경입니다. HTTPS에서 열어 주세요.');const bytes=new TextEncoder().encode(text);if(bytes.length>MAX_BYTES)throw Error('백업 파일 크기 제한을 초과했어요.');return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');};
  async function pack(records,history){const payload=JSON.stringify({records:state(records),history:cleanHistory(history)});return JSON.stringify({format:'noah-learning-records-1',sha256:await sha(payload),payload});}
  async function unpack(text){if(typeof text!=='string'||text.length>MAX_BYTES*2)throw Error('백업 파일 크기가 올바르지 않아요.');let wrapper;try{wrapper=JSON.parse(text);}catch(_){throw Error('백업 파일 형식이 올바르지 않아요.');}if(wrapper?.format!=='noah-learning-records-1'||typeof wrapper.payload!=='string'||!(/^[a-f0-9]{64}$/).test(wrapper.sha256)||await sha(wrapper.payload)!==wrapper.sha256)throw Error('백업 파일이 손상되었거나 지원되지 않는 형식입니다.');const p=JSON.parse(wrapper.payload);return {records:state(p.records),history:cleanHistory(p.history)};}
- return {MAX_MEMORY,MAX_USAGE,MAX_BYTES,fingerprint,memoryRow,usageRow,state,legacy,merge,prior,makeStore,historyRows,planHistory,addHistory,pack,unpack};
+ return {MAX_MEMORY,MAX_USAGE,MAX_BYTES,fingerprint,memoryRow,usageRow,state,legacy,merge,prior,memorySummary,makeStore,historyRows,planHistory,addHistory,pack,unpack};
 });
