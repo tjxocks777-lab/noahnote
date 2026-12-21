@@ -48,17 +48,25 @@ export async function verifyRelease(origin,fetcher=fetch){
   }));
  }
  // Invite routing must deliver the same exact bytes, even to an old PWA client.
- const inviteFiles=['index.html','noah-tutor-evidence.js','noah-studio.js','noah-atelier.js','noah-atelier.css'];
- for(const name of inviteFiles){
-   const path=name==='index.html'?'/start/':'/start/'+name;
-   const raw=await get(path,fileBytes[name],true);
-   if(raw.length!==fileBytes[name]||sha256(raw)!==expected[name])throw Error(path+' bytes mismatch');
+ const inviteFiles=Object.keys(hashes).filter(name=>name!=='./'&&name!=='manifest.webmanifest');
+ for(let offset=0;offset<inviteFiles.length;offset+=4){
+   await Promise.all(inviteFiles.slice(offset,offset+4).map(async name=>{
+     const path=name==='index.html'?'/start/':'/start/'+name;
+     const raw=await get(path,fileBytes[name],true);
+     if(raw.length!==fileBytes[name]||sha256(raw)!==expected[name])throw Error(path+' bytes mismatch');
+   }));
+ }
+ // Verify the only two intended redirects without following arbitrary targets.
+ for(const [path,status,location] of [['/start',308,'/start/'],['/start/manifest.webmanifest',307,'/manifest.webmanifest']]){
+   const r=await fetcher(new URL(path,target),{method:'GET',redirect:'manual',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});
+   try{if(r.status!==status||r.headers.get('location')!==location||!noStore(r))throw Error(path+' invite redirect mismatch');}
+   finally{try{void r.body?.cancel().catch(()=>{});}catch(_){}}
  }
  await checkHealth();
  return {...RELEASE,files:files.length,inviteFiles:inviteFiles.length,status:'read-only release verification passed'};
 }
 // Known nonpublic files should never be served. Do not read or print their bodies.
-const PRIVATE_PROBES=Object.freeze(['/index.html.orig','/wrangler.jsonc','/worker/index.js','/worker/release.js','/functions/api/sync.js','/test/verify-deployed-release.mjs','/.assetsignore','/.env']);
+const PRIVATE_PROBES=Object.freeze(['/index.html.orig','/wrangler.jsonc','/worker/index.js','/worker/release.js','/functions/api/sync.js','/test/verify-deployed-release.mjs','/.assetsignore','/.env','/start/sw.js','/start/.env','/start/wrangler.jsonc','/start/worker/index.js']);
 export async function verifyPrivatePaths(origin,fetcher=fetch){
  const target=new URL(origin);
  if(target.protocol!=='https:'||target.username||target.password||target.pathname!=='/'||target.search||target.hash)throw Error('Pass an explicit HTTPS origin only');
