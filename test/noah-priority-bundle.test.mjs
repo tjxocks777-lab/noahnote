@@ -64,3 +64,8 @@ test('OCR flags table alignment, standalone confusables and superscript without 
  assert.ok(O.pending(r,'',false));assert.equal(O.pending(r,'',true),'');
  assert.equal(JSON.stringify(r),before);
 });
+
+test('variant punctuation rewrite is not a distinct exercise',()=>{
+ assert.equal(V.questionKey('What, is this?'),V.questionKey('What is this!'));
+ assert.notEqual(V.questionKey('2+3'),V.questionKey('2-3'));
+});

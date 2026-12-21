@@ -31,3 +31,18 @@ test('voice comparison does not infer correctness for unmatched responses',()=>{
 test('PDF page search gives original offsets, handles fold expansion and caps results',()=>{
  assert.deepEqual(P.findText('Alpha alpha ALPHA','alpha'),[0,6,12]);assert.deepEqual(P.findText('İx x','x'),[1,3]);assert.deepEqual(P.findText('한글 한글','한글'),[0,3]);assert.deepEqual(P.findText('abc',' '),[]);assert.equal(P.findText('a'.repeat(2000),'a').length,1000);
 });
+
+test('source QA sends selected excerpts only, verifies exact received quotations and refuses unsupported answers',()=>{
+ const ref=C.sourceCatalog(books)[0],sources=C.qaSources([ref],'근거');
+ assert.equal(sources.length,1);assert.equal(sources[0].text,'근거 문장');assert.ok(!JSON.stringify(sources).includes('private'));
+ const r=C.qaReport({status:'supported',answer:'설명',citations:[{index:0,quote:'근거 문장'}]},sources);
+ assert.equal(r.citations[0].quote,'근거 문장');
+ for(const c of [{index:1,quote:'근거 문장'},{index:0,quote:'존재하지 않는 문장'},{index:'0',quote:'근거 문장'}])assert.throws(()=>C.qaReport({status:'supported',answer:'설명',citations:[c]},sources));
+ assert.throws(()=>C.qaReport({status:'supported',answer:'설명',citations:[]},sources));
+ assert.deepEqual(C.qaReport({status:'insufficient',answer:'추측 내용',citations:[]},sources).citations,[]);
+});
+test('QA excerpts rank query text without transmitting undisplayed long source',()=>{
+ const refs=[{title:'자료',text:'x'.repeat(5000)+' CT computed tomography '+ 'z'.repeat(5000)}];
+ const src=C.qaSources(refs,'computed tomography')[0];assert.ok(src.text.includes('computed tomography'));assert.ok(src.text.length<=3600);
+ assert.throws(()=>C.qaSources([], '질문'));
+});

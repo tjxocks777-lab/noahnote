@@ -3,6 +3,15 @@
  const fields=['A','B','C','D'], levels=['easy','same','hard'];
  const clean=(x,n)=>typeof x==='string'&&x.trim().length<=n?x.trim():'';
  const key=x=>typeof x==='string'?x.normalize('NFKC').toLowerCase().replace(/\s+/gu,'').replace(/[?!。．.]+$/u,''):'';
+ // Punctuation-only rewrites are not new problems. Preserve semantic operators.
+ const questionKey=x=>key(x).replace(/(?<![0-9])[,.](?![0-9])|[?!？！'"“”‘’]/gu,'');
+ function weakSources(book,day,E,part=null){
+   if(!E?.profile)return [];
+   const candidates=E.profile(book,day,90).queue.filter(r=>part===null||r.part===part).map(r=>r.q);
+   const used=new Set(candidates.map(q=>String(q.id)));
+   const legacy=E.uniqueQuestions(book).filter(q=>!used.has(String(q.id))&&(part===null||(q.part||'기타')===part)&&Number.isSafeInteger(q.wrongCount)&&q.wrongCount>0&&(!q.lastWrong||(typeof q.lastWrong==='string'&&q.lastWrong<=day))).sort((a,b)=>b.wrongCount-a.wrongCount);
+   return [...candidates,...legacy].filter(q=>currentSource({_source:String(q.id),_sourceSig:signature(q)},book.questions));
+ }
  const signature=q=>JSON.stringify([String(q?.id??''),q?.question,q?.answer,q?.explanation,q?.part,q?.type,fields.map(k=>q?.choices?.[k])]);
  function sources(items){
    const seen=new Set(),out=[];
@@ -15,14 +24,14 @@
    return out;
  }
  function validate(rows,pick,bank,level){
-   const accepted=[],rejected={format:0,duplicate:0,source:0},used=new Set(),have=new Set((bank||[]).map(q=>key(q?.question)).filter(Boolean));
+   const accepted=[],rejected={format:0,duplicate:0,source:0},used=new Set(),have=new Set((bank||[]).map(q=>questionKey(q?.question)).filter(Boolean));
    for(const x of Array.isArray(rows)?rows.slice(0,32):[]){
      if(!x||!Number.isInteger(x.from)||x.from<1||x.from>pick.length||used.has(x.from)){rejected.source++;continue;}
      const q=pick[x.from-1];
      if(!q||!currentSource({_source:String(q.id),_sourceSig:signature(q)},bank)){rejected.source++;continue;}
-     const question=clean(x.question,2000),explanation=clean(x.explanation,2400),answer=clean(x.answer,1000),k=key(question);
+     const question=clean(x.question,2000),explanation=clean(x.explanation,2400),answer=clean(x.answer,1000),k=questionKey(question);
      if(!question||!k||!explanation||!answer){rejected.format++;continue;}
-     if(have.has(k)||k===key(q.question)){rejected.duplicate++;continue;}
+     if(have.has(k)||k===questionKey(q.question)){rejected.duplicate++;continue;}
      let row={from:x.from,question,answer,explanation,_part:q.part||'기타',_source:String(q.id),_sourceSig:signature(q),_level:levels.includes(level)?level:'same'};
      if(q.choices){
        if(!/^[A-D]$/i.test(answer)){rejected.format++;continue;}
@@ -59,6 +68,6 @@
    const matches=(Array.isArray(bank)?bank:[]).filter(q=>q&&q.id!=null&&String(q.id)===String(row?._source));
    return matches.length===1&&signature(matches[0])===row?._sourceSig;
  }
- function canSave(row,bank){return currentSource(row,bank)&&!bank.some(q=>key(q.question)===key(row.question));}
- return Object.freeze({key,signature,sources,validate,verify,verifyIndependent,currentSource,canSave});
+ function canSave(row,bank){return currentSource(row,bank)&&!bank.some(q=>questionKey(q.question)===questionKey(row.question));}
+ return Object.freeze({key,questionKey,weakSources,signature,sources,validate,verify,verifyIndependent,currentSource,canSave});
 });
