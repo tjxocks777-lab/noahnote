@@ -1,0 +1,37 @@
+// Only isolated tests: real Worker and SQLite quota ledger, deterministic fake upstream.
+import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {resolve,extname} from 'node:path';
+import assert from 'node:assert/strict';
+import worker,{AIQuotaLedger} from '../worker/index.js';
+import {makeKV} from './fake-kv.mjs';
+const db=new DatabaseSync(':memory:');
+const storage={sql:{exec(query,...params){
+  const stmt=db.prepare(query);if(stmt.columns().length)return {toArray:()=>stmt.all(...params)};
+  stmt.run(...params);return {toArray:()=>[]};
+}},transactionSync(fn){db.exec('BEGIN');try{let v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}};
+const ledger=new AIQuotaLedger({storage});let calls=0;
+const env={NOAH_KV:makeKV(),BETA_ADMIN_KEY:'isolated-admin-only-123',SCAN_CODE:'isolated-owner-only',GEMINI_API_KEY:'fixture-only',AI_LEDGER:{idFromName:x=>x,get:()=>({fetch:(url,options)=>ledger.fetch(new Request(url,options))})},ASSETS:{fetch:async req=>{
+  const pathname=new URL(req.url).pathname,file=pathname==='/'?'index.html':pathname.slice(1);
+  if(!/^[a-zA-Z0-9_.-]+$/.test(file))return new Response(null,{status:404});
+  try{return new Response(readFileSync(resolve(file)),{headers:{'Content-Type':({'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'})[extname(file)]||'text/plain'}});}catch{return new Response(null,{status:404});}
+}}};
+globalThis.fetch=async(url,opts)=>{
+  assert.match(String(url),/^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-3\.1-flash-lite:generateContent$/);
+  assert.equal(opts.headers['x-goog-api-key'],'fixture-only');
+  calls++;
+  const prompt=JSON.parse(opts.body).contents[0].parts.map(p=>p.text||'').join(' ');
+  assert.match(prompt,/2 \+ 2/);
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({reason:'기초 확인',explanation:'격리 검증 AI: 2 + 2 = 4',question:'3 + 2는?',keyPoint:'덧셈',action:'다시 풀기'})}]}}],usageMetadata:{promptTokenCount:100,candidatesTokenCount:20}});
+};
+const server=createServer(async(req,res)=>{
+ try{
+  const base='http://127.0.0.1:'+server.address().port;
+  if(req.url==='/__fixture_counters'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({calls}));return;}
+  const chunks=[];for await(const c of req)chunks.push(c);
+  const r=await worker.fetch(new Request(base+req.url,{method:req.method,headers:req.headers,...(['GET','HEAD'].includes(req.method)?{}:{body:Buffer.concat(chunks)})}),env,{});
+  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));
+ }catch(e){console.error(e);res.statusCode=500;res.end('isolated fixture error');}
+});
+server.listen(Number(process.env.PORT||8788),'127.0.0.1',()=>console.log('isolated fixture ready'));
