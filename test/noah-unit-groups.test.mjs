@@ -38,3 +38,26 @@ test('duplicate labels combine into one display row but preserve every raw categ
  assert.equal(unitAliasKey('형용사 자리'),unitAliasKey('형용사자리'));
  assert.notEqual(unitAliasKey('형용사 1'),unitAliasKey('형용사 2'));
 });
+const {unitOrgChange,unitOrgRead,unitTitle,unitCommonFolders,unitDuplicateRows,unitDuplicateCsv}=new Function(code+';return {unitOrgChange,unitOrgRead,unitTitle,unitCommonFolders,unitDuplicateRows,unitDuplicateCsv};')();
+test('repeated meaningful tokens create an automatic group without grouping unrelated terms',()=>{
+ const cats=[['회의 표현',2],['회의 어휘',3],['계약 체결',2],['계약 해지',4],['사진',1],['형용사 자리',4]];
+ const groups=unitGroups(cats);assert.equal(groups.find(g=>g.name==='회의').total,5);assert.equal(groups.find(g=>g.name==='계약').total,6);
+ assert.equal(groups.find(g=>g.name==='기타 단원').total,1);assert.equal(groups.find(g=>g.name==='형용사').total,4);
+ assert.equal(unitCommonFolders([['초음파검사',1],['초음파기기',2]]).get('초음파검사'),'초음파');
+});
+test('custom folders, move, merge and reset only modify layout metadata',()=>{
+ const cats=[['형용사',3],['보어',4],['회의 표현',1]],available=new Set(cats.map(x=>x[0])),raw={};
+ const created=unitOrgChange(raw,'create',[],'내 단어장','',available);assert.equal(created['f:내 단어장'],true);
+ const moved=unitOrgChange(created,'move',['형용사'],'내 단어장','',available);assert.equal(unitGroups(cats,moved).find(g=>g.name==='내 단어장').total,3);
+ const merged=unitOrgChange(moved,'merge',['형용사','보어'],'내 단어장','문법 단어',available);
+ const group=unitGroups(cats,merged).find(g=>g.name==='내 단어장');assert.equal(group.total,7);assert.equal(unitAliases(group.rows,merged).length,1);assert.equal(unitTitle('형용사',merged),'문법 단어');
+ assert.deepEqual(raw,{});assert.equal(created['u:형용사'],undefined);assert.equal(moved['u:보어'],undefined);
+ const reset=unitOrgChange(merged,'reset',['형용사','보어'],'','',available);assert.equal(unitTitle('형용사',reset),'형용사');assert.equal(unitGroups(cats,reset).find(g=>g.name==='보어').total,4);
+ assert.throws(()=>unitOrgChange(merged,'move',['missing'],'내 단어장','',available));assert.throws(()=>unitOrgChange(merged,'merge',['형용사'],'내 단어장','x',available));
+ assert.equal(unitOrgRead({'u:x':{folder:'x',label:'x'},bogus:true}).bogus,undefined);
+});
+test('duplicate report lists all matching terms including different meanings, escapes formulas and leaves records alone',()=>{
+ const bank=[{id:'1',type:'memo',question:' Apple ',answer:'사과',part:'A',recall:[['2026-12-20',1]]},{id:'2',type:'memo',question:'ＡＰＰＬＥ',answer:'회사',part:'B'},{id:'3',type:'memo',question:'=cmd',answer:'x',part:'B'},{id:'4',type:'memo',question:'=cmd',answer:'y',part:'C'},{id:'5',type:'quiz',question:'apple',answer:'A'}];
+ const before=JSON.stringify(bank),rows=unitDuplicateRows(bank,{});assert.equal(rows.length,4);assert.equal(rows[0][5],2);assert.equal(rows[1][1],'회사');
+ const csv=unitDuplicateCsv(rows);assert.ok(csv.startsWith('\uFEFF'));assert.ok(csv.includes('"\'=cmd"'));assert.equal(JSON.stringify(bank),before);
+});
