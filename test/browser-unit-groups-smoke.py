@@ -1,5 +1,5 @@
 """Synthetic unit selection and memo hierarchy; no real notebooks or network."""
-import os, shutil
+import os, shutil, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
@@ -7,13 +7,13 @@ src=(root/'index.html').read_text()
 modal=src[src.index('<div id="fp-modal"'):src.index('<div id="ie-modal"')]
 picker=src[src.index('function unitPublisher('):src.index('/* ---------- 단어시험')]
 listeners=src[src.index("flEl('fp-cancel').addEventListener"):src.index('function renderJournal',src.index("flEl('fp-cancel').addEventListener"))]
-memo=src[src.index('function renderMemoList(){'):src.index("/* 카테고리별 '뜻 모두 보기",src.index('function renderMemoList(){'))]
+memo=src[src.index('function buildMemoRowHtml(q)'):src.index('function renderFavoritesList(){')]
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
     for width in [390,1280]:
         page=browser.new_page(viewport={'width':width,'height':800})
         page.route('**/*',lambda r:r.abort())
-        page.set_content('<style>'+src[src.index('<style>')+7:src.index('</style>')]+'</style>'+modal+'<div id="memo-list"></div>')
+        page.set_content('<style>'+src[src.index('<style>')+7:src.index('</style>')]+'</style>'+modal+'<div id="panel-memo"><div id="memo-list"></div></div>')
         page.add_script_tag(content="""
         const flEl=id=>document.getElementById(id),$id=flEl;
         const escapeHtml=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),escapeAttr=escapeHtml;
@@ -23,11 +23,11 @@ with sync_playwright() as p:
         const dataReady=true,currentSubject='A',loadFailed=false,storageBlocked=false,syncApplying=false,Rescue={lock:()=>false},Voyage={saved:()=>{},onSave:()=>{}};
         let failSave=false,commits=0;const livePersistState=()=>JSON.stringify({subjects:{A:data}}),persistCandidate=async(c,e,apply,valid)=>{if(failSave||!valid()||livePersistState()!==e)return false;apply();commits++;return true;},syncMarkDirty=()=>{},todayStr=()=> '2026-12-21';
 
-        let off=new Set(),started=[],memoSelCat=null,memoSel=new Set();
+        let off=new Set(),started=[],flashed=[];
         const flOffGet=()=>off,flOffSet=x=>off=x,flTopRefresh=()=>{},flCats=()=>{const m=new Map();for(const q of data.questions)m.set(q.part,(m.get(q.part)||0)+1);return [...m];};
         const flItems=()=>data.questions.filter(q=>!off.has(q.part)),miniPool=(m,items)=>items,miniReason=()=>'',wtOpen=list=>{started=list.map(q=>q.id);return true;},miniStart=(m,list)=>wtOpen(list);
-        const showToast=()=>{},flSetPause=()=>{},flPanel=()=>{},flOpen=()=>{},flStart=()=>{},flShuffle=()=>{};
-        const buildMemoRowHtml=q=>'<div class="memo-row">'+escapeHtml(q.question)+'</div>',attachMemoRowHandlers=()=>{},attachRevealAll=()=>{},attachMemoSelect=()=>{},showConfirmModal=()=>{};
+        const showToast=()=>{},flSetPause=()=>{},flPanel=()=>{},flOpen=list=>{flashed=list.map(q=>q.id)},flStart=()=>{},flShuffle=()=>{};
+        const statusOf=q=>['new','학습중'],showConfirmModal=()=>{};
         """)
         page.add_script_tag(content=picker+'\n'+listeners+'\n'+memo)
         page.evaluate("fpOpen(false,'test')")
@@ -56,14 +56,37 @@ with sync_playwright() as p:
         assert page.evaluate("JSON.stringify(started)===JSON.stringify(['1','2'])")
         assert page.evaluate('JSON.stringify(data)===before')
         page.evaluate('renderMemoList()')
-        assert page.locator('#memo-list .memo-parent').count()==3
-        assert page.locator('#memo-list .memo-group').count()==4
-        page.locator('[data-unit="동사"]>summary').click()
-        assert page.locator('[data-unit="동사"] .memo-group:visible').count()==2
-        page.locator('[data-unit="동사"] .memo-group-title').first.click()
-        assert page.locator('[data-unit="동사"] .memo-group.expanded').count()==1
+        assert page.locator('#memo-list .mn-folder').count()==3
+        assert page.locator('#memo-list .memo-row').count()==0
+        page.locator('#memo-list .mn-card').filter(has_text='동사').click()
+        assert page.locator('#memo-list .mn-book').count()==2
+        assert page.locator('#memo-list .memo-row').count()==0
+        page.click('[data-mn-flash]')
+        assert page.evaluate("JSON.stringify(flashed)===JSON.stringify(['1','2'])")
+        page.fill('.mn-search','단독자동사')
+        assert page.locator('.mn-book:visible').count()==1
+        page.locator('.mn-book:visible').click()
+        assert page.locator('.memo-row').count()==1
+        assert page.locator('.memo-def').get_attribute('aria-hidden')=='true'
+        page.locator('.memo-click-area').click()
+        assert page.locator('.memo-def').get_attribute('aria-hidden')=='false'
+        page.click('[data-mn-reveal]')
+        assert not page.locator('.memo-row').evaluate("(e)=>e.classList.contains('revealed')")
+        page.locator('.memo-click-area').focus()
+        page.keyboard.press('Enter')
+        assert page.locator('.memo-row').evaluate("(e)=>e.classList.contains('revealed')")
         page.evaluate('renderMemoList()')
-        assert page.locator('[data-unit="동사"]').evaluate('(e)=>e.open')
+        assert page.locator('.memo-row').evaluate("(e)=>e.classList.contains('revealed')")
+        page.locator('.mn-admin summary').click()
+        page.locator('.memo-group-sel-btn').click()
+        assert page.locator('.memo-sel-all').is_visible()
+        page.locator('.memo-sel-all').click()
+        assert page.evaluate('memoSel.size')==1
+        page.locator('.memo-sel-cancel').click()
+        page.click('.mn-back')
+        assert page.locator('.mn-book').count()==2
+        page.click('.mn-back')
+        assert page.locator('.mn-folder').count()==3
         assert page.evaluate('JSON.stringify(data)===before')
         page.evaluate("""data.questions.push({id:'h1',type:'memo',part:'해커스단어 Day 01',question:'bank',answer:'은행'},{id:'h2',type:'memo',part:'Hackers Vocabulary DAY 1',question:'rate',answer:'비율'},{id:'h3',type:'memo',part:'단어장 Day 1',question:'cost',answer:'비용'},{id:'h4',type:'memo',part:'해커스단어 Day 2',question:'room',answer:'방'},{id:'b1',type:'memo',part:'주격 보어',question:'kind',answer:'친절한'});window.updated=JSON.stringify(data);fpOpen(false,'test')""")
         page.click('#fp-none')
@@ -81,11 +104,20 @@ with sync_playwright() as p:
         assert page.evaluate("JSON.stringify(started)===JSON.stringify(['h1','h2','h3'])")
         assert page.evaluate('JSON.stringify(data)===updated')
         page.evaluate('renderMemoList()')
-        assert page.locator('[data-unit="단어장"] .memo-alias').count()==1
-        page.locator('[data-unit="단어장"]>summary').click()
-        assert '해커스' not in page.locator('[data-unit="단어장"]').inner_text()
-        assert page.locator('[data-unit="보어"]').count()==1
+        page.locator('.mn-folder').filter(has_text='단어장').click()
+        assert page.locator('.mn-book').count()==2
+        assert '해커스' not in page.locator('#memo-list').inner_text()
+        page.locator('.mn-book').filter(has_text=re.compile(r"day\s*0?1\b",re.I)).click()
+        assert page.locator('.memo-row').count()==3
+        page.click('[data-mn-reveal]')
+        assert page.locator('.memo-row.revealed').count()==3
+        page.click('[data-mn-test]')
+        assert page.evaluate("JSON.stringify(started.slice().sort())===JSON.stringify(['h1','h2','h3'])")
         assert page.evaluate('JSON.stringify(data)===updated')
+        assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+        page.click('.mn-back')
+        page.click('.mn-back')
+        assert page.locator('.mn-folder').filter(has_text='보어').count()==1
         page.locator('[data-unit-manage]').click()
         page.fill('#um-new','직접 만든 단어장')
         page.click('#um-create')
