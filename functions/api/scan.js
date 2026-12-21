@@ -7,6 +7,7 @@
 //   1) SCAN_CODE   — 설정해 두면 x-scan-code 헤더가 맞아야 통과. 메모리 검사라 KV 를 안 쓴다.
 //   2) SCAN_MAX_BYTES — 본문 크기 상한(기본 6MB). 호출 1번의 최대 비용에 천장을 씌운다.
 //   3) SCAN_DAILY_LIMIT — 하루 횟수(기본 30). 여기서 처음 KV 를 쓴다.
+import { reserveAI, scanCreditCost } from './beta.js';
 import { store } from '../_lib/kv.js';
 import { readSyncBody } from './sync.js';
 
@@ -126,7 +127,7 @@ function toGeminiParts(messages) {
   return parts;
 }
 
-async function callGemini(model, b, key, deadline) {
+async function callGemini(model, b, key, deadline, retry=true) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
   const gen = { maxOutputTokens: outputTokens(b.max_tokens), temperature: 0.1, responseMimeType: 'application/json' };
   const send = (cfg) => boundedProviderFetch(url, {
@@ -136,7 +137,7 @@ async function callGemini(model, b, key, deadline) {
   }, deadline);
   // 생각(thinking) 토큰은 출력 요금으로 청구되므로 최소로 줄여 본다. 모델이 이 옵션을 거부하면(400) 옵션 없이 다시 시도.
   let r = await send(Object.assign({}, gen, { thinkingConfig: { thinkingLevel: 'minimal' } }));
-  if (r.status === 400) r = await send(gen);
+  if (retry && r.status === 400) r = await send(gen);
   const d = r.data;
   if (!r.ok) return { ok: false, status: r.status, message: 'AI 제공자가 요청을 처리하지 못했어요.' };
   const cand = (d.candidates || [])[0];
@@ -185,7 +186,10 @@ export async function onRequest({ request, env }) {
 
   // 1) 접근 코드 — 설정돼 있을 때만 검사한다 (없으면 예전처럼 동작)
   const code = env.SCAN_CODE;
-  if (code && !sameSecret(request.headers.get('x-scan-code') || '', String(code))) {
+  const token=request.headers.get('x-beta-token')||'';
+  const owner=!!code&&sameSecret(request.headers.get('x-scan-code')||'',String(code));
+  const beta=!!env.AI_LEDGER&&!!token&&!owner;
+  if ((code||env.AI_LEDGER) && !owner && !beta) {
     return J(401, { error: 'scan_code_invalid', message: '스캔 접근 코드가 맞지 않아요. 설정 > 스캔 정확도 / 비용에서 코드를 확인하세요.' });
   }
 
@@ -197,18 +201,24 @@ export async function onRequest({ request, env }) {
   let b; try { b = JSON.parse(input.text); } catch (e) { return J(400, { error: '잘못된 요청' }); }
   if (!b || !validScanMessages(b.messages)) return J(400, { error: 'messages가 필요합니다.' });
   const gKey = env.GEMINI_API_KEY, aKey = env.ANTHROPIC_API_KEY;
-  const want = (CLAUDE.includes(b.model) || GEMINI.includes(b.model)) ? b.model : FALLBACK;
+  const want = beta ? GEMINI[0] : (CLAUDE.includes(b.model) || GEMINI.includes(b.model)) ? b.model : FALLBACK;
   // Missing provider configuration must not consume the user's quota.
-  if (GEMINI.includes(want) ? !gKey && !aKey : !aKey) return J(500, {error:'AI 제공자 키가 설정되어 있지 않습니다.'});
+  if (beta ? !gKey : GEMINI.includes(want) ? !gKey && !aKey : !aKey) return J(500, {error:'AI 제공자 키가 설정되어 있지 않습니다.'});
 
   // 3) 하루 횟수 — 여기서 처음 KV 를 쓴다
   const limit = parseInt(env.SCAN_DAILY_LIMIT, 10) || DEFAULT_DAILY_LIMIT;
-  const day = await bumpDaily(env, limit);
+  let quota=null;
+  if(env.AI_LEDGER){
+    quota=await reserveAI(env,token,owner,scanCreditCost(b.messages,outputTokens(b.max_tokens),owner));
+    if(quota.status!==200)return J(quota.status,quota.body);
+  }
+  const day = quota?{day:quota.body.day,used:quota.body.globalToday,monthUsed:quota.body.globalMonth,monthly:quota.body.globalMonthlyLimit}:await bumpDaily(env, limit);
   if (day.unavailable) return J(503, { error:'usage_unavailable', message:'이번 달 사용량을 확인할 수 없어 AI 요청을 멈췄어요.' });
   if (day.over === 'monthly_limit') return J(429, { error:day.over, message:'이번 달 AI 이용 한도에 도달했어요. 다음 달 1일부터 다시 이용할 수 있어요.' });
   if (day.over) return J(429, { error: 'daily_limit', message: `오늘 스캔을 ${limit}번 다 썼어요. 내일 다시 쓸 수 있어요.` });
   function report(response) {
     if (!day.skipped) {
+      if(beta&&quota)response.headers.set('X-Beta-Credits',quota.body.used+'/'+quota.body.limit);
       response.headers.set('X-Scan-Day', day.day);
       response.headers.set('X-Scan-Usage', day.used + '/' + limit);
       if (day.monthly) response.headers.set('X-Scan-Month', day.monthUsed + '/' + day.monthly);
@@ -219,10 +229,10 @@ export async function onRequest({ request, env }) {
   try {
     if (GEMINI.includes(want)) {
       if (gKey) {
-        const g = await callGemini(want, b, gKey, deadline);
+        const g = await callGemini(want, b, gKey, deadline,!beta);
         if (g.ok) return report(J(200, g.body));
         // 5xx/unknown outcomes may already have incurred cost; do not fall back.
-        if (!aKey || ![400,401,403,404,429].includes(g.status)) return report(J(g.status || 502, { error: g.message }));
+        if (beta || !aKey || ![400,401,403,404,429].includes(g.status)) return report(J(g.status || 502, { error: g.message }));
         // Gemini가 실패하면 Claude로 대신 처리해서 스캔이 끊기지 않게 한다
         return report(await callClaude(FALLBACK, b, aKey, deadline));
       }

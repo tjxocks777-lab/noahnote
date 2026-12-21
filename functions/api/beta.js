@@ -1,0 +1,94 @@
+// Isolated beta authorization and atomic quota ledger. No note/sync/attachment data.
+import { readSyncBody } from './sync.js';
+const json=(status,obj)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+const secretFormat=/^[a-f0-9]{64}$/;
+const bytes=new TextEncoder();
+const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes.encode(x))),v=>v.toString(16).padStart(2,'0')).join('');
+const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+const limit=(x,d,maximum=1000000)=>x===undefined||x===''?d:Number.isSafeInteger(Number(x))&&Number(x)>0&&Number(x)<=maximum?Number(x):0;
+const dayKey=(now=Date.now())=>new Date(now+9*3600000).toISOString().slice(0,10);
+export function scanCreditCost(messages,out,owner=false){
+  let textBytes=0,images=0;
+  for(const m of messages){for(const p of typeof m.content==='string'?[{type:'text',text:m.content}]:m.content){if(p.type==='text')textBytes+=bytes.encode(p.text).length;else images+=Math.max(1,Math.ceil(p.source.data.length/4000000));}}
+  // Conservative prepaid units, not a conversion to KRW. Legacy fallback/retry may make up to 3 provider attempts.
+  return (1+Math.ceil(textBytes/4000)+images*4+Math.ceil(out/2000))*(owner?3:1);
+}
+async function ledger(env,op,payload){
+  if(!env.AI_LEDGER)throw Error('ledger unavailable');
+  const stub=env.AI_LEDGER.get(env.AI_LEDGER.idFromName('noah-ai-credit-v1'));
+  const res=await stub.fetch('https://ledger.internal/'+op,{method:'POST',body:JSON.stringify(payload)});
+  return {status:res.status,body:await res.json()};
+}
+export async function reserveAI(env,token,owner,credits){
+  if(!owner&&!secretFormat.test(token||''))return {status:401,body:{error:'beta_access',message:'테스터 초대 링크가 필요해요.'}};
+  const d=limit(env.SCAN_DAILY_LIMIT,30), m=limit(env.SCAN_MONTHLY_LIMIT,900), c=limit(env.AI_GLOBAL_MONTHLY_CREDITS,10000);
+  if(!d||!m||!c)return {status:503,body:{error:'usage_unavailable',message:'AI 사용 한도를 확인할 수 없어요.'}};
+  try{return await ledger(env,'reserve',{id:owner?'owner':await hash(token),owner,credits,d,m,c});}catch{return {status:503,body:{error:'usage_unavailable',message:'AI 사용량을 확인할 수 없어 요청을 중단했어요.'}};}
+}
+async function isAdmin(request,env){
+  const key=env.BETA_ADMIN_KEY, given=request.headers.get('x-beta-admin')||'';
+  if(typeof key!=='string'||key.length<32||given.length<32||given.length>256)return false;
+  const a=await hash(key),b=await hash(given);let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;
+}
+export async function onRequest({request,env}){
+  if(request.method!=='POST')return json(405,{error:'method'});
+  const url=new URL(request.url);
+  if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return json(403,{error:'origin'});
+  const op=url.searchParams.get('op');
+  if(!['status','list','create','revoke'].includes(op))return json(400,{error:'op'});
+  if(op==='status'){
+    const token=request.headers.get('x-beta-token')||'';
+    if(!secretFormat.test(token))return json(401,{error:'beta_access'});
+    try{const r=await ledger(env,'status',{id:await hash(token)});return json(r.status,r.body);}catch{return json(503,{error:'usage_unavailable'});}
+  }
+  if(!await isAdmin(request,env))return json(403,{error:'admin_required'});
+  let body={};
+  if(op!=='list'){const b=await readSyncBody(request,4096,5000);if(b.status)return json(b.status,{error:'body'});try{body=JSON.parse(b.text);}catch{return json(400,{error:'body'});}if(!body||typeof body!=='object')return json(400,{error:'body'});}
+  try{
+    if(op==='create'){
+      const label=typeof body.label==='string'?body.label.trim().slice(0,60):'';
+      if(!label)return json(400,{error:'label'});
+      const credits=limit(body.credits,1000,100000),daily=limit(body.daily,20,200),days=limit(body.days,14,90);
+      if(!credits||!daily||!days)return json(400,{error:'limits'});
+      const token=random(),r=await ledger(env,'create',{id:await hash(token),label,credits,daily,days});
+      return json(r.status,r.status===200?{...r.body,link:url.origin+'/#beta='+token}:r.body);
+    }
+    if(op==='revoke'&&!secretFormat.test(body.id||''))return json(400,{error:'id'});
+    const r=await ledger(env,op,{id:body.id});return json(r.status,r.body);
+  }catch{return json(503,{error:'usage_unavailable'});}
+}
+export class AIQuotaLedger{
+  constructor(state){this.storage=state.storage;this.sql=this.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS tester (id TEXT PRIMARY KEY,label TEXT NOT NULL,credits INTEGER NOT NULL,daily INTEGER NOT NULL,expires INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS quota (id TEXT NOT NULL,period TEXT NOT NULL,calls INTEGER NOT NULL,credits INTEGER NOT NULL,PRIMARY KEY(id,period))');
+  }
+  one(query,...args){return this.sql.exec(query,...args).toArray()[0];}
+  count(id,period){return this.one('SELECT calls,credits FROM quota WHERE id=? AND period=?',id,period)||{calls:0,credits:0};}
+  bump(id,period,c){this.sql.exec('INSERT INTO quota VALUES(?,?,1,?) ON CONFLICT(id,period) DO UPDATE SET calls=calls+1,credits=credits+excluded.credits',id,period,c);}
+  live(id,now){const u=this.one('SELECT * FROM tester WHERE id=?',id);return u&&!u.revoked&&u.expires>now?u:null;}
+  async fetch(req){let p;try{p=await req.json();}catch{return json(400,{error:'body'});}
+    const op=new URL(req.url).pathname.slice(1),now=Date.now(),day=dayKey(now),month=day.slice(0,7);
+    return this.storage.transactionSync(()=>{
+      if(op==='create'){
+        if((this.one('SELECT COUNT(*) AS n FROM tester WHERE revoked=0 AND expires>?',now)?.n||0)>=100)return json(409,{error:'tester_limit'});
+        this.sql.exec('INSERT INTO tester(id,label,credits,daily,expires) VALUES(?,?,?,?,?)',p.id,p.label,p.credits,p.daily,now+p.days*86400000);
+        return json(200,{id:p.id,expires:now+p.days*86400000});
+      }
+      if(op==='list'){
+        const testers=this.sql.exec('SELECT * FROM tester ORDER BY expires DESC LIMIT 500').toArray().map(u=>({...u,used:this.count(u.id,month).credits,today:this.count(u.id,day).calls}));
+        return json(200,{testers,day,month,total:this.count('global',month),today:this.count('global',day)});
+      }
+      if(op==='revoke'){this.sql.exec('UPDATE tester SET revoked=1 WHERE id=?',p.id);return json(200,{ok:true});}
+      const u=p.owner?null:this.live(p.id,now);
+      if(!p.owner&&!u)return json(403,{error:'beta_expired',message:'초대 기간이 끝났거나 이용 권한이 해제됐어요.'});
+      const d=this.count('global',day),m=this.count('global',month), ud=this.count(p.id,day),um=this.count(p.id,month);
+      const status=()=>({day,month,used:um.credits,limit:u?.credits||null,today:ud.calls,daily:u?.daily||null,expires:u?.expires||null});
+      if(op==='status')return json(200,status());
+      if(op!=='reserve'||!Number.isSafeInteger(p.credits)||p.credits<1)return json(400,{error:'op'});
+      if(d.calls>=p.d||m.calls>=p.m||m.credits+p.credits>p.c)return json(429,{error:'global_limit',message:'전체 AI 이용 한도에 도달했어요.'});
+      if(u&&(ud.calls>=u.daily||um.credits+p.credits>u.credits))return json(429,{error:'beta_limit',message:'개인 AI 이용 한도에 도달했어요.',...status()});
+      for(const [id,t] of [['global',day],['global',month],[p.id,day],[p.id,month]])this.bump(id,t,p.credits);
+      return json(200,{...status(),used:um.credits+p.credits,today:ud.calls+1,globalToday:d.calls+1,globalMonth:m.calls+1,globalDailyLimit:p.d,globalMonthlyLimit:p.m});
+    });
+  }
+}

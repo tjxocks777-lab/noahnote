@@ -9,9 +9,11 @@ import { onRequest as push } from '../functions/api/push.js';
 import { onRequest as pushRun } from '../functions/api/push-run.js';
 import { j } from '../functions/_lib/kv.js';
 import { runDue } from '../functions/_lib/push-lib.js';
+import { onRequest as beta, AIQuotaLedger } from '../functions/api/beta.js';
+export { AIQuotaLedger };
 import { RELEASE } from './release.js';
 
-const ROUTES = { '/api/study':study, '/api/vault': vault, '/api/sync': sync, '/api/scan': scan, '/api/group': group, '/api/push': push, '/api/push-run': pushRun };
+const ROUTES = { '/api/beta':beta, '/api/study':study, '/api/vault': vault, '/api/sync': sync, '/api/scan': scan, '/api/group': group, '/api/push': push, '/api/push-run': pushRun };
 
 /* 앱 화면(/ 과 /index.html)은 캐시에 남으면 배포해도 옛 화면이 계속 나온다.
    _headers 는 요청 경로로 매칭돼서 "/" 에는 규칙이 안 붙었고, 실제로 그 문제가 났다.

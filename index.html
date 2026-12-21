@@ -2622,7 +2622,7 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT102-PROBLEM-FOLIO</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT103-BETA-CREDITS</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -2639,6 +2639,22 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
       </div>
     </div>
 
+    <div class="settings-block" id="beta-block">
+      <h3>AI 이용권</h3>
+      <p id="beta-status" class="st-note" role="status">테스터는 개인 초대 링크로 AI를 이용할 수 있어요.</p>
+      <div class="btn-row"><button class="btn outline" type="button" id="beta-refresh">이용량 새로고침</button><button class="btn outline" type="button" id="beta-leave" hidden>이용권 연결 해제</button></div>
+      <details style="margin-top:14px;"><summary>관리자 · 테스터 초대</summary>
+        <label for="beta-admin-key">관리자 인증 키</label><input type="password" id="beta-admin-key" autocomplete="off" placeholder="관리자 인증 키" style="width:100%;margin:8px 0;">
+        <div class="btn-row"><button class="btn outline" type="button" id="beta-admin-list">테스터 조회</button></div>
+        <label for="beta-name">테스터 이름</label><input id="beta-name" maxlength="60" placeholder="테스터 이름" style="width:100%;margin:8px 0;">
+        <label for="beta-credits">월 크레딧</label><input id="beta-credits" type="number" min="1" max="100000" value="1000" style="width:100%;margin:8px 0;">
+        <label for="beta-daily">하루 요청 횟수</label><input id="beta-daily" type="number" min="1" max="200" value="20" style="width:100%;margin:8px 0;">
+        <label for="beta-days">초대 유효 기간(일)</label><input id="beta-days" type="number" min="1" max="90" value="14" style="width:100%;margin:8px 0;">
+        <button class="btn" id="beta-create" type="button">개인 초대 링크 만들기</button>
+        <p id="beta-admin-status" class="st-note" role="status"></p><input id="beta-link" type="text" readonly hidden style="width:100%;margin:8px 0;" aria-label="개인 초대 링크"><button class="btn outline" id="beta-copy" type="button" hidden>초대 링크 복사</button>
+        <div id="beta-testers"></div>
+      </details>
+    </div>
     <div class="settings-block" id="sync-block">
       <h3>기기 간 자동 동기화</h3>
       <div class="nn-extra-links"><button class="f-account v-btn" type="button">로그인 · 계정 백업</button><button class="v-btn" id="nn-tools-settings" type="button">전체 학습 도구</button></div>
@@ -7764,7 +7780,7 @@ async function dsConfirm(again){
 });
 const SCAN_MODELS = { eco:'gemini-3.1-flash-lite', pro:'claude-sonnet-4-6' };
 function scanMode(){ let m=null; try{ m=localStorage.getItem('noah-note-scan-mode'); }catch(_){} return m==='pro' ? 'pro' : 'eco'; }
-function scanModel(){ const m = SCAN_MODELS[scanMode()]; return (/^gemini/.test(m) && SCAN_ENDPOINT.indexOf('/api/')!==0) ? 'claude-haiku-4-5-20251001' : m; }
+function scanModel(){ if(betaToken())return SCAN_MODELS.eco;const m = SCAN_MODELS[scanMode()]; return (/^gemini/.test(m) && SCAN_ENDPOINT.indexOf('/api/')!==0) ? 'claude-haiku-4-5-20251001' : m; }
 function scanModelUI(){
   const m = scanMode();
   const eco=document.getElementById('scanmodel-eco'), pro=document.getElementById('scanmodel-pro');
@@ -7776,10 +7792,32 @@ document.getElementById('scanmodel-pro').addEventListener('click', ()=>{ try{ lo
 scanModelUI();
 const SCAN_CODE_KEY = 'noah-note-scan-code';
 function scanCode(){ try{ return localStorage.getItem(SCAN_CODE_KEY) || ''; }catch(_){ return ''; } }
+const BETA_KEY='noah-note-beta-access-v1';
+function betaToken(){try{return localStorage.getItem(BETA_KEY)||'';}catch{return '';}}
+async function betaRequest(op,body,admin=false){
+ const h={'Content-Type':'application/json'};
+ if(admin)h['x-beta-admin']=document.getElementById('beta-admin-key').value;else h['x-beta-token']=betaToken();
+ const r=await fetch('/api/beta?op='+op,{method:'POST',headers:h,body:JSON.stringify(body||{})});
+ const d=await r.json();if(!r.ok)throw Error(d.message||(r.status===403?'권한을 확인해 주세요.':'이용량을 확인할 수 없어요.'));return d;
+}
+function betaDisplay(d){document.getElementById('beta-status').textContent='이번 달 크레딧 '+d.used+'/'+d.limit+' · 오늘 '+d.today+'/'+d.daily+'회';}
+async function betaRefresh(){const e=document.getElementById('beta-status'),on=!!betaToken();document.getElementById('beta-leave').hidden=!on;if(!on){e.textContent='테스터는 개인 초대 링크로 AI를 이용할 수 있어요.';return;}try{betaDisplay(await betaRequest('status'));}catch(err){e.textContent=err.message;}}
+function betaAdminMessage(t){document.getElementById('beta-admin-status').textContent=t;}
+async function betaList(){try{const d=await betaRequest('list',{},true);betaAdminMessage('이번 달 전체 '+d.total.credits+' 크레딧 · '+d.total.calls+'회 · 오늘 '+d.today.calls+'회');const list=document.getElementById('beta-testers');list.replaceChildren();for(const u of d.testers){const line=document.createElement('div');line.style.cssText='border-bottom:1px solid var(--line);padding:10px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap';const label=document.createElement('span');label.textContent=u.label+' · '+u.used+'/'+u.credits+' 크레딧 · '+u.today+'/'+u.daily+'회 · '+(u.revoked?'해제됨':u.expires<Date.now()?'만료':'활성');line.append(label);if(!u.revoked&&u.expires>Date.now()){const b=document.createElement('button');b.className='btn outline';b.textContent='권한 회수';b.onclick=async()=>{if(!confirm(u.label+' AI 이용권을 해제할까요?'))return;try{await betaRequest('revoke',{id:u.id},true);await betaList();}catch(e){betaAdminMessage(e.message);}};line.append(b);}list.append(line);}}catch(e){betaAdminMessage(e.message);}}
+(function initBeta(){
+ const m=location.hash.match(/^#beta=([a-f0-9]{64})$/);
+ if(m){try{localStorage.setItem(BETA_KEY,m[1]);history.replaceState(null,'',location.pathname+location.search);}catch{}}
+ const $=id=>document.getElementById(id);
+ $('beta-refresh').onclick=betaRefresh;$('beta-leave').onclick=()=>{try{localStorage.removeItem(BETA_KEY);}catch{}betaRefresh();};
+ $('beta-admin-list').onclick=betaList;
+ $('beta-create').onclick=async()=>{const b=$('beta-create');b.disabled=true;try{const d=await betaRequest('create',{label:$('beta-name').value,credits:Number($('beta-credits').value),daily:Number($('beta-daily').value),days:Number($('beta-days').value)},true);$('beta-link').value=d.link;$('beta-link').hidden=false;$('beta-copy').hidden=false;await betaList();}catch(e){betaAdminMessage(e.message);}finally{b.disabled=false;}};
+ $('beta-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('beta-link').value);showToast('초대 링크를 복사했어요');}catch{$('beta-link').select();}};
+ if(betaToken())betaRefresh();
+})();
 function scanHeaders(){
   const h = { 'Content-Type': 'application/json' };
-  const c = scanCode();
-  if(c) h['x-scan-code'] = c;
+  const token=betaToken();
+  if(token)h['x-beta-token']=token;else {const c=scanCode();if(c)h['x-scan-code']=c;}
   return h;
 }
 (function initScanCode(){
@@ -7803,6 +7841,7 @@ function scanErrText(e){
   if(e && e.scanStatus===401 && /scan_code|접근 코드/.test(m)) return '스캔 접근 코드가 맞지 않아요. 설정 > 스캔 정확도 / 비용에서 코드를 확인하세요';
   if(e && e.scanStatus===429) return m || '오늘 스캔 횟수를 다 썼어요';
   if(e && e.scanStatus===413) return m || '사진이 너무 커요. 한 번에 한 장씩 올려보세요';
+  if(e && e.scanStatus===403 && betaToken())return '테스터 이용권이 만료되었거나 해제됐어요.';
   if(e && (e.scanStatus===401 || /authentication|x-api-key|invalid/i.test(m))) return 'API 키가 올바르지 않아요 ('+m+')';
   if(/credit|billing|balance/i.test(m)) return 'API 크레딧이 부족해요 ('+m+')';
   if(e && e.scanCut) return '한 장에 내용이 너무 많아 중간에 끊겼어요. 반으로 나눠서 찍어 보세요';
@@ -7865,6 +7904,7 @@ function scanCounter(raw){
 }
 function scanCounterLabel(c){return c.used+(c.limit===null?'':'/'+c.limit)+'회';}
 function scanUsageUpdate(headers){
+  const beta=headers.get('X-Beta-Credits');if(beta&&betaToken()){const e=document.getElementById('beta-status');if(e)e.textContent='이번 달 크레딧 '+beta;}
   const day=headers.get('X-Scan-Day'),daily=scanCounter(headers.get('X-Scan-Usage')),month=scanCounter(headers.get('X-Scan-Month'));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day||'')||!daily)return;
   const date=new Date(day+'T00:00:00Z');if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==day)return;

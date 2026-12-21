@@ -241,3 +241,5 @@ test('한글 크기는 UTF-8 바이트로 제한한다',async()=>{
   assert.equal((await call(baseEnv(kv,{SCAN_MAX_BYTES:String(text.length+1)}),text)).status,413);
   assert.equal(kv._map.size,0);
 });
+
+import "./beta-credits.test.mjs";
