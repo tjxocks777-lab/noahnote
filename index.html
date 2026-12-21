@@ -1456,6 +1456,28 @@
 .memo-alias>summary>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 .memo-alias[open]>summary>.fp-chevron{transform:rotate(45deg)}
 .memo-alias>.memo-group{margin-left:10px}
+.unit-manage-bar{display:flex;justify-content:flex-end;padding:10px 14px;border-bottom:1px solid var(--line)}
+.unit-manage-bar button,#unit-manager button{min-height:40px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--ink);padding:8px 14px;font:600 13px var(--font-body);cursor:pointer}
+#unit-manager{position:fixed;inset:0;z-index:290;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(22,35,63,.55)}
+#unit-manager[hidden]{display:none}
+#unit-manager .ie-box{max-width:560px}
+.unit-manager-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#unit-manager .unit-manager-head button{width:40px;padding:0}
+.um-body{display:flex;flex-direction:column;gap:10px;padding-bottom:18px}
+#unit-manager input:not([type=checkbox]),#unit-manager select{box-sizing:border-box;min-width:0;width:100%;min-height:42px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:8px 12px;font:inherit}
+.um-create,.um-tools,.um-actions,.um-report{display:flex;gap:8px;align-items:center}
+.um-create>input{flex:1}
+.um-tools{flex-wrap:wrap}.um-tools>span{margin-left:auto;color:var(--ink-soft);font-size:12px}
+#um-list{max-height:32dvh;min-height:100px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px}
+.um-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 10px;box-sizing:border-box;border-bottom:1px solid var(--line)}
+.um-row:last-child{border-bottom:0}.um-row input{width:20px;height:20px;flex:none;accent-color:var(--ink)}
+.um-row>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.um-row small{display:block;font-size:12px;color:var(--ink-soft);margin-top:2px}.um-row b{font-size:14px;font-weight:600}
+.um-label{display:flex;flex-direction:column;gap:5px;color:var(--ink);font-size:13px;font-weight:600}
+.um-actions>button{flex:1}#unit-manager #um-merge{background:var(--ink);color:var(--card)}
+#unit-manager button:disabled{opacity:.4;cursor:default}
+.um-report{justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;font-size:13px;color:var(--ink-soft)}
+#um-status{margin:0;min-height:18px;font-size:12px;color:var(--ink-soft)}
+
 
 
 #wt-stage button{touch-action:manipulation}
@@ -2354,7 +2376,7 @@ html[data-theme=dark] .v-boat{stroke:#626977}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT95-UNIT-ALIASES</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT96-UNIT-MANAGER</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -2717,7 +2739,7 @@ html[data-theme=dark] .v-boat{stroke:#626977}
       <div id="word-tabs"><button type="button" data-play="test" aria-pressed="true">4지선다 단어시험</button></div>
       <label class="scan-choice">단어 수<select id="word-count"><option value="5">5개</option><option value="10">10개</option><option value="20" selected>20개</option><option value="30">30개</option></select></label>
     </div>
-    <span id="word-error" role="status"></span><div class="fp-tools"><button type="button" id="fp-all">전체 선택</button><button type="button" id="fp-none">전체 해제</button><button type="button" id="fp-view-mode">단원별 보기</button></div><div class="fp-search-row"><input id="fp-search" type="search" placeholder="카테고리 · 단원 검색" aria-label="단원 검색"><span id="fp-selected" aria-live="polite"></span></div>
+    <span id="word-error" role="status"></span><div class="fp-tools"><button type="button" id="fp-all">전체 선택</button><button type="button" id="fp-none">전체 해제</button><button type="button" id="fp-view-mode">단원별 보기</button><button type="button" id="fp-manage">관리</button></div><div class="fp-search-row"><input id="fp-search" type="search" placeholder="카테고리 · 단원 검색" aria-label="단원 검색"><span id="fp-selected" aria-live="polite"></span></div>
     <div class="ie-body" id="fp-list"></div>
     <div class="ie-foot">
       <button class="btn outline" id="fp-cancel" type="button">취소</button>
@@ -2726,6 +2748,21 @@ html[data-theme=dark] .v-boat{stroke:#626977}
   </div>
 </div>
 
+<div id="unit-manager" role="dialog" aria-label="카테고리 관리" aria-modal="true" hidden>
+  <div class="ie-box"><div class="ie-head unit-manager-head"><b>카테고리 관리</b><button id="um-close" type="button" aria-label="닫기">✕</button></div>
+  <div class="ie-body um-body">
+    <div class="um-create"><input id="um-new" maxlength="80" placeholder="새 카테고리 이름" aria-label="새 카테고리 이름"><button id="um-create" type="button">만들기</button></div>
+    <input id="um-find" type="search" placeholder="단원 검색" aria-label="관리할 단원 검색">
+    <div class="um-tools"><button id="um-all" type="button">검색 결과 선택</button><button id="um-none" type="button">선택 해제</button><span id="um-count"></span></div>
+    <div id="um-list"></div>
+    <label class="um-label">이동할 카테고리<select id="um-target"></select></label>
+    <div class="um-actions"><button id="um-move" type="button">선택 단원 이동</button><button id="um-reset" type="button">자동 분류 복원</button></div>
+    <label class="um-label">통합 단원 이름<input id="um-label" maxlength="80" placeholder="예: 형용사 빈출 단어"></label>
+    <button id="um-merge" type="button">선택 단원 합치기</button>
+    <div class="um-report"><span id="um-duplicates"></span><button id="um-csv" type="button">중복 단어 CSV 저장</button></div>
+    <p id="um-status" role="status"></p>
+  </div></div>
+</div>
 <div id="ie-modal">
   <div class="ie-box">
     <div class="ie-head" id="ie-title"></div>
@@ -5447,11 +5484,13 @@ function renderMemoList(){
   const prevOpen = new Set(Array.from(container.querySelectorAll('.memo-group.expanded')).map(g=>g.dataset.cat));   // 지우거나 고친 뒤에도 펼쳐 둔 분류는 그대로
   const aliasOpen=new Set(Array.from(container.querySelectorAll('.memo-alias[open]')).map(g=>g.dataset.alias));
   const parentOpen=new Set(Array.from(container.querySelectorAll('.memo-parent[open]')).map(g=>g.dataset.unit));
+  const org=unitOrgRead(data.unitOrg);
+  const manage='<div class="unit-manage-bar"><button type="button" data-unit-manage>카테고리 관리</button></div>';
   const items = data.questions.filter(q=>q.type==='memo');
   if(items.length===0){
     memoSelCat = null; memoSel.clear();
-    container.innerHTML = `<div class="empty"><span class="display">암기 리스트가 비어있어요</span>'넣기' 탭에서 항목을 추가하거나, 여러 개를 한번에 붙여넣어보세요.</div>`;
-    return;
+    container.innerHTML = manage+`<div class="empty"><span class="display">암기 리스트가 비어있어요</span>'넣기' 탭에서 항목을 추가하거나, 여러 개를 한번에 붙여넣어보세요.</div>`;
+    container.querySelector('[data-unit-manage]').onclick=unitManagerOpen;return;
   }
 
   const groups = Object.create(null);
@@ -5464,11 +5503,11 @@ function renderMemoList(){
 
   const validIds = new Set(items.map(q=>q.id));
   Array.from(memoSel).forEach(id=>{ if(!validIds.has(id)) memoSel.delete(id); });
-  container.innerHTML = `<div class="flash-top"><button class="flash-start-btn" type="button" data-flash="all"></button><button class="flash-pick-btn" type="button" data-flashpick="1"></button></div>` + catNames.map(cat=>{
+  container.innerHTML = manage+`<div class="flash-top"><button class="flash-start-btn" type="button" data-flash="all"></button><button class="flash-pick-btn" type="button" data-flashpick="1"></button></div>` + catNames.map(cat=>{
     const rows = groups[cat].slice().sort((a,b)=>a.question.localeCompare(b.question,'ko'));
     return `<div class="memo-group" data-cat="${escapeAttr(cat)}">
       <div class="memo-group-title-row">
-        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(unitDisplayName(cat))} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
+        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(unitTitle(cat,org))} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
         <button class="memo-flash-btn" type="button" data-flash="cat" data-cat="${escapeAttr(cat)}">▶ 플래시</button>
         <button class="memo-reveal-all-btn">뜻 모두 보기</button>
         <button class="memo-group-sel-btn" type="button">선택</button>
@@ -5486,13 +5525,13 @@ function renderMemoList(){
     </div>`;
   }).join('');
 
-  const parents=unitGroups(catNames.map(cat=>[cat,groups[cat].length]));
-  if(parents.some(g=>g.name!=='기타 단원'||unitAliases(g.rows).some(a=>a.rows.length>1))){
+  const parents=unitGroups(catNames.map(cat=>[cat,groups[cat].length]),org);
+  if(parents.some(g=>g.name!=='기타 단원'||unitAliases(g.rows,org).some(a=>a.rows.length>1))){
     const nodes=new Map([...container.querySelectorAll('.memo-group')].map(g=>[g.dataset.cat,g]));
     for(const group of parents){
       const details=document.createElement('details');details.className='memo-parent';details.dataset.unit=group.name;
       details.open=parentOpen.has(group.name)||group.rows.some(([cat])=>prevOpen.has(cat));
-      const aliases=unitAliases(group.rows);const summary=document.createElement('summary');summary.innerHTML=`<span>${escapeHtml(group.name)}<small>${aliases.length}개 단원</small></span><span class="memo-parent-n">${group.total}</span><span class="fp-chevron" aria-hidden="true"></span>`;
+      const aliases=unitAliases(group.rows,org);const summary=document.createElement('summary');summary.innerHTML=`<span>${escapeHtml(group.name)}<small>${aliases.length}개 단원</small></span><span class="memo-parent-n">${group.total}</span><span class="fp-chevron" aria-hidden="true"></span>`;
       details.append(summary);
       for(const alias of aliases){
         if(alias.rows.length===1){details.append(nodes.get(alias.rows[0][0]));continue;}
@@ -5524,6 +5563,7 @@ function renderMemoList(){
       });
     });
   });
+  container.querySelector('[data-unit-manage]').onclick=unitManagerOpen;
   attachMemoRowHandlers(container, renderMemoList, false);
   attachRevealAll(container);
   attachMemoSelect(container);
@@ -10978,54 +11018,108 @@ function unitPublisher(name){return /해커스|\bhackers\b/i.test(String(name||'
 function unitDisplayName(name){
   const raw=String(name||'기타').normalize('NFKC').trim();
   if(!unitPublisher(raw)&&!/^단어장(?:$|[\s:/·_\-]|day|\d)/i.test(raw))return raw.replace(/\s+/g,' ');
-  const stripped=raw.replace(/해커스|\bhackers\b/gi,' ').replace(/^\s*(?:단어장|단어|vocab(?:ulary)?)\s*(?=[\s:·_\-–—/]|\d|day|$)/i,' ').replace(/^[\s:·_\-–—/]+|[\s:·_\-–—/]+$/g,'').replace(/\s+/g,' ').trim();
+  const stripped=raw.replace(/해커스|\bhackers\b/gi,' ').replace(/^\s*(?:단어장|단어|보카|vocab(?:ulary)?)\s*(?=[\s:·_\-–—/]|\d|day|$)/i,' ').replace(/^[\s:·_\-–—/]+|[\s:·_\-–—/]+$/g,'').replace(/\s+/g,' ').trim();
   return stripped||'단어';
 }
-function unitAliasKey(name){
-  return unitDisplayName(name).toLowerCase().replace(/\bday\s*0*(\d+)\b/gi,(_,n)=>'day'+n.replace(/^0+(?=\d)/,'')).replace(/\s+/g,'').replace(/[‐‑–—]/g,'-');
+function unitNameKey(name){
+  return String(name??'').normalize('NFKC').trim().toLowerCase().replace(/\bday\s*0*(\d+)\b/gi,(_,n)=>'day'+n.replace(/^0+(?=\d)/,'')).replace(/\s+/g,'').replace(/[‐‑–—]/g,'-');
 }
-function unitAliases(rows){
+function unitAliasKey(name){return unitNameKey(unitDisplayName(name));}
+function unitOrgRead(raw){
+  const out=Object.create(null);if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+  for(const [k,v] of Object.entries(raw)){
+    if(k.startsWith('f:')&&k.length<=82&&k.slice(2).trim()&&v===true)out[k]=true;
+    else if(k.startsWith('u:')&&k.length<=1002&&v&&typeof v.folder==='string'&&v.folder.trim()&&v.folder.length<=80&&typeof v.label==='string'&&v.label.length<=80)out[k]={folder:v.folder,label:v.label};
+  }return out;
+}
+function unitTitle(name,org){return org?.['u:'+name]?.label||unitDisplayName(name);}
+function unitAliases(rows,org){
   const m=new Map();
   for(const [name,count] of rows){
-    const key=unitAliasKey(name);
-    if(!m.has(key))m.set(key,{key,label:unitDisplayName(name),rows:[],total:0});
+    const label=unitTitle(name,org),key=unitNameKey(label);
+    if(!m.has(key))m.set(key,{key,label,rows:[],total:0});
     const r=m.get(key);r.rows.push([name,count]);r.total+=count;
+  }return [...m.values()];
+}
+function unitOrgChange(raw,kind,selected,folder,label,available){
+  const out=unitOrgRead(raw),f=String(folder||'').trim(),l=String(label||'').trim();
+  if(kind==='create'){
+    if(!f||f.length>80||/[\x00-\x1f]/.test(f))throw Error('카테고리 이름을 1~80자로 입력하세요.');
+    if(Object.keys(out).some(k=>k.startsWith('f:')&&unitNameKey(k.slice(2))===unitNameKey(f)))throw Error('이미 같은 이름의 카테고리가 있어요.');
+    out['f:'+f]=true;return out;
   }
-  return [...m.values()];
+  const names=[...new Set(selected||[])];
+  if(!names.length||names.some(name=>!available.has(name)))throw Error('원본 단원을 다시 선택하세요.');
+  if(kind==='reset'){for(const n of names)delete out['u:'+n];return out;}
+  if(!['move','merge'].includes(kind)||!f||f.length>80||/[\x00-\x1f]/.test(f))throw Error('이동할 카테고리를 선택하세요.');
+  if(kind==='merge'&&(names.length<2||!l||l.length>80||/[\x00-\x1f]/.test(l)))throw Error('두 단원 이상 선택하고 통합 이름을 입력하세요.');
+  out['f:'+f]=true;
+  for(const n of names)out['u:'+n]={folder:f,label:kind==='merge'?l:(out['u:'+n]?.label||'')};
+  return out;
+}
+// Repeated meaningful tokens in otherwise unclassified units form automatic folders.
+function unitCommonFolders(rows){
+  const stop=new Set(['기타','단어','단어장','문제','학습','암기','표현','유형','정리','복습','파트','단원','기초','심화','실전','기출','전체','연습','day','unit','part','chapter','test','word','words','vocabulary','etc']);
+  const groups=new Map(),remaining=new Set(rows.map(([n])=>n));
+  const names=new Map(rows.map(([n])=>[n,unitAliasKey(n)]));
+  for(const [name] of rows){
+    const text=unitDisplayName(name).toLowerCase(),tokens=[...new Set(text.match(/[가-힣]{2,}|[a-z]{3,}/g)||[])];
+    for(const token of tokens){if(stop.has(token))continue;if(!groups.has(token))groups.set(token,new Set());groups.get(token).add(name);}
+    // Korean compound prefixes, only when readable (3+ syllables), never arbitrary infixes.
+    const first=text.match(/^[가-힣]{3,}/)?.[0]||'';
+    for(let n=3;n<Math.min(first.length,9);n++){const token=first.slice(0,n);if(stop.has(token)||tokens.includes(token))continue;if(!groups.has(token))groups.set(token,new Set());groups.get(token).add(name);}
+  }
+  const count=items=>new Set([...items].map(n=>names.get(n))).size;
+  const sorted=[...groups].filter(([,items])=>count(items)>=2).sort((a,b)=>count(b[1])-count(a[1])||b[0].length-a[0].length||a[0].localeCompare(b[0],'ko'));
+  const result=new Map();
+  for(const [word,items] of sorted){const live=[...items].filter(n=>remaining.has(n));if(count(live)<2)continue;for(const n of live){result.set(n,word);remaining.delete(n);}}
+  return result;
+}
+function unitDuplicateRows(questions,org){
+  const bank=new Map();
+  for(const q of questions||[]){if(q?.type!=='memo')continue;const term=String(q.question||'').trim(),key=term.normalize('NFKC').toLowerCase().replace(/\s+/g,' ');if(!key)continue;if(!bank.has(key))bank.set(key,[]);bank.get(key).push(q);}
+  const result=[];
+  for(const [key,items] of bank){if(items.length<2)continue;for(const q of items){const name=q.part||'기타';result.push([String(q.question||''),String(q.answer||''),unitTitle(name,org),org?.['u:'+name]?.folder||unitCategory(name),String(name),items.length]);}}
+  return result;
+}
+function unitDuplicateCsv(rows){
+  const cell=x=>{let v=String(x??'');if(/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+  return '\uFEFF'+[['단어','뜻','표시 단원','카테고리','원본 단원','중복 수'],...rows].map(r=>r.map(cell).join(',')).join('\r\n');
 }
 function unitCategory(name){
   const raw=String(name||'기타').normalize('NFKC').trim();
   const clean=raw.replace(/^(?:(?:part|unit|chapter)\s*\d+\s*[:.\-]\s*|\d+[.)-]\s*|\d+\s+)/i,'');
   const t=clean.replace(/\s+/g,'');
   if(unitPublisher(raw)||/^단어장(?:$|[:/\-]|day|\d)/i.test(t))return '단어장';
-  if(/^(?:동사형식|동사|자동사|타동사|수여동사|조동사|be동사|일반동사|불규칙동사|[1-5]형식)|목적어동사$/.test(t))return '동사';
+  if(/^(?:동사형식|동사|자동사|타동사|수여동사|조동사|be동사|일반동사|불규칙동사|[1-5]형식)|(?:자동사|타동사|사역동사|지각동사|목적어동사|수여동사)$/.test(t))return '동사';
   if(/^(?:동명사|to부정사|부정사|현재분사|과거분사|분사)/i.test(t))return '준동사';
   if(/^(?:명사절|부사절|형용사절)?(?:등위|종속|상관)?접속사|^접속부사/.test(t))return '접속사';
   if(/^(?:인칭|소유|재귀|지시|부정|관계|의문)?대명사/.test(t))return '대명사';
   if(/^(?:(?:주격|목적격|주어|목적어|목적)?보어)|보어$/.test(t))return '보어';
-  if(/^형용사|형용사$/.test(t))return '형용사';
+  if(/^(?:(?:수량|능수|be\+)?형용사)|형용사$/.test(t))return '형용사';
   if(/^부사/.test(t))return '부사';
-  if(/^(?:가산|불가산|복합|추상|집합|고유|보통)?명사/.test(t))return '명사';
+  if(/^(?:(?:가산|불가산|복합|추상|집합|고유|보통|순수|사람)?명사|가산불가산|불가산대표)|명사$/.test(t))return '명사';
   if(/^전치사/.test(t))return '전치사';
   if(/^(?:관사|한정사)/.test(t))return '관사·한정사';
   if(/^(?:숙어|관용표현|구동사|콜로케이션|연어|빈출표현)/.test(t))return '숙어·표현';
-  if(/^(?:문법|시제|수동태|능동태|가정법|비교급|최상급|수일치|도치|관계절|문장구조)/.test(t))return '구문·문법';
+  if(/^(?:문법|시제|수동태|능동태|가정법|비교급|최상급|수일치|도치|관계절|문장구조|품사접미사)/.test(t))return '구문·문법';
   const en=clean.match(/^(verb|adjective|adverb|noun|pronoun|preposition|conjunction|gerund|infinitive|participle|complement)s?(?:[\s:/\-]|$)/i);
   if(en)return ({verb:'동사',adjective:'형용사',adverb:'부사',noun:'명사',pronoun:'대명사',preposition:'전치사',conjunction:'접속사',gerund:'준동사',infinitive:'준동사',participle:'준동사',complement:'보어'})[en[1].toLowerCase()];
   const path=raw.split(/\s+[/›>]\s+|\s*[›>]\s*/);
   if(path.length>1&&path.every(x=>x.trim()&&!/[<>]/.test(x)))return path[0].trim();
   return '기타 단원';
 }
-function unitGroups(cats){
+function unitGroups(cats,rawOrg){
+  const org=unitOrgRead(rawOrg),pending=cats.filter(([name])=>!org['u:'+name]&&unitCategory(name)==='기타 단원'),common=unitCommonFolders(pending);
   const order=['동사','준동사','명사','형용사','보어','부사','전치사','접속사','대명사','관사·한정사','구문·문법','숙어·표현','단어장'];
   const m=new Map();
-  for(const [name,count] of cats){const key=unitCategory(name);if(!m.has(key))m.set(key,[]);m.get(key).push([name,count]);}
+  for(const [name,count] of cats){const key=org['u:'+name]?.folder||common.get(name)||unitCategory(name);if(!m.has(key))m.set(key,[]);m.get(key).push([name,count]);}
   const rank=k=>k==='기타 단원'?100:order.includes(k)?order.indexOf(k):50;
   return [...m].sort(([a],[b])=>rank(a)-rank(b)||a.localeCompare(b,'ko')).map(([name,rows])=>({name,rows,total:rows.reduce((n,r)=>n+r[1],0)}));
 }
 function unitMatches(name,query){return String(name).normalize('NFKC').toLowerCase().replace(/\s+/g,'').includes(String(query).normalize('NFKC').toLowerCase().replace(/\s+/g,''));}
 function unitSelection(rows,sel){const selected=rows.filter(([cat])=>sel.has(cat));return {units:selected.length,count:selected.reduce((sum,[,k])=>sum+k,0),checked:rows.length>0&&selected.length===rows.length,mixed:selected.length>0&&selected.length<rows.length};}
-const FP = { on:false, player:false, mode:'flash', sel:new Set(), wasPaused:false, groups:[], expanded:new Set(), flat:false, aliases:[] };
+const FP = { on:false, player:false, mode:'flash', sel:new Set(), wasPaused:false, groups:[], expanded:new Set(), flat:false, aliases:[],org:Object.create(null) };
 function fpRender(){
   const list=flEl('fp-list'),query=flEl('fp-search').value.trim(),groups=FP.groups,flat=FP.flat||groups.every(g=>g.name==='기타 단원');
   FP.aliases=[];
@@ -11035,9 +11129,9 @@ function fpRender(){
     return `<label class="fp-row"><input type="checkbox" ${control}><span class="fp-name">${escapeHtml(alias.label)}</span><span class="fp-n">${alias.total}</span></label>`;
   };
   const matches=a=>unitMatches(a.label,query)||a.rows.some(([c])=>unitMatches(c,query));
-  if(flat){list.innerHTML=groups.flatMap(g=>unitAliases(g.rows)).filter(matches).sort((a,b)=>naturalCompare(a.label,b.label)).map(row).join('');}
+  if(flat){list.innerHTML=groups.flatMap(g=>unitAliases(g.rows,FP.org)).filter(matches).sort((a,b)=>naturalCompare(a.label,b.label)).map(row).join('');}
   else list.innerHTML=groups.map((g,i)=>{
-    const aliases=unitAliases(g.rows),rows=unitMatches(g.name,query)?aliases:aliases.filter(matches);if(!rows.length)return '';
+    const aliases=unitAliases(g.rows,FP.org),rows=unitMatches(g.name,query)?aliases:aliases.filter(matches);if(!rows.length)return '';
     const open=!!query||FP.expanded.has(g.name),id='fp-group-rows-'+i;
     return `<section class="fp-group"><div class="fp-group-head"><input type="checkbox" data-fp-group="${i}" aria-label="${escapeAttr(g.name+' 전체 선택')}"><button type="button" data-fp-expand="${i}" aria-expanded="${open}" aria-controls="${id}"><span class="fp-group-name">${escapeHtml(g.name)}<small>${aliases.length}개 단원</small></span><span class="fp-group-count" data-fp-count="${i}"></span><span class="fp-chevron" aria-hidden="true"></span></button></div><div id="${id}" class="fp-group-rows"${open?'':' hidden'}>${rows.map(row).join('')}</div></section>`;
   }).join('');
@@ -11052,7 +11146,7 @@ function fpSelectionUI(){
   list.querySelectorAll('[data-fp-group]').forEach(i=>{const g=FP.groups[+i.dataset.fpGroup],v=unitSelection(g.rows,FP.sel);i.checked=v.checked;i.indeterminate=v.mixed;});
   list.querySelectorAll('[data-fp-count]').forEach(el=>{const g=FP.groups[+el.dataset.fpCount],v=unitSelection(g.rows,FP.sel);el.textContent=v.count+' / '+g.total;});
   const rows=FP.groups.flatMap(g=>g.rows),v=unitSelection(rows,FP.sel);
-  const aliases=FP.groups.flatMap(g=>unitAliases(g.rows));const active=aliases.filter(a=>unitSelection(a.rows,FP.sel).units).length;
+  const aliases=FP.groups.flatMap(g=>unitAliases(g.rows,FP.org));const active=aliases.filter(a=>unitSelection(a.rows,FP.sel).units).length;
   flEl('fp-selected').textContent='선택 '+active+'/'+aliases.length+'개 단원 · '+v.count+'개';
   fpFoot();
 }
@@ -11097,7 +11191,7 @@ function fpOpen(player, mode){
   FP.on = true; FP.player = !!player; FP.sel = new Set(cats.filter(([c])=>!off.has(c)).map(([c])=>c));
   FP.wasPaused = FL.paused;
   if(player){ flSetPause(true); flPanel(false); }
-  FP.groups=unitGroups(cats); FP.expanded=new Set(); FP.flat=false; flEl('fp-search').value='';
+  FP.org=unitOrgRead(data.unitOrg); FP.groups=unitGroups(cats,FP.org); FP.expanded=new Set(); FP.flat=false; flEl('fp-search').value='';
   fpRender();
   fpFoot();
   flEl('fp-modal').classList.add('show');
@@ -11107,6 +11201,71 @@ function fpClose(resume){
   FP.on = false; flEl('fp-modal').classList.remove('show');
   if(FP.player && resume && !FP.wasPaused) flSetPause(false);
 }
+const UM={owner:null,book:null,sel:new Set(),busy:false,visible:[],revision:0};
+function unitManagerOpen(){
+  if(!dataReady||!currentSubject||loadFailed||storageBlocked||Rescue.lock())return showToast('공책 저장 상태를 먼저 확인하세요.');
+  UM.owner=data;UM.book=currentSubject;UM.sel=new Set();UM.revision++;UM.busy=false;
+  flEl('um-find').value='';flEl('um-new').value='';flEl('um-label').value='';flEl('unit-manager').hidden=false;unitManagerRender();
+}
+function unitManagerAlive(){return UM.owner===data&&UM.book===currentSubject&&!flEl('unit-manager').hidden&&!loadFailed&&!storageBlocked&&!syncApplying&&!Rescue.lock();}
+function unitManagerClose(){if(UM.busy)return;UM.revision++;flEl('unit-manager').hidden=true;UM.owner=null;UM.sel.clear();}
+function unitManagerRender(message=''){
+  if(!unitManagerAlive())return;const org=unitOrgRead(data.unitOrg),cats=flCats(),groups=unitGroups(cats,org),unitMap=new Map(groups.flatMap(g=>g.rows.map(([n,k])=>[n,{folder:g.name,count:k}])));
+  for(const n of UM.sel)if(!unitMap.has(n))UM.sel.delete(n);
+  const query=flEl('um-find').value.trim();
+  UM.visible=cats.filter(([n])=>unitMatches(n,query)||unitMatches(unitTitle(n,org),query)||unitMatches(unitMap.get(n).folder,query)).map(([n])=>n);
+  flEl('um-list').innerHTML=UM.visible.map(n=>{const info=unitMap.get(n);return `<label class="um-row"><input type="checkbox" data-um-cat="${escapeAttr(n)}"${UM.sel.has(n)?' checked':''}><span><b>${escapeHtml(unitTitle(n,org))}</b><small>${escapeHtml(info.folder)}${unitTitle(n,org)!==unitDisplayName(n)?' · '+escapeHtml(unitDisplayName(n)):''}</small></span><span class="fp-n">${info.count}</span></label>`;}).join('')||'<p class="fp-empty">표시할 단원이 없어요.</p>';
+  const folders=[...new Set([...groups.map(g=>g.name),...Object.keys(org).filter(k=>k.startsWith('f:')).map(k=>k.slice(2))])].sort(naturalCompare);
+  const target=flEl('um-target'),old=target.value;target.innerHTML=folders.map(n=>`<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`).join('');if(folders.includes(old))target.value=old;
+  const rows=unitDuplicateRows(data.questions,org),unique=new Set(rows.map(r=>String(r[0]).normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '))).size;
+  flEl('um-duplicates').textContent='중복 단어 '+unique+'종 · '+rows.length+'개 항목';flEl('um-csv').disabled=!rows.length;
+  flEl('um-status').textContent=message;
+  unitManagerSelection();
+}
+function unitManagerSelection(){
+  flEl('um-list').querySelectorAll('[data-um-cat]').forEach(i=>i.checked=UM.sel.has(i.dataset.umCat));
+  flEl('um-count').textContent=UM.sel.size+'개 선택';
+  flEl('um-move').disabled=UM.busy||!UM.sel.size||!flEl('um-target').value;
+  flEl('um-reset').disabled=UM.busy||!UM.sel.size;
+  flEl('um-merge').disabled=UM.busy||UM.sel.size<2||!flEl('um-target').value;
+}
+async function unitManagerSave(kind){
+  if(UM.busy||!unitManagerAlive())return;
+  const owner=UM.owner,book=UM.book,rev=UM.revision;
+  const available=new Set(flCats().map(([n])=>n));const folder=kind==='create'?flEl('um-new').value:flEl('um-target').value;
+  let next;try{next=unitOrgChange(owner.unitOrg,kind,[...UM.sel],folder,flEl('um-label').value,available);}catch(e){flEl('um-status').textContent=e.message;return;}
+  const valid=()=>UM.revision===rev&&unitManagerAlive()&&data===owner&&currentSubject===book;
+  UM.busy=true;unitManagerSelection();for(const id of ['um-close','um-create','um-find','um-new','um-target','um-label','um-all','um-none','um-csv'])flEl(id).disabled=true;flEl('um-list').inert=true;flEl('um-status').textContent='안전하게 저장 중…';
+  try{
+    const expected=livePersistState(),candidate=JSON.parse(expected);if(!candidate.subjects[book])throw Error('공책을 다시 선택하세요.');
+    candidate.subjects[book].unitOrg=next;
+    const saved=await persistCandidate(candidate,expected,()=>{owner.unitOrg=next;},valid);
+    if(!saved)throw Error('저장하지 못했어요. 기존 학습 데이터는 유지됩니다.');
+    if(!valid())return;try{Voyage.saved(true);Voyage.onSave(true);syncMarkDirty();}catch(_){}
+    if(kind==='create')flEl('um-new').value='';else UM.sel.clear();
+    renderMemoList();unitManagerRender('저장 완료 · 기존 단어와 복습 기록 유지');if(kind==='create')flEl('um-target').value=String(folder).trim();
+  }catch(e){if(valid())flEl('um-status').textContent=e.message||'저장 실패';}
+  finally{UM.busy=false;for(const id of ['um-close','um-create','um-find','um-new','um-target','um-label','um-all','um-none','um-csv'])flEl(id).disabled=false;flEl('um-list').inert=false;if(valid()){flEl('um-csv').disabled=!unitDuplicateRows(owner.questions,unitOrgRead(owner.unitOrg)).length;unitManagerSelection();}}
+}
+function unitManagerExport(){
+  if(!unitManagerAlive()||UM.busy)return;
+  const rows=unitDuplicateRows(data.questions,unitOrgRead(data.unitOrg));if(!rows.length)return;
+  const url=URL.createObjectURL(new Blob([unitDuplicateCsv(rows)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+  a.href=url;a.download='NoahNote-중복단어-'+todayStr()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  flEl('um-status').textContent='중복 단어 CSV 다운로드 요청 완료';
+}
+flEl('um-close').onclick=unitManagerClose;
+flEl('um-create').onclick=()=>unitManagerSave('create');
+flEl('um-find').oninput=()=>unitManagerRender();
+flEl('um-target').onchange=unitManagerSelection;
+flEl('um-all').onclick=()=>{UM.visible.forEach(n=>UM.sel.add(n));unitManagerSelection();};
+flEl('um-none').onclick=()=>{UM.sel.clear();unitManagerSelection();};
+flEl('um-list').onchange=e=>{const n=e.target.dataset.umCat;if(n==null)return;if(e.target.checked)UM.sel.add(n);else UM.sel.delete(n);unitManagerSelection();};
+flEl('um-move').onclick=()=>unitManagerSave('move');
+flEl('um-reset').onclick=()=>unitManagerSave('reset');
+flEl('um-merge').onclick=()=>unitManagerSave('merge');
+flEl('um-csv').onclick=unitManagerExport;
+flEl('fp-manage').onclick=()=>{fpClose(true);unitManagerOpen();};
 function fpGo(){
   if(!fpCount()) return;
   const off = new Set(); flCats().forEach(([c])=>{ if(!FP.sel.has(c)) off.add(c); });
@@ -12287,7 +12446,7 @@ function syncIsDirty(){ return syncSig() !== lsGet(SYNC_SIG_KEY); }
 function syncLineage(){ try{ const a = JSON.parse(lsGet(SYNC_LIN_KEY)||'[]'); return Array.isArray(a) ? a : []; }catch(_){ return []; } }
 /* 노트·마인드맵 편집 중이거나 학습 화면이 떠 있으면 가져온 내용으로 바꾸지 않고 잠시 미룸 */
 function syncUiBusy(){
-  return !$id('v-layer').hidden||['wt-view','course','note-editor','mm-editor','mm-study','cz','aipanel'].some(id=>{ const el = document.getElementById(id); return el && getComputedStyle(el).display !== 'none'; });
+  return !$id('v-layer').hidden||!$id('unit-manager').hidden||['wt-view','course','note-editor','mm-editor','mm-study','cz','aipanel'].some(id=>{ const el = document.getElementById(id); return el && getComputedStyle(el).display !== 'none'; });
 }
 /* 가져온 내용을 지금 보고 있는 과목·탭 화면에 그대로 반영 (과목 선택 화면으로 돌려보내지 않음) */
 function syncRefreshInPlace(prev, keepId){

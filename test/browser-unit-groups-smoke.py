@@ -20,6 +20,9 @@ with sync_playwright() as p:
         const naturalCompare=(a,b)=>a.localeCompare(b,'ko',{numeric:true});
         const data={questions:[{id:'1',type:'memo',part:'동사형식 1형식 단독자동사',question:'one',answer:'하나'},{id:'2',type:'memo',part:'동사형식 2형식 동사',question:'two',answer:'둘'},{id:'3',type:'memo',part:'형용사',question:'three',answer:'셋'},{id:'4',type:'memo',part:'명사',question:'four',answer:'넷'}]};
         const before=JSON.stringify(data),FL={paused:false},flOk=q=>q.type==='memo';
+        const dataReady=true,currentSubject='A',loadFailed=false,storageBlocked=false,syncApplying=false,Rescue={lock:()=>false},Voyage={saved:()=>{},onSave:()=>{}};
+        let failSave=false,commits=0;const livePersistState=()=>JSON.stringify({subjects:{A:data}}),persistCandidate=async(c,e,apply,valid)=>{if(failSave||!valid()||livePersistState()!==e)return false;apply();commits++;return true;},syncMarkDirty=()=>{},todayStr=()=> '2026-12-21';
+
         let off=new Set(),started=[],memoSelCat=null,memoSel=new Set();
         const flOffGet=()=>off,flOffSet=x=>off=x,flTopRefresh=()=>{},flCats=()=>{const m=new Map();for(const q of data.questions)m.set(q.part,(m.get(q.part)||0)+1);return [...m];};
         const flItems=()=>data.questions.filter(q=>!off.has(q.part)),miniPool=(m,items)=>items,miniReason=()=>'',wtOpen=list=>{started=list.map(q=>q.id);return true;},miniStart=(m,list)=>wtOpen(list);
@@ -83,6 +86,36 @@ with sync_playwright() as p:
         assert '해커스' not in page.locator('[data-unit="단어장"]').inner_text()
         assert page.locator('[data-unit="보어"]').count()==1
         assert page.evaluate('JSON.stringify(data)===updated')
+        page.locator('[data-unit-manage]').click()
+        page.fill('#um-new','직접 만든 단어장')
+        page.click('#um-create')
+        page.wait_for_function("commits===1")
+        assert page.locator('#um-target').input_value()=='직접 만든 단어장'
+        page.locator('[data-um-cat="형용사"]').check()
+        page.locator('[data-um-cat="주격 보어"]').check()
+        page.fill('#um-label','문법 통합')
+        page.click('#um-merge')
+        page.wait_for_function("commits===2")
+        assert page.evaluate("data.unitOrg['u:형용사'].label==='문법 통합'&&data.unitOrg['u:주격 보어'].folder==='직접 만든 단어장'")
+        assert page.evaluate("JSON.stringify(data.questions)===JSON.stringify(JSON.parse(updated).questions)")
+        page.locator('[data-um-cat="형용사"]').check()
+        page.select_option('#um-target','동사')
+        page.evaluate('failSave=true')
+        page.click('#um-move')
+        assert '저장하지 못했어요' in page.locator('#um-status').inner_text()
+        assert page.evaluate("data.unitOrg['u:형용사'].folder==='직접 만든 단어장'")
+        page.evaluate('failSave=false')
+        page.click('#um-reset')
+        page.wait_for_function("commits===3")
+        assert page.evaluate("!data.unitOrg['u:형용사']")
+        page.evaluate("data.questions.push({id:'dup',type:'memo',question:'RATE',answer:'요금',part:'기타'});unitManagerRender()")
+        assert '중복 단어 1종' in page.locator('#um-duplicates').inner_text()
+        with page.expect_download() as download:
+            page.click('#um-csv')
+        assert download.value.suggested_filename.endswith('.csv')
+        assert page.evaluate("data.questions.some(q=>q.id==='dup')")
+        page.click('#um-close')
+        assert not page.locator('#unit-manager').is_visible()
         page.close()
     browser.close()
 print('Category selection, partial state, search, original view, selected test input and memo hierarchy passed at 390px and 1280px.')
