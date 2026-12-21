@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 src=(root/'index.html').read_text()
 modal=src[src.index('<div id="fp-modal"'):src.index('<div id="ie-modal"')]
-picker=src[src.index('function unitCategory('):src.index('/* ---------- 단어시험')]
+picker=src[src.index('function unitPublisher('):src.index('/* ---------- 단어시험')]
 listeners=src[src.index("flEl('fp-cancel').addEventListener"):src.index('function renderJournal',src.index("flEl('fp-cancel').addEventListener"))]
 memo=src[src.index('function renderMemoList(){'):src.index("/* 카테고리별 '뜻 모두 보기",src.index('function renderMemoList(){'))]
 with sync_playwright() as p:
@@ -62,6 +62,27 @@ with sync_playwright() as p:
         page.evaluate('renderMemoList()')
         assert page.locator('[data-unit="동사"]').evaluate('(e)=>e.open')
         assert page.evaluate('JSON.stringify(data)===before')
+        page.evaluate("""data.questions.push({id:'h1',type:'memo',part:'해커스단어 Day 01',question:'bank',answer:'은행'},{id:'h2',type:'memo',part:'Hackers Vocabulary DAY 1',question:'rate',answer:'비율'},{id:'h3',type:'memo',part:'단어장 Day 1',question:'cost',answer:'비용'},{id:'h4',type:'memo',part:'해커스단어 Day 2',question:'room',answer:'방'},{id:'b1',type:'memo',part:'주격 보어',question:'kind',answer:'친절한'});window.updated=JSON.stringify(data);fpOpen(false,'test')""")
+        page.click('#fp-none')
+        page.fill('#fp-search','단어장')
+        assert page.locator('.fp-group').count()==1
+        assert '해커스' not in page.locator('#fp-list').inner_text()
+        assert 'Hackers' not in page.locator('#fp-list').inner_text()
+        assert page.locator('.fp-group-rows .fp-row').count()==2
+        merged=page.locator('[data-fp-alias]')
+        merged.check()
+        assert page.evaluate('FP.sel.size')==3
+        assert '3개' in page.locator('#fp-go').inner_text()
+        assert page.get_by_role('checkbox',name='단어장 전체 선택',exact=True).evaluate('(e)=>e.indeterminate')
+        page.click('#fp-go')
+        assert page.evaluate("JSON.stringify(started)===JSON.stringify(['h1','h2','h3'])")
+        assert page.evaluate('JSON.stringify(data)===updated')
+        page.evaluate('renderMemoList()')
+        assert page.locator('[data-unit="단어장"] .memo-alias').count()==1
+        page.locator('[data-unit="단어장"]>summary').click()
+        assert '해커스' not in page.locator('[data-unit="단어장"]').inner_text()
+        assert page.locator('[data-unit="보어"]').count()==1
+        assert page.evaluate('JSON.stringify(data)===updated')
         page.close()
     browser.close()
 print('Category selection, partial state, search, original view, selected test input and memo hierarchy passed at 390px and 1280px.')
