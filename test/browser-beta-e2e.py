@@ -47,6 +47,8 @@ try:
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='Math'")
             page.locator('[data-na-tab=scaninput]').click()
+            page.wait_for_timeout(700) # specifically observe delayed first-visit tutorial
+            assert page.locator('#tut').count()==0, 'invite must not be blocked by tutorial'
             page.locator('.bulk-acc summary').click()
             page.locator('#bulk-text').fill('번호: 1\n문제: 2 + 2 = ?\n정답: 4\n해설: 두 수의 합')
             page.locator('#bulk-add-btn').click()

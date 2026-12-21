@@ -16053,7 +16053,7 @@ const Rescue=(()=>{
   function onKey(e){ if(e.key==='Escape') end(); else if(e.key==='Enter'||e.key==='ArrowRight'){ const n=root&&root.querySelector('.tut-next'); if(n) n.click(); } }
   function start(force){
     if(root) return;
-    if(!force && (seen() || editing())) return;
+    if(!force && (seen() || editing() || (typeof betaToken==='function'&&!!betaToken()))) return;
     try{ if(!editing() && typeof currentInputType!=='undefined' && currentInputType!=='quiz') setInputType('quiz'); }catch(e){}
     steps=STEPS.filter(s=>vis(document.querySelector(s.sel)));
     if(!steps.length) return;
@@ -16066,7 +16066,7 @@ const Rescue=(()=>{
   }
   try{
     const panel=document.getElementById('panel-scaninput');
-    const maybe=()=>{ if(panel.classList.contains('active') && !seen()) setTimeout(()=>{ if(panel.classList.contains('active')) start(false); },450); };
+    const maybe=()=>{ if(!panel.classList.contains('active')){if(root)end();return;} if(!seen()&&!(typeof betaToken==='function'&&!!betaToken())) setTimeout(()=>{ if(panel.classList.contains('active')) start(false); },450); };
     new MutationObserver(maybe).observe(panel,{attributes:true,attributeFilter:['class']});
     document.getElementById('tut-help').addEventListener('click',()=>start(true));
     maybe();
