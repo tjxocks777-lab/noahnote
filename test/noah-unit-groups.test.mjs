@@ -68,3 +68,21 @@ test('compound part-of-speech names with trailing or embedded grammar terms are 
  assert.equal(unitCategory('목적격보어(형용사명사)'),'보어');assert.equal(unitCategory('동사형식 5형식 toV목적보어'),'동사');
  assert.equal(unitDisplayName('해커스 보카 Day 01 · 채용'),'Day 01 · 채용');
 });
+test('recurring two-syllable suffix and infix roots group even without a keyword dictionary',()=>{
+ const rows=[['흉부촬영기법',2],['골반촬영조건',3],['무릎촬영자세',4],['신입채용',5],['경력채용',6],['특수검사법',7],['응급검사절차',8],['독립',1]];
+ const groups=unitGroups(rows);
+ for(const [root,count] of [['촬영',9],['채용',11],['검사',15]])assert.equal(groups.find(g=>g.name===root)?.total,count,root);
+ assert.equal(groups.find(g=>g.name==='기타 단원').total,1);
+ assert.deepEqual(groups.flatMap(g=>g.rows).sort(),rows.slice().sort());
+});
+test('grammatical head wins over overlapping modifiers, quotes and parenthetical terms',()=>{
+ for(const [name,expected] of [['감정타\'동사\'','동사'],['사람\'명사\'','명사'],['순수\'명사\' (동명사형태)','명사'],['지각사역\'동사\'','동사'],['타동사+전치사','동사'],['자동사vs타동사','동사'],['명사짝꿍타동사','동사'],['명사짝꿍형용사','형용사'],['목적격보어(형용사명사)','보어'],['수량형용사명사수일치','형용사'],['핵심대명사모음','대명사'],['핵심동명사모음','준동사'],['토익 다의어','다의어'],['사진묘사','사진묘사'],['틀린 문제 단어','오답 단어']])assert.equal(unitCategory(name),expected,name);
+});
+test('manual override wins and automatic category is used in duplicate export',()=>{
+ const bank=[{type:'memo',question:'sample',part:'흉부촬영기법'},{type:'memo',question:'sample',part:'골반촬영조건'},{type:'memo',question:'other',part:'무릎촬영자세'}];
+ assert.deepEqual(unitDuplicateRows(bank,{}).map(r=>r[3]),['촬영','촬영']);
+ const org={'u:흉부촬영기법':{folder:'내 분류',label:''}};
+ const groups=unitGroups(bank.map(q=>[q.part,1]),org);
+ assert.equal(groups.find(g=>g.name==='내 분류').total,1);
+ assert.equal(groups.find(g=>g.name==='촬영').total,2);
+});

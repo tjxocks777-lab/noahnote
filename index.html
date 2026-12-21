@@ -2376,7 +2376,7 @@ html[data-theme=dark] .v-boat{stroke:#626977}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT96-UNIT-MANAGER</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT97-ROOT-GROUPS</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -11057,29 +11057,48 @@ function unitOrgChange(raw,kind,selected,folder,label,available){
   for(const n of names)out['u:'+n]={folder:f,label:kind==='merge'?l:(out['u:'+n]?.label||'')};
   return out;
 }
-// Repeated meaningful tokens in otherwise unclassified units form automatic folders.
+// Detect recurring roots anywhere in a title, including unspaced Korean compounds.
 function unitCommonFolders(rows){
-  const stop=new Set(['기타','단어','단어장','문제','학습','암기','표현','유형','정리','복습','파트','단원','기초','심화','실전','기출','전체','연습','day','unit','part','chapter','test','word','words','vocabulary','etc']);
+  const stop=new Set(['기타','단어','단어장','문제','학습','암기','표현','유형','정리','복습','파트','단원','기초','심화','실전','기출','전체','연습','단계','내용','관련','기본','종류','day','unit','part','chapter','test','word','words','vocabulary','etc','하는','되는','있는','없는']);
   const groups=new Map(),remaining=new Set(rows.map(([n])=>n));
   const names=new Map(rows.map(([n])=>[n,unitAliasKey(n)]));
+  const add=(word,name,quality)=>{if(stop.has(word))return;if(!groups.has(word))groups.set(word,new Map());const g=groups.get(word);g.set(name,Math.max(g.get(name)||0,quality));};
   for(const [name] of rows){
-    const text=unitDisplayName(name).toLowerCase(),tokens=[...new Set(text.match(/[가-힣]{2,}|[a-z]{3,}/g)||[])];
-    for(const token of tokens){if(stop.has(token))continue;if(!groups.has(token))groups.set(token,new Set());groups.get(token).add(name);}
-    // Korean compound prefixes, only when readable (3+ syllables), never arbitrary infixes.
-    const first=text.match(/^[가-힣]{3,}/)?.[0]||'';
-    for(let n=3;n<Math.min(first.length,9);n++){const token=first.slice(0,n);if(stop.has(token)||tokens.includes(token))continue;if(!groups.has(token))groups.set(token,new Set());groups.get(token).add(name);}
+    const text=unitDisplayName(name).toLowerCase().replace(/['’‘"“”]/g,'');
+    for(const token of text.match(/[가-힣]{2,}|[a-z]{2,}/g)||[]){
+      add(token,name,5);
+      if(!/^[가-힣]+$/.test(token))continue;
+      // Index all 2+ syllable roots, not only common prefixes.
+      for(let start=0;start<token.length;start++)for(let end=start+2;end<=Math.min(token.length,start+24);end++){
+        const word=token.slice(start,end);
+        const quality=start===0&&end===token.length?5:end===token.length?4:start===0?3:1;
+        add(word,name,quality);
+      }
+    }
   }
-  const count=items=>new Set([...items].map(n=>names.get(n))).size;
-  const sorted=[...groups].filter(([,items])=>count(items)>=2).sort((a,b)=>count(b[1])-count(a[1])||b[0].length-a[0].length||a[0].localeCompare(b[0],'ko'));
+  const count=items=>new Set(items.map(n=>names.get(n))).size;
   const result=new Map();
-  for(const [word,items] of sorted){const live=[...items].filter(n=>remaining.has(n));if(count(live)<2)continue;for(const n of live){result.set(n,word);remaining.delete(n);}}
+  while(true){
+    const candidates=[];
+    for(const [word,items] of groups){
+      const live=[...items.keys()].filter(n=>remaining.has(n)),size=count(live);
+      if(size<2)continue;
+      const quality=live.reduce((n,k)=>n+items.get(k),0)/live.length;
+      candidates.push({word,live,size,quality});
+    }
+    candidates.sort((a,b)=>b.size-a.size||b.quality-a.quality||b.word.length-a.word.length||a.word.localeCompare(b.word,'ko'));
+    if(!candidates.length)break;
+    const {word,live}=candidates[0];
+    for(const n of live){result.set(n,word);remaining.delete(n);}
+  }
   return result;
 }
 function unitDuplicateRows(questions,org){
+  const categoryMap=new Map(unitGroups([...new Set((questions||[]).filter(q=>q?.type==='memo').map(q=>q.part||'기타'))].map(n=>[n,1]),org).flatMap(g=>g.rows.map(([n])=>[n,g.name])));
   const bank=new Map();
   for(const q of questions||[]){if(q?.type!=='memo')continue;const term=String(q.question||'').trim(),key=term.normalize('NFKC').toLowerCase().replace(/\s+/g,' ');if(!key)continue;if(!bank.has(key))bank.set(key,[]);bank.get(key).push(q);}
   const result=[];
-  for(const [key,items] of bank){if(items.length<2)continue;for(const q of items){const name=q.part||'기타';result.push([String(q.question||''),String(q.answer||''),unitTitle(name,org),org?.['u:'+name]?.folder||unitCategory(name),String(name),items.length]);}}
+  for(const [key,items] of bank){if(items.length<2)continue;for(const q of items){const name=q.part||'기타';result.push([String(q.question||''),String(q.answer||''),unitTitle(name,org),categoryMap.get(name)||unitCategory(name),String(name),items.length]);}}
   return result;
 }
 function unitDuplicateCsv(rows){
@@ -11089,9 +11108,10 @@ function unitDuplicateCsv(rows){
 function unitCategory(name){
   const raw=String(name||'기타').normalize('NFKC').trim();
   const clean=raw.replace(/^(?:(?:part|unit|chapter)\s*\d+\s*[:.\-]\s*|\d+[.)-]\s*|\d+\s+)/i,'');
-  const t=clean.replace(/\s+/g,'');
+  const t=clean.replace(/['’‘"“”]/g,'').replace(/\([^)]*\)/g,'').replace(/\s+/g,'');
   if(unitPublisher(raw)||/^단어장(?:$|[:/\-]|day|\d)/i.test(t))return '단어장';
-  if(/^(?:동사형식|동사|자동사|타동사|수여동사|조동사|be동사|일반동사|불규칙동사|[1-5]형식)|(?:자동사|타동사|사역동사|지각동사|목적어동사|수여동사)$/.test(t))return '동사';
+  // In multi-root titles, recognize their grammatical head before a supporting phrase.
+  if(/^(?:동사형식|동사|자동사|타동사|수여동사|조동사|be동사|일반동사|불규칙동사|[1-5]형식)|(?:자동사|타동사|사역동사|지각동사|목적어동사|수여동사)(?:$|[+:/·]|vs)/i.test(t))return '동사';
   if(/^(?:동명사|to부정사|부정사|현재분사|과거분사|분사)/i.test(t))return '준동사';
   if(/^(?:명사절|부사절|형용사절)?(?:등위|종속|상관)?접속사|^접속부사/.test(t))return '접속사';
   if(/^(?:인칭|소유|재귀|지시|부정|관계|의문)?대명사/.test(t))return '대명사';
@@ -11103,6 +11123,19 @@ function unitCategory(name){
   if(/^(?:관사|한정사)/.test(t))return '관사·한정사';
   if(/^(?:숙어|관용표현|구동사|콜로케이션|연어|빈출표현)/.test(t))return '숙어·표현';
   if(/^(?:문법|시제|수동태|능동태|가정법|비교급|최상급|수일치|도치|관계절|문장구조|품사접미사)/.test(t))return '구문·문법';
+  if(/틀린문제단어|오답단어|오답어휘/.test(t))return '오답 단어';
+  if(/사진묘사/.test(t))return '사진묘사';
+  if(/다의어/.test(t))return '다의어';
+  // Long lexical roots shield their embedded shorter roots: 대명사 != 명사,
+  // 동명사 != 동사, 접속부사 != 부사. Prefer the grammatical head over modifiers.
+  const roots=[['동사형식','동사'],['동명사','준동사'],['to부정사','준동사'],['부정사','준동사'],['현재분사','준동사'],['과거분사','준동사'],['분사','준동사'],['접속부사','접속사'],['접속사','접속사'],['대명사','대명사'],['형용사','형용사'],['전치사','전치사'],['보어','보어'],['자동사','동사'],['타동사','동사'],['동사','동사'],['명사','명사'],['부사','부사'],['관사','관사·한정사'],['한정사','관사·한정사'],['수동태','구문·문법'],['능동태','구문·문법'],['가정법','구문·문법'],['시제','구문·문법'],['수일치','구문·문법']];
+  const lex=roots.slice().sort((a,b)=>b[0].length-a[0].length),hits=[];
+  const lower=t.toLowerCase();
+  for(let i=0;i<lower.length;){const found=lex.find(([root])=>lower.startsWith(root,i));if(found){hits.push({root:found[0],group:found[1],end:i+found[0].length});i+=found[0].length;}else i++;}
+  if(hits.length){
+    const head=hits.find(h=>h.end===lower.length);
+    return (head||hits[0]).group;
+  }
   const en=clean.match(/^(verb|adjective|adverb|noun|pronoun|preposition|conjunction|gerund|infinitive|participle|complement)s?(?:[\s:/\-]|$)/i);
   if(en)return ({verb:'동사',adjective:'형용사',adverb:'부사',noun:'명사',pronoun:'대명사',preposition:'전치사',conjunction:'접속사',gerund:'준동사',infinitive:'준동사',participle:'준동사',complement:'보어'})[en[1].toLowerCase()];
   const path=raw.split(/\s+[/›>]\s+|\s*[›>]\s*/);
