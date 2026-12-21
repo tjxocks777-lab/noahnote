@@ -2240,6 +2240,83 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
 #wrong-note-list .wa-choice{font-size:14px}
 }
 </style>
+<style id="nn-notebook-review-beta-ui">
+/* Scoped paper stationery: preserve app themes, page textures, and all actions. */
+#panel-settings #beta-block{padding:clamp(16px,3vw,28px);border:1px solid var(--line);border-radius:19px;max-width:850px;margin-inline:auto;width:100%;box-sizing:border-box;font-family:var(--font-body)}
+#panel-settings #beta-block>h3{padding:0;margin:0 0 14px;cursor:default;font:600 23px/1.35 var(--font-display)}
+#beta-block .beta-usage{padding:15px 16px;background:var(--paper);border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#beta-block .st-note{font:400 13px/1.6 var(--font-body);color:var(--ink-soft);margin:0;overflow-wrap:anywhere}
+#beta-block .beta-actions{display:flex;gap:8px;flex-wrap:wrap}
+#beta-block .btn{font:600 14px/1.4 var(--font-body);min-height:44px;min-width:0;width:auto;padding:10px 16px;border-radius:10px;white-space:normal;margin:0;box-shadow:none}
+#beta-block .btn.outline{border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#beta-block .beta-admin{margin:18px 0 0;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+#beta-block .beta-admin>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 16px;min-height:48px;cursor:pointer;font:650 15px/1.4 var(--font-body);color:var(--ink)}
+#beta-block .beta-admin>summary::-webkit-details-marker{display:none}
+#beta-block .beta-admin>summary::after{content:'';width:8px;height:8px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);margin:0 3px 4px 0;flex:none}
+#beta-block .beta-admin[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+#beta-block .beta-admin-body{padding:16px;border-top:1px solid var(--line);display:grid;gap:20px}
+#beta-block .beta-auth,#beta-block .beta-link-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+#beta-block .beta-invite{display:grid;gap:14px;padding-top:18px;border-top:1px solid var(--line)}
+#beta-block h4{font:700 16px/1.4 var(--font-body);margin:0}
+#beta-block .beta-field{display:grid;gap:7px;min-width:0}
+#beta-block label{font:600 13px/1.45 var(--font-body);color:var(--ink-soft);margin:0;word-break:keep-all;overflow-wrap:anywhere}
+#beta-block input{display:block;width:100%;min-width:0;min-height:46px;box-sizing:border-box;padding:10px 12px;margin:0;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:400 16px/1.4 var(--font-body)}
+#beta-block .beta-limits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#beta-block #beta-create{width:100%;color:var(--on-brand);background:var(--brand);border:1px solid transparent;min-height:48px}
+#beta-block #beta-link{font-size:13px;text-overflow:ellipsis}
+#beta-block .beta-link-row:has(#beta-link[hidden]),#beta-block #beta-admin-status:empty,#beta-block #beta-testers:empty{display:none}
+#beta-block #beta-testers{display:grid;gap:8px}
+#beta-block .beta-tester{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:10px}
+#beta-block .beta-tester-info{display:grid;gap:4px;flex:1 1 130px;min-width:0;overflow-wrap:anywhere}
+#beta-block .beta-tester-info strong{font-size:14px}
+#beta-block .beta-tester-info small{font-size:12px;color:var(--ink-soft)}
+#beta-block .beta-state{border-radius:5px;padding:5px 8px;background:var(--paper);color:var(--ink-soft);font-size:12px;white-space:nowrap}
+#beta-block .beta-state.active{background:var(--green-soft);color:var(--green)}
+#beta-block :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#beta-block summary:focus-visible{outline-offset:-4px;border-radius:10px}
+#beta-block [hidden]{display:none!important}
+@media(max-width:560px){#beta-block .beta-auth,#beta-block .beta-link-row{grid-template-columns:1fr}#beta-block .beta-limits{grid-template-columns:repeat(2,minmax(0,1fr))}#beta-block .beta-limits>.beta-field:last-child{grid-column:1/-1}#beta-block .beta-auth>.btn,#beta-block .beta-link-row>.btn{width:100%}#beta-block .beta-admin-body{padding:12px}#beta-block .beta-usage{padding:12px}}
+
+/* Review: real diary-like notes, not a list of generic app buttons. */
+#rv-home .rv-date{font:600 13px/1.5 var(--font-body);letter-spacing:.015em;margin:12px 0 5px}
+#rv-home .rv-title{font:500 clamp(29px,5vw,39px)/1.25 var(--font-display);letter-spacing:-.035em;margin:0 0 18px;width:fit-content;position:relative}
+#rv-home .rv-title::after{content:'';display:block;height:4px;background:var(--hl);opacity:.7;border-radius:50% 35% 40% 45%;transform:rotate(-1.5deg);margin-top:3px}
+#rv-home #cs-home{position:relative;margin:22px 0 27px;padding:24px clamp(18px,3vw,28px) 20px;border:1px solid var(--line);border-radius:5px 14px 10px 5px;background:linear-gradient(90deg,color-mix(in srgb,var(--paper) 80%,transparent),transparent 15px),var(--card);box-shadow:2px 4px 0 color-mix(in srgb,var(--line) 68%,transparent),0 7px 18px #17181910;overflow:visible}
+#rv-home #cs-home::before{content:'';position:absolute;top:-10px;left:calc(50% - 46px);width:92px;height:22px;background:repeating-linear-gradient(135deg,#b6a5d88a 0 4px,#d9cce7a6 4px 8px);transform:rotate(-4deg);pointer-events:none;box-shadow:0 1px 2px #17181913}
+#rv-home .cs-badge{border-radius:3px 5px 4px 3px;background:var(--hl-soft);color:var(--ink);padding:6px 10px;font:650 13px/1.4 var(--font-body);transform:rotate(-1deg)}
+#rv-home #cs-setup{min-height:44px;color:var(--ink);font-weight:600}
+#rv-home #cs-preview{font-size:clamp(19px,3vw,25px);line-height:1.55;overflow-wrap:anywhere}
+#rv-home #cs-preview small{line-height:1.6}
+#rv-home #cs-start{border-radius:9px 12px 9px 10px;min-height:50px}
+#rv-home .rv-sec{display:inline-block;font:650 19px/1.4 var(--font-display);color:var(--ink);margin:0 0 14px;border-bottom:2px solid var(--hl);padding:0 3px 4px}
+#rv-home #rv-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;background:none;overflow:visible;border-radius:0}
+#rv-home #rv-modes .rv-mode{--stationery:#d1dfc4;position:relative;display:flex;align-items:flex-start;flex-direction:column;justify-content:space-between;gap:8px;min-height:136px;padding:16px 14px 14px;border:1px solid var(--line);border-radius:6px 12px 9px 6px;background:var(--card);box-shadow:1px 3px 0 color-mix(in srgb,var(--line) 75%,transparent);overflow:visible;text-align:left;transition:transform .18s ease,box-shadow .18s ease}
+#rv-home #rv-modes .rv-mode:nth-child(2){--stationery:#edc7ac}
+#rv-home #rv-modes .rv-mode:nth-child(3){--stationery:#d4c6ef}
+#rv-home #rv-modes .rv-mode:nth-child(4){--stationery:#e9d8a0}
+#rv-home #rv-modes .rv-mode:nth-child(5){--stationery:#bfd4e6}
+#rv-home #rv-modes .rv-mode::before{content:'';position:absolute;top:-5px;right:13px;width:40px;height:12px;background:var(--stationery);opacity:.85;transform:rotate(5deg);pointer-events:none}
+#rv-home #rv-modes .rv-ico{width:36px;height:36px;display:grid;place-items:center;border-radius:48% 44% 47% 43%;background:var(--stationery);color:#303332;transform:rotate(-5deg)}
+#rv-home #rv-modes .rv-ico svg{width:20px;height:20px;transform:rotate(5deg)}
+#rv-home .rv-mt{width:100%;flex:1;gap:4px;overflow-wrap:anywhere}
+#rv-home .rv-mt b{font:650 16px/1.35 var(--font-body);word-break:keep-all}
+#rv-home .rv-mt small{font:400 12px/1.4 var(--font-body)}
+#rv-home #rv-modes .rv-mode>.rv-chev,#rv-home #rv-modes #v-exam>span:last-child{position:absolute;top:24px;right:12px;color:var(--ink-soft);width:16px;height:16px}
+#rv-home #cs-extra{margin-top:25px;padding:14px 16px;border:1px dashed var(--line);border-radius:6px;background:var(--card)}
+#rv-home #cs-extra .rv-start{border-radius:10px}
+#rv-home .rv-wrong-n b{padding:2px 8px;border-radius:5px;background:var(--red-soft);color:var(--ink)}
+#rv-home #goal-chip:not(:empty){margin-top:9px}
+#rv-sub .rv-title{font-family:var(--font-display)}
+#rv-sub .rc-g{border-bottom:1px dashed var(--line)}
+#rv-sub .rc-gh{min-height:56px}
+#cs-body>.cs-card{border:1px solid var(--line);border-radius:5px 12px 10px 5px;box-shadow:2px 3px 0 color-mix(in srgb,var(--line) 70%,transparent);background:var(--card)}
+#cs-body .cs-opt{border-radius:6px 10px 7px 6px;border:1px solid var(--line)}
+#cs-body .cs-opt.good{border:2px solid var(--green);background:var(--green-soft)}
+#cs-body .cs-opt.bad{border:2px solid var(--red);background:var(--red-soft)}
+@media(min-width:740px){#rv-home #rv-modes{grid-template-columns:repeat(3,minmax(0,1fr))}#rv-home #rv-modes .rv-mode{min-height:148px;padding:17px}}
+@media(max-width:350px){#rv-home #rv-modes{gap:9px}#rv-home #rv-modes .rv-mode{padding:13px 10px;min-height:130px}#rv-home .rv-mt b{font-size:14px}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){#rv-home #rv-modes .rv-mode:hover{transform:translateY(-3px) rotate(-.5deg);box-shadow:2px 6px 10px #17181918}}
+</style>
 </head>
 <body>
 
@@ -2628,7 +2705,7 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT107-AIRESILIENCE</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT108-BETAUI</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -2647,18 +2724,30 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
 
     <div class="settings-block" id="beta-block">
       <h3>AI 이용권</h3>
-      <p id="beta-status" class="st-note" role="status">테스터는 개인 초대 링크로 AI를 이용할 수 있어요.</p>
-      <div class="btn-row"><button class="btn outline" type="button" id="beta-refresh">이용량 새로고침</button><button class="btn outline" type="button" id="beta-leave" hidden>이용권 연결 해제</button></div>
-      <details style="margin-top:14px;"><summary>관리자 · 테스터 초대</summary>
-        <label for="beta-admin-key">관리자 인증 키</label><input type="password" id="beta-admin-key" autocomplete="off" placeholder="관리자 인증 키 (16자 이상)" style="width:100%;margin:8px 0;">
-        <div class="btn-row"><button class="btn outline" type="button" id="beta-admin-list">테스터 조회</button></div>
-        <label for="beta-name">테스터 이름</label><input id="beta-name" maxlength="60" placeholder="테스터 이름" style="width:100%;margin:8px 0;">
-        <label for="beta-credits">월 크레딧</label><input id="beta-credits" type="number" min="1" max="100000" value="1000" style="width:100%;margin:8px 0;">
-        <label for="beta-daily">하루 요청 횟수</label><input id="beta-daily" type="number" min="1" max="200" value="20" style="width:100%;margin:8px 0;">
-        <label for="beta-days">초대 유효 기간(일)</label><input id="beta-days" type="number" min="1" max="90" value="14" style="width:100%;margin:8px 0;">
-        <button class="btn" id="beta-create" type="button">개인 초대 링크 만들기</button>
-        <p id="beta-admin-status" class="st-note" role="status"></p><input id="beta-link" type="text" readonly hidden style="width:100%;margin:8px 0;" aria-label="개인 초대 링크"><button class="btn outline" id="beta-copy" type="button" hidden>초대 링크 복사</button>
-        <div id="beta-testers"></div>
+      <div class="beta-usage">
+        <p id="beta-status" class="st-note" role="status">테스터는 개인 초대 링크로 AI를 이용할 수 있어요.</p>
+        <div class="beta-actions"><button class="btn outline" type="button" id="beta-refresh">이용량 새로고침</button><button class="btn outline" type="button" id="beta-leave" hidden>이용권 연결 해제</button></div>
+      </div>
+      <details class="beta-admin"><summary><span>관리자 · 테스터 초대</span></summary>
+        <div class="beta-admin-body">
+          <div class="beta-auth">
+            <div class="beta-field"><label for="beta-admin-key">관리자 인증 키</label><input type="password" id="beta-admin-key" autocomplete="off" placeholder="16자 이상 입력"></div>
+            <button class="btn outline" type="button" id="beta-admin-list">테스터 조회</button>
+          </div>
+          <div class="beta-invite">
+            <h4>새 테스터 초대</h4>
+            <div class="beta-field"><label for="beta-name">테스터 이름</label><input type="text" id="beta-name" maxlength="60" placeholder="이름 입력"></div>
+            <div class="beta-limits">
+              <div class="beta-field"><label for="beta-credits">월 크레딧</label><input id="beta-credits" type="number" min="1" max="100000" value="1000"></div>
+              <div class="beta-field"><label for="beta-daily">하루 요청 횟수</label><input id="beta-daily" type="number" min="1" max="200" value="20"></div>
+              <div class="beta-field"><label for="beta-days">초대 유효 기간(일)</label><input id="beta-days" type="number" min="1" max="90" value="14"></div>
+            </div>
+            <button class="btn" id="beta-create" type="button">개인 초대 링크 만들기</button>
+            <div class="beta-link-row"><input id="beta-link" type="text" readonly hidden aria-label="개인 초대 링크"><button class="btn outline" id="beta-copy" type="button" hidden>초대 링크 복사</button></div>
+          </div>
+          <p id="beta-admin-status" class="st-note" role="status"></p>
+          <div id="beta-testers"></div>
+        </div>
       </details>
     </div>
     <div class="settings-block" id="sync-block">
@@ -7813,7 +7902,21 @@ async function betaRequest(op,body,admin=false){
 function betaDisplay(d){document.getElementById('beta-status').textContent='이번 달 크레딧 '+d.used+'/'+d.limit+' · 오늘 '+d.today+'/'+d.daily+'회';}
 async function betaRefresh(){const e=document.getElementById('beta-status'),on=!!betaToken();document.getElementById('beta-leave').hidden=!on;if(!on){e.textContent='테스터는 개인 초대 링크로 AI를 이용할 수 있어요.';return;}try{betaDisplay(await betaRequest('status'));}catch(err){e.textContent=err.message;}}
 function betaAdminMessage(t){document.getElementById('beta-admin-status').textContent=t;}
-async function betaList(){try{const d=await betaRequest('list',{},true);betaAdminMessage('이번 달 전체 '+d.total.credits+' 크레딧 · '+d.total.calls+'회 · 오늘 '+d.today.calls+'회');const list=document.getElementById('beta-testers');list.replaceChildren();for(const u of d.testers){const line=document.createElement('div');line.style.cssText='border-bottom:1px solid var(--line);padding:10px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap';const label=document.createElement('span');label.textContent=u.label+' · '+u.used+'/'+u.credits+' 크레딧 · '+u.today+'/'+u.daily+'회 · '+(u.revoked?'해제됨':u.expires<Date.now()?'만료':'활성');line.append(label);if(!u.revoked&&u.expires>Date.now()){const b=document.createElement('button');b.className='btn outline';b.textContent='권한 회수';b.onclick=async()=>{if(!confirm(u.label+' AI 이용권을 해제할까요?'))return;try{await betaRequest('revoke',{id:u.id},true);await betaList();}catch(e){betaAdminMessage(e.message);}};line.append(b);}list.append(line);}}catch(e){betaAdminMessage(e.message);}}
+async function betaList(){try{
+ const d=await betaRequest('list',{},true);betaAdminMessage('이번 달 전체 '+d.total.credits+' 크레딧 · '+d.total.calls+'회 · 오늘 '+d.today.calls+'회');
+ const list=document.getElementById('beta-testers');list.replaceChildren();
+ for(const u of d.testers){
+  const line=document.createElement('div');line.className='beta-tester';
+  const body=document.createElement('div');body.className='beta-tester-info';
+  const name=document.createElement('strong');name.textContent=u.label;
+  const usage=document.createElement('small');usage.textContent=u.used+'/'+u.credits+' 크레딧 · 오늘 '+u.today+'/'+u.daily+'회';
+  body.append(name,usage);line.append(body);
+  const active=!u.revoked&&u.expires>Date.now();
+  const status=document.createElement('span');status.className='beta-state'+(active?' active':'');status.textContent=u.revoked?'해제됨':active?'활성':'만료';line.append(status);
+  if(active){const b=document.createElement('button');b.className='btn outline';b.type='button';b.textContent='권한 회수';b.onclick=async()=>{if(!confirm(u.label+' AI 이용권을 해제할까요?'))return;try{await betaRequest('revoke',{id:u.id},true);await betaList();}catch(e){betaAdminMessage(e.message);}};line.append(b);}
+  list.append(line);
+ }
+}catch(e){betaAdminMessage(e.message);}}
 (function initBeta(){
  const m=location.hash.match(/^#beta=([a-f0-9]{64})$/);
  if(m){try{localStorage.setItem(BETA_KEY,m[1]);history.replaceState(null,'',location.pathname+location.search);}catch{}}

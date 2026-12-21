@@ -1,11 +1,11 @@
 /* NOAH NOTE 서비스워커 — 앱 껍데기를 저장해 두어 오프라인에서도 열리게 함 */
-const BUILD = '20261222-INT107-AIRESILIENCE';
+const BUILD = '20261222-INT108-BETAUI';
 // Every release must use its own cache: never stage new files into the active release.
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png','noah-tools.css','ark.css','ark-core.js','ark.js','ark-harbor.css','ark-harbor-core.js','ark-harbor.js','noah-pro-core.js','noah-exam-safe.js','noah-pdf-quick.js','noah-ocr-review.js','noah-variant-core.js','noah-planner-core.js','noah-tutor-evidence.js','noah-review-priority.js','noah-pro.js','noah-pro.css','noah-white.css','noah-studio.css','noah-studio-core.js','noah-studio.js','noah-studio-backup.js','noah-pdf-session.js','noah-learning-records.js','noah-xlsx.js','noah-viewport.css','noah-viewport.js','ark-chart.webp','ark-ocean.webp','noah-atelier.css','noah-atelier.js'];
 // RELEASE_HASHES_BEGIN
 const RELEASE_HASHES = Object.freeze({
-  "./": "3546daaef7356d3aea97b03bc23e075ff7d5ac462df6849a4156fe7e8c4c76ab",
-  "index.html": "3546daaef7356d3aea97b03bc23e075ff7d5ac462df6849a4156fe7e8c4c76ab",
+  "./": "bb9c85a52a5ea81d06a04a777632236552c7602936921166f634a1b946602984",
+  "index.html": "bb9c85a52a5ea81d06a04a777632236552c7602936921166f634a1b946602984",
   "manifest.webmanifest": "6f2ecc3aa69960741cd7cb0bd27d29a74d5647ae7447f20c8256fb17216c9ade",
   "icon-192.png": "2ea8f8817c7676321589d5bb10c94ca16e13978901f26e6d84cd42a92c819bba",
   "icon-512.png": "ceb0dd950cd8731d171ad6b2f2ffe3e42146c036d237051342f7c01752f3540f",
@@ -42,7 +42,7 @@ const RELEASE_HASHES = Object.freeze({
   "noah-atelier.css": "41796e1e8b65323211ca6aebe560b576046b0fde813f9eba4528e48c61668bd8",
   "noah-atelier.js": "dcfdbb5104b730f62439529f2f72251723f98a67bb3ea8775a1cb09c2773daf9"
 });
-const RELEASE_ID = "0165202dde10c6bc"
+const RELEASE_ID = "5cf14d54df74eb8f"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.
