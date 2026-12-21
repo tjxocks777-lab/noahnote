@@ -12,7 +12,7 @@ if (process.argv[2] === '--config') {
   config.kv_namespaces = [{binding:'NOAH_KV',id:'00000000000000000000000000000000'}];
   config.triggers = {crons:[]};
   config.keep_vars = false;
-  config.vars = {BETA_ADMIN_KEY:'test-only-admin-secret-01234567890123456789',SCAN_CODE:'isolated-owner', GEMINI_API_KEY:'test-only-not-real'};
+  config.vars = {BETA_ADMIN_KEY:'test-admin-12345',SCAN_CODE:'isolated-owner', GEMINI_API_KEY:'test-only-not-real'};
   writeFileSync(new URL('.noahnote-ci.json',root),JSON.stringify(config));
   process.exit(0);
 }
@@ -65,8 +65,9 @@ assert.deepEqual(new Uint8Array(await (await call('read&v='+encodeURIComponent(s
 assert.deepEqual(await (await request('/api/health')).json(),RELEASE);
 // A real SQLite-backed quota object, without external AI traffic.
 const beta=(op,body,headers={})=>request('/api/beta?op='+op,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body||{})});
-const admin={'x-beta-admin':'test-only-admin-secret-01234567890123456789'};
+const admin={'x-beta-admin':'test-admin-12345'};
 assert.equal((await beta('create',{label:'no access'})).status,403);
+assert.equal((await beta('list',{}, {'x-beta-admin':'test-admin-1234'})).status,403);
 const created=await beta('create',{label:'Synthetic tester',credits:12,daily:2,days:1},admin);
 assert.equal(created.status,200);const invitation=await created.json();
 const token=new URL(invitation.link).hash.slice(6),auth={'x-beta-token':token};

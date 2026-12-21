@@ -27,7 +27,7 @@ export async function reserveAI(env,token,owner,credits){
 }
 async function isAdmin(request,env){
   const key=env.BETA_ADMIN_KEY, given=request.headers.get('x-beta-admin')||'';
-  if(typeof key!=='string'||key.length<32||given.length<32||given.length>256)return false;
+  if(typeof key!=='string'||key.length<16||given.length<16||given.length>256)return false;
   const a=await hash(key),b=await hash(given);let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;
 }
 export async function onRequest({request,env}){
