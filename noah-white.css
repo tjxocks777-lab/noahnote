@@ -1,0 +1,37 @@
+/* 기본 화이트·블랙 팔레트. 저장된 색상 테마와 공책별 강조색은 그대로 유지. */
+:root:not([data-theme]),:root[data-theme="default"]{
+  color-scheme:light;
+  --paper:#FFFFFF;
+  --card:#FFFFFF;
+  --ink:#111111;
+  --ink-soft:#555555;
+  --pencil:#686868;
+  --line:#DCDCDC;
+  --brand:#111111;
+  --on-brand:#FFFFFF;
+  --on-ink:#FFFFFF;
+  --hl:#D0D0D0;
+  --hl-soft:#F1F1F1;
+  --on-hl:#111111;
+  --sh-card:inset 0 0 0 1px var(--line);
+  --sh-pop:0 8px 28px rgba(0,0,0,.14);
+}
+/* 흰 배경에서 기존 카드/버튼 경계를 잃지 않도록 색상·테두리만 보정. */
+:is(:root:not([data-theme]),:root[data-theme="default"]) :is(.rv-card,.v-card,.scan-drop,.note-card,.subject-row,.today-card,.ts-tile,#v-home button,.v-card .v-btn,.ts-actions .stat-link,.pro .v-btn,.nn-study){
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+:is(:root:not([data-theme]),:root[data-theme="default"]) :is(.v-card input:not([type=checkbox]):not([type=range]):not([type=file]),.v-card select,.v-card textarea,.note-card input:not([type=checkbox]),.note-card textarea){
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+:is(:root:not([data-theme]),:root[data-theme="default"]) :is(.v-line i,.coach-track i){background:var(--ink)}
+:is(:root:not([data-theme]),:root[data-theme="default"]) :is(#v-intro,.nn-art){filter:grayscale(1)}
+:is(:root:not([data-theme]),:root[data-theme="default"]) .nn-mark{
+  background-image:linear-gradient(transparent 60%,var(--hl) 60% 96%,transparent 96%);
+}
+:is(:root:not([data-theme]),:root[data-theme="default"]) #cz-view .w:is(.bl,.rev){
+  background-image:linear-gradient(transparent 56%,var(--hl) 56% 92%,transparent 92%);
+}
+:is(:root:not([data-theme]),:root[data-theme="default"]) #rescue .re-save{
+  color:var(--on-hl);background:var(--hl);
+}
+:is(:root:not([data-theme]),:root[data-theme="default"]) .nn-star[aria-pressed=true]{color:var(--ink)}

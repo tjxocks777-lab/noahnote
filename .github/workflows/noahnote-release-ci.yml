@@ -1,0 +1,23 @@
+name: NoahNote release validation
+on:
+  push:
+    branches: ['release/**']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact release bytes
+        run: sha256sum -c .github/noahnote-release-sha256.txt
+      - name: Run isolated sync, scan and vault regression tests
+        run: node --test test/sync-api.test.mjs test/scan-api.test.mjs test/scan-ingress.test.mjs test/noah-vault-enumeration.test.mjs test/noah-vault-pending.test.mjs test/noah-vault-registration-receipt.test.mjs test/noah-vault-restore-guard.test.mjs test/noah-vault-safety.test.mjs
+      - name: Build Worker without uploading or touching KV
+        run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/noahnote-build"

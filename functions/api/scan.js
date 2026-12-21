@@ -8,6 +8,7 @@
 //   2) SCAN_MAX_BYTES — 본문 크기 상한(기본 6MB). 호출 1번의 최대 비용에 천장을 씌운다.
 //   3) SCAN_DAILY_LIMIT — 하루 횟수(기본 30). 여기서 처음 KV 를 쓴다.
 import { store } from '../_lib/kv.js';
+import { readSyncBody } from './sync.js';
 
 const DEFAULT_MAX_BYTES = 6000000;
 const DEFAULT_DAILY_LIMIT = 30;
@@ -33,13 +34,84 @@ const FALLBACK = 'claude-haiku-4-5-20251001';
 
 const J = (status, obj) => new Response(typeof obj === 'string' ? obj : JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-async function callClaude(model, b, key) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+// One deadline shared by every provider attempt, including response streams.
+// Unknown outcomes are never retried or sent to a second paid provider.
+export async function boundedProviderFetch(url, options, deadline, limit = 2 * 1024 * 1024) {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) throw Error('provider_timeout');
+  const controller = new AbortController();
+  let timer, reader, expired = false;
+  const cancel = body => { try { Promise.resolve(body?.cancel()).catch(() => {}); } catch (_) {} };
+  const work = async () => {
+    const r = await fetch(url, {...options, signal: controller.signal});
+    if (expired) { cancel(r.body); throw Error('provider_timeout'); }
+    const declared = r.headers.get('content-length');
+    if (declared !== null && /^\d+$/.test(declared) && Number(declared) > limit) {
+      cancel(r.body); throw Error('provider_response_invalid');
+    }
+    if (!r.body?.getReader) throw Error('provider_response_invalid');
+    reader = r.body.getReader();
+    const decoder = new TextDecoder('utf-8', {fatal:true});
+    let size = 0, text = '';
+    try {
+      for (;;) {
+        const part = await reader.read();
+        if (expired) throw Error('provider_timeout');
+        if (part.done) break;
+        size += part.value.byteLength;
+        if (size > limit) throw Error('provider_response_invalid');
+        text += decoder.decode(part.value, {stream:true});
+      }
+      text += decoder.decode();
+    } catch(e) { cancel(reader); throw e; }
+    finally { try { reader.releaseLock(); } catch (_) {} reader = null; }
+    let data; try { data = JSON.parse(text); } catch (_) { throw Error('provider_response_invalid'); }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('provider_response_invalid');
+    return {ok:r.ok,status:r.status,data};
+  };
+  try {
+    const timeout = new Promise((_,reject) => { timer = setTimeout(() => {
+      expired = true; reject(Error('provider_timeout')); controller.abort(); cancel(reader);
+    }, remaining); });
+    return await Promise.race([work(), timeout]);
+  } catch(e) {
+    controller.abort(); cancel(reader);
+    // Do not return fetch exception text (may contain provider credentials or URLs).
+    throw Error(expired || e.message === 'provider_timeout' ? 'provider_timeout' : 'provider_response_invalid');
+  } finally { clearTimeout(timer); }
+}
+
+// Accept the text/image protocol used by the app, not arbitrary provider payloads.
+const scanMime=new Set(['image/jpeg','image/png','image/webp','image/gif']);
+function validScanMessages(messages){
+  if(!Array.isArray(messages)||!messages.length||messages.length>50)return false;
+  let hasUser=false;
+  for(const m of messages){
+    if(!m||typeof m!=='object'||!['user','assistant'].includes(m.role))return false;
+    if(m.role==='user')hasUser=true;
+    if(typeof m.content==='string'){if(!m.content.trim())return false;continue;}
+    if(!Array.isArray(m.content)||!m.content.length||m.content.length>100)return false;
+    for(const p of m.content){
+      if(p?.type==='text'){if(typeof p.text!=='string'||!p.text.trim())return false;}
+      else if(p?.type==='image'){
+        const src=p.source;
+        if(!src||src.type!=='base64'||!scanMime.has(src.media_type)||typeof src.data!=='string'||!src.data.length||src.data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(src.data))return false;
+      }else return false;
+    }
+  }
+  return hasUser;
+}
+const outputTokens=value=>{const n=typeof value==='number'||typeof value==='string'?Number(value):NaN;return Number.isFinite(n)&&n>0?Math.max(1,Math.min(Math.floor(n),MAX_OUT_TOKENS)):1000;};
+
+async function callClaude(model, b, key, deadline) {
+  const r = await boundedProviderFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model, max_tokens: Math.min(+b.max_tokens || 1000, MAX_OUT_TOKENS), messages: b.messages })
-  });
-  return J(r.status, await r.text());
+    body: JSON.stringify({ model, max_tokens: outputTokens(b.max_tokens), messages: b.messages })
+  }, deadline);
+  if (!r.ok) return J(r.status, {error:'AI 제공자가 요청을 처리하지 못했어요.'});
+  if (!Array.isArray(r.data.content) || !r.data.content.some(p => p?.type === 'text' && typeof p.text === 'string' && p.text.trim())) throw Error('provider_response_invalid');
+  return J(r.status, r.data);
 }
 
 function toGeminiParts(messages) {
@@ -54,44 +126,60 @@ function toGeminiParts(messages) {
   return parts;
 }
 
-async function callGemini(model, b, key) {
+async function callGemini(model, b, key, deadline) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
-  const gen = { maxOutputTokens: Math.min(+b.max_tokens || 1000, MAX_OUT_TOKENS), temperature: 0.1, responseMimeType: 'application/json' };
-  const send = (cfg) => fetch(url, {
+  const gen = { maxOutputTokens: outputTokens(b.max_tokens), temperature: 0.1, responseMimeType: 'application/json' };
+  const send = (cfg) => boundedProviderFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({ contents: [{ role: 'user', parts: toGeminiParts(b.messages) }], generationConfig: cfg })
-  });
+  }, deadline);
   // 생각(thinking) 토큰은 출력 요금으로 청구되므로 최소로 줄여 본다. 모델이 이 옵션을 거부하면(400) 옵션 없이 다시 시도.
   let r = await send(Object.assign({}, gen, { thinkingConfig: { thinkingLevel: 'minimal' } }));
   if (r.status === 400) r = await send(gen);
-  const raw = await r.text();
-  let d = null; try { d = JSON.parse(raw); } catch (e) {}
-  if (!r.ok || !d) return { ok: false, status: r.status, message: (d && d.error && d.error.message) || raw.slice(0, 200) };
+  const d = r.data;
+  if (!r.ok) return { ok: false, status: r.status, message: 'AI 제공자가 요청을 처리하지 못했어요.' };
   const cand = (d.candidates || [])[0];
   const text = cand && cand.content && cand.content.parts ? cand.content.parts.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('\n') : '';
-  if (!text) return { ok: false, status: 502, message: 'Gemini가 빈 응답을 보냈어요' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : '') };
+  if (!text.trim()) throw Error('provider_response_invalid');
   // 출력 한도에서 끊겼으면 Claude 와 같은 이름으로 알려 준다 — 앱이 잘린 JSON 을 알아보고 건진 부분만 쓴다
-  const stop_reason = cand && cand.finishReason === 'MAX_TOKENS' ? 'max_tokens' : 'end_turn';
+  const stop_reason = cand?.finishReason === 'MAX_TOKENS' ? 'max_tokens' : (!cand?.finishReason || cand.finishReason === 'STOP') ? 'end_turn' : 'incomplete';
   return { ok: true, body: { content: [{ type: 'text', text }], stop_reason, usage: d.usageMetadata || null, model } };
 }
 
-// 하루 횟수 세기. 넘으면 { over: true } 를 돌려준다. KV 가 없거나 실패하면 스캔을 막지 않는다(세는 것 때문에 기능이 죽지 않게).
+// 한국 시간으로 일별 한 키만 쓴다. 월 한도를 켜면 같은 달의 지난 일별 카운터도 합산한다.
+// KV의 동시 갱신과 지역 간 전파 지연으로 실제 요청 수와 다를 수 있다.
 async function bumpDaily(env, limit) {
-  let s;
-  try { s = store(env, 'scan'); } catch (_) { return { ok: true, skipped: true }; }
-  const key = 'day:' + kstDay();
+  const raw = String(env.SCAN_MONTHLY_LIMIT ?? '').trim();
+  const monthly = raw ? Number(raw) : 0;
+  if (raw && (!Number.isSafeInteger(monthly) || monthly <= 0)) return { unavailable: true };
+  const day = kstDay(), key = 'day:' + day;
   try {
-    const cur = parseInt(await s.get(key), 10) || 0;
-    if (cur >= limit) return { ok: false, used: cur };
-    // KV 는 바로 반영되지 않아서 거의 동시에 들어온 요청은 같은 값을 읽을 수 있다. 한도를 조금 넘길 수 있는 무른 상한이다.
-    await s.set(key, String(cur + 1), { day: kstDay() });
-    return { ok: true, used: cur + 1 };
+    const s = store(env, 'scan');
+    const cur = Number(await s.get(key) || 0);
+    if (!Number.isSafeInteger(cur) || cur < 0) throw new Error('counter');
+    if (cur >= limit) return { over: 'daily_limit' };
+    let used = cur;
+    if (monthly) {
+      if (cur < monthly) {
+        const days = await s.list(key.slice(0, 12));
+        for (const d of days) {
+          if (d.key >= key || !/^day:\d{4}-\d{2}-\d{2}$/.test(d.key)) continue;
+          const n = d.metadata?.count ?? await s.get(d.key);
+          if (n == null || !Number.isSafeInteger(+n) || +n < 0) throw new Error('counter');
+          used += +n;
+          if (used >= monthly) break;
+        }
+      }
+      if (used >= monthly) return { over: 'monthly_limit' };
+    }
+    await s.set(key, String(cur + 1), { day, count: cur + 1 });
+    return { day, used: cur + 1, monthUsed: used + 1, monthly };
   } catch (_) {
-    return { ok: true, skipped: true };
+    // 월 제한을 명시한 운영자는 사용량을 확인할 수 없을 때 외부 유료 호출도 막는다.
+    return monthly ? { unavailable: true } : { skipped: true };
   }
 }
-
 export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return J(405, { error: 'Method not allowed' });
 
@@ -102,34 +190,49 @@ export async function onRequest({ request, env }) {
   }
 
   // 2) 본문 크기 — 파싱하기 전에 막는다
-  const maxBytes = parseInt(env.SCAN_MAX_BYTES, 10) || DEFAULT_MAX_BYTES;
-  let text; try { text = await request.text(); } catch (e) { return J(400, { error: '잘못된 요청' }); }
-  if (text.length > maxBytes) return J(413, { error: 'too_large', message: '사진이 너무 커요. 더 작게 찍거나 한 번에 한 장씩 올려주세요.' });
-
-  let b; try { b = JSON.parse(text); } catch (e) { return J(400, { error: '잘못된 요청' }); }
-  if (!b || !Array.isArray(b.messages)) return J(400, { error: 'messages가 필요합니다.' });
+  const configured=Number(env.SCAN_MAX_BYTES),maxBytes=Number.isSafeInteger(configured)&&configured>0?configured:DEFAULT_MAX_BYTES;
+  const input = await readSyncBody(request, maxBytes, 15000);
+  if (input.status === 413) return J(413, { error: 'too_large', message: '사진이 너무 커요. 더 작게 찍거나 한 번에 한 장씩 올려주세요.' });
+  if (input.status) return J(input.status, {error:input.status === 408 ? 'request_timeout' : '잘못된 요청'});
+  let b; try { b = JSON.parse(input.text); } catch (e) { return J(400, { error: '잘못된 요청' }); }
+  if (!b || !validScanMessages(b.messages)) return J(400, { error: 'messages가 필요합니다.' });
+  const gKey = env.GEMINI_API_KEY, aKey = env.ANTHROPIC_API_KEY;
+  const want = (CLAUDE.includes(b.model) || GEMINI.includes(b.model)) ? b.model : FALLBACK;
+  // Missing provider configuration must not consume the user's quota.
+  if (GEMINI.includes(want) ? !gKey && !aKey : !aKey) return J(500, {error:'AI 제공자 키가 설정되어 있지 않습니다.'});
 
   // 3) 하루 횟수 — 여기서 처음 KV 를 쓴다
   const limit = parseInt(env.SCAN_DAILY_LIMIT, 10) || DEFAULT_DAILY_LIMIT;
   const day = await bumpDaily(env, limit);
-  if (!day.ok) return J(429, { error: 'daily_limit', message: `오늘 스캔을 ${limit}번 다 썼어요. 내일 다시 쓸 수 있어요.` });
-  const gKey = env.GEMINI_API_KEY, aKey = env.ANTHROPIC_API_KEY;
-  const want = (CLAUDE.includes(b.model) || GEMINI.includes(b.model)) ? b.model : FALLBACK;
+  if (day.unavailable) return J(503, { error:'usage_unavailable', message:'이번 달 사용량을 확인할 수 없어 AI 요청을 멈췄어요.' });
+  if (day.over === 'monthly_limit') return J(429, { error:day.over, message:'이번 달 AI 이용 한도에 도달했어요. 다음 달 1일부터 다시 이용할 수 있어요.' });
+  if (day.over) return J(429, { error: 'daily_limit', message: `오늘 스캔을 ${limit}번 다 썼어요. 내일 다시 쓸 수 있어요.` });
+  function report(response) {
+    if (!day.skipped) {
+      response.headers.set('X-Scan-Day', day.day);
+      response.headers.set('X-Scan-Usage', day.used + '/' + limit);
+      if (day.monthly) response.headers.set('X-Scan-Month', day.monthUsed + '/' + day.monthly);
+    }
+    return response;
+  }
+  const deadline = Date.now() + 65000;
   try {
     if (GEMINI.includes(want)) {
       if (gKey) {
-        const g = await callGemini(want, b, gKey);
-        if (g.ok) return J(200, g.body);
-        if (!aKey) return J(g.status || 500, { error: g.message });
+        const g = await callGemini(want, b, gKey, deadline);
+        if (g.ok) return report(J(200, g.body));
+        // 5xx/unknown outcomes may already have incurred cost; do not fall back.
+        if (!aKey || ![400,401,403,404,429].includes(g.status)) return report(J(g.status || 502, { error: g.message }));
         // Gemini가 실패하면 Claude로 대신 처리해서 스캔이 끊기지 않게 한다
-        return await callClaude(FALLBACK, b, aKey);
+        return report(await callClaude(FALLBACK, b, aKey, deadline));
       }
-      if (aKey) return await callClaude(FALLBACK, b, aKey);   // Gemini 키가 아직 없으면 Claude로 대체
+      if (aKey) return report(await callClaude(FALLBACK, b, aKey, deadline));   // Gemini 키가 아직 없으면 Claude로 대체
       return J(500, { error: 'GEMINI_API_KEY가 설정되어 있지 않습니다.' });
     }
     if (!aKey) return J(500, { error: 'ANTHROPIC_API_KEY가 설정되어 있지 않습니다.' });
-    return await callClaude(want, b, aKey);
+    return report(await callClaude(want, b, aKey, deadline));
   } catch (err) {
-    return J(500, { error: String(err) });
+    const timedOut = err.message === 'provider_timeout';
+    return report(J(timedOut ? 504 : 502, {error:timedOut ? 'AI 응답 시간이 초과됐어요. 자동 재전송하지 않았어요.' : 'AI 응답을 확인하지 못했어요. 자동 재전송하지 않았어요.'}));
   }
 }

@@ -197,3 +197,47 @@ test('정상으로 끝나면 stop_reason 은 end_turn', async () => {
     assert.equal(b.stop_reason, 'end_turn');
   });
 });
+
+test('월 한도는 지난 달을 제외하고 이전 형식의 일별 사용량도 반영한다',async t=>{
+  t.mock.method(Date,'now',()=>Date.parse('2026-12-16T01:00:00Z'));
+  const kv=makeKV(),env=baseEnv(kv,{SCAN_MONTHLY_LIMIT:'6'});
+  await kv.put('scan:day:2026-11-30','12');
+  await kv.put('scan:day:2026-12-02','3');
+  await kv.put('scan:day:2026-12-05','2',{metadata:{count:2}});
+  await withFetch(async calls=>{
+    const r=await call(env);
+    assert.equal(r.headers.get('X-Scan-Month'),'6/6');
+    assert.equal(r.headers.get('X-Scan-Usage'),'1/30');
+    const blocked=await call(env);
+    assert.equal(blocked.status,429);
+    assert.equal((await blocked.json()).error,'monthly_limit');
+    assert.equal(calls.length,1);
+    assert.equal(kv._map.size,4);
+  });
+});
+test('월 한도는 한국 시간 매월 1일 0시에 초기화된다',async t=>{
+  let now=Date.parse('2026-11-30T14:59:59Z');
+  t.mock.method(Date,'now',()=>now);
+  const env=baseEnv(makeKV(),{SCAN_MONTHLY_LIMIT:'1'});
+  await withFetch(async()=>{
+    assert.equal((await call(env)).status,200);
+    assert.equal((await call(env)).status,429);
+    now+=1000;
+    assert.equal((await call(env)).status,200);
+  });
+});
+test('월 제한을 켰는데 KV가 없거나 설정이 잘못되면 외부 요청을 보내지 않는다',async()=>{
+  await withFetch(async calls=>{
+    for (const v of ['2','0','-1','abc','2.5']){
+      const r=await call({GEMINI_API_KEY:'g',SCAN_MONTHLY_LIMIT:v});
+      assert.equal(r.status,503);
+    }
+    assert.equal(calls.length,0);
+  });
+});
+test('한글 크기는 UTF-8 바이트로 제한한다',async()=>{
+  const kv=makeKV();
+  const text=JSON.stringify({...BODY,desc:'가'.repeat(60)});
+  assert.equal((await call(baseEnv(kv,{SCAN_MAX_BYTES:String(text.length+1)}),text)).status,413);
+  assert.equal(kv._map.size,0);
+});

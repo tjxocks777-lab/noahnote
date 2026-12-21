@@ -1,0 +1,53 @@
+/* Q — the installed iOS app scrolls inside, not underneath system chrome. */
+.nn-pending-notice {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:8px 14px; padding:14px 16px; color:var(--ink); background:var(--card);
+  border-radius:var(--r-lg); min-width:0; box-sizing:border-box;
+}
+.nn-pending-notice strong { font-size:13px; font-weight:600; line-height:1.55; overflow-wrap:anywhere; }
+.nn-pending-notice button {
+  min-height:44px; padding:8px 0 8px 8px; background:none; border:0;
+  color:var(--ink-soft); font:600 12px/1.4 var(--font-body); cursor:pointer;
+  white-space:normal; text-align:right; margin-left:auto;
+}
+.nn-pending-notice button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; border-radius:6px; }
+#wrong-note-list:has(.memo-group)>.nn-pending-notice {
+  border-radius:0; border-bottom:1px solid var(--line);
+}
+#wrong-note-list:not(:has(.memo-group))>.nn-pending-notice { margin-bottom:12px; }
+html.nn-ios-standalone { --safe-top:max(env(safe-area-inset-top,0px),var(--nn-top-fallback,0px)); }
+html.nn-ios-standalone.nn-app-active,
+html.nn-ios-standalone.nn-app-active body {
+  height:100%; min-height:0; overflow:hidden; overscroll-behavior:none;
+}
+html.nn-ios-standalone.nn-app-active body { padding:0; }
+html.nn-ios-standalone #app-shell {
+  position:fixed; top:var(--safe-top); bottom:var(--nn-dock-height,calc(72px + env(safe-area-inset-bottom,0px)));
+  left:env(safe-area-inset-left,0px); right:env(safe-area-inset-right,0px); overflow:visible;
+}
+html.nn-ios-standalone #nn-app-scroll {
+  position:absolute; inset:0; overflow-x:hidden; overflow-y:auto;
+  overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch;
+  scroll-padding-top:8px; scroll-padding-bottom:12px;
+}
+html.nn-ios-standalone #nn-app-scroll>.wrap { padding-bottom:20px; }
+/* Opaque, theme-aware safety strip. It also covers rubber-band overscroll. */
+html.nn-ios-standalone.nn-app-active::before {
+  content:""; position:fixed; top:0; left:0; right:0; height:var(--safe-top);
+  background:var(--paper); pointer-events:none; z-index:39;
+}
+
+/* Only the installed iOS input viewport; never restyle the fixed tabs or desktop layout. */
+html.nn-ios-standalone.nn-app-active.nn-ios-keyboard #app-shell {
+  bottom:max(var(--nn-dock-height,0px),var(--nn-keyboard-inset,0px));
+}
+html.nn-ios-standalone.nn-app-active.nn-ios-keyboard #nn-app-scroll {
+  scroll-padding-bottom:24px;
+}
+
+/* Keep the focused full-screen editor inside the actual visible keyboard viewport. */
+html.nn-ios-standalone.nn-app-active.nn-ios-keyboard :is(#v-layer,#aipanel,#cz,#mm-editor,#note-editor).nn-keyboard-panel {
+  top:var(--nn-vv-top); bottom:auto;
+  height:var(--nn-vv-height); max-height:var(--nn-vv-height);
+  min-height:0; box-sizing:border-box;
+}

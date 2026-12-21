@@ -2,10 +2,10 @@
 // functions/_lib/kv.js 가 실제로 쓰는 것만 구현한다: get(type) · put(metadata) · getWithMetadata · delete · list
 
 export function makeKV() {
-  const map = new Map();   // key → { value: string, metadata: object|null }
+  const map = new Map();   // key → { value: string|ArrayBuffer, metadata: object|null }
 
   const toStream = (s) => new ReadableStream({
-    start(c) { c.enqueue(new TextEncoder().encode(s)); c.close(); },
+    start(c) { c.enqueue(s instanceof ArrayBuffer ? new Uint8Array(s.slice(0)) : new TextEncoder().encode(s)); c.close(); },
   });
 
   return {
@@ -18,7 +18,7 @@ export function makeKV() {
       return e.value;
     },
     async put(key, value, opts) {
-      map.set(key, { value: String(value), metadata: (opts && opts.metadata) || null });
+      map.set(key, { value: value instanceof ArrayBuffer ? value.slice(0) : String(value), metadata: (opts && opts.metadata) || null });
     },
     async getWithMetadata(key, type = 'text') {
       const e = map.get(key);
