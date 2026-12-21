@@ -56,8 +56,10 @@ try:
             page.locator('#beta-create').click()
             page.locator('#beta-copy').wait_for()
             assert '#beta=' in page.locator('#beta-link').input_value()
+            page.locator('#beta-testers .beta-tester').filter(has_text='UI invite '+str(width)).wait_for()
+            assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==token
+            assert req('/api/beta?op=status',{},auth)['used']==0
             page.locator('#beta-block summary').click()
-            assert req('/api/beta?op/status',{},auth)['used']==0
 
             if not page.locator('#nn-tools-settings').is_visible(): page.locator('#sync-block > h3').click()
             page.locator('#nn-tools-settings').click()
