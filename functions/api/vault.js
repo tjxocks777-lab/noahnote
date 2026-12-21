@@ -75,7 +75,7 @@ export async function onRequest({request,env}){
  }
  if(user!==tag)return denied();
  if(op==='login'||op==='list'){
-   try{return j({versions:await index()});}catch(_){return unavailable();}
+   try{const versions=await index();if(await s.get(owner)!==tag)return unavailable();return j({versions});}catch(_){return unavailable();}
  }
  if(op==='read'){
    const v=u.searchParams.get('v')||'';if(!/^\d{13}-[\da-f-]{36}$/.test(v))return denied();

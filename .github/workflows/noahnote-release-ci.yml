@@ -21,3 +21,15 @@ jobs:
         run: node --test test/sync-api.test.mjs test/scan-api.test.mjs test/scan-ingress.test.mjs test/noah-vault-enumeration.test.mjs test/noah-vault-pending.test.mjs test/noah-vault-registration-receipt.test.mjs test/noah-vault-restore-guard.test.mjs test/noah-vault-safety.test.mjs
       - name: Build Worker without uploading or touching KV
         run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/noahnote-build"
+      - name: Verify real local Worker using disposable KV and exact public bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          node test/worker-isolated-smoke.mjs --config
+          npx --yes wrangler@4 dev --config .noahnote-ci.json --local --ip 127.0.0.1 --port 8787 --persist-to "$RUNNER_TEMP/noahnote-isolated-kv" >"$RUNNER_TEMP/noahnote-worker.log" 2>&1 &
+          WORKER_PID=$!
+          trap 'kill "$WORKER_PID" 2>/dev/null || true; rm -f .noahnote-ci.json' EXIT
+          if ! node test/worker-isolated-smoke.mjs; then
+            tail -100 "$RUNNER_TEMP/noahnote-worker.log"
+            exit 1
+          fi
