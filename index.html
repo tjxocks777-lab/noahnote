@@ -1450,6 +1450,13 @@
 .memo-parent-n{color:var(--ink-soft);font-weight:500;font-variant-numeric:tabular-nums}
 #memo-list .memo-parent>.memo-group{margin:0 0 0 12px}
 #memo-list .memo-parent[open]>summary{background:var(--paper)}
+.memo-alias{margin-left:12px;border-bottom:1px solid var(--line)}
+.memo-alias>summary{display:flex;align-items:center;gap:10px;min-height:54px;padding:10px 16px;box-sizing:border-box;cursor:pointer;color:var(--ink);list-style:none;font-weight:600}
+.memo-alias>summary::-webkit-details-marker{display:none}
+.memo-alias>summary>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.memo-alias[open]>summary>.fp-chevron{transform:rotate(45deg)}
+.memo-alias>.memo-group{margin-left:10px}
+
 
 #wt-stage button{touch-action:manipulation}
 #wt-stage button:disabled{cursor:default}
@@ -2347,7 +2354,7 @@ html[data-theme=dark] .v-boat{stroke:#626977}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT94-UNIT-GROUPS</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT95-UNIT-ALIASES</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3567,7 +3574,7 @@ function populateCategoryOptions(selectedValue){
   const sel = document.getElementById('m-category-select');
   const newInput = document.getElementById('m-category-new');
   const cats = getMemoCategories();
-  sel.innerHTML = cats.map(c=>`<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('')
+  sel.innerHTML = cats.map(c=>`<option value="${escapeAttr(c)}">${escapeHtml(unitDisplayName(c))}</option>`).join('')
     + `<option value="__new__">+ 새 분류 추가</option>`;
   if(selectedValue && cats.includes(selectedValue)){
     sel.value = selectedValue;
@@ -5388,7 +5395,7 @@ function applyMemoSelUI(container){
     const on = memoSelCat!==null && g.dataset.cat===memoSelCat;
     g.classList.toggle('selecting', on);
     g.querySelector('.memo-group-sel-btn').textContent = on ? '분류 전체선택' : '선택';
-    if(on){g.classList.add('expanded');const parent=g.closest('.memo-parent');if(parent)parent.open=true;}
+    if(on){g.classList.add('expanded');const parent=g.closest('.memo-parent'),alias=g.closest('.memo-alias');if(parent)parent.open=true;if(alias)alias.open=true;}
     g.querySelectorAll('.memo-sel-cb').forEach(cb=>{
       cb.checked = memoSel.has(cb.dataset.id);
       cb.closest('.memo-row').classList.toggle('sel', cb.checked);
@@ -5438,6 +5445,7 @@ function attachMemoSelect(container){
 function renderMemoList(){
   const container = document.getElementById('memo-list');
   const prevOpen = new Set(Array.from(container.querySelectorAll('.memo-group.expanded')).map(g=>g.dataset.cat));   // 지우거나 고친 뒤에도 펼쳐 둔 분류는 그대로
+  const aliasOpen=new Set(Array.from(container.querySelectorAll('.memo-alias[open]')).map(g=>g.dataset.alias));
   const parentOpen=new Set(Array.from(container.querySelectorAll('.memo-parent[open]')).map(g=>g.dataset.unit));
   const items = data.questions.filter(q=>q.type==='memo');
   if(items.length===0){
@@ -5460,7 +5468,7 @@ function renderMemoList(){
     const rows = groups[cat].slice().sort((a,b)=>a.question.localeCompare(b.question,'ko'));
     return `<div class="memo-group" data-cat="${escapeAttr(cat)}">
       <div class="memo-group-title-row">
-        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(cat)} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
+        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(unitDisplayName(cat))} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
         <button class="memo-flash-btn" type="button" data-flash="cat" data-cat="${escapeAttr(cat)}">▶ 플래시</button>
         <button class="memo-reveal-all-btn">뜻 모두 보기</button>
         <button class="memo-group-sel-btn" type="button">선택</button>
@@ -5479,13 +5487,21 @@ function renderMemoList(){
   }).join('');
 
   const parents=unitGroups(catNames.map(cat=>[cat,groups[cat].length]));
-  if(parents.some(g=>g.name!=='기타 단원')){
+  if(parents.some(g=>g.name!=='기타 단원'||unitAliases(g.rows).some(a=>a.rows.length>1))){
     const nodes=new Map([...container.querySelectorAll('.memo-group')].map(g=>[g.dataset.cat,g]));
     for(const group of parents){
       const details=document.createElement('details');details.className='memo-parent';details.dataset.unit=group.name;
       details.open=parentOpen.has(group.name)||group.rows.some(([cat])=>prevOpen.has(cat));
-      const summary=document.createElement('summary');summary.innerHTML=`<span>${escapeHtml(group.name)}<small>${group.rows.length}개 단원</small></span><span class="memo-parent-n">${group.total}</span><span class="fp-chevron" aria-hidden="true"></span>`;
-      details.append(summary);for(const [cat] of group.rows)details.append(nodes.get(cat));container.append(details);
+      const aliases=unitAliases(group.rows);const summary=document.createElement('summary');summary.innerHTML=`<span>${escapeHtml(group.name)}<small>${aliases.length}개 단원</small></span><span class="memo-parent-n">${group.total}</span><span class="fp-chevron" aria-hidden="true"></span>`;
+      details.append(summary);
+      for(const alias of aliases){
+        if(alias.rows.length===1){details.append(nodes.get(alias.rows[0][0]));continue;}
+        const sub=document.createElement('details');sub.className='memo-alias';sub.dataset.alias=JSON.stringify([group.name,alias.key]);
+        sub.open=aliasOpen.has(sub.dataset.alias)||alias.rows.some(([cat])=>prevOpen.has(cat));
+        const title=document.createElement('summary');title.innerHTML=`<span>${escapeHtml(alias.label)}</span><span class="memo-parent-n">${alias.total}</span><span class="fp-chevron" aria-hidden="true"></span>`;sub.append(title);
+        alias.rows.forEach(([cat],index)=>{const node=nodes.get(cat),t=node.querySelector('.memo-group-title');const textNode=[...t.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(textNode)textNode.textContent='원본 단원 '+(index+1)+' ';sub.append(node);});
+        details.append(sub);
+      }container.append(details);
     }
   }
   container.querySelectorAll('.memo-group').forEach(g=>{ if(prevOpen.has(g.dataset.cat)) g.classList.add('expanded'); });
@@ -5561,7 +5577,7 @@ function renderFavoritesList(){
     const rows = groups[cat].slice().sort((a,b)=>a.question.localeCompare(b.question,'ko'));
     return `<div class="memo-group">
       <div class="memo-group-title-row">
-        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(cat)} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
+        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(unitDisplayName(cat))} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
         <button class="memo-flash-btn" type="button" data-flash="cat" data-fav="1" data-cat="${escapeAttr(cat)}">▶ 플래시</button>
         <button class="memo-reveal-all-btn">뜻 모두 보기</button>
       </div>
@@ -10812,7 +10828,7 @@ function ieInk(){
 }
 
 /* 고친 뒤 목록들을 다시 그린다. 펼쳐 둔 묶음은 그대로 둔다 */
-const ieGName = t => { const c = t.cloneNode(true); c.querySelectorAll('button').forEach(b=>b.remove()); return c.textContent.replace(/\s*\(\d+\)\s*$/,'').replace(/^▸/,'').trim(); };
+const ieGName = t => { const cat=t.closest('.memo-group')?.dataset.cat;if(cat!=null)return cat;const c = t.cloneNode(true); c.querySelectorAll('button').forEach(b=>b.remove()); return c.textContent.replace(/\s*\(\d+\)\s*$/,'').replace(/^▸/,'').trim(); };
 function ieRefresh(renamed){
   const ids = ['memo-list','favorite-list','wrong-note-list','wrong-questions-list'];
   const open = ids.map(i=>{
@@ -10957,29 +10973,51 @@ function flItems(scope, cat, fav){
 }
 
 /* Display-only category hierarchy. Never rewrite q.part, IDs, or study history. */
+/* Normalize only presentation; original data-category values remain exact. */
+function unitPublisher(name){return /해커스|\bhackers\b/i.test(String(name||'').normalize('NFKC'));}
+function unitDisplayName(name){
+  const raw=String(name||'기타').normalize('NFKC').trim();
+  if(!unitPublisher(raw)&&!/^단어장(?:$|[\s:/·_\-]|day|\d)/i.test(raw))return raw.replace(/\s+/g,' ');
+  const stripped=raw.replace(/해커스|\bhackers\b/gi,' ').replace(/^\s*(?:단어장|단어|vocab(?:ulary)?)\s*(?=[\s:·_\-–—/]|\d|day|$)/i,' ').replace(/^[\s:·_\-–—/]+|[\s:·_\-–—/]+$/g,'').replace(/\s+/g,' ').trim();
+  return stripped||'단어';
+}
+function unitAliasKey(name){
+  return unitDisplayName(name).toLowerCase().replace(/\bday\s*0*(\d+)\b/gi,(_,n)=>'day'+n.replace(/^0+(?=\d)/,'')).replace(/\s+/g,'').replace(/[‐‑–—]/g,'-');
+}
+function unitAliases(rows){
+  const m=new Map();
+  for(const [name,count] of rows){
+    const key=unitAliasKey(name);
+    if(!m.has(key))m.set(key,{key,label:unitDisplayName(name),rows:[],total:0});
+    const r=m.get(key);r.rows.push([name,count]);r.total+=count;
+  }
+  return [...m.values()];
+}
 function unitCategory(name){
   const raw=String(name||'기타').normalize('NFKC').trim();
   const clean=raw.replace(/^(?:(?:part|unit|chapter)\s*\d+\s*[:.\-]\s*|\d+[.)-]\s*|\d+\s+)/i,'');
   const t=clean.replace(/\s+/g,'');
+  if(unitPublisher(raw)||/^단어장(?:$|[:/\-]|day|\d)/i.test(t))return '단어장';
   if(/^(?:동사형식|동사|자동사|타동사|수여동사|조동사|be동사|일반동사|불규칙동사|[1-5]형식)|목적어동사$/.test(t))return '동사';
   if(/^(?:동명사|to부정사|부정사|현재분사|과거분사|분사)/i.test(t))return '준동사';
   if(/^(?:명사절|부사절|형용사절)?(?:등위|종속|상관)?접속사|^접속부사/.test(t))return '접속사';
   if(/^(?:인칭|소유|재귀|지시|부정|관계|의문)?대명사/.test(t))return '대명사';
-  if(/^형용사/.test(t))return '형용사';
+  if(/^(?:(?:주격|목적격|주어|목적어|목적)?보어)|보어$/.test(t))return '보어';
+  if(/^형용사|형용사$/.test(t))return '형용사';
   if(/^부사/.test(t))return '부사';
   if(/^(?:가산|불가산|복합|추상|집합|고유|보통)?명사/.test(t))return '명사';
   if(/^전치사/.test(t))return '전치사';
   if(/^(?:관사|한정사)/.test(t))return '관사·한정사';
   if(/^(?:숙어|관용표현|구동사|콜로케이션|연어|빈출표현)/.test(t))return '숙어·표현';
   if(/^(?:문법|시제|수동태|능동태|가정법|비교급|최상급|수일치|도치|관계절|문장구조)/.test(t))return '구문·문법';
-  const en=clean.match(/^(verb|adjective|adverb|noun|pronoun|preposition|conjunction|gerund|infinitive|participle)s?(?:[\s:/\-]|$)/i);
-  if(en)return ({verb:'동사',adjective:'형용사',adverb:'부사',noun:'명사',pronoun:'대명사',preposition:'전치사',conjunction:'접속사',gerund:'준동사',infinitive:'준동사',participle:'준동사'})[en[1].toLowerCase()];
+  const en=clean.match(/^(verb|adjective|adverb|noun|pronoun|preposition|conjunction|gerund|infinitive|participle|complement)s?(?:[\s:/\-]|$)/i);
+  if(en)return ({verb:'동사',adjective:'형용사',adverb:'부사',noun:'명사',pronoun:'대명사',preposition:'전치사',conjunction:'접속사',gerund:'준동사',infinitive:'준동사',participle:'준동사',complement:'보어'})[en[1].toLowerCase()];
   const path=raw.split(/\s+[/›>]\s+|\s*[›>]\s*/);
   if(path.length>1&&path.every(x=>x.trim()&&!/[<>]/.test(x)))return path[0].trim();
   return '기타 단원';
 }
 function unitGroups(cats){
-  const order=['동사','준동사','명사','형용사','부사','전치사','접속사','대명사','관사·한정사','구문·문법','숙어·표현'];
+  const order=['동사','준동사','명사','형용사','보어','부사','전치사','접속사','대명사','관사·한정사','구문·문법','숙어·표현','단어장'];
   const m=new Map();
   for(const [name,count] of cats){const key=unitCategory(name);if(!m.has(key))m.set(key,[]);m.get(key).push([name,count]);}
   const rank=k=>k==='기타 단원'?100:order.includes(k)?order.indexOf(k):50;
@@ -10987,15 +11025,21 @@ function unitGroups(cats){
 }
 function unitMatches(name,query){return String(name).normalize('NFKC').toLowerCase().replace(/\s+/g,'').includes(String(query).normalize('NFKC').toLowerCase().replace(/\s+/g,''));}
 function unitSelection(rows,sel){const selected=rows.filter(([cat])=>sel.has(cat));return {units:selected.length,count:selected.reduce((sum,[,k])=>sum+k,0),checked:rows.length>0&&selected.length===rows.length,mixed:selected.length>0&&selected.length<rows.length};}
-const FP = { on:false, player:false, mode:'flash', sel:new Set(), wasPaused:false, groups:[], expanded:new Set(), flat:false };
+const FP = { on:false, player:false, mode:'flash', sel:new Set(), wasPaused:false, groups:[], expanded:new Set(), flat:false, aliases:[] };
 function fpRender(){
   const list=flEl('fp-list'),query=flEl('fp-search').value.trim(),groups=FP.groups,flat=FP.flat||groups.every(g=>g.name==='기타 단원');
-  const row=([c,k])=>`<label class="fp-row"><input type="checkbox" data-cat="${escapeAttr(c)}"${FP.sel.has(c)?' checked':''}><span class="fp-name">${escapeHtml(c)}</span><span class="fp-n">${k}</span></label>`;
-  if(flat){list.innerHTML=groups.flatMap(g=>g.rows).filter(([c])=>unitMatches(c,query)).sort((a,b)=>naturalCompare(a[0],b[0])).map(row).join('');}
+  FP.aliases=[];
+  const row=(alias)=>{
+    const [c]=alias.rows[0],id=FP.aliases.push(alias)-1;
+    const control=alias.rows.length===1?'data-cat="'+escapeAttr(c)+'"':'data-fp-alias="'+id+'"';
+    return `<label class="fp-row"><input type="checkbox" ${control}><span class="fp-name">${escapeHtml(alias.label)}</span><span class="fp-n">${alias.total}</span></label>`;
+  };
+  const matches=a=>unitMatches(a.label,query)||a.rows.some(([c])=>unitMatches(c,query));
+  if(flat){list.innerHTML=groups.flatMap(g=>unitAliases(g.rows)).filter(matches).sort((a,b)=>naturalCompare(a.label,b.label)).map(row).join('');}
   else list.innerHTML=groups.map((g,i)=>{
-    const rows=unitMatches(g.name,query)?g.rows:g.rows.filter(([c])=>unitMatches(c,query));if(!rows.length)return '';
+    const aliases=unitAliases(g.rows),rows=unitMatches(g.name,query)?aliases:aliases.filter(matches);if(!rows.length)return '';
     const open=!!query||FP.expanded.has(g.name),id='fp-group-rows-'+i;
-    return `<section class="fp-group"><div class="fp-group-head"><input type="checkbox" data-fp-group="${i}" aria-label="${escapeAttr(g.name+' 전체 선택')}"><button type="button" data-fp-expand="${i}" aria-expanded="${open}" aria-controls="${id}"><span class="fp-group-name">${escapeHtml(g.name)}<small>${g.rows.length}개 단원</small></span><span class="fp-group-count" data-fp-count="${i}"></span><span class="fp-chevron" aria-hidden="true"></span></button></div><div id="${id}" class="fp-group-rows"${open?'':' hidden'}>${rows.map(row).join('')}</div></section>`;
+    return `<section class="fp-group"><div class="fp-group-head"><input type="checkbox" data-fp-group="${i}" aria-label="${escapeAttr(g.name+' 전체 선택')}"><button type="button" data-fp-expand="${i}" aria-expanded="${open}" aria-controls="${id}"><span class="fp-group-name">${escapeHtml(g.name)}<small>${aliases.length}개 단원</small></span><span class="fp-group-count" data-fp-count="${i}"></span><span class="fp-chevron" aria-hidden="true"></span></button></div><div id="${id}" class="fp-group-rows"${open?'':' hidden'}>${rows.map(row).join('')}</div></section>`;
   }).join('');
   if(!list.innerHTML)list.innerHTML='<p class="fp-empty">검색 결과가 없어요.</p>';
   flEl('fp-view-mode').textContent=FP.flat?'카테고리별 보기':'단원별 보기';flEl('fp-view-mode').hidden=groups.every(g=>g.name==='기타 단원');
@@ -11004,10 +11048,12 @@ function fpRender(){
 function fpSelectionUI(){
   const list=flEl('fp-list');
   list.querySelectorAll('[data-cat]').forEach(i=>{i.checked=FP.sel.has(i.dataset.cat);});
+  list.querySelectorAll('[data-fp-alias]').forEach(i=>{const v=unitSelection(FP.aliases[+i.dataset.fpAlias].rows,FP.sel);i.checked=v.checked;i.indeterminate=v.mixed;});
   list.querySelectorAll('[data-fp-group]').forEach(i=>{const g=FP.groups[+i.dataset.fpGroup],v=unitSelection(g.rows,FP.sel);i.checked=v.checked;i.indeterminate=v.mixed;});
   list.querySelectorAll('[data-fp-count]').forEach(el=>{const g=FP.groups[+el.dataset.fpCount],v=unitSelection(g.rows,FP.sel);el.textContent=v.count+' / '+g.total;});
   const rows=FP.groups.flatMap(g=>g.rows),v=unitSelection(rows,FP.sel);
-  flEl('fp-selected').textContent='선택 '+v.units+'/'+rows.length+'개 단원 · '+v.count+'개';
+  const aliases=FP.groups.flatMap(g=>unitAliases(g.rows));const active=aliases.filter(a=>unitSelection(a.rows,FP.sel).units).length;
+  flEl('fp-selected').textContent='선택 '+active+'/'+aliases.length+'개 단원 · '+v.count+'개';
   fpFoot();
 }
 
@@ -11819,7 +11865,8 @@ flEl('fp-list').addEventListener('change', e=>{
   if(i.dataset.fpGroup!=null){
     const group=FP.groups[+i.dataset.fpGroup];if(!group)return;
     for(const [cat] of group.rows){if(i.checked)FP.sel.add(cat);else FP.sel.delete(cat);}
-  }else if(i.dataset.cat!=null){if(i.checked)FP.sel.add(i.dataset.cat);else FP.sel.delete(i.dataset.cat);}
+  }else if(i.dataset.fpAlias!=null){const alias=FP.aliases[+i.dataset.fpAlias];if(!alias)return;for(const [cat] of alias.rows){if(i.checked)FP.sel.add(cat);else FP.sel.delete(cat);}}
+  else if(i.dataset.cat!=null){if(i.checked)FP.sel.add(i.dataset.cat);else FP.sel.delete(i.dataset.cat);}
   else return;
   fpSelectionUI();
 });
