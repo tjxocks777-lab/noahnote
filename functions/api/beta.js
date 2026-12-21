@@ -26,7 +26,14 @@ export async function reserveAI(env,token,owner,credits){
   try{return await ledger(env,'reserve',{id:owner?'owner':await hash(token),owner,credits,d,m,c});}catch{return {status:503,body:{error:'usage_unavailable',message:'AI 사용량을 확인할 수 없어 요청을 중단했어요.'}};}
 }
 async function isAdmin(request,env){
-  const key=env.BETA_ADMIN_KEY, given=request.headers.get('x-beta-admin')||'';
+  const key=env.BETA_ADMIN_KEY, utf8=request.headers.get('x-beta-admin-utf8'), legacy=request.headers.get('x-beta-admin');
+  let given=legacy||'';
+  // HTTP header strings cannot carry arbitrary Unicode. Decode bounded UTF-8
+  // bytes without normalization; old ASCII clients remain compatible.
+  if(utf8!==null){
+    if(legacy!==null||utf8.length>2048||!/^(?:[a-f0-9]{2})+$/.test(utf8))return false;
+    try{given=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(utf8.match(/../g),v=>parseInt(v,16)));}catch{return false;}
+  }
   if(typeof key!=='string'||key.length<16||given.length<16||given.length>256)return false;
   const a=await hash(key),b=await hash(given);let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;
 }
