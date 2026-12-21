@@ -2105,9 +2105,16 @@ html[data-theme=dark] .v-boat{stroke:#626977}
 #re-status{padding-top:8px}
 #re-cloud:not(:empty){padding:8px 0}
 #re-list{max-height:52dvh;overflow-y:auto}
-#rescue[open]~.picker-add-row{display:none}
-#rescue[open]~#picker-new-btn{display:none}
-#rescue[open]~.picker-foot{display:none}
+#subject-picker[data-empty="true"] #nn-tools-picker{display:none!important}
+#subject-picker[data-empty="true"] #subject-list{display:none}
+#subject-picker[data-empty="true"] .picker-foot{display:none}
+#subject-picker[data-empty="true"] .picker-sub{font-size:15px;line-height:1.65;word-break:keep-all}
+#subject-picker[data-empty="true"] #na-create{width:100%;max-width:420px;background:var(--ink);color:var(--card);font-weight:700;font-size:16px;margin:24px auto 16px;padding:16px;min-height:52px}
+#subject-picker #na-create:disabled{opacity:.55;cursor:not-allowed}
+#subject-picker .picker-account{display:flex;justify-content:center;margin-top:12px}
+#subject-picker .picker-account button{min-height:44px}
+#v-body #f-start-notebook{width:100%;min-height:48px;margin:12px 0}
+#v-body #f-save:disabled{opacity:.55;cursor:not-allowed}
 </style><link rel="stylesheet" href="noah-tools.css"><link rel="stylesheet" href="ark.css"><link rel="stylesheet" href="ark-harbor.css"><script src="ark-core.js"></script><script src="ark-harbor-core.js"></script><link rel="stylesheet" href="noah-pro.css"><script src="noah-pro-core.js"></script><script src="noah-exam-safe.js"></script><script src="noah-pdf-quick.js"></script><script src="noah-ocr-review.js"></script><script src="noah-variant-core.js"></script><script src="noah-planner-core.js"></script><script src="noah-tutor-evidence.js"></script><script src="noah-review-priority.js"></script><link rel="stylesheet" href="noah-white.css"><link rel="stylesheet" href="noah-studio.css"><script src="noah-studio-core.js"></script><script src="noah-xlsx.js"></script><link rel="stylesheet" href="noah-viewport.css">
 <link rel="stylesheet" href="noah-atelier.css">
 <style>
@@ -2259,7 +2266,8 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
     </div>
     <div id="re-report" role="status"></div>
     <div id="subject-list"></div>
-    <details id="rescue"><summary>이전 공책 찾기</summary>
+    <button class="picker-new" id="picker-new-btn" type="button">공책 새로 만들기</button>
+    <details id="rescue"><summary>이전 공책 찾기 · 복구</summary>
     <p id="re-status" role="status"></p>
     <div id="re-list"></div>
     <b>서버 저장본 찾기</b>
@@ -2268,10 +2276,8 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
     <button id="re-check" type="button">서버에서 찾기</button>
     <div id="re-cloud" role="status"></div>
     <label for="re-file" tabindex="0">백업 파일에서 찾기</label><input type="file" id="re-file" accept="application/json,.json,.nnsync,.nndiag,.nnemergency" hidden>
-    <p>공책을 새로 만들려면 위의 ‘이전 공책 찾기’를 접어 주세요.</p>
-    <div class="nn-extra-links"><button class="f-account v-btn" type="button">로그인 · 계정 백업</button><button id="nn-tools-picker" class="v-btn" type="button">전체 학습 도구</button></div>
     </details>
-    <button class="picker-new" id="picker-new-btn" type="button">공책 새로 만들기</button>
+    <div class="picker-account"><button class="f-account v-btn" type="button">로그인 · 계정 백업 (선택)</button><button id="nn-tools-picker" class="v-btn" type="button">전체 학습 도구</button></div>
     <div class="picker-add-row" id="picker-add-row">
       <input type="text" id="new-subject-input" placeholder="새 과목 이름" autocomplete="off">
       <button class="btn" id="new-subject-btn">추가</button>
@@ -2622,7 +2628,7 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT104-ADMIN16</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT105-ONBOARDING</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -10703,6 +10709,11 @@ function renderSubjectList(){
   const container = document.getElementById('subject-list');
   const sub = document.getElementById('picker-sub');
   const names = Object.keys(allSubjects).sort((a,b)=>a.localeCompare(b,'ko'));
+  $id('subject-picker').dataset.empty=String(names.length===0);
+  const title=$id('subject-picker').querySelector('.picker-title');
+  title.textContent=names.length?'어느 공책을 펼칠까요':'첫 공책을 만들어 보세요';
+  const createBtn=$id('na-create');
+  if(createBtn){createBtn.disabled=storageBlocked||loadFailed;createBtn.textContent=names.length?'공책 새로 만들기':'첫 공책 만들기';}
 
   const addRow = document.getElementById('picker-add-row');
   const newBtn = document.getElementById('picker-new-btn');
@@ -10716,7 +10727,7 @@ function renderSubjectList(){
 
   if(names.length===0){
     $id('picker-sync').style.display='none';
-    if(sub) sub.textContent = '이 브라우저에 열린 공책이 없어요.';
+    if(sub) sub.textContent = storageBlocked||loadFailed?'저장 상태를 먼저 확인해 주세요.':(betaToken()?'초대받은 테스터도 별도 백업 계정 없이 공책을 만들고 학습할 수 있어요.':'계정 없이 바로 시작할 수 있어요. 기존 공책은 아래에서 복구할 수 있어요.');
     container.innerHTML = '';
     pickerEditing = false;
     return;
@@ -10838,10 +10849,11 @@ function selectSubject(name){
   setTimeout(async()=>{ try{ if(!await sharedIntake()){linkIntake(); window.NoahPro?.quick();} window.NoahStudio?.mountHome(); }catch(e){ console.error(e); } }, 300);
 }
 
-let dataReady = false;
+let dataReady = false, coverStartRequested = false;
 
 document.getElementById('cover-screen').addEventListener('click', ()=>{
   if(!dataReady){
+    coverStartRequested=true;
     document.querySelector('.cover-hint').textContent = '불러오는 중이에요, 잠시만요...';
     return;
   }
@@ -14846,9 +14858,19 @@ const Voyage=(()=>{
    if(pendingVaultId()===id)lsSet(VAULT_PENDING_ID,null);
    return true;
  }
+ function startNotebookFromAccount(){
+   close();
+   el('cover-screen').style.display='none';
+   el('app-shell').style.display='none';
+   el('subject-picker').style.display='block';
+   el('rescue').open=false;
+   renderSubjectList();
+   const create=el('na-create')||el('picker-new-btn');
+   if(create&&!create.disabled)create.click();
+ }
  function accountView(create=false,pendingLogin=false){
    if(!account){
-     modal(create?'백업 계정 만들기':'로그인 · 백업','<div class="v-card"><h2>'+(create?'내 공책을 안전하게':'공책 백업 열기')+'</h2><p>기존 공책은 이 브라우저에 남아요. 계정으로 로그인하면 암호화된 백업을 저장하거나 다른 기기에서 복원할 수 있어요.</p><form id="f-login">'+(create?'':'<label>계정 번호<input id="f-id" autocomplete="username" spellcheck="false" placeholder="24자리 계정 번호" value="'+attr((pendingLogin&&pendingVaultId())||lsGet('nn-vault-id')||pendingVaultId()||'')+'"></label>')+'<label>비밀번호<input id="f-pw" type="password" minlength="10" maxlength="200" autocomplete="'+(create?'new-password':'current-password')+'" placeholder="10자 이상" required></label>'+(create?'<label>비밀번호 확인<input type="password" id="f-repeat" autocomplete="new-password" required></label><p>발급받은 계정 번호와 비밀번호를 따로 보관하세요. 분실하면 백업을 해독할 수 없어요.</p>':'')+'<button id="f-submit" class="v-btn dark">'+(create?'계정 번호 발급':'로그인')+'</button></form><p role="status" id="f-msg"></p>'+btn('f-swap',create?'로그인으로 돌아가기':'새 계정 만들기')+'</div><p>기존 동기화 암호는 공책 목록의 ‘이전 공책 찾기’에서 사용하세요.</p>');
+     modal(create?'백업 계정 만들기':'로그인 · 백업','<div class="v-card"><h2>'+(create?'내 공책을 안전하게':'공책 백업 열기')+'</h2><p>백업 계정은 선택 사항이에요. 공책을 만들고 학습하는 데 로그인이 필요하지 않아요. 로그인하면 암호화 백업을 저장하거나 다른 기기에서 복원할 수 있어요.</p><form id="f-login">'+(create?'':'<label>계정 번호<input id="f-id" autocomplete="username" spellcheck="false" placeholder="24자리 계정 번호" value="'+attr((pendingLogin&&pendingVaultId())||lsGet('nn-vault-id')||pendingVaultId()||'')+'"></label>')+'<label>비밀번호<input id="f-pw" type="password" minlength="10" maxlength="200" autocomplete="'+(create?'new-password':'current-password')+'" placeholder="10자 이상" required></label>'+(create?'<label>비밀번호 확인<input type="password" id="f-repeat" autocomplete="new-password" required></label><p>발급받은 계정 번호와 비밀번호를 따로 보관하세요. 분실하면 백업을 해독할 수 없어요.</p>':'')+'<button id="f-submit" class="v-btn dark">'+(create?'계정 번호 발급':'로그인')+'</button></form><p role="status" id="f-msg"></p>'+btn('f-swap',create?'로그인으로 돌아가기':'새 계정 만들기')+'</div><p>기존 동기화 암호는 공책 목록의 ‘이전 공책 찾기’에서 사용하세요.</p>');
      const pending=pendingVaultId();
      if(create&&pending)el('f-msg').textContent='확인 대기 중인 계정 번호: '+pending+' · 이전에 입력한 비밀번호로 다시 시도하거나 로그인하세요.';
      el('f-swap').onclick=()=>accountView(!create,create);
@@ -14868,9 +14890,14 @@ const Voyage=(()=>{
        }catch(e){if(b.isConnected)msg.textContent=e.message+(create?' · 계정 번호: '+id+' · 등록 여부가 불확실하면 같은 번호로 로그인하세요.':'');}finally{b.disabled=false;}
      };return;
    }
-   const a=account;
-   modal('공책 백업','<div class="v-card"><b>내 계정 번호</b><p class="f-code">'+esc(a.id)+'</p>'+btn('f-id-copy','번호 복사')+'<p>계정 번호와 비밀번호가 모두 필요해요. 로그인은 이 페이지를 닫거나 새로고침할 때까지 유지돼요.</p><label class="v-check"><input type="checkbox" id="f-auto" '+(a.auto?'checked':'')+'> 이 기기의 모든 공책 자동 백업</label><p>켜면 로그인 중 변경한 자료를 첨부와 함께 암호화해 저장해요. 최대 16MB, 정상 확인 시 최근 14개 버전을 보관해요. 확인이 불확실하면 이전 버전도 유지해요. 복원은 직접 선택해요.</p>'+btn('f-save','지금 전체 백업','dark')+'<p id="f-msg" role="status">'+esc(a.status||'')+'</p></div><h3>이전 버전</h3><div id="f-versions" class="v-card"></div>'+btn('f-logout','로그아웃'));
+   const a=account,empty=!Object.keys(allSubjects).length;
+   modal('공책 백업','<div class="v-card"><b>내 계정 번호</b><p class="f-code">'+esc(a.id)+'</p>'+btn('f-id-copy','번호 복사')+(empty?'<p>'+ (a.versions.length?'기존 백업을 복원하거나 새 공책을 만들 수 있어요.':'로그인 완료! 아직 백업한 공책이 없어요. 첫 공책을 만들고 학습을 시작하세요.')+'</p>'+btn('f-start-notebook','첫 공책 만들기','dark'):'')+'<p>계정 번호와 비밀번호가 모두 필요해요. 로그인은 이 페이지를 닫거나 새로고침할 때까지 유지돼요.</p><label class="v-check"><input type="checkbox" id="f-auto" '+(a.auto?'checked':'')+'> 이 기기의 모든 공책 자동 백업</label><p>켜면 로그인 중 변경한 자료를 첨부와 함께 암호화해 저장해요. 최대 16MB, 정상 확인 시 최근 14개 버전을 보관해요. 확인이 불확실하면 이전 버전도 유지해요. 복원은 직접 선택해요.</p>'+btn('f-save','지금 전체 백업','dark')+'<p id="f-msg" role="status">'+esc(a.status||'')+'</p></div><h3>이전 버전</h3><div id="f-versions" class="v-card"></div>'+btn('f-logout','로그아웃'));
    drawVersions();
+   if(empty){
+     el('f-start-notebook').onclick=startNotebookFromAccount;
+     el('f-auto').disabled=true;
+     if(!a.uncertainSave){el('f-save').disabled=true;el('f-save').textContent='학습 자료를 저장한 뒤 백업할 수 있어요';}
+   }
    el('f-id-copy').onclick=()=>copyTextF(a.id,'계정 번호를 복사했어요');
    el('f-logout').onclick=()=>{clearTimeout(autoTimer);autoTimer=0;account=null;dirty=0;accountStatus('');close();};
    el('f-auto').onchange=e=>{let pending=true;try{pending=!!vaultReceipt(a);}catch(_){}if(a.uncertainSave||pending){e.target.checked=false;a.auto=false;accountStatus('다시 로그인해 이전 백업 버전을 확인하세요.');return;}a.auto=e.target.checked;if(a.auto){dirty++;backup(true);}else{clearTimeout(autoTimer);autoTimer=0;accountStatus('자동 백업 꺼짐');}};
@@ -15703,9 +15730,9 @@ const Rescue=(()=>{
  }
  function picker(){
    if(!ready)return;
-   const empty=!has(allSubjects);
    el('re-report').textContent=lsGet(paused)?'복원한 자료를 보호하고 있어요. 확인 후 설정에서 동기화를 다시 켜세요.':'';
-   if((empty&&!Object.keys(allSubjects).length)||dirtySource||loadFailed){panel.open=true;find();}
+   // A genuinely empty browser is an onboarding state, not a recovery incident.
+   if(dirtySource||loadFailed){panel.open=true;find();}
  }
  el('re-check').onclick=()=>{const pw=el('re-pass').value.trim()||lsGet(SYNC_PASS_KEY)||'';el('re-pass').value='';cloud(pw);};
  el('re-pass').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el('re-check').click();}};
@@ -15791,6 +15818,7 @@ const Rescue=(()=>{
   await probeStorage();
   dataReady = true;
   Rescue.init();
+  if(coverStartRequested && $id('cover-screen').style.display!=='none')$id('cover-screen').click();
   Voyage.intake();
   if(!Rescue.pause()&&Rescue.has(allSubjects))dailySnapshot().catch(()=>{});
   if(document.getElementById('cover-screen').style.display !== 'none'){
