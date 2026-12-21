@@ -19,6 +19,12 @@ jobs:
         run: sha256sum -c .github/noahnote-release-sha256.txt
       - name: Run isolated sync, scan and vault regression tests
         run: node --test test/sync-api.test.mjs test/scan-api.test.mjs test/scan-ingress.test.mjs test/noah-vault-enumeration.test.mjs test/noah-vault-pending.test.mjs test/noah-vault-registration-receipt.test.mjs test/noah-vault-restore-guard.test.mjs test/noah-vault-safety.test.mjs test/noah-int1.test.mjs test/noah-pwa-cache.test.mjs
+      - name: Run tutor and learning record regression tests
+        run: node --test test/noah-tutor-evidence.test.mjs test/noah-learning-records.test.mjs test/noah-tutor-learning.test.mjs
+      - name: Verify tutor interactions in headless Chromium
+        run: |
+          python -m pip install playwright
+          CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-tutor-learning-smoke.py
       - name: Build Worker without uploading or touching KV
         run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/noahnote-build"
       - name: Verify real local Worker using disposable KV and exact public bytes

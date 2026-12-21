@@ -47,14 +47,16 @@
   const row={id:uid(),book,qid:String(q.id),at:new Date().toISOString(),student:String(turn.student||'').slice(0,600),explanation:String(turn.explanation||'').slice(0,1400),question:String(turn.question||'').slice(0,400),fingerprint:fp};
   return recordsDB().append('memory',row,valid);
  }
+ async function memorySummary(book,questions){return LR.memorySummary(await recordsDB().read(),book,questions);}
  async function memory(){
-  const owner=data,book=currentSubject,root=show('AI 교사 기억력',card('<p>해당 문제의 이전 대화 최대 3개를 선택적으로 활용합니다. 문항을 수정하기 전의 기억 또는 이전 버전의 확인되지 않은 기억은 보관만 하고 AI에 자동 전송하지 않습니다.</p>')+B('studio-teach','AI 개인 교사 열기')+B('studio-record-backup','학습 기록 백업·복구')+area('studio-memory-find','대화 검색')+stat+'<div id="studio-memory-list"></div>');
+  const owner=data,book=currentSubject,root=show('AI 교사 학습 기록',card('<p>해당 문제의 이전 대화 최대 3개를 선택적으로 활용합니다. 문항을 수정하기 전의 기억 또는 이전 버전의 확인되지 않은 기억은 보관만 하고 AI에 자동 전송하지 않습니다.</p>')+B('studio-teach','AI 개인 교사 열기')+B('studio-record-backup','학습 기록 백업·복구')+area('studio-memory-find','대화 검색')+stat+'<div id="studio-memory-list"></div>');
   on('studio-teach',()=>clickRoute('teacher'));on('studio-record-backup',recordBackup);
   const render=async()=>{
-   const s=await recordsDB().read();if(!root.isConnected||data!==owner)return;const term=D('studio-memory-find').value.trim().toLowerCase(),qmap=new Map(owner.questions.map(q=>[String(q.id),q]));
+   const s=await recordsDB().read();if(!root.isConnected||data!==owner)return;const term=D('studio-memory-find').value.trim().toLowerCase(),qmap=new Map(window.NoahTutorEvidence.uniqueQuestions(owner).map(q=>[String(q.id),q]));
    const rows=s.memory.filter(x=>x.book===book).sort((a,b)=>b.at.localeCompare(a.at)).filter(r=>[r.student,r.explanation,r.question,qmap.get(r.qid)?.question].join(' ').toLowerCase().includes(term));
-   D('studio-memory-list').innerHTML=rows.slice(0,100).map((r,i)=>{const q=qmap.get(r.qid),valid=q&&r.fingerprint===LR.fingerprint(q);return card('<small>'+E(r.at.slice(0,10))+' · '+(valid?'현재 문항 기억':'보관 전용 기억')+'</small><b>'+E(q?.question||'삭제되었거나 이전의 문제')+'</b><p>'+E(r.student||'질문 없음')+'</p><p>'+E(r.explanation)+'</p><p>'+E(r.question)+'</p>'+B('studio-mem-'+i,'이 기록 삭제'));}).join('')||'<p>해당 기록이 없어요.</p>';
+   D('studio-memory-list').innerHTML=rows.slice(0,100).map((r,i)=>{const q=qmap.get(r.qid),valid=q&&r.fingerprint===LR.fingerprint(q);return card('<small>'+E(r.at.slice(0,10))+' · '+(valid?'현재 문항 기억':'보관 전용 기억')+'</small><b>'+E(q?.question||'삭제되었거나 이전의 문제')+'</b><p>'+E(r.student||'질문 없음')+'</p><p>'+E(r.explanation)+'</p><p>'+E(r.question)+'</p>'+ (valid?B('studio-resume-mem-'+i,'이 문제 다시 질문하기'):'')+B('studio-mem-'+i,'이 기록 삭제'));}).join('')||'<p>해당 기록이 없어요.</p>';
    if(rows.length>100)status('검색 결과 '+rows.length+'개 중 최근 100개 표시 · 검색을 좁혀 주세요.');
+   rows.slice(0,100).forEach((r,i)=>on('studio-resume-mem-'+i,()=>{if(!root.isConnected||data!==owner||currentSubject!==book)return;const q=window.NoahTutorEvidence.uniqueQuestions(owner).find(q=>String(q.id)===r.qid);if(!q||LR.fingerprint(q)!==r.fingerprint)return status('문항이 바뀌었어요. 다시 검색해 주세요.');Voyage.teacher(q,memory);}));
    rows.slice(0,100).forEach((r,i)=>action('studio-mem-'+i,root,async()=>{guard(owner,root);if(!confirm('이 기기의 교사 기억을 삭제할까요?'))return;await recordsDB().deleteMemory(r.id);await render();status('기록을 삭제했어요.');}));
   };
   D('studio-memory-find').oninput=()=>render().catch(e=>{if(root.isConnected)status(e.message);});try{await render();}catch(e){if(root.isConnected)status(e.message);}
@@ -483,6 +485,6 @@
  }
  function startBatch(rec){if(!selected()||!safe())return '공책과 저장 상태를 확인하세요.';const plan=csPlan(),limit=effDailyLimit(),old=plan.old.slice(0,Math.min(limit,rec.review)),fresh=plan.fresh.slice(0,Math.max(0,Math.min(limit-old.length,rec.newCount))),batch=[...old,...fresh];if(!batch.length)return '오늘의 학습 범위에 남은 자료가 없어요.';const session={date:today(),batch,fresh,phase:'learn',todo:batch.slice(),miss:[],game:[],round:0,graded:0};const raw=JSON.stringify(session);lsSet(csKey(),raw);if(lsGet(csKey())!==raw)return '학습 세션을 저장하지 못했어요.';goSaved();return null;}
  const views={assistant,memory,verify,difficulty,textbook,semantic,grade,compare,drill,exam,resume,duplicates,tags,workload,pdf,mask,formula,csv,links,scan,calendar,home,tablet,usage,sync,recover};
- window.NoahStudio={open,memoryRead,memorySave,track,mountHome,startBatch};
+ window.NoahStudio={open,memory,memorySummary,memoryRead,memorySave,track,mountHome,startBatch};
  applyTablet();mountHome();
 })();
