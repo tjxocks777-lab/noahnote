@@ -287,11 +287,11 @@ test('corrupt old snapshot is preserved even if a nonempty valid overwrite is at
  assert.equal(await kv.get('sync:'+KEY),'damaged bytes');
 });
 
-test('INT81: conditional save reads value and metadata in a single KV call',async()=>{
+test('INT90: conditional save uses paired reads before and after writing',async()=>{
  const kv=makeKV(),qs='k='+KEY;await call(kv,'PUT',qs,body('100'));
  let reads=0;const pair=kv.getWithMetadata;kv.getWithMetadata=async(...args)=>{reads++;return pair(...args);};
  kv.get=async()=>{throw Error('separate body read not allowed');};
- assert.equal((await call(kv,'PUT',qs+'&expect=100',body('200'))).status,200);assert.equal(reads,1);
+ assert.equal((await call(kv,'PUT',qs+'&expect=100',body('200'))).status,200);assert.equal(reads,2);
  assert.equal(kv._map.get('sync:'+KEY).value,body('200'));
 });
 test('INT81: malformed paired KV response never authorizes a create or overwrite',async()=>{
@@ -348,4 +348,40 @@ test('INT82: malformed full-body storage response is not a successful or missing
  for(const invalid of [undefined, false, '', {}, 'unexpected text']){
   kv.get=async()=>invalid;assert.equal((await call(kv,'GET',qs)).status,503);
  }
+});
+
+
+// INT90: ACK only after exact paired readback; a write may have committed even
+// when the replica is stale or the storage call throws. No rollback/retry writes.
+test('INT90 snapshot readback mismatch or unavailable returns 503, never deletes or rewrites',async()=>{
+ for(const bad of [null, {value:null,metadata:null}, {value:body('200'),metadata:{savedAt:'100'}}, {value:body('200',{T:{notes:[{text:'other'}]}}),metadata:{savedAt:'200'}}, 'throw']){
+  const kv=makeKV(),qs='k='+KEY,previous=body('100'),next=body('200');
+  await call(kv,'PUT',qs,previous);
+  const pair=kv.getWithMetadata,put=kv.put;let reads=0,writes=0;kv.put=async(...args)=>{writes++;return put(...args);};
+  kv.getWithMetadata=async(...args)=>{if(++reads===1)return pair(...args);if(bad==='throw')throw Error('replica');return bad;};
+  kv.delete=async()=>assert.fail('must not delete');
+  const r=await call(kv,'PUT',qs+'&expect=100',next);assert.equal(r.status,503);assert.equal((await r.json()).error,'write verification pending');
+  assert.equal(writes,1);assert.equal(kv._map.get('sync:'+KEY).value,next);
+ }
+});
+test('INT90 snapshot PUT that commits then throws is uncertain and never rolled back',async()=>{
+ const kv=makeKV(),qs='k='+KEY,next=body('200');await call(kv,'PUT',qs,body('100'));const put=kv.put;let writes=0;
+ kv.put=async(...args)=>{writes++;await put(...args);throw Error('lost acknowledgement');};kv.delete=async()=>assert.fail('no delete');
+ const r=await call(kv,'PUT',qs+'&expect=100',next);assert.equal(r.status,503);assert.equal(writes,1);assert.equal(kv._map.get('sync:'+KEY).value,next);
+});
+test('INT90 attachment readback mismatch or transient absence never reports success',async()=>{
+ for(const bad of [null,'data:image/png;base64,BAUG','throw']){
+  const kv=makeKV(),qs='k='+KEY+'&att=photo',img='data:image/png;base64,AAAA',get=kv.get,put=kv.put;let reads=0,writes=0;
+  kv.get=async(...args)=>{if(++reads===1)return get(...args);if(bad==='throw')throw Error('replica');return bad;};
+  kv.put=async(...args)=>{writes++;return put(...args);};kv.delete=async()=>assert.fail('no delete');
+  assert.equal((await call(kv,'PUT',qs,img)).status,503);assert.equal(writes,1);assert.equal(kv._map.get('sync:'+KEY+':a:photo').value,img);
+  kv.get=get;assert.equal((await call(kv,'PUT',qs,img)).status,200);assert.equal(writes,1);
+ }
+});
+test('INT90 initial storage errors fail closed for reads and writes',async()=>{
+ const kv=makeKV(),qs='k='+KEY;
+ kv.get=kv.getWithMetadata=async()=>{throw Error('offline');};kv.put=async()=>assert.fail('no write');
+ for(const suffix of ['','&meta=1','&att=pic'])assert.equal((await call(kv,'GET',qs+suffix)).status,503);
+ for(const suffix of ['','&expect='])assert.equal((await call(kv,'PUT',qs+suffix,body('200'))).status,503);
+ assert.equal((await call(kv,'PUT',qs+'&att=pic','data:image/png;base64,AAAA')).status,503);
 });
