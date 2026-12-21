@@ -2628,7 +2628,7 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261221-INT106-ADMINUTF8</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT107-AIRESILIENCE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -7914,7 +7914,7 @@ function scanCounter(raw){
 }
 function scanCounterLabel(c){return c.used+(c.limit===null?'':'/'+c.limit)+'회';}
 function scanUsageUpdate(headers){
-  const beta=headers.get('X-Beta-Credits');if(beta&&betaToken()){const e=document.getElementById('beta-status');if(e)e.textContent='이번 달 크레딧 '+beta;}
+  const beta=headers.get('X-Beta-Credits');if(beta&&betaToken()){const e=document.getElementById('beta-status');if(e)e.textContent='이번 달 크레딧 '+beta;void betaRefresh();}
   const day=headers.get('X-Scan-Day'),daily=scanCounter(headers.get('X-Scan-Usage')),month=scanCounter(headers.get('X-Scan-Month'));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day||'')||!daily)return;
   const date=new Date(day+'T00:00:00Z');if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==day)return;
@@ -14958,8 +14958,8 @@ const Voyage=(()=>{
          const note={id:uid(),part:'AI 개인 교사/'+(q.part||'기타'),title:q.question.slice(0,64),content:q.question+'\n정답　'+correct+'\n\n'+turns.map(t=>[t.text,t.reason?'AI 원인 분석(가설): '+t.reason:'',t.answer,t.keyPoint?'핵심 개념: '+t.keyPoint:'',t.action?'다음 학습 행동: '+t.action:'',t.next].filter(Boolean).join('\n')).join('\n\n'),createdAt:today()};
          savingNote=true;try{if(!await sharedCommitNote(teacherOwner,teacherBook,note,current))throw Error('저장 실패');if(current()){b.textContent='요점에 저장됨';renderNotesListView();}}catch(_){if(current()){b.disabled=false;showToast('대화 노트 저장 실패 · 다시 시도해 주세요.');}}finally{savingNote=false;}
        };
-       err.textContent=memoryNotice;area.children[turns.length-1].scrollIntoView({block:'start'});
-     }catch(e){err.textContent=e.message==='format'?'설명을 읽지 못했어요. 다시 요청하세요.':scanErrText(e);}
+       start.textContent='풀이와 오답 원인 분석';err.textContent=memoryNotice;area.children[turns.length-1].scrollIntoView({block:'start'});
+     }catch(e){err.textContent=e.message==='format'?'설명을 읽지 못했어요. 다시 요청하세요.':scanErrText(e);if(!follow&&/개인 크레딧을 복구했으며/.test(e.message))start.textContent='다시 요청하기';}
      finally{running=false;start.disabled=false;modeBox.disabled=false;}
    }
    start.onclick=()=>ask(false);

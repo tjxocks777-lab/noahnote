@@ -19,11 +19,20 @@ async function ledger(env,op,payload){
   const res=await stub.fetch('https://ledger.internal/'+op,{method:'POST',body:JSON.stringify(payload)});
   return {status:res.status,body:await res.json()};
 }
-export async function reserveAI(env,token,owner,credits){
+export async function reserveAI(env,token,owner,credits,fingerprint){
   if(!owner&&!secretFormat.test(token||''))return {status:401,body:{error:'beta_access',message:'테스터 초대 링크가 필요해요.'}};
   const d=limit(env.SCAN_DAILY_LIMIT,30), m=limit(env.SCAN_MONTHLY_LIMIT,900), c=limit(env.AI_GLOBAL_MONTHLY_CREDITS,10000);
   if(!d||!m||!c)return {status:503,body:{error:'usage_unavailable',message:'AI 사용 한도를 확인할 수 없어요.'}};
-  try{return await ledger(env,'reserve',{id:owner?'owner':await hash(token),owner,credits,d,m,c});}catch{return {status:503,body:{error:'usage_unavailable',message:'AI 사용량을 확인할 수 없어 요청을 중단했어요.'}};}
+  try{return await ledger(env,'reserve',{id:owner?'owner':await hash(token),owner,credits,d,m,c,...(fingerprint?{fingerprint,attempt:random()}: {})});}catch{return {status:503,body:{error:'usage_unavailable',message:'AI 사용량을 확인할 수 없어 요청을 중단했어요.'}};}
+}
+// Internal-only operations; never exposed to the public beta API.
+export async function settleAI(env,attempt,outcome){
+  try{return await ledger(env,'settle',{attempt,outcome});}catch{return {status:503,body:{error:'usage_unavailable'}};}
+}
+export async function reserveAlternativeAI(env,attempt){
+  const d=limit(env.SCAN_DAILY_LIMIT,30),m=limit(env.SCAN_MONTHLY_LIMIT,900),c=limit(env.AI_GLOBAL_MONTHLY_CREDITS,10000);
+  if(!d||!m||!c)return {status:503,body:{error:'usage_unavailable'}};
+  try{return await ledger(env,'alternative',{attempt,d,m,c});}catch{return {status:503,body:{error:'usage_unavailable'}};}
 }
 async function isAdmin(request,env){
   const key=env.BETA_ADMIN_KEY, utf8=request.headers.get('x-beta-admin-utf8'), legacy=request.headers.get('x-beta-admin');
@@ -68,6 +77,9 @@ export class AIQuotaLedger{
   constructor(state){this.storage=state.storage;this.sql=this.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS tester (id TEXT PRIMARY KEY,label TEXT NOT NULL,credits INTEGER NOT NULL,daily INTEGER NOT NULL,expires INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS quota (id TEXT NOT NULL,period TEXT NOT NULL,calls INTEGER NOT NULL,credits INTEGER NOT NULL,PRIMARY KEY(id,period))');
+    // Additive-only schema; existing tester and quota rows are never rewritten.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ai_attempt (attempt TEXT PRIMARY KEY,id TEXT NOT NULL,fp TEXT NOT NULL,day TEXT NOT NULL,month TEXT NOT NULL,credits INTEGER NOT NULL,state TEXT NOT NULL,expires INTEGER NOT NULL,alternatives INTEGER NOT NULL DEFAULT 0)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS ai_attempt_lookup ON ai_attempt(id,fp,expires)');
   }
   one(query,...args){return this.sql.exec(query,...args).toArray()[0];}
   count(id,period){return this.one('SELECT calls,credits FROM quota WHERE id=? AND period=?',id,period)||{calls:0,credits:0};}
@@ -76,6 +88,24 @@ export class AIQuotaLedger{
   async fetch(req){let p;try{p=await req.json();}catch{return json(400,{error:'body'});}
     const op=new URL(req.url).pathname.slice(1),now=Date.now(),day=dayKey(now),month=day.slice(0,7);
     return this.storage.transactionSync(()=>{
+      if(op==='settle'||op==='alternative'){
+        const a=this.one('SELECT * FROM ai_attempt WHERE attempt=?',p.attempt);
+        if(!a||a.state!=='pending')return json(409,{error:'attempt_closed'});
+        if(op==='alternative'){
+          if(a.alternatives||!this.live(a.id,now)||a.expires<=now)return json(409,{error:'attempt_closed'});
+          const gd=this.count('global',day),gm=this.count('global',month);
+          if(gd.calls>=p.d||gm.calls>=p.m||gm.credits+a.credits>p.c)return json(429,{error:'global_limit'});
+          this.bump('global',day,a.credits);this.bump('global',month,a.credits);
+          this.sql.exec('UPDATE ai_attempt SET alternatives=1 WHERE attempt=?',a.attempt);
+          return json(200,{globalToday:gd.calls+1,globalMonth:gm.calls+1});
+        }
+        if(!['success','rejected','unknown'].includes(p.outcome))return json(400,{error:'outcome'});
+        // Only confirmed provider rejection refunds personal credits; attempts still count.
+        // The global budget is never refunded: it caps outbound calls, including failures.
+        if(p.outcome==='rejected')for(const period of [a.day,a.month])this.sql.exec('UPDATE quota SET credits=MAX(0,credits-?) WHERE id=? AND period=?',a.credits,a.id,period);
+        this.sql.exec('UPDATE ai_attempt SET state=?,expires=? WHERE attempt=?',p.outcome,now+(p.outcome==='unknown'?600000:p.outcome==='success'?15000:3000),a.attempt);
+        return json(200,{used:this.count(a.id,month).credits,today:this.count(a.id,day).calls});
+      }
       if(op==='create'){
         if((this.one('SELECT COUNT(*) AS n FROM tester WHERE revoked=0 AND expires>?',now)?.n||0)>=100)return json(409,{error:'tester_limit'});
         this.sql.exec('INSERT INTO tester(id,label,credits,daily,expires) VALUES(?,?,?,?,?)',p.id,p.label,p.credits,p.daily,now+p.days*86400000);
@@ -92,10 +122,17 @@ export class AIQuotaLedger{
       const status=()=>({day,month,used:um.credits,limit:u?.credits||null,today:ud.calls,daily:u?.daily||null,expires:u?.expires||null});
       if(op==='status')return json(200,status());
       if(op!=='reserve'||!Number.isSafeInteger(p.credits)||p.credits<1)return json(400,{error:'op'});
+      if(p.fingerprint){
+        if(p.owner||!secretFormat.test(p.fingerprint)||!secretFormat.test(p.attempt))return json(400,{error:'attempt'});
+        // Hashes only; no prompt, answer, invite token, or PII is stored here.
+        this.sql.exec('DELETE FROM ai_attempt WHERE expires<=?',now);
+        if(this.one('SELECT attempt FROM ai_attempt WHERE id=? AND fp=? AND expires>?',p.id,p.fingerprint,now))return json(409,{error:'duplicate_ai_request',message:'같은 AI 요청이 이미 처리 중이거나 최근에 실행됐어요. 추가 차감하지 않았어요.',...status()});
+      }
       if(d.calls>=p.d||m.calls>=p.m||m.credits+p.credits>p.c)return json(429,{error:'global_limit',message:'전체 AI 이용 한도에 도달했어요.'});
       if(u&&(ud.calls>=u.daily||um.credits+p.credits>u.credits))return json(429,{error:'beta_limit',message:'개인 AI 이용 한도에 도달했어요.',...status()});
       for(const [id,t] of [['global',day],['global',month],[p.id,day],[p.id,month]])this.bump(id,t,p.credits);
-      return json(200,{...status(),used:um.credits+p.credits,today:ud.calls+1,globalToday:d.calls+1,globalMonth:m.calls+1,globalDailyLimit:p.d,globalMonthlyLimit:p.m});
+      if(p.fingerprint)this.sql.exec('INSERT INTO ai_attempt(attempt,id,fp,day,month,credits,state,expires) VALUES(?,?,?,?,?,?,?,?)',p.attempt,p.id,p.fingerprint,day,month,p.credits,'pending',now+600000);
+      return json(200,{...status(),...(p.fingerprint?{attempt:p.attempt}:{}),used:um.credits+p.credits,today:ud.calls+1,globalToday:d.calls+1,globalMonth:m.calls+1,globalDailyLimit:p.d,globalMonthlyLimit:p.m});
     });
   }
 }

@@ -37,3 +37,40 @@ test('admin UTF-8 keys round-trip through ASCII headers, legacy works and malfor
  for(const headers of [{'x-beta-admin-utf8':hex(unicode+'x')},{'x-beta-admin-utf8':'00zz'},{'x-beta-admin-utf8':'ff'.repeat(32)},{'x-beta-admin-utf8':'aa'.repeat(1025)},{'x-beta-admin':ascii,'x-beta-admin-utf8':hex(unicode)}])assert.equal((await req(unicode,headers)).status,403);
  assert.equal(calls,3);
 });
+
+test('real SQLite: fallback, refund exactly once, unknown and duplicate protection preserve existing testers',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const {AIQuotaLedger}=await import('../functions/api/beta.js');
+ const db=new DatabaseSync(':memory:');
+ const storage={sql:{exec(query,...params){const stmt=db.prepare(query);if(stmt.columns().length)return {toArray:()=>stmt.all(...params)};stmt.run(...params);return {toArray:()=>[]};}},transactionSync(fn){db.exec('BEGIN');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}};
+ // Seed the old schema before initializing upgraded code.
+ db.exec("CREATE TABLE tester (id TEXT PRIMARY KEY,label TEXT NOT NULL,credits INTEGER NOT NULL,daily INTEGER NOT NULL,expires INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0);CREATE TABLE quota(id TEXT NOT NULL,period TEXT NOT NULL,calls INTEGER NOT NULL,credits INTEGER NOT NULL,PRIMARY KEY(id,period));");
+ const token='a'.repeat(64),id=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');
+ db.prepare('INSERT INTO tester VALUES(?,?,?,?,?,0)').run(id,'existing',90,20,Date.now()+86400000);
+ const month=new Date(Date.now()+9*3600000).toISOString().slice(0,7);
+ db.prepare('INSERT INTO quota VALUES(?,?,2,7)').run(id,month);
+ const ledger=new AIQuotaLedger({storage}),real=globalThis.fetch;
+ const env={GEMINI_API_KEY:'dummy',AI_LEDGER:{idFromName:x=>x,get:()=>({fetch:(url,opt)=>ledger.fetch(new Request(url,opt))})}};
+ const scan=(content)=>onRequest({env,request:new Request('https://app.example/api/scan',{method:'POST',headers:{'x-beta-token':token},body:JSON.stringify({messages:[{role:'user',content}]})})});
+ const status=async()=> (await (await betaRequest({env,request:new Request('https://app.example/api/beta?op=status',{method:'POST',headers:{'x-beta-token':token}})})).json());
+ const reject=()=>Response.json({error:{code:503,status:'UNAVAILABLE'}},{status:503});
+ const success=()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'{}'}]}}]});
+ let calls=[];
+ try{
+  globalThis.fetch=async(url)=>{calls.push(url);return calls.length===1?reject():success();};
+  assert.equal((await scan('fallback')).status,200);
+  assert.match(calls[0],/3\.5-flash-lite/);assert.match(calls[1],/3\.1-flash-lite/);assert.equal((await status()).used,10);
+  assert.equal((await scan('fallback')).status,409);assert.equal(calls.length,2);
+  globalThis.fetch=async()=>reject();
+  assert.equal((await scan('both rejected')).status,503);assert.equal((await status()).used,10);
+  globalThis.fetch=async()=>{throw Error('ambiguous');};
+  assert.equal((await scan('unknown')).status,502);assert.equal((await status()).used,13);
+  assert.equal((await scan('unknown')).status,409);assert.equal((await status()).used,13);
+  // Concurrent same-prompt requests reserve at most once.
+  calls=[];globalThis.fetch=async(url)=>{calls.push(url);return success();};
+  const results=await Promise.all([scan('same concurrent'),scan('same concurrent')]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);assert.equal(calls.length,1);
+  assert.equal((await status()).used,16);
+  assert.equal(db.prepare('SELECT label FROM tester WHERE id=?').get(id).label,'existing');
+ }finally{globalThis.fetch=real;db.close();}
+});

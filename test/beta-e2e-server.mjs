@@ -18,7 +18,7 @@ const env={NOAH_KV:makeKV(),BETA_ADMIN_KEY:'테스트전용관리자인증키가
   try{return new Response(readFileSync(resolve(file)),{headers:{'Content-Type':({'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'})[extname(file)]||'text/plain'}});}catch{return new Response(null,{status:404});}
 }}};
 globalThis.fetch=async(url,opts)=>{
-  assert.match(String(url),/^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-3\.1-flash-lite:generateContent$/);
+  assert.match(String(url),/^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(opts.headers['x-goog-api-key'],'fixture-only');
   calls++;
   const prompt=JSON.parse(opts.body).contents[0].parts.map(p=>p.text||'').join(' ');

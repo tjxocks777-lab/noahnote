@@ -7,7 +7,7 @@
 //   1) SCAN_CODE   — 설정해 두면 x-scan-code 헤더가 맞아야 통과. 메모리 검사라 KV 를 안 쓴다.
 //   2) SCAN_MAX_BYTES — 본문 크기 상한(기본 6MB). 호출 1번의 최대 비용에 천장을 씌운다.
 //   3) SCAN_DAILY_LIMIT — 하루 횟수(기본 30). 여기서 처음 KV 를 쓴다.
-import { reserveAI, scanCreditCost } from './beta.js';
+import { reserveAI, scanCreditCost, settleAI, reserveAlternativeAI } from './beta.js';
 import { store } from '../_lib/kv.js';
 import { readSyncBody } from './sync.js';
 
@@ -139,7 +139,10 @@ async function callGemini(model, b, key, deadline, retry=true) {
   let r = await send(Object.assign({}, gen, { thinkingConfig: { thinkingLevel: 'minimal' } }));
   if (retry && r.status === 400) r = await send(gen);
   const d = r.data;
-  if (!r.ok) return { ok: false, status: r.status, message: 'AI 제공자가 요청을 처리하지 못했어요.' };
+  if (!r.ok) return { ok: false, status: r.status,
+    // Only an explicit, matching provider rejection is safe to refund or reroute.
+    rejected: d?.error?.code===r.status && ({400:'INVALID_ARGUMENT',401:'UNAUTHENTICATED',403:'PERMISSION_DENIED',404:'NOT_FOUND',429:'RESOURCE_EXHAUSTED',503:'UNAVAILABLE'})[r.status]===d.error.status,
+    message: 'AI 제공자가 요청을 처리하지 못했어요.' };
   const cand = (d.candidates || [])[0];
   const text = cand && cand.content && cand.content.parts ? cand.content.parts.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('\n') : '';
   if (!text.trim()) throw Error('provider_response_invalid');
@@ -201,7 +204,7 @@ export async function onRequest({ request, env }) {
   let b; try { b = JSON.parse(input.text); } catch (e) { return J(400, { error: '잘못된 요청' }); }
   if (!b || !validScanMessages(b.messages)) return J(400, { error: 'messages가 필요합니다.' });
   const gKey = env.GEMINI_API_KEY, aKey = env.ANTHROPIC_API_KEY;
-  const want = beta ? GEMINI[0] : (CLAUDE.includes(b.model) || GEMINI.includes(b.model)) ? b.model : FALLBACK;
+  const want = beta ? GEMINI[1] : (CLAUDE.includes(b.model) || GEMINI.includes(b.model)) ? b.model : FALLBACK;
   // Missing provider configuration must not consume the user's quota.
   if (beta ? !gKey : GEMINI.includes(want) ? !gKey && !aKey : !aKey) return J(500, {error:'AI 제공자 키가 설정되어 있지 않습니다.'});
 
@@ -209,7 +212,8 @@ export async function onRequest({ request, env }) {
   const limit = parseInt(env.SCAN_DAILY_LIMIT, 10) || DEFAULT_DAILY_LIMIT;
   let quota=null;
   if(env.AI_LEDGER){
-    quota=await reserveAI(env,token,owner,scanCreditCost(b.messages,outputTokens(b.max_tokens),owner));
+    const fingerprint=beta?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([b.messages,outputTokens(b.max_tokens)])))),v=>v.toString(16).padStart(2,'0')).join(''):undefined;
+    quota=await reserveAI(env,token,owner,scanCreditCost(b.messages,outputTokens(b.max_tokens),owner),fingerprint);
     if(quota.status!==200)return J(quota.status,quota.body);
   }
   const day = quota?{day:quota.body.day,used:quota.body.globalToday,monthUsed:quota.body.globalMonth,monthly:quota.body.globalMonthlyLimit}:await bumpDaily(env, limit);
@@ -226,7 +230,27 @@ export async function onRequest({ request, env }) {
     return response;
   }
   const deadline = Date.now() + 65000;
+  async function finishBeta(outcome,response){
+    const r=await settleAI(env,quota.body.attempt,outcome);
+    if(r.status===200){quota.body.used=r.body.used;quota.body.today=r.body.today;}
+    else if(outcome==='rejected')response=J(response.status,{error:'AI 제공자가 거절했지만 이용량 복구를 확인하지 못했어요. 관리자 확인이 필요해요.'});
+    // If settlement fails, leave the conservative original reservation intact.
+    return report(response);
+  }
   try {
+    if(beta){
+      let g=await callGemini(want,b,gKey,deadline,false);
+      if(g.ok)return finishBeta('success',J(200,g.body));
+      if(g.rejected&&[404,429,503].includes(g.status)){
+        const extra=await reserveAlternativeAI(env,quota.body.attempt);
+        if(extra.status===200){
+          day.used=extra.body.globalToday;day.monthUsed=extra.body.globalMonth;
+          g=await callGemini(GEMINI[0],b,gKey,deadline,false);
+          if(g.ok)return finishBeta('success',J(200,g.body));
+        }
+      }
+      return finishBeta(g.rejected?'rejected':'unknown',J(g.status||502,{error:g.rejected?'AI 제공자가 요청을 거절했어요. 개인 크레딧을 복구했으며 일일 시도 횟수는 유지돼요. 잠시 뒤 다시 시도해 주세요.':'AI 처리 결과를 확인하지 못했어요. 중복 과금을 방지하기 위해 자동 재요청하지 않았어요.'}));
+    }
     if (GEMINI.includes(want)) {
       if (gKey) {
         const g = await callGemini(want, b, gKey, deadline,!beta);
@@ -243,6 +267,7 @@ export async function onRequest({ request, env }) {
     return report(await callClaude(want, b, aKey, deadline));
   } catch (err) {
     const timedOut = err.message === 'provider_timeout';
-    return report(J(timedOut ? 504 : 502, {error:timedOut ? 'AI 응답 시간이 초과됐어요. 자동 재전송하지 않았어요.' : 'AI 응답을 확인하지 못했어요. 자동 재전송하지 않았어요.'}));
+    const failed=J(timedOut ? 504 : 502, {error:timedOut ? 'AI 응답 시간이 초과됐어요. 자동 재전송하지 않았어요.' : 'AI 응답을 확인하지 못했어요. 자동 재전송하지 않았어요.'});
+    return beta?finishBeta('unknown',failed):report(failed);
   }
 }
