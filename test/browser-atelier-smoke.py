@@ -28,11 +28,37 @@ try:
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='TEST'")
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='grid'
-            page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'동사',question:'test',answer:'시험'});")
+            page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'동사',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0});")
             snapshot=page.evaluate('JSON.stringify(data.questions)')
             for tab in ['note','memo','wrong','journal','review','scaninput','settings']:
                 page.locator('[data-na-tab='+tab+']').click()
                 assert page.locator('[data-na-tab='+tab+']').get_attribute('aria-selected')=='true'
+            page.locator('[data-na-tab=wrong]').click()
+            assert page.locator('.wa-book-card:visible').count()==2
+            assert page.locator('.wa-unit:visible').count()==0
+            page.locator('.wa-search').fill('RC5')
+            assert page.locator('.wa-book-card:visible').count()==1
+            page.locator('.wa-book-card:visible').click()
+            assert page.locator('.wa-unit:visible').count()==1
+            assert 'following address' in page.locator('.wa-unit:visible .wa-question-text').inner_text()
+            page.locator('.wa-unit:visible .note-item-title').click()
+            assert page.locator('.wa-unit:visible .wa-answer').is_visible()
+            assert page.locator('.wa-unit:visible .wa-edit').is_visible()
+            assert page.locator('.wa-unit:visible .wa-del').is_visible()
+            page.locator('.wa-unit:visible .memo-group-sel-btn').click()
+            page.locator('.wa-unit:visible .memo-sel-cb').check()
+            assert page.locator('.wa-unit:visible .memo-sel-info').inner_text()=='1개 선택됨'
+            page.locator('.wa-unit:visible .memo-sel-cancel').click()
+            page.locator('.wa-back').click()
+            page.locator('#wrong-f-wrong').click()
+            assert page.locator('.wa-book-card:visible').count()==1
+            page.locator('#wrong-f-all').click()
+            assert page.locator('.wa-book-card:visible').count()==2
+            assert page.evaluate('JSON.stringify(data.questions)')==snapshot
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.locator('[data-na-tab=settings]').click()
+            assert page.locator('#na-font').evaluate("(el)=>el.getBoundingClientRect().right<=el.parentElement.getBoundingClientRect().right+1")
+            assert page.locator('#na-paper').evaluate("(el)=>el.getBoundingClientRect().width>90")
             page.locator('#na-font').select_option('classic')
             page.locator('#na-paper').select_option('ruled')
             assert page.locator('#app-shell').get_attribute('data-na-interior')=='classic'
@@ -46,4 +72,4 @@ try:
         b.close()
 finally:
     server.shutdown()
-print('V7 notebook creation, seven tabs, paper/font persistence and learning data preservation passed.')
+print('V7 notebook creation, seven tabs, workbook navigation and filters, paper/font persistence and learning data preservation passed.')
