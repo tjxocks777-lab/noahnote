@@ -11,3 +11,6 @@ wrangler.jsonc
 .assetsignore
 .gitignore
 *.md
+
+.agents
+AGENTS.md
