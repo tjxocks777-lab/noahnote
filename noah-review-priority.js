@@ -28,11 +28,20 @@
     const m=day(s), age=now-m;
     return Number.isFinite(m)&&age>=0&&age<=limit&&(!Number.isFinite(last)||m>=last)&&(!Number.isFinite(success)||m>=success);
   }
+  // Dated recall is evidence even if a legacy device omitted lastWrong/studyDay.
+  function evidence(q,t,rows=log(q,t)){
+    const end=day(t),valid=d=>Number.isFinite(day(d))&&day(d)<=end;
+    const latest=rows.at(-1)?.[0]||'',miss=rows.filter(r=>r[1]===0).at(-1)?.[0]||'';
+    const wrong=[miss,valid(q?.lastWrong)?q.lastWrong:''].sort().at(-1);
+    const success=rows.filter(r=>r[1]===1).at(-1)?.[0]||'';
+    return {latest,wrong,success,game:valid(q?.gameMissDay)?q.gameMissDay:''};
+  }
   function risk(q,t,lastStudy,normalizedRows){
     const now=day(t), rows=(normalizedRows??log(q,t)).filter(a=>now-day(a[0])<=30).slice(-4);
     const last=rows.at(-1), success=rows.filter(a=>a[1]===1).at(-1)?.[0];
     const lastDay=day(lastStudy),successDay=day(success);
-    const failed=marker(q.lastWrong,now,lastDay,successDay,14);
+    const wrongDay=evidence(q,t,normalizedRows??log(q,t)).wrong;
+    const failed=marker(wrongDay,now,lastDay,successDay,14);
     const game=marker(q.gameMissDay,now,lastDay,successDay,7);
     const guess=marker(q.guessDay,now,lastDay,successDay,30);
     const stuck=rows.filter(a=>a[1]===0).length>=2&&!rows.slice(-2).every(a=>a[1]===1);
@@ -41,16 +50,16 @@
     const paper=!!q.scanWrong&&!q.lastReviewed&&!q.studyDay;
     const old=!q.mastered&&Number(q.wrongCount)>1&&Number(q.correctCount||0)<2&&!rows.length;
     const reason=guess?'찍어서 맞힘':stuck?'반복 오답':failed?'최근 오답':game?'게임에서 실수':paper?'오답 표시':slow?'평소보다 오래 걸림':old?'이전 오답':'';
-    return {reason,score:(guess?6:0)+(stuck?8:0)+(failed?5:0)+(game?3:0)+(paper?3:0)+(slow?2:0)+(old?1:0),failed};
+    return {reason,score:(guess?6:0)+(stuck?8:0)+(failed?5:0)+(game?3:0)+(paper?3:0)+(slow?2:0)+(old?1:0),failed,wrongDay};
   }
   function rank(q,t,r){
     const due=day(q.nextReviewDate), now=day(t);
     const overdue=Number.isFinite(due)&&Number.isFinite(now)?Math.max(0,Math.min(30,now-due)):0;
-    const yesterday=r.failed===true&&now-day(q.lastWrong)===1;
+    const yesterday=r.failed===true&&now-day(r.wrongDay||q.lastWrong)===1;
     return {urgent:+yesterday, overdue, weight:Math.max(0,Number(r.score)||0)*3+overdue*2, due:Number.isFinite(due)?due:Infinity};
   }
   function reorder(ids, byId,t,get){
     return ids.map((id,i)=>({id,i,r:rank(byId.get(id)||{},t,get(id)||{})})).sort((a,b)=>b.r.urgent-a.r.urgent||b.r.weight-a.r.weight||a.r.due-b.r.due||a.i-b.i).map(e=>e.id);
   }
-  root.NoahReviewPriority=Object.freeze({day,log,risk,rank,reorder});
+  root.NoahReviewPriority=Object.freeze({day,log,evidence,risk,rank,reorder});
 })(globalThis);

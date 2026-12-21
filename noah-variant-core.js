@@ -42,10 +42,23 @@
    }
    return rows.filter(r=>!duplicate.has(r.from)&&entries.get(r.from)==='pass').map(r=>({...r,_verified:true}));
  }
+ // Independent answers are compared locally; the solver is not shown the proposed key.
+ function verifyIndependent(rows,results){
+   const entries=new Map(),duplicate=new Set();
+   for(const r of Array.isArray(results)?results:[]){
+     if(!r||!Number.isInteger(r.from))continue;
+     if(entries.has(r.from))duplicate.add(r.from);else entries.set(r.from,r);
+   }
+   return rows.filter(row=>{
+     const r=entries.get(row.from);
+     if(!r||duplicate.has(row.from)||r.verdict!=='pass'||typeof r.answer!=='string'||!r.answer.trim())return false;
+     return fields.some(k=>row[k])?r.answer.trim().toUpperCase()===row.answer:key(r.answer)===key(row.answer);
+   }).map(row=>({...row,_verified:true}));
+ }
  function currentSource(row,bank){
    const matches=(Array.isArray(bank)?bank:[]).filter(q=>q&&q.id!=null&&String(q.id)===String(row?._source));
    return matches.length===1&&signature(matches[0])===row?._sourceSig;
  }
  function canSave(row,bank){return currentSource(row,bank)&&!bank.some(q=>key(q.question)===key(row.question));}
- return Object.freeze({key,signature,sources,validate,verify,currentSource,canSave});
+ return Object.freeze({key,signature,sources,validate,verify,verifyIndependent,currentSource,canSave});
 });

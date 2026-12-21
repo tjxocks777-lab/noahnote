@@ -31,5 +31,19 @@
    rest.forEach((d,i)=>out.push({day:d,n:base+Number(i<extra)}));
    return {days:out,n,unallocated:rest.length?0:left};
  }
- return Object.freeze({days,counts,allocate});
+ // Current scheduled reviews only, never estimate future recall or preparedness.
+ function workload(items,t,schedule,scope,includePast,cap,todayReview,exam){
+   const due=new Map(),seen=new Set();
+   for(const q of items||[]){
+     if(!q||q.id==null||seen.has(String(q.id))||(!includePast&&scope&&!scope.has(q.part||'기타')))continue;
+     seen.add(String(q.id));if(!valid(q.nextReviewDate)||q.nextReviewDate<=t)continue;
+     due.set(q.nextReviewDate,(due.get(q.nextReviewDate)||0)+1);
+   }
+   const limit=Number.isFinite(cap)&&cap>0?cap:Infinity;
+   const agenda=new Map(schedule.map(x=>[x.day,x.n]));if(todayReview>0&&!agenda.has(t))agenda.set(t,0);
+   if(valid(exam))for(const d of due.keys())if(d<exam&&!agenda.has(d))agenda.set(d,0);
+   const rows=[...agenda].sort(([a],[b])=>a.localeCompare(b)).map(([day,n])=>{const review=day===t?todayReview||0:due.get(day)||0;return {day,n,review,over:n+review>limit};});
+   return {rows,overDays:rows.filter(r=>r.over).length};
+ }
+ return Object.freeze({days,counts,allocate,workload});
 });
