@@ -22,11 +22,20 @@ try:
             token=invite['link'].split('#beta=')[1]
             auth={'x-beta-token':token}
             assert req('/api/beta?op=status',{},auth)['used']==0
-            page=browser.new_page(viewport={'width':width,'height':800},service_workers='block',reduced_motion='reduce',has_touch=width<500,is_mobile=width<500)
+            page=browser.new_page(viewport={'width':width,'height':800},service_workers='allow' if width==375 else 'block',reduced_motion='reduce',has_touch=width<500,is_mobile=width<500)
             page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
+            assert '/start/#beta=' in invite['link']
+            if width==375:
+                page.goto(base+'/__legacy-entry')
+                page.wait_for_function("!!navigator.serviceWorker.controller")
+                assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
-            page.locator('#cover-screen').click()
+            page.locator('#na-create').wait_for()
+            assert page.locator('#app-ver').text_content()=='20261222-INT109-INVITEENTRY'
+            if width==375:
+                assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
+
             assert page.locator('#rescue').evaluate('(e)=>!e.open')
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')") == token
             page.locator('#na-create').click()
@@ -86,7 +95,7 @@ try:
             assert req('/api/beta?op=status',{},auth)['today']==2
             page.reload()
             page.wait_for_function('dataReady===true')
-            page.locator('#cover-screen').click()
+            page.locator('#subject-list .subject-row').wait_for()
             assert page.evaluate("Object.hasOwn(allSubjects,'Math') && allSubjects.Math.questions.length===1 && allSubjects.Math.notes.length===1")
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==token
             assert page.evaluate("!localStorage.getItem('nn-vault-id') && !localStorage.getItem('noah-note-scan-code')")
