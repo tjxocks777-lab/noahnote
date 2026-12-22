@@ -6192,8 +6192,8 @@ function renderMemoList(){
    total.textContent='/ '+pages;
    const paint=(page,move=false)=>{
      MN.page=Math.max(0,Math.min(pages-1,Number.isFinite(page)?page:0));
-     leaves.forEach((row,i)=>{row.classList.toggle('mn-leaf-hidden',Math.floor(i/size)!==MN.page);});
-     container.querySelectorAll('.memo-group').forEach(g=>g.classList.toggle('mn-leaf-hidden',!g.querySelector('.memo-row:not(.mn-leaf-hidden)')));
+     leaves.forEach((row,i)=>{const hidden=Math.floor(i/size)!==MN.page;row.hidden=hidden;row.classList.toggle('mn-leaf-hidden',hidden);});
+     container.querySelectorAll('.memo-group').forEach(g=>{const hidden=!g.querySelector('.memo-row:not(.mn-leaf-hidden)');g.hidden=hidden;g.classList.toggle('mn-leaf-hidden',hidden);});
      prev.disabled=MN.page===0;next.disabled=MN.page===pages-1;jump.value=String(MN.page);
      if(move)container.querySelector('.mn-leaf-nav').scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
    };

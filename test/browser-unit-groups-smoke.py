@@ -13,7 +13,7 @@ with sync_playwright() as p:
     for width in [390,1280]:
         page=browser.new_page(viewport={'width':width,'height':800})
         page.route('**/*',lambda r:r.abort())
-        page.set_content('<style>'+src[src.index('<style>')+7:src.index('</style>')]+'</style>'+modal+'<div id="panel-memo"><div id="memo-list"></div></div>')
+        page.set_content('<style>'+src[src.index('<style>')+7:src.index('</style>')]+'\n'+src[src.index('/* Dedicated unit reader:'):src.index('/* Matching photo/PDF') ]+'</style>'+modal+'<div id="panel-memo"><div id="memo-list"></div></div>')
         page.add_script_tag(content="""
         const flEl=id=>document.getElementById(id),$id=flEl;
         const escapeHtml=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),escapeAttr=escapeHtml;
