@@ -40,6 +40,9 @@ try:
             for tab in ['note','memo','wrong','journal','review','scaninput','settings']:
                 page.locator('[data-na-tab='+tab+']').click()
                 assert page.locator('[data-na-tab='+tab+']').get_attribute('aria-selected')=='true'
+                if tab in ('note','memo','journal'):
+                    assert page.locator('#panel-memo>.wa-only-title').is_hidden()
+                    assert page.locator('.wa-general-title').count()==0
                 if tab=='scaninput':
                     page.locator('#tut .tut-skip').wait_for(state='visible')
                     page.locator('#tut .tut-skip').click()
