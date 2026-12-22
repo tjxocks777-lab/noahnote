@@ -36,7 +36,7 @@ try:
     with sync_playwright() as p:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
         browser=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox'])
-        for width in ((390,820) if engine=='webkit' else (375,1280)):
+        for width in ((390,820) if engine=='webkit' else (390,1280)):
             invite=req('/api/beta?op=create',{'label':'PDF '+str(width),'credits':30,'daily':3,'days':1},{'x-beta-admin':fixture_key})
             token=invite['link'].split('#beta=')[1]
             page=browser.new_page(viewport={'width':width,'height':800},service_workers='block',has_touch=width<1000,is_mobile=width<500,reduced_motion='reduce')
@@ -80,8 +80,22 @@ try:
             assert page.locator('#ai-body [role=alert]').inner_text()
             assert page.evaluate('scanFiles.length')==2 # failed PDF never deletes earlier pages
             assert req('/api/beta?op=status',{}, {'x-beta-token':token})['used']==0
+            page.locator('#pp-retry').wait_for()
+            # Close failed PDF selector, preserve previous PDF-derived images.
+            page.locator('#ai-close').click()
+            page.locator('#scan-run-btn').click()
+            page.locator('#np-content').wait_for(timeout=30000)
+            assert 'NOAH PDF QA isolated response' in page.locator('#np-content').input_value()
+            status=req('/api/beta?op=status',{}, {'x-beta-token':token})
+            assert status['today']==2 and 0<status['used']<=30,status
+            assert req('/__fixture_counters')['calls']>=2
+            assert page.evaluate('data.notes.length')==0
+            page.locator('#np-save-btn').click()
+            page.wait_for_function("data.notes.some(n=>n.content.includes('NOAH PDF QA isolated response'))")
+            page.reload()
+            page.wait_for_function("dataReady===true && allSubjects['PDF QA'].notes.some(n=>n.content.includes('NOAH PDF QA isolated response'))")
             page.close()
-            print('PDF upload passed',engine,width,'2 pages, text+raster, invalid file, no AI credits')
+            print('PDF-to-AI passed',engine,width,'actual PDF, real Worker JPEG validation, simulated AI, isolated quota, save and reload')
         browser.close()
 finally:
     server.terminate()

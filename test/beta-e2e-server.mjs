@@ -23,6 +23,15 @@ globalThis.fetch=async(url,opts)=>{
   assert.equal(opts.headers['x-goog-api-key'],'fixture-only');
   calls++;
   const prompt=JSON.parse(opts.body).contents[0].parts.map(p=>p.text||'').join(' ');
+  const parts=JSON.parse(opts.body).contents[0].parts;
+  const img=parts.find(p=>p.inline_data)?.inline_data;
+  if(img){
+    assert.equal(img.mime_type,'image/jpeg');
+    const image=Buffer.from(img.data,'base64');
+    assert.ok(image.length>100&&image[0]===255&&image[1]===216&&image.at(-2)===255&&image.at(-1)===217,'actual JPEG reaches AI provider adapter');
+    assert.match(prompt,/학습 자료/);
+    return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify([{kind:'note',title:'PDF QA fixture',content:'NOAH PDF QA isolated response',uncertain:''}])}]}}],usageMetadata:{promptTokenCount:100,candidatesTokenCount:20}});
+  }
   assert.match(prompt,/2 \+ 2/);
   return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({reason:'기초 확인',explanation:'격리 검증 AI: 2 + 2 = 4',question:'3 + 2는?',keyPoint:'덧셈',action:'다시 풀기'})}]}}],usageMetadata:{promptTokenCount:100,candidatesTokenCount:20}});
 };
