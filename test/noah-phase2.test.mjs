@@ -101,3 +101,30 @@ test('large PDF opens through bounded local slices, not a whole-file ArrayBuffer
  assert.deepEqual(reads,[[0,256*1024],[size-256*1024,size]]);
  await job.destroy();assert.equal(destroyed,true);transport.requestDataRange(0,10);assert.equal(reads.length,2);
 });
+
+test('bulk TXT source accepts 200 MiB, streams in bounded slices and rejects oversized input',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const code=src.slice(src.indexOf('const BULK_FILE_MAX='),src.indexOf('const bulkQuizKey='));
+ const {bulkReadBlocks,BULK_FILE_MAX,BULK_READ_CHUNK}=new Function(code+';return {bulkReadBlocks,BULK_FILE_MAX,BULK_READ_CHUNK};')();
+ const total=200*1024*1024;assert.equal(BULK_FILE_MAX,total);
+ let reads=0,progress=0;
+ const file={size:total,arrayBuffer(){throw Error('full read disallowed');},slice(a,b){
+   reads++;assert.ok(b-a<=BULK_READ_CHUNK);
+   const bytes=new Uint8Array(b-a).fill(32),tail=new TextEncoder().encode(a===0?'\n문제: 첫 문제\n정답: 1\n---\n':b===total?'\n문제: 마지막 문제\n정답: 2\n---\n':'\n---\n');
+   bytes.set(tail,bytes.length-tail.length);return {arrayBuffer:async()=>bytes.buffer};
+ }};
+ const found=[];for await(const b of bulkReadBlocks(file,(n,t)=>{assert.equal(t,total);progress=n;}))found.push(b);
+ assert.deepEqual(found,['문제: 첫 문제\n정답: 1','문제: 마지막 문제\n정답: 2']);assert.equal(reads,total/BULK_READ_CHUNK);assert.equal(progress,total);
+ await assert.rejects(async()=>{for await(const b of bulkReadBlocks({size:total+1,slice(){throw Error('must not read');}})){}},/200MB/);
+});
+test('bulk TXT handles UTF-8 characters crossing chunk boundaries, CRLF and malformed text safely',async()=>{
+ const {readFileSync}=await import('node:fs');const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const code=src.slice(src.indexOf('const BULK_FILE_MAX='),src.indexOf('const bulkQuizKey='));
+ const {bulkReadBlocks,BULK_READ_CHUNK}=new Function(code+';return {bulkReadBlocks,BULK_READ_CHUNK};')();
+ const prefix=' '.repeat(BULK_READ_CHUNK-1);
+ const rows=[];for await(const b of bulkReadBlocks(new Blob([prefix+'용어: 고양이\r\n뜻: cat\r\n---\r\n용어: 개\n뜻: dog'])))rows.push(b);
+ assert.deepEqual(rows,['용어: 고양이\n뜻: cat','용어: 개\n뜻: dog']);
+ await assert.rejects(async()=>{for await(const b of bulkReadBlocks(new Blob([new Uint8Array([255,255])]))){}});
+ await assert.rejects(async()=>{for await(const b of bulkReadBlocks(new Blob(['x'.repeat(1024*1024+1)]))){}},/너무 길어요/);
+});

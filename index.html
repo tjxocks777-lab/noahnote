@@ -2878,7 +2878,8 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
         <button class="btn outline" id="bulk-file-btn">파일에서 불러오기</button>
         <input type="file" id="bulk-file-input" accept=".txt,text/plain" style="display:none;">
       </div>
-      <div id="bulk-result" style="margin-top:12px;font-size:12px;color:var(--pencil);white-space:pre-line;"></div>
+      <small class="st-note">UTF-8 TXT · 최대 200MB · 큰 파일은 나눠 저장해요.</small><progress id="bulk-progress" hidden value="0" max="1" style="width:100%;height:8px;margin-top:8px"></progress><button type="button" id="bulk-cancel" class="btn outline" hidden>가져오기 중단</button>
+      <div id="bulk-result" role="status" style="margin-top:12px;font-size:12px;color:var(--pencil);white-space:pre-line;"></div>
     </details></div>
   </section>
 
@@ -2938,7 +2939,7 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT124-BIGPDF</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT125-BULK200</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3853,7 +3854,7 @@ async function persistCandidate(candidate,expected,apply,valid=()=>true,mode='pr
     const fresh=()=>{try{return valid()!==false&&livePersistState()===expected;}catch(_){return false;}};
     if(!fresh())return false;
     const old=JSON.parse(expected);
-    if(mode!=='review-grade'&&Rescue.has(old.subjects)){
+    if(mode!=='review-grade'&&mode!=='bulk-append'&&Rescue.has(old.subjects)){
       const raw=JSON.stringify({app:'noah-note',version:1,savedAt:new Date().toISOString(),subjects:old.subjects,lastSubject:old.lastSubject});
       let backed=false;
       try{backed=await snapPutRaw('동기화·복구 전',raw,allSubjectsCount(old.subjects),fresh)===true;}catch(_){}
@@ -3978,7 +3979,7 @@ document.getElementById('save-btn').addEventListener('click', async ()=>{
 });
 
 /* ---------- BULK IMPORT ---------- */
-function parseAndAddBulk(rawInput){
+function parseAndAddBulk(rawInput,target=data){
   const raw = stripCopyArtifacts(rawInput);
   const blockTexts = raw.split(/^\s*-{3,}\s*$/m).map(b=>b.trim()).filter(b=>b.length>0);
   let added=0, skipped=0; const errors=[];
@@ -4018,7 +4019,7 @@ function parseAndAddBulk(rawInput){
       explanation = explanation ? explanation + '\n\n어휘: ' + fields['어휘'].trim() : '어휘: ' + fields['어휘'].trim();
     }
 
-    data.questions.push({
+    target.questions.push({
       id: 'q_'+Date.now()+'_'+Math.floor(Math.random()*10000)+'_'+idx,
       part: (fields['파트']||'기타').trim(),
       question, choices, answer, explanation,
@@ -4090,70 +4091,106 @@ $id('note-fav-chip').addEventListener('click', ()=>{
   document.querySelector(`.list-toggle-btn[data-listview="${to}"]`).click();
 });
 
-document.getElementById('bulk-add-btn').addEventListener('click', async ()=>{
-  const raw = document.getElementById('bulk-text').value;
-  if(!raw.trim()){ showToast('붙여넣을 내용이 없어요'); return; }
-  const resultEl = document.getElementById('bulk-result');
-  const parsed = currentInputType==='quiz' ? parseAndAddBulk(raw) : parseAndAddMemoBulk(raw);
-  const {added, skipped, errors} = parsed;
-  const duplicates = parsed.duplicates || 0;
-  const itemLabel = currentInputType==='quiz' ? '문제' : '항목';
-
-  if(added===0 && duplicates>0 && skipped===0){
-    resultEl.textContent = `이미 있는 ${itemLabel}이라 추가하지 않았어요 (중복 ${duplicates}개). 같은 이름으로 형식만 바꾸려면 먼저 '카테고리 삭제'로 지우고 다시 붙여넣어주세요.`;
-    showToast('전부 중복이라 건너뛰었어요');
-    return;
+/* ---------- Large TXT import: bounded reads and additive verified commits ---------- */
+const BULK_FILE_MAX=200*1024*1024,BULK_READ_CHUNK=256*1024,BULK_BLOCK_MAX=1024*1024;
+async function* bulkReadBlocks(file,progress=()=>{},valid=()=>true){
+  if(!file||file.size>BULK_FILE_MAX)throw Error('200MB 이하 TXT 파일을 선택해 주세요.');
+  const decoder=new TextDecoder('utf-8',{fatal:true});let carry='',lines=[],length=0;
+  function line(raw){
+    const value=raw.replace(/\r$/,'').replace(/\u200B/g,'');
+    if(/^\s*-{3,}\s*$/.test(value)){const block=lines.join('\n').trim();lines=[];length=0;return block;}
+    length+=value.length+1;if(length>BULK_BLOCK_MAX)throw Error('한 항목의 길이가 너무 길어요. --- 구분선을 확인해 주세요 (항목당 104만 자 제한).');
+    lines.push(value);return '';
   }
-  if(added===0){
-    const preview = raw.trim().slice(0,120).replace(/\n/g,' ↵ ');
-    const labelHint = currentInputType==='quiz'
-      ? '각 줄이 "번호:", "정답:", "문제:" 등 라벨로 시작하는지 확인해주세요'
-      : '각 줄이 "분류:", "용어:", "뜻:" 라벨로 시작하는지 확인해주세요';
-    resultEl.textContent = `추가된 ${itemLabel}이 없어요. 붙여넣은 내용 시작 부분: "` + preview + '..."\n'
-      + `- 위 토글이 "${currentInputType==='quiz'?'문제':'암기'}"로 맞게 선택되어 있는지 확인해주세요\n`
-      + '- ' + labelHint
-      + (errors.length ? '\n'+errors.join('\n') : '');
-    showToast('형식을 확인해주세요');
-    return;
+  for(let offset=0;offset<file.size;offset+=BULK_READ_CHUNK){
+    if(!valid())throw Error('가져오기가 중단됐어요.');
+    const end=Math.min(file.size,offset+BULK_READ_CHUNK),slice=file.slice(offset,end);
+    const bytes=typeof slice.arrayBuffer==='function'?await slice.arrayBuffer():await new Promise((res,rej)=>{const reader=new FileReader();reader.onload=()=>res(reader.result);reader.onerror=()=>rej(Error('파일을 읽지 못했어요.'));reader.readAsArrayBuffer(slice);});
+    if(!valid())throw Error('가져오기가 중단됐어요.');
+    carry+=decoder.decode(bytes,{stream:end<file.size});let pos=0,at;
+    while((at=carry.indexOf('\n',pos))!==-1){const b=line(carry.slice(pos,at));pos=at+1;if(b)yield b;}
+    carry=carry.slice(pos);if(carry.length>BULK_BLOCK_MAX)throw Error('한 줄이 너무 길어요. TXT 형식 및 줄바꿈을 확인해 주세요.');
+    progress(end,file.size);await new Promise(r=>setTimeout(r,0));
   }
-  await saveData();
-  resultEl.textContent = `${added}${itemLabel} 추가됨`
-    + (duplicates>0 ? `, ${duplicates}${itemLabel} 중복(건너뜀)` : '')
-    + (skipped>0 ? `, ${skipped}${itemLabel} 건너뜀` : '')
-    + (errors.length ? '\n'+errors.join('\n') : '');
-  document.getElementById('bulk-text').value = '';
-  if(currentInputType==='quiz'){ renderCatSummary(); } else { renderMemoList(); populateCategoryOptions(); }
-  renderStatStrip();
-  showToast(`${added}${itemLabel}을 추가했어요`);
-});
-
-/* 붙여넣기 대신 txt 파일을 골라 바로 추가 (암기 형식 파일이면 암기로 자동 전환) */
-document.getElementById('bulk-file-btn').addEventListener('click', ()=>document.getElementById('bulk-file-input').click());
-document.getElementById('bulk-file-input').addEventListener('change', async e=>{
-  const f = e.target.files[0]; e.target.value = '';
-  if(!f) return;
-  let txt;
+  if(carry){const b=line(carry);if(b)yield b;}
+  const last=lines.join('\n').trim();if(last)yield last;
+}
+const bulkQuizKey=q=>JSON.stringify([q.part||'기타',q.question,q.answer,q.choices||null,q.explanation||'']);
+let bulkBusy=false,bulkCancelled=false;
+async function runBulkImport(file,fromFile=false){
+  if(bulkBusy)return;
+  const resultEl=$id('bulk-result'),bar=$id('bulk-progress'),cancel=$id('bulk-cancel'),add=$id('bulk-add-btn'),pick=$id('bulk-file-btn'),field=$id('bulk-text');
+  if(!file?.size){resultEl.textContent='붙여넣을 내용이 없어요.';return;}
+  if(file.size>BULK_FILE_MAX){resultEl.textContent='200MB 이하 TXT 파일을 선택해 주세요.';return;}
+  const owner=data,book=currentSubject,sourceText=fromFile?null:field.value;
+  if(!book||!dataReady||loadFailed||storageBlocked||syncApplying||Rescue.lock()){resultEl.textContent='공책과 저장 상태를 확인해 주세요.';return;}
+  bulkBusy=true;bulkCancelled=false;add.disabled=pick.disabled=field.disabled=true;bar.hidden=false;bar.max=file.size;bar.value=0;cancel.hidden=false;cancel.disabled=false;
+  let type=currentInputType,first=true,added=0,skipped=0,duplicates=0,blocks=0,batch=[],batchChars=0,commits=0,read=0;const errors=[];
+  const same=()=>data===owner&&currentSubject===book&&dataReady&&!loadFailed&&!storageBlocked&&!syncApplying&&!Rescue.lock();
+  const valid=()=>same()&&!bulkCancelled;
+  const memoKeys=new Set(owner.questions.filter(q=>q.type==='memo').map(q=>(q.part||'').trim()+'||'+(q.question||'').trim().toLowerCase()));
+  const quizKeys=new Set(owner.questions.filter(q=>q.type!=='memo').map(bulkQuizKey));
+  const say=(prefix='가져오는 중')=>{resultEl.textContent=prefix+' · '+Math.floor(read/file.size*100)+'%\n저장 '+added+'개 · 중복 '+duplicates+'개 · 형식 오류 '+skipped+'개'+(batch.length?' · 저장 대기 '+batch.length+'개':'');};
+  const commit=async()=>{
+    if(!batch.length)return;
+    if(!valid())throw Error('가져오기가 중단됐어요.');
+    const rows=batch;
+    const expected=livePersistState(),candidate=JSON.parse(expected);
+    if(!candidate.subjects[book]||!valid())throw Error('공책이 변경됐어요.');
+    candidate.subjects[book].questions.push(...rows);
+    say('저장 확인 중');
+    // First commit keeps the prior notebook protected; later commits are only
+    // appended rows, with the same exact-state/IDB compare-and-swap checks.
+    const saved=await persistCandidate(candidate,expected,()=>owner.questions.push(...rows),valid,commits?'bulk-append':'protected');
+    if(!saved)throw Error('저장 공간이 부족하거나 공책이 변경되어 중단했어요.');
+    added+=rows.length;commits++;batch=[];batchChars=0;say();await new Promise(r=>setTimeout(r,0));
+  };
   try{
-    txt = (f.text ? await f.text() : await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsText(f); }));
-  }catch(_){ showToast('파일을 열지 못했어요'); return; }
-  if(!txt.trim()){ showToast('파일이 비어 있어요'); return; }
-  if(currentInputType!=='memo' && /^\s*용어\s*[:：]/m.test(txt)) setInputType('memo');
-  document.getElementById('bulk-text').value = txt;
-  document.getElementById('bulk-add-btn').click();
-});
+    say();
+    for await(const block of bulkReadBlocks(file,(done)=>{read=done;bar.value=done;say();},valid)){
+      if(!valid())throw Error('가져오기가 중단됐어요.');
+      if(first){first=false;if(fromFile){if(/^\s*용어\s*[:：]/m.test(block))type='memo';else if(/^\s*문제\s*[:：]/m.test(block))type='quiz';if(type!==currentInputType)setInputType(type);}}
+      blocks++;
+      const target={questions:[]};
+      const parsed=type==='memo'?parseAndAddMemoBulk(block,target,memoKeys):parseAndAddBulk(block,target);
+      skipped+=parsed.skipped;duplicates+=parsed.duplicates||0;
+      if(errors.length<20)errors.push(...parsed.errors.slice(0,20-errors.length).map(e=>'항목 '+blocks+': '+e.slice(0,180)));
+      for(const row of target.questions){
+        if(quizKeys&&type==='quiz'){const key=bulkQuizKey(row);if(quizKeys.has(key)){duplicates++;continue;}quizKeys.add(key);}
+        row.id=(type==='memo'?'m_':'q_')+crypto.randomUUID();
+        batch.push(row);batchChars+=block.length;
+      }
+      if(batch.length>=2000||batchChars>=2*1024*1024)await commit();
+    }
+    await commit();read=file.size;bar.value=file.size;
+    if(!added&&!duplicates&&!skipped)resultEl.textContent='파일이 비어 있어요.';
+    else say('가져오기 완료');
+    if(errors.length)resultEl.textContent+='\n'+errors.join('\n')+(skipped>errors.length?'\n나머지 오류 '+(skipped-errors.length)+'개':'');
+    if(added&&sourceText!==null&&field.value===sourceText)field.value='';
+  }catch(e){
+    resultEl.textContent=(e instanceof TypeError?'UTF-8 TXT 파일인지 확인해 주세요.':e.message||'가져오기를 완료하지 못했어요.')+'\n저장 완료 '+added+'개 · 아직 저장되지 않은 항목은 원본에 남아 있어요. 파일은 다시 선택할 수 있어요.';
+  }finally{
+    bulkBusy=false;bulkCancelled=false;add.disabled=pick.disabled=field.disabled=false;cancel.hidden=true;
+    if(added){try{Voyage.saved(true);Voyage.onSave(true);syncMarkDirty();}catch(_){}if(same()){try{if(type==='quiz')renderCatSummary();else{renderMemoList();populateCategoryOptions();}renderStatStrip();}catch(_){}}}
+  }
+}
+$id('bulk-add-btn').addEventListener('click',()=>{if(!bulkBusy)void runBulkImport(new Blob([$id('bulk-text').value],{type:'text/plain'}));});
+$id('bulk-file-btn').addEventListener('click',()=>{if(!bulkBusy)$id('bulk-file-input').click();});
+$id('bulk-file-input').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f&&!bulkBusy)void runBulkImport(f,true);});
+$id('bulk-cancel').addEventListener('click',()=>{bulkCancelled=true;$id('bulk-cancel').disabled=true;});
 
 /* ---------- 암기 리스트 (MEMO) ---------- */
 function stripCopyArtifacts(raw){
   return raw.replace(/^\uFEFF/, '').replace(/\u200B/g, '').replace(/\r\n/g, '\n');
 }
 
-function parseAndAddMemoBulk(rawInput){
+function parseAndAddMemoBulk(rawInput,target=data,knownKeys=null){
   const raw = stripCopyArtifacts(rawInput);
   const blockTexts = raw.split(/^\s*-{3,}\s*$/m).map(b=>b.trim()).filter(b=>b.length>0);
   let added=0, skipped=0, duplicates=0; const errors=[];
 
-  const existingKeys = new Set(
-    data.questions.filter(q=>q.type==='memo').map(q=>(q.part||'').trim()+'||'+(q.question||'').trim().toLowerCase())
+  const existingKeys = knownKeys||new Set(
+    target.questions.filter(q=>q.type==='memo').map(q=>(q.part||'').trim()+'||'+(q.question||'').trim().toLowerCase())
   );
 
   blockTexts.forEach((block, idx)=>{
@@ -4183,7 +4220,7 @@ function parseAndAddMemoBulk(rawInput){
     }
     existingKeys.add(key);
 
-    data.questions.push({
+    target.questions.push({
       id: 'm_'+Date.now()+'_'+Math.floor(Math.random()*10000)+'_'+idx,
       type: 'memo',
       part: part,
