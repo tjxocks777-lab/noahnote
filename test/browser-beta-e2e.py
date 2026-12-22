@@ -34,7 +34,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261222-INT124-BIGPDF'
+            assert page.locator('#app-ver').text_content()=='20261222-INT125-BULK200'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
@@ -53,6 +53,21 @@ try:
             page.locator('#bulk-text').fill('번호: 1\n문제: 2 + 2 = ?\n정답: 4\n해설: 두 수의 합')
             page.locator('#bulk-add-btn').click()
             page.wait_for_function("data.questions.some(q=>q.question.includes('2 + 2'))")
+            # Real file import below and beyond the former typical mobile file sizes.
+            # Only duplicate records are included so the original tester assertions remain exact.
+            import tempfile
+            with tempfile.TemporaryDirectory() as temp:
+                path=Path(temp)/'bulk-large.txt'
+                block='번호: 1\n문제: 2 + 2 = ?\n정답: 4\n해설: 두 수의 합\n---\n'.encode('utf-8')
+                with open(path,'wb') as out:
+                    out.write(block)
+                    pad=b' '*(256*1024-5)+b'\n---\n'
+                    for _ in range(132):out.write(pad)
+                    out.write(block)
+                page.locator('#bulk-file-input').set_input_files(str(path))
+                page.wait_for_function("document.querySelector('#bulk-result').textContent.includes('가져오기 완료') && !document.querySelector('#bulk-file-btn').disabled",timeout=90000)
+                assert '중복 2개' in page.locator('#bulk-result').inner_text()
+                assert page.evaluate("data.questions.length===1 && document.querySelector('#bulk-text').value===''")
             page.locator('[data-na-tab=review]').click()
             assert page.locator('#rv-modes').evaluate("(e)=>getComputedStyle(e).display==='grid'")
             assert page.locator('#rv-modes .rv-mode').first.evaluate("(e)=>e.getBoundingClientRect().height>=100")
