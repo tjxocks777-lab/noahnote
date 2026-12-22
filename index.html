@@ -2416,6 +2416,56 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
 #rv-home #cs-home::before{
   clip-path:polygon(2% 0,98% 0,96% 18%,100% 37%,96% 63%,99% 100%,1% 100%,4% 79%,0 48%,4% 23%);
 }
+/* Summary sheets: folder index, then individual loose-leaf study notes. */
+#panel-memo #note-list:has(.sn-folders){background:none;border-radius:0;overflow:visible}
+#note-list .v-tools{background:none;padding:0 0 10px;box-shadow:none}
+#note-list .sn-folders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:15px 12px}
+#panel-memo #note-list .memo-group{border:0;margin:0;min-width:0}
+#panel-memo #note-list .sn-folder{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;min-height:106px;padding:14px 12px 12px;text-align:left;border:1px solid var(--line);border-radius:6px 12px 6px 6px;background:var(--card);color:var(--ink);box-shadow:2px 3px 0 color-mix(in srgb,var(--line) 65%,transparent);font:600 15px var(--font-body);position:relative}
+#note-list .sn-folder-mark{display:block;width:37px;height:27px;position:relative;border-radius:3px 5px 5px 3px;background:#d9c7a0;border:1px solid #9f8e6d;box-shadow:2px 2px 0 #9f8e6d35;margin-right:3px;flex:none}
+#note-list .sn-folder-mark:before{content:'';position:absolute;width:17px;height:5px;top:-5px;left:0;background:inherit;border:1px solid #9f8e6d;border-bottom:0;border-radius:3px 3px 0 0}
+#note-list .sn-folder-mark:after{content:'';position:absolute;inset:5px 3px 3px;background:linear-gradient(0deg,#ffffff36,#ffffff05);border-top:1px solid #ffffff8f}
+#note-list .memo-group:nth-child(3n+2) .sn-folder-mark{background:#b6c7b0}
+#note-list .memo-group:nth-child(3n+3) .sn-folder-mark{background:#c9bfdd}
+#note-list .sn-folder-label{min-width:0;flex:1;overflow-wrap:anywhere}
+#note-list .memo-group-count{font-size:12px;color:var(--ink-soft);margin-left:auto}
+#note-list.sn-focused .sn-folders,#note-list.sn-filtering .sn-folders{grid-template-columns:minmax(0,1fr)}
+#note-list.sn-focused .memo-group:not(.sn-current){display:none}
+#note-list .sn-back{margin:0 0 10px;min-height:44px;padding:8px 13px;background:var(--card);border:1px solid var(--line);border-radius:5px;color:var(--ink);font:600 13px var(--font-body)}
+#panel-memo #note-list .expanded .sn-folder{min-height:49px;background:none;box-shadow:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:7px 2px}
+#note-list .memo-group-rows{padding:10px 2px 2px}
+#panel-memo #note-list .note-item{position:relative;margin:12px 0 18px;padding:16px 13px 13px;background:var(--card);border:1px solid var(--line);border-radius:3px 7px 3px 3px;box-shadow:2px 3px 0 color-mix(in srgb,var(--line) 55%,transparent);min-width:0}
+#note-list .note-item:before{content:'';position:absolute;left:calc(50% - 29px);top:-7px;width:58px;height:15px;background:radial-gradient(circle at 3px 3px,#fff9 0 1.2px,transparent 1.5px) 0 0/6px 6px,#b9c9b2;transform:rotate(-3deg);pointer-events:none}
+#note-list .note-item:nth-child(even):before{background:repeating-linear-gradient(135deg,#fff7 0 2px,transparent 2px 6px),#e5c8a0;transform:rotate(3deg)}
+#note-list .note-item.expanded .note-item-body{border-top:1px dashed var(--line);font-family:var(--na-body,var(--font-body))}
+#note-list .note-item.expanded .row-actions button{min-height:44px;padding:7px 11px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}
+#note-list .note-item-title{font-family:var(--na-body,var(--font-body))}
+/* A fixed-in-index bookmark, rather than a chip consuming sheet space. */
+#app-shell #na-tabs{grid-template-columns:minmax(32px,.82fr) repeat(7,minmax(0,1fr))}
+#app-shell #na-tabs [data-na-tab=favorite]{font-size:20px;font-weight:500}
+#app-shell[data-na-interior] #panel-memo .note-chips{display:none}
+@media(max-width:380px){#app-shell #na-tabs{gap:2px;padding-inline:2px}#app-shell #na-tabs button{font-size:11px}#app-shell #na-tabs [data-na-tab=favorite]{font-size:18px}}
+/* Journal: dated planner paper, washi tape, pencil-ring selection and record stickers. */
+#journal-area .jr-cal{position:relative;background:var(--card);border:1px solid var(--line);border-radius:4px 9px 4px 4px;box-shadow:2px 4px 0 color-mix(in srgb,var(--line) 60%,transparent);padding:17px 9px 10px;margin:12px 0 21px}
+#journal-area .jr-cal:before{content:'';position:absolute;top:-9px;left:calc(50% - 40px);width:80px;height:18px;background:repeating-linear-gradient(135deg,#ffffff9c 0 3px,transparent 3px 7px),#c8b9dd;transform:rotate(-3deg);pointer-events:none}
+#journal-area .jr-cal-head{padding:0 2px 8px}
+#journal-area .jr-cal-head b{font-size:18px;font-family:var(--na-body,var(--font-body));background:linear-gradient(transparent 58%,#d9c5a46b 58% 91%,transparent 91%);padding:0 4px}
+#journal-area .jr-cal-head button{width:44px;height:44px}
+#journal-area .jr-cal-wd,#journal-area .jr-cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:0}
+#journal-area .jr-cal-wd{border-bottom:1px solid var(--line);margin-bottom:3px}
+#journal-area .jr-cal-wd span:first-child{color:#bd756e}
+#journal-area .jr-cal-wd span:last-child{color:#668aa5}
+#journal-area .jr-d{min-width:0;min-height:44px;height:44px;border-bottom:1px solid color-mix(in srgb,var(--line) 58%,transparent)}
+#journal-area .jr-d .n{width:30px;height:30px;border-radius:49% 46% 51% 43%;position:relative}
+#journal-area .jr-d.today .n{background:#f0d896;color:#332b23}
+#journal-area .jr-d.sel .n{background:var(--hl-soft);color:var(--ink);outline:1.8px solid var(--ink);outline-offset:-2px;box-shadow:none}
+#journal-area .jr-d.has i{width:8px;height:5px;border-radius:2px;transform:rotate(-9deg);background:#8fa686}
+#journal-area .jr-edit{position:relative;background:var(--card);border:1px solid var(--line);padding:15px 12px;border-radius:4px 8px 4px 4px;box-shadow:2px 3px 0 color-mix(in srgb,var(--line) 50%,transparent)}
+#journal-area .jr-edit:before{content:'';position:absolute;right:14px;top:-7px;width:59px;height:15px;background:radial-gradient(circle at 3px 3px,#fff9 0 1.3px,transparent 1.6px) 0 0/6px 6px,#dfc1ab;transform:rotate(4deg);pointer-events:none}
+#journal-area .jr-day{font-family:var(--na-body,var(--font-body));font-size:16px;background:linear-gradient(transparent 60%,#d4dfbc8c 60% 90%,transparent 90%)}
+#journal-area .jr-box{background:repeating-linear-gradient(to bottom,transparent 0 26px,color-mix(in srgb,var(--line) 45%,transparent) 26px 27px),var(--card);border:0;border-radius:0;line-height:27px}
+#journal-area .jr-card{border:1px solid var(--line);border-radius:4px 7px 4px 4px;box-shadow:2px 3px 0 color-mix(in srgb,var(--line) 45%,transparent)}
+#journal-area .jr-del{min-height:44px}
 /* Compact notebook pages: index tabs carry the page title. */
 #panel-scaninput .scan-drop{position:relative}
 #panel-scaninput #tut-help{position:absolute;top:8px;right:8px;margin:0;min-width:44px;min-height:44px;z-index:1}
@@ -2807,7 +2857,7 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT119-WASHI</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT120-STATIONERY</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -5773,10 +5823,10 @@ function renderNotesListView(){
   });
   const catNames = Object.keys(groups).sort(naturalCompare);
 
-  container.innerHTML = catNames.map(cat=>{
+  container.innerHTML = '<button type="button" class="sn-back" hidden>‹ 단원 목록</button><div class="sn-folders">'+catNames.map(cat=>{
     const rows = groups[cat].slice().sort((a,b)=>(a.noteOrder||1e7)-(b.noteOrder||1e7)||a.title.localeCompare(b.title,'ko'));
     return `<div class="memo-group">
-      <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(cat)} <span class="memo-group-count">${rows.length}</span></p>
+      <button type="button" class="memo-group-title sn-folder" aria-expanded="false"><span class="sn-folder-mark" aria-hidden="true"></span><span class="sn-folder-label">${escapeHtml(cat)}</span><span class="memo-group-count">${rows.length}</span></button>
       <div class="memo-group-rows">
       ${rows.map(n=>`<div class="note-item" data-id="${n.id}">
         <div class="note-item-head">
@@ -5793,11 +5843,24 @@ function renderNotesListView(){
       </div>`).join('')}
       </div>
     </div>`;
-  }).join('');
+  }).join('')+'</div>';
 
-  container.querySelectorAll('.memo-group-title').forEach(title=>{
+  container.classList.remove('sn-focused','sn-filtering');
+  const back=container.querySelector('.sn-back');
+  function resetFolders(){
+    container.classList.remove('sn-focused','sn-filtering');
+    back.hidden=true;
+    container.querySelectorAll('.memo-group').forEach(g=>{g.classList.remove('sn-current','expanded');g.querySelector('.sn-folder').setAttribute('aria-expanded','false');});
+  }
+  back.addEventListener('click',resetFolders);
+  container.querySelectorAll('.sn-folder').forEach(title=>{
     title.addEventListener('click', ()=>{
-      title.closest('.memo-group').classList.toggle('expanded');
+      const group=title.closest('.memo-group'),was=group.classList.contains('expanded');
+      if(container.classList.contains('sn-filtering')){
+        group.classList.toggle('expanded',!was);title.setAttribute('aria-expanded',String(!was));return;
+      }
+      resetFolders();
+      if(!was){container.classList.add('sn-focused');group.classList.add('sn-current','expanded');title.setAttribute('aria-expanded','true');back.hidden=false;}
     });
   });
   Voyage.noteList(container);
@@ -12635,7 +12698,7 @@ function renderJournal(){
   const jmCells = []; for(let i=0;i<jmFirst;i++) jmCells.push('<span class="jr-d blank"></span>');
   for(let d=1; d<=jmDays; d++){
     const key = `${jrMonth}-${String(d).padStart(2,'0')}`, fut = key > t;
-    jmCells.push(`<button type="button" class="jr-d${jrHas((data.journal||{})[key]) ? ' has' : ''}${key===t ? ' today' : ''}${key===jrDate ? ' sel' : ''}${fut ? ' fut' : ''}" data-d="${key}"${fut ? ' disabled' : ''}><span class="n">${d}</span><i></i></button>`);
+    jmCells.push(`<button type="button" aria-pressed="${key===jrDate}" class="jr-d${jrHas((data.journal||{})[key]) ? ' has' : ''}${key===t ? ' today' : ''}${key===jrDate ? ' sel' : ''}${fut ? ' fut' : ''}" data-d="${key}"${fut ? ' disabled' : ''}><span class="n">${d}</span><i></i></button>`);
   }
   const jmChev = d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   box.innerHTML = `
@@ -14722,7 +14785,11 @@ const Voyage=(()=>{
    let only=false,drag=null;
    function apply(){
      const text=find.value.trim().toLowerCase();
+     const filtering=!!(text||only||filter.value);
+     container.classList.remove('sn-focused');container.classList.toggle('sn-filtering',filtering);
+     const back=container.querySelector('.sn-back');if(back)back.hidden=true;
      for(const group of container.querySelectorAll('.memo-group')){
+       group.classList.remove('sn-current');
        let n=0;
        for(const row of group.querySelectorAll('.note-item')){
          const q=bank.get(row.dataset.id),folder=q.part||'기타';
@@ -14730,7 +14797,8 @@ const Voyage=(()=>{
          if(!row.hidden)n++;
        }
        group.hidden=!n;group.querySelector('.memo-group-count').textContent=n;
-       if(text||only||filter.value)group.classList.add('expanded');
+       group.classList.toggle('expanded',filtering);
+       group.querySelector('.sn-folder')?.setAttribute('aria-expanded',String(filtering));
      }
    }
    find.oninput=filter.onchange=apply;pin.onclick=()=>{only=!only;pin.setAttribute('aria-pressed',String(only));apply();};
