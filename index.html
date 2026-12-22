@@ -2369,6 +2369,34 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
   #app-shell #panel-settings .settings-grid{grid-template-columns:minmax(0,1fr)}
 }
 </style>
+
+<style id="nn-stationery-settings">
+#app-shell #panel-settings{--st-edge:#bcb29f;--st-note:#fffdf5;--st-ink:#36382f;--st-tape:#e6d9b8;--st-rule:#b7ac933f;--st-shadow:#5d4d301b}
+html[data-theme=dark] #app-shell #panel-settings{--st-edge:#66675e;--st-note:#333931;--st-ink:#f1eee5;--st-tape:#555b49;--st-rule:#b7ac932d;--st-shadow:#0004}
+#app-shell #panel-settings>.rv-title{display:table;position:relative;margin:5px 0 20px;padding:1px 10px 5px;background:linear-gradient(transparent 62%,#d6bb7970 62%,#d6bb7970 92%,transparent 92%);color:var(--ink)}
+#app-shell #settings-search{background:var(--st-note);border:0;border-bottom:2px solid var(--st-edge);border-radius:3px 3px 0 0;box-shadow:0 2px 3px var(--st-shadow);margin-bottom:22px}
+#app-shell #panel-settings .na-appearance{position:relative;grid-template-columns:repeat(2,minmax(0,1fr));padding:19px 14px 15px;gap:12px;margin:8px 0 24px;background:var(--st-note);border:1px solid var(--st-edge);border-radius:3px 7px 6px 3px;box-shadow:2px 4px 0 var(--st-shadow);color:var(--st-ink)}
+#app-shell #panel-settings .na-appearance:before{content:"";position:absolute;top:-8px;left:28%;width:44%;height:18px;background:repeating-linear-gradient(45deg,transparent 0 6px,#ffffff24 6px 8px),var(--st-tape);transform:rotate(-2deg);clip-path:polygon(2% 0,98% 0,96% 15%,100% 30%,96% 51%,100% 74%,98% 100%,0 100%,3% 76%,0 48%,4% 21%);pointer-events:none}
+#app-shell #panel-settings .na-appearance h3{font-size:20px;padding:3px 0 0}
+#app-shell #panel-settings #na-edit-cover{display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 12px;background:transparent;border:0;border-bottom:1px dashed var(--st-edge);border-radius:0;color:var(--st-ink)}
+#app-shell #panel-settings #na-edit-cover:before{content:"";width:32px;height:43px;flex:none;border:1px solid #0003;border-radius:3px 5px 5px 3px;background:linear-gradient(90deg,#0003 0 17%,transparent 17%),linear-gradient(145deg,#ffffff35,#0001),var(--na-cover,#60755b);box-shadow:3px 2px 0 #d9cfb6,4px 3px 4px #0003}
+#app-shell #panel-settings .na-appearance label{display:grid;gap:6px;align-content:start;font-size:13px;white-space:normal}
+#app-shell #panel-settings .na-appearance label:before{content:"";height:17px;width:36px;background:linear-gradient(90deg,#ae8557 0 8%,#ceae61 8% 69%,#ede0b9 69% 86%,#535752 86%);clip-path:polygon(0 15%,84% 15%,100% 50%,84% 85%,0 85%);transform:rotate(-8deg)}
+#app-shell #panel-settings .na-appearance label:last-child:before{height:27px;width:25px;transform:rotate(7deg);background:repeating-linear-gradient(transparent 0 5px,#9c957b65 5px 6px),var(--st-note);border:1px solid var(--st-edge);box-shadow:2px 2px 0 var(--st-shadow);clip-path:none}
+#app-shell #panel-settings .na-appearance select{border-radius:3px;background:transparent;color:var(--st-ink);border:1px solid var(--st-edge);min-height:44px;font-size:14px;padding:6px}
+#app-shell #panel-settings .set-group{display:table;background:var(--st-tape);border:0;transform:rotate(-1deg);padding:5px 12px;margin:23px 0 12px;box-shadow:1px 2px 0 var(--st-shadow);color:var(--st-ink)}
+#app-shell #panel-settings .settings-block:not(#beta-block){position:relative;background:var(--st-note);border:1px solid var(--st-edge);border-left:4px solid #a5ae8b;border-radius:3px 6px 5px 3px;margin:0 0 9px;box-shadow:1px 2px 0 var(--st-shadow)}
+#app-shell #panel-settings .settings-block:nth-of-type(3n){border-left-color:#d0ab79}
+#app-shell #panel-settings .settings-block:nth-of-type(3n+1){border-left-color:#9daab8}
+#app-shell #panel-settings .settings-block:not(#beta-block)>h3{min-height:58px;padding:9px 10px;color:var(--st-ink);background:transparent}
+#app-shell #panel-settings .settings-block.open:not(#beta-block)>h3{background:linear-gradient(transparent 96%,var(--st-rule) 96%);border-bottom:1px dashed var(--st-edge)}
+#app-shell #panel-settings .sb-ico{background:#e6ddbb;color:#4f5746;border:1px solid #988d6f70;border-radius:4px;box-shadow:1px 2px 0 var(--st-shadow);transform:rotate(-4deg)}
+#app-shell #panel-settings .settings-block:nth-of-type(2n) .sb-ico{background:#dae3d0;transform:rotate(4deg)}
+#app-shell #panel-settings .sb-body{background:repeating-linear-gradient(transparent 0 29px,var(--st-rule) 29px 30px);color:var(--st-ink)}
+#app-shell #panel-settings #beta-block{background:var(--st-note);border:1px solid var(--st-edge);border-top:6px solid #b8b99a;border-radius:3px 7px 6px 3px;box-shadow:2px 3px 0 var(--st-shadow)}
+#app-shell #panel-settings #beta-block>h3{display:table;background:linear-gradient(transparent 62%,#d6bb7970 62%,#d6bb7970 92%,transparent 92%)}
+@media(max-width:350px){#app-shell #panel-settings .na-appearance{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 
@@ -2757,7 +2785,7 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT114-SETTINGS</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT115-ENTRY</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -14087,16 +14115,29 @@ window.addEventListener('online',syncOnline);
 
 /* 새 버전 알림 — 앱(탭)을 켜 둔 채로 두면 옛 화면이 계속 떠서 고친 게 안 보인다.
    앞으로 돌아올 때 서버의 버전을 보고 다르면 위에 알림을 띄운다. 눌러야만 새로고침해서(쓰던 내용이 갑자기 사라지지 않게) 아무 때나 바뀌지 않는다. */
-let updLast = 0, updShown = false;
-async function updCheck(){
-  if(updShown || !/^https?:$/.test(location.protocol) || Date.now() - updLast < 120000) return;
-  updLast = Date.now();
+let updLast = 0, updShown = false, updInteracted = false, updRunning = false;
+const latestEntry=()=>{const u=new URL(location.href);u.pathname='/start/';return u.href;};
+for(const event of ['pointerdown','keydown','input','change','touchstart'])document.addEventListener(event,()=>{updInteracted=true;},{capture:true,passive:true});
+function closeRestoredPdfError(){
+  const panel=document.getElementById('aipanel'),retry=document.getElementById('pp-retry');
+  if(panel?.style.display==='flex'&&retry){panel.style.display='none';return true;}
+  return false;
+}
+async function updCheck(fresh=false){
+  if(updShown || updRunning || !/^https?:$/.test(location.protocol) || (!fresh&&Date.now()-updLast<120000))return;
+  updLast=Date.now();updRunning=true;
   try{
-    const r = await fetch(location.pathname + '?_v=' + Date.now(), { cache:'no-store' });
-    if(!r.ok) return;
-    const m = /id="app-ver">([^<]+)</.exec(await r.text()), cur = (document.getElementById('app-ver')||{}).textContent;
-    if(m && cur && m[1].trim() !== cur.trim()) updShow();
-  }catch(_){}
+    const r=await fetch('/api/health',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(5000)});
+    if(!r.ok)return;
+    const version=await r.json(),cur=document.getElementById('app-ver')?.textContent.trim();
+    if(version.app!=='noah-note'||!/^\d{8}-INT\d+-[A-Z0-9-]+$/.test(version.build)||!cur||version.build===cur)return;
+    // Never reload a working session automatically. A fresh, untouched root can
+    // move to the network-only entry, keeping the origin, query and fragment.
+    if(fresh&&!updInteracted&&location.pathname!=='/start/'&&!location.hash&&[...new URLSearchParams(location.search).keys()].every(k=>k==='v')&&!document.hidden){
+      location.replace(latestEntry());return;
+    }
+    updShow();
+  }catch(_){}finally{updRunning=false;}
 }
 function updShow(){
   updShown = true;
@@ -14107,19 +14148,18 @@ function updShow(){
     b.textContent = '업데이트 확인 중…';
     try{ jrFlush(); }catch(_){}
     try{ if(lsGet(SYNC_DIRTY_KEY)==='1') await Promise.race([syncRun(), new Promise(r=>setTimeout(r, 4000))]); }catch(_){}
-    // Do not force a waiting worker to take over a tab with the previous app code.
-    if(location.pathname!=='/start/' && navigator.serviceWorker && navigator.serviceWorker.controller){
-      try{ const reg=await navigator.serviceWorker.getRegistration(); if(reg) await reg.update(); }catch(_){}
-      b.textContent = '새 버전 적용: 앱과 관련 탭을 닫은 뒤 다시 열기';
-      return;
-    }
-    location.reload();
+    // The network entry bypasses an older active worker without clearing data.
+    // Do not replace an unfinished scan or a pending persistence operation.
+    if(scanBusy||scanFiles.length||syncBusy||restoreBusy||['aipanel','note-editor','mm-editor','cz','v-layer'].some(id=>{const el=document.getElementById(id);return el&&!el.hidden&&getComputedStyle(el).display!=='none';})){b.textContent='진행 중인 작업을 마친 후 업데이트해 주세요';return;}
+    location.replace(latestEntry());
   });
   document.body.appendChild(b);
 }
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') setTimeout(updCheck, 1500); });
-window.addEventListener('pageshow', e=>{ if(e.persisted) setTimeout(updCheck, 1500); });
-setInterval(()=>{ if(document.visibilityState==='visible') updCheck(); }, 30*60*1000);
+let updWasHidden=false;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){updWasHidden=true;return;}if(updWasHidden){updWasHidden=false;closeRestoredPdfError();updLast=0;void updCheck();}});
+window.addEventListener('pageshow',e=>{if(e.persisted){closeRestoredPdfError();updLast=0;void updCheck();}else void updCheck(true);});
+window.addEventListener('online',()=>{updLast=0;void updCheck();});
+setInterval(()=>{if(!document.hidden)void updCheck();},30*60*1000);
 
 // Both recovery file inputs share one read/inspection session. Completed reviews remain
 // independently usable in the existing review queue, but stale reads never reach it.

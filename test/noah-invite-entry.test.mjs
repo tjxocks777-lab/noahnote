@@ -11,6 +11,8 @@ test('invite shell and assets bypass old root paths while rejecting private file
  for(const name of ['pdf-engine-5.6.205.mjs','pdf-worker-5.6.205.mjs','pdf-resources-5.6.205-0.mjs','openjpeg_nowasm_fallback.js','CGATS001Compat-v2-micro.icc']){const result=await get('/start/'+name);assert.equal(await result.text(),'/'+name);assert.match(result.headers.get('Cache-Control'),/no-store/);}
  for(const p of ['/start/sw.js','/start/wrangler.jsonc','/start/functions/api/beta.js','/start/.github/noahnote-release-sha256.txt'])assert.equal((await get(p)).status,404);
  assert.equal((await get('/start')).headers.get('Location'),'/start/');
+ assert.equal((await get('/start?quick=review')).headers.get('Location'),'/start/?quick=review');
+ assert.match(root.headers.get('X-Noah-Build'),/INT[0-9]+/);
 });
 test('old app root cache explicitly ignores invite path and all relative asset paths',()=>{
  const code=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');

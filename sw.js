@@ -1,11 +1,11 @@
 /* NOAH NOTE 서비스워커 — 앱 껍데기를 저장해 두어 오프라인에서도 열리게 함 */
-const BUILD = '20261222-INT114-SETTINGS';
+const BUILD = '20261222-INT115-ENTRY';
 // Every release must use its own cache: never stage new files into the active release.
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png','noah-tools.css','ark.css','ark-core.js','ark.js','ark-harbor.css','ark-harbor-core.js','ark-harbor.js','noah-pro-core.js','noah-exam-safe.js','noah-pdf-quick.js','noah-ocr-review.js','noah-variant-core.js','noah-planner-core.js','noah-tutor-evidence.js','noah-review-priority.js','noah-pro.js','noah-pro.css','noah-white.css','noah-studio.css','noah-studio-core.js','noah-studio.js','noah-studio-backup.js','noah-pdf-session.js','noah-learning-records.js','noah-xlsx.js','noah-viewport.css','noah-viewport.js','ark-chart.webp','ark-ocean.webp','noah-atelier.css','noah-atelier.js','pdf-engine-5.6.205.mjs','pdf-resources-5.6.205-0.mjs','pdf-resources-5.6.205-1.mjs','pdf-resources-5.6.205-2.mjs','pdf-resources-5.6.205-3.mjs','pdf-resources-5.6.205-4.mjs','pdf-resources-5.6.205.mjs','pdf-worker-5.6.205.mjs','openjpeg_nowasm_fallback.js','CGATS001Compat-v2-micro.icc'];
 // RELEASE_HASHES_BEGIN
 const RELEASE_HASHES = Object.freeze({
-  "./": "945b157f02fa1072ecbda24762fec637c249f1801e61a04b1ab4d3599d2e2bf7",
-  "index.html": "945b157f02fa1072ecbda24762fec637c249f1801e61a04b1ab4d3599d2e2bf7",
+  "./": "9c3a93c8174954213bc24c239cc194d7883c1b3c94a26ecfe21f563a55f57414",
+  "index.html": "9c3a93c8174954213bc24c239cc194d7883c1b3c94a26ecfe21f563a55f57414",
   "manifest.webmanifest": "6f2ecc3aa69960741cd7cb0bd27d29a74d5647ae7447f20c8256fb17216c9ade",
   "icon-192.png": "657c83037a6770161ff208d8be9a791c061bc8c9a5448c8e3a99cf81fe141191",
   "icon-512.png": "c40053df69fc4456e66969197bc69a7817e3f46ab6e4335e2f9c898cd50a01dd",
@@ -35,8 +35,8 @@ const RELEASE_HASHES = Object.freeze({
   "noah-pdf-session.js": "da0d1247161f62b5d1540e9471a5d70b3feb76cf37f51a18447347affd74b21d",
   "noah-learning-records.js": "ca764f8688e9ad776b1a157e97527d19b512bde3864e9bb77dd971975b75cebe",
   "noah-xlsx.js": "da911625845b78753f6e728f357e7a8b854a9ae4f3e54e3ba3575436a4f3618f",
-  "noah-viewport.css": "9f5a6529bf6a09a0dc44225391675abcc9c55e92830a9724eddbbc51b4e4c95e",
-  "noah-viewport.js": "d7c17573f577a16b9cd6e1ec17efb639b4cfa70a9c5895c1240ed19a610397a5",
+  "noah-viewport.css": "7902f1671a14a8e510ff9cb16dc857165f7b94c7d9e4d04bad0d137a1a42ef5d",
+  "noah-viewport.js": "5aa05ef8c292b3a38eedd6538e63778aadcd470568aa9f2b82fef5953c13647f",
   "ark-chart.webp": "9bfd5a498a6add2e12f59d1d8efaac2c153d45e9e2067b410bfaa6af6e64960f",
   "ark-ocean.webp": "f320c2fbd374dfb9c13c3dc3dcc643e78b68987670728c498d6724fbc2aca486",
   "noah-atelier.css": "41796e1e8b65323211ca6aebe560b576046b0fde813f9eba4528e48c61668bd8",
@@ -52,7 +52,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "f592b149225e45b8"
+const RELEASE_ID = "732f6dfca0284f21"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.
@@ -150,6 +150,11 @@ async function serveShell(req, isApp){
     // The installed shell is an immutable offline snapshot. Do not mix later
     // HTML and JS/CSS into it while a different release is being installed.
     const response=await fetch(req,{cache:'no-cache'});
+    const serverBuild=response.headers.get('X-Noah-Build');
+    if(isApp&&serverBuild&&serverBuild!==BUILD&&/^\d{8}-INT\d+-[A-Z0-9-]+$/.test(serverBuild)&&await validApp(response,serverBuild)){
+      const next=new URL(req.url);next.pathname=shellURL('start/').pathname;
+      return Response.redirect(next.href,302);
+    }
     const unexpected=response.ok&&!await validRelease(response,path);
     if(!response.ok||unexpected){const saved=await fallback();if(saved)return saved;
       if(unexpected)return new Response('Invalid app resource',{status:502,headers:{'content-type':'text/plain'}});

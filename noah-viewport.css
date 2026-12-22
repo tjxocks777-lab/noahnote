@@ -22,7 +22,7 @@ html.nn-ios-standalone.nn-app-active body {
 }
 html.nn-ios-standalone.nn-app-active body { padding:0; }
 html.nn-ios-standalone #app-shell {
-  position:fixed; top:var(--safe-top); bottom:var(--nn-dock-height,calc(72px + env(safe-area-inset-bottom,0px)));
+  position:fixed; top:var(--safe-top); bottom:var(--nn-dock-height,env(safe-area-inset-bottom,0px));
   left:env(safe-area-inset-left,0px); right:env(safe-area-inset-right,0px); overflow:visible;
 }
 html.nn-ios-standalone #nn-app-scroll {
@@ -51,3 +51,7 @@ html.nn-ios-standalone.nn-app-active.nn-ios-keyboard :is(#v-layer,#aipanel,#cz,#
   height:var(--nn-vv-height); max-height:var(--nn-vv-height);
   min-height:0; box-sizing:border-box;
 }
+
+/* Notebook indices replaced the old bottom navigation. Reserve only the safe area. */
+body:has(#app-shell[style*="block"] #na-tabs):not(.rv-hide-tabs){padding-bottom:env(safe-area-inset-bottom,0px)}
+html.nn-ios-standalone.nn-app-active #nn-app-scroll>.wrap{padding-bottom:24px}
