@@ -48,7 +48,8 @@ try:
                     assert page.locator('#panel-memo>.wa-only-title').count()==0
                     assert page.locator('.wa-general-title').count()==0
                 if tab=='memo':
-                    assert page.locator('.mn-head h2:visible').count()==0
+                    assert page.locator('.mn-head h2:visible,.mn-root-head .mn-summary').count()==0
+                    assert page.locator('[data-unit-manage]:visible').count()==1
                 if tab=='wrong':
                     assert page.locator('.wa-overview-head h3').count()==0
                 if tab=='settings':
@@ -57,6 +58,8 @@ try:
                 if tab=='review':
                     assert page.locator('#rv-home>.rv-title').count()==0
                     assert page.locator('#rv-date').is_visible()
+                    assert 'radial-gradient' in page.locator('#rv-modes .rv-mode').first.evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
+                    assert 'repeating-linear-gradient' in page.locator('#rv-modes .rv-mode').nth(1).evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                 if tab=='scaninput':
                     assert page.locator('#nn-scan-title,.scan-drop h2').count()==0
                     assert page.locator('#tut-help').is_visible()

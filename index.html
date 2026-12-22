@@ -2401,6 +2401,21 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
 #app-shell[data-na-interior] :is(.panel,.top,#na-tabs) :is(h1,h2,h3,h4,.rv-title,.section-title,.set-group,.memo-term,.note-item-title){font-family:var(--na-body)}
 #subject-picker #picker-sub[hidden]{display:none!important}
 #subject-picker .picker-title{font-family:var(--font-body);font-weight:650}
+/* Root vocabulary index: no aggregate count or empty headline area. */
+#memo-list.mn-binder .mn-root-head{padding:0 0 3px;margin:0 0 6px;border:0}
+/* Washi tape: muted stationery palettes with small dot and stripe patterns. */
+#rv-home #rv-modes .rv-mode::before{
+  background:radial-gradient(circle at 3px 3px,#ffffffbd 0 1.3px,transparent 1.6px) 0 0/6px 6px,var(--stationery);
+  clip-path:polygon(3% 0,98% 0,95% 22%,100% 40%,96% 66%,99% 100%,2% 100%,5% 76%,0 48%,4% 23%);
+  box-shadow:0 1px 2px #302b2415;
+}
+#rv-home #rv-modes .rv-mode:nth-child(even)::before{
+  background:repeating-linear-gradient(135deg,#ffffff85 0 2px,transparent 2px 6px),var(--stationery);
+  transform:rotate(-4deg);
+}
+#rv-home #cs-home::before{
+  clip-path:polygon(2% 0,98% 0,96% 18%,100% 37%,96% 63%,99% 100%,1% 100%,4% 79%,0 48%,4% 23%);
+}
 /* Compact notebook pages: index tabs carry the page title. */
 #panel-scaninput .scan-drop{position:relative}
 #panel-scaninput #tut-help{position:absolute;top:8px;right:8px;margin:0;min-width:44px;min-height:44px;z-index:1}
@@ -2792,7 +2807,7 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT118-COMPACT</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT119-WASHI</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -5971,7 +5986,7 @@ function renderMemoList(){
  const breadcrumb=folder?'<button type="button" class="mn-back">'+mnIcon('back')+escapeHtml(alias?folder.name:'카테고리')+'</button>':'';
  const title=alias?alias.label:folder?folder.name:'';
  const actions=folder?'<div class="mn-study-actions"><button class="mn-primary" type="button" data-mn-flash>'+mnIcon('play')+' 플래시 학습</button><button class="mn-secondary" type="button" data-mn-test>'+mnIcon('check')+' 단어시험</button></div>':'';
- const header='<header class="mn-head"><div class="mn-top">'+breadcrumb+manage+'</div>'+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+'<div class="mn-summary">'+(alias?scoped.length+'개 단어':folder?aliases.length+'개 단원 · '+scoped.length+'개 단어':parents.length+'개 카테고리 · '+items.length+'개 단어')+'</div>'+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>';
+ const header='<header class="mn-head'+(folder?'':' mn-root-head')+'"><div class="mn-top">'+breadcrumb+manage+'</div>'+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+(folder?'<div class="mn-summary">'+(alias?scoped.length+'개 단어':aliases.length+'개 단원 · '+scoped.length+'개 단어')+'</div>':'')+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>';
  let content='';
  if(!folder||!alias){
    const list=folder?aliases:parents;
