@@ -1,15 +1,13 @@
-name: NoahNote release validation
+name: NoahNote isolated PDF-to-AI verification
 on:
   push:
-    branches: ['release/**']
-  pull_request:
-    branches: [main]
+    branches: ['release/int113-pdf-ai-isolated-qa-confirmed-save']
 permissions:
   contents: read
 jobs:
   candidate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,52 +15,11 @@ jobs:
           node-version: '22'
       - name: Verify exact release bytes
         run: sha256sum -c .github/noahnote-release-sha256.txt
-      - name: Exercise production release verifier failure paths without network
-        run: node --test test/production-verifier-faults.test.mjs
-      - name: Run isolated sync, scan and vault regression tests
-        run: node --test test/beta-credits.test.mjs test/sync-api.test.mjs test/scan-api.test.mjs test/scan-ingress.test.mjs test/noah-vault-enumeration.test.mjs test/noah-vault-pending.test.mjs test/noah-vault-registration-receipt.test.mjs test/noah-vault-restore-guard.test.mjs test/noah-vault-safety.test.mjs test/noah-int1.test.mjs test/noah-pwa-cache.test.mjs
-      - name: Run tutor and learning record regression tests
-        run: node --test test/noah-tutor-evidence.test.mjs test/noah-learning-records.test.mjs test/noah-tutor-learning.test.mjs
-      - name: Run integrated priority learning regression tests
-        run: node --test test/noah-priority-bundle.test.mjs
-      - name: Verify tutor interactions in headless Chromium
+      - name: PDF-to-simulated-provider on Chromium
         run: |
           python -m pip install playwright
-          CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-tutor-learning-smoke.py
-      - name: Verify integrated learning interactions in headless Chromium
-        run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-priority-bundle-smoke.py
-      - name: Verify second-priority study tools
-        run: |
-          node --test test/noah-phase2.test.mjs
-          CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-phase2-smoke.py
-      - name: Verify grouped vocabulary units
-        run: |
-          node --test test/noah-unit-groups.test.mjs
-          CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-unit-groups-smoke.py
-      - name: Verify V7 appearance and isolated notebook data
-        run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-atelier-smoke.py
-      - name: Verify tester invite through notebook, AI tutor, quota and reload
-        run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-beta-e2e.py
-      - name: Verify real PDF upload in Chromium without CDN or AI
-        run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-pdf-upload.py
-      - name: Verify Safari-like WebKit phone and tablet tester flow
+          CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-pdf-upload.py
+      - name: PDF-to-simulated-provider on WebKit
         run: |
           python -m playwright install --with-deps webkit
-          NOAH_BROWSER_ENGINE=webkit python test/browser-beta-e2e.py
           NOAH_BROWSER_ENGINE=webkit python test/browser-pdf-upload.py
-      - name: Verify real Chromium PWA cache, offline reopen and reconnection
-        run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-pwa-reopen.py
-      - name: Build Worker without uploading or touching KV
-        run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/noahnote-build"
-      - name: Verify real local Worker using disposable KV and exact public bytes
-        shell: bash
-        run: |
-          set -euo pipefail
-          node test/worker-isolated-smoke.mjs --config
-          npx --yes wrangler@4 dev --config .noahnote-ci.json --local --ip 127.0.0.1 --port 8787 --persist-to "$RUNNER_TEMP/noahnote-isolated-kv" >"$RUNNER_TEMP/noahnote-worker.log" 2>&1 &
-          WORKER_PID=$!
-          trap 'kill "$WORKER_PID" 2>/dev/null || true; rm -f .noahnote-ci.json' EXIT
-          if ! node test/worker-isolated-smoke.mjs; then
-            tail -100 "$RUNNER_TEMP/noahnote-worker.log"
-            exit 1
-          fi

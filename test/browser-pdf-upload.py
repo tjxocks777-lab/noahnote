@@ -91,6 +91,7 @@ try:
             assert req('/__fixture_counters')['calls']>=2
             assert page.evaluate('data.notes.length')==0
             page.locator('#np-save-btn').click()
+            page.locator('#np-save-btn').wait_for(state='detached',timeout=15000)
             page.wait_for_function("data.notes.some(n=>n.content.includes('NOAH PDF QA isolated response'))")
             page.reload()
             page.wait_for_function("dataReady===true && allSubjects['PDF QA'].notes.some(n=>n.content.includes('NOAH PDF QA isolated response'))")
