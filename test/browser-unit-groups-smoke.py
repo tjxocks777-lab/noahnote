@@ -13,7 +13,7 @@ with sync_playwright() as p:
     for width in [390,1280]:
         page=browser.new_page(viewport={'width':width,'height':800})
         page.route('**/*',lambda r:r.abort())
-        page.set_content('<style>'+src[src.index('<style>')+7:src.index('</style>')]+'</style>'+modal+'<div id="panel-memo"><div id="memo-list"></div></div>')
+        page.set_content('<style>'+src[src.index('<style>')+7:src.index('</style>')]+'\n'+src[src.index('/* Dedicated unit reader:'):src.index('/* Matching photo/PDF') ]+'</style>'+modal+'<div id="panel-memo"><div id="memo-list"></div></div>')
         page.add_script_tag(content="""
         const flEl=id=>document.getElementById(id),$id=flEl;
         const escapeHtml=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),escapeAttr=escapeHtml;
@@ -166,6 +166,25 @@ with sync_playwright() as p:
         assert page.evaluate("data.questions.some(q=>q.id==='dup')")
         page.click('#um-close')
         assert not page.locator('#unit-manager').is_visible()
+        page.evaluate("data.questions.push(...Array.from({length:10},(_,i)=>({id:'leaf'+i,type:'memo',question:'leaf '+String(i).padStart(2,'0'),answer:'answer '+i,part:'독립단원'})));window.leafSnapshot=JSON.stringify(data.questions);mnNavigate(null)")
+        page.evaluate("mnNavigate(unitGroups([['독립단원',10]],unitOrgRead(data.unitOrg))[0].name)")
+        page.locator('.mn-book').filter(has_text='독립단원').click()
+        assert page.locator('.mn-reader').count()==1
+        assert page.locator('.memo-row:visible').count()==4
+        assert page.locator('[data-mn-page-total]').inner_text()=='/ 3'
+        page.locator('[data-mn-next]').click()
+        assert page.locator('.memo-row:visible').count()==4
+        assert page.locator('[data-mn-page]').input_value()=='2'
+        page.locator('[data-mn-page]').fill('3')
+        page.locator('[data-mn-jump]').click()
+        assert page.evaluate('MN.page===2')
+        assert page.locator('.memo-row:visible').count()==2, page.evaluate("({page:MN.page,rows:[...document.querySelectorAll('.memo-row')].map(e=>[e.dataset.id,e.hidden,getComputedStyle(e).display]),select:document.querySelector('[data-mn-page]').value})")
+        assert page.locator('[data-mn-next]').is_disabled()
+        page.locator('[data-mn-test]').click()
+        assert page.evaluate("started.length===10")
+        assert page.evaluate("JSON.stringify(data.questions)===leafSnapshot")
+        page.locator('.mn-back').click()
+        assert page.locator('.mn-book').filter(has_text='독립단원').is_visible()
         page.close()
     browser.close()
 print('Category selection, partial state, search, original view, selected test input and memo hierarchy passed at 390px and 1280px.')

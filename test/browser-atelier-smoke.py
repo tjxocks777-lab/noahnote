@@ -50,11 +50,14 @@ try:
             page.locator('.mn-index-favorite').click()
             assert page.locator('[data-na-tab=memo]').get_attribute('aria-selected')=='true'
             assert page.locator('.mn-index-favorite').get_attribute('aria-current')=='page'
+            assert page.locator('.mn-index').evaluate("e=>getComputedStyle(e).scrollbarWidth==='none'||getComputedStyle(e,':: -webkit-scrollbar'.replace(' ','')).display==='none'")
+            assert page.locator('.mn-index-favorite').evaluate("e=>getComputedStyle(e).backgroundColor!==getComputedStyle(document.querySelector('.mn-page')).backgroundColor")
             assert page.locator('#memo-list .memo-row').count()==1
             assert page.locator('#memo-list .memo-row[data-id=fixture]').is_visible()
             assert page.locator('.note-chips').is_hidden()
             page.locator('.mn-index-all').click()
             assert page.locator('.mn-search').is_hidden()
+            assert page.locator('.mn-card').first.evaluate("e=>getComputedStyle(e).backgroundColor!==getComputedStyle(document.querySelector('.mn-page')).backgroundColor")
             assert page.locator('.mn-toolbox [data-unit-manage]').is_visible()
             for tab in ['note','memo','wrong','journal','review','scaninput','settings']:
                 page.locator('[data-na-tab='+tab+']').click()
@@ -104,6 +107,7 @@ try:
                 if tab=='scaninput':
                     assert page.locator('#nn-scan-title,.scan-drop h2').count()==0
                     assert page.locator('#tut-help').is_visible()
+                    assert page.locator('.scan-btns .file-label').evaluate_all("els=>els.length===2&&['borderWidth','borderColor','backgroundColor','borderRadius'].every(k=>getComputedStyle(els[0])[k]===getComputedStyle(els[1])[k])")
                     page.locator('#tut .tut-skip').wait_for(state='visible')
                     page.locator('#tut .tut-skip').click()
                     assert page.locator('#tut').count()==0

@@ -2505,6 +2505,49 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
 #rv-home #rv-modes .rv-mt small{font-size:12px}
 #rv-home #cs-extra{border-style:solid;border-radius:3px 7px 4px 3px;margin-top:16px;padding:11px;box-shadow:2px 3px 0 var(--line)}
 .study-stamp{display:grid;place-items:center;margin:10px auto;width:56px;height:56px;transform:rotate(-9deg);border:2px solid #859b7b;border-radius:47% 50% 43% 52%;font-size:30px;color:#859b7b;background:#b5c7a524}
+ /* Keep the notebook paper clean without changing any scroll container's overflow. */
+#memo-list.mn-binder .mn-index,
+html:has(#app-shell:not([style*="display: none"]) #panel-memo.active[data-view="memo"]),
+html:has(#app-shell:not([style*="display: none"]) #panel-memo.active[data-view="memo"]) :is(body,#nn-app-scroll),
+#panel-memo.active[data-view="memo"] #memo-list{scrollbar-width:none;-ms-overflow-style:none}
+#memo-list.mn-binder .mn-index::-webkit-scrollbar,
+html:has(#app-shell:not([style*="display: none"]) #panel-memo.active[data-view="memo"])::-webkit-scrollbar,
+html:has(#app-shell:not([style*="display: none"]) #panel-memo.active[data-view="memo"]) body::-webkit-scrollbar,
+html:has(#app-shell:not([style*="display: none"]) #panel-memo.active[data-view="memo"]) #nn-app-scroll::-webkit-scrollbar,
+#panel-memo.active[data-view="memo"] #memo-list::-webkit-scrollbar{display:none;width:0;height:0}
+#memo-list.mn-binder .mn-index-tab{background:var(--mn-tab);border-color:color-mix(in srgb,var(--mn-edge) 32%,transparent)}
+#memo-list.mn-binder .mn-index-all{--mn-tab:#e6decd;--mn-edge:#95846a}
+#memo-list.mn-binder .mn-index-favorite{--mn-tab:#eeddb0;--mn-edge:#a58a4e;background:var(--mn-tab)}
+html[data-theme="dark"] #memo-list.mn-binder .mn-index-all{--mn-tab:#444151;--mn-edge:#c1b5a2}
+html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533;--mn-edge:#d9bf79}
+#memo-list.mn-binder .mn-index-tab[aria-current="page"]{background:var(--mn-tab);border-color:var(--mn-edge);box-shadow:inset 4px 0 var(--mn-edge);font-weight:780}
+#memo-list.mn-binder .mn-card{background:color-mix(in srgb,var(--mn-tab) 56%,var(--mn-page));border-color:color-mix(in srgb,var(--mn-edge) 35%,var(--mn-rule));border-left-color:var(--mn-edge)}
+@media(max-width:600px){#memo-list.mn-binder .mn-index-tab[aria-current="page"]{box-shadow:inset 0 3px var(--mn-edge)}}
+ /* Dedicated unit reader: four entries per leaf, previous/next or direct page jump. */
+#memo-list.mn-binder .mn-reader{display:block;max-width:760px;margin:0 auto;padding:10px;background:var(--mn-board)}
+#memo-list.mn-binder .mn-reader .mn-rail-box{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}
+#memo-list.mn-binder .mn-reader .mn-page{border-radius:4px 12px 12px 4px;padding:18px 18px 16px;min-height:380px}
+#memo-list.mn-binder .mn-reader .mn-head{margin:0 0 10px;padding:0 0 9px}
+#memo-list.mn-binder .mn-reader .mn-head h2{font-size:clamp(20px,4vw,28px);margin:7px 0 4px}
+#memo-list.mn-binder .mn-reader .mn-study-actions{gap:6px;margin-top:8px}
+#memo-list.mn-binder .mn-leaf-hidden{display:none!important}
+#memo-list.mn-binder .mn-leaf-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 8px;scroll-margin-top:12px}
+#memo-list.mn-binder .mn-turn{display:grid;place-items:center;width:44px;height:44px;color:var(--mn-ink);background:var(--mn-tab);border:1px solid var(--mn-rule);border-radius:5px 7px 5px 5px}
+#memo-list.mn-binder .mn-turn svg{width:19px;height:19px}
+#memo-list.mn-binder .mn-turn[data-mn-next] svg{transform:rotate(180deg)}
+#memo-list.mn-binder .mn-turn:disabled{opacity:.35;cursor:default}
+#memo-list.mn-binder .mn-page-counter{display:flex;align-items:center;gap:5px;color:var(--mn-muted);font:600 13px var(--font-body)}
+#memo-list.mn-binder .mn-page-counter input{width:62px;min-width:51px;min-height:44px;padding:5px 8px;border:1px solid var(--mn-rule);background:var(--mn-page);color:var(--mn-ink);border-radius:4px;font:600 13px var(--font-body)}
+#memo-list.mn-binder .mn-jump{min-height:44px;padding:0 9px;border:1px solid var(--mn-rule);border-radius:4px;background:var(--mn-page);color:var(--mn-ink);font-size:13px}
+#memo-list.mn-binder .mn-reader .mn-note-tools{justify-content:flex-end}
+#memo-list.mn-binder .mn-reader .memo-row{padding:9px 3px 7px}
+#memo-list.mn-binder .mn-reader .memo-click-area{min-height:44px}
+@media(max-width:600px){#memo-list.mn-binder .mn-reader{padding:7px 8px 11px}#memo-list.mn-binder .mn-reader .mn-page{padding:13px 12px}}
+/* Matching photo/PDF and camera file pickers. */
+#panel-scaninput .scan-btns .file-label,
+#panel-scaninput .scan-btns .file-label:first-of-type,
+#panel-scaninput .scan-btns .file-label:last-of-type{border:1.5px solid var(--line);background:var(--card);color:var(--ink);box-shadow:none;border-radius:30px;min-height:52px}
+#panel-scaninput .scan-btns .file-label:hover{background:var(--paper)}
  /* Compact notebook pages: index tabs carry the page title. */
 #panel-scaninput .scan-drop{position:relative}
 #panel-scaninput #tut-help{position:absolute;top:8px;right:8px;margin:0;min-width:44px;min-height:44px;z-index:1}
@@ -2895,7 +2938,7 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT121-NOTEINDEX</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT123-LEAF</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -4025,7 +4068,7 @@ document.querySelectorAll('.list-toggle-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     try{ jrFlush(); }catch(_){}
     const requested=btn.dataset.listview,view=requested==='favorite'?'memo':requested;
-    if(requested==='favorite'){MN.book=currentSubject;MN.folder=null;MN.alias=null;MN.favorite=true;}
+    if(requested==='favorite'){MN.book=currentSubject;MN.folder=null;MN.alias=null;MN.favorite=true;MN.page=0;}
     document.querySelectorAll('.list-toggle-btn').forEach(b=>b.classList.toggle('active', b.dataset.listview===view));
     try{ localStorage.setItem('noah-note-list-view', view); }catch(_){}
     $id('panel-memo').dataset.view = view;
@@ -6049,7 +6092,7 @@ function attachMemoSelect(container){
   });
   applyMemoSelUI(container);
 }
-const MN={book:null,folder:null,alias:null,favorite:false};
+const MN={book:null,folder:null,alias:null,favorite:false,page:0};
 function mnIcon(type){
  const paths={star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',settings:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2H3z"/><path d="M3 11h19l-2 7a2 2 0 0 1-2 1H5a2 2 0 0 1-2-2z"/>',book:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M12 8h5M12 12h5"/>',back:'<path d="M15 6l-6 6 6 6"/>',play:'<path d="m9 5 11 7-11 7z"/>',check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'};
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[type]+'</svg>';
@@ -6060,13 +6103,13 @@ function mnColor(name){
  let hash=0;for(const char of String(name||''))hash=(Math.imul(hash,31)+char.codePointAt(0))>>>0;return hash%6;
 }
 function mnNavigate(folder,alias=null,favorite=false){
- MN.folder=folder;MN.alias=alias;MN.favorite=favorite;memoSelCat=null;memoSel.clear();renderMemoList();
+ MN.folder=folder;MN.alias=alias;MN.favorite=favorite;MN.page=0;memoSelCat=null;memoSel.clear();renderMemoList();
  const target=document.getElementById('memo-list');target.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
- const focus=target.querySelector('.mn-index-tab[aria-current="page"]')||target.querySelector('.mn-back,.mn-card');if(focus)focus.focus({preventScroll:true});
+ const focus=target.querySelector('.mn-reader .mn-back')||target.querySelector('.mn-index-tab[aria-current="page"]')||target.querySelector('.mn-back,.mn-card');if(focus)focus.focus({preventScroll:true});
 }
 function renderMemoList(){
  const container=document.getElementById('memo-list');
- if(MN.book!==currentSubject){container.innerHTML='';MN.book=currentSubject;MN.folder=null;MN.alias=null;MN.favorite=false;memoSelCat=null;memoSel.clear();}
+ if(MN.book!==currentSubject){container.innerHTML='';MN.book=currentSubject;MN.folder=null;MN.alias=null;MN.favorite=false;MN.page=0;memoSelCat=null;memoSel.clear();}
  const revealed=new Set([...container.querySelectorAll('.memo-row.revealed')].map(el=>el.dataset.id));
  const editing=new Set([...container.querySelectorAll('.mn-admin[open]')].map(el=>el.closest('.memo-group').dataset.cat));
  const org=unitOrgRead(data.unitOrg),items=data.questions.filter(q=>q.type==='memo');
@@ -6086,6 +6129,8 @@ function renderMemoList(){
  const manage='<button type="button" class="mn-tool" data-unit-manage aria-label="카테고리 관리" title="카테고리 관리">'+mnIcon('settings')+'</button>';
  const breadcrumb=folder?'<button type="button" class="mn-back">'+mnIcon('back')+escapeHtml(alias?folder.name:'카테고리')+'</button>':'';
  const title=alias?alias.label:folder?folder.name:'';
+ const reader=!!alias, paged=reader||MN.favorite;
+ const pageNav=paged&&scoped.length?'<nav class="mn-leaf-nav" aria-label="속지 넘기기"><button type="button" class="mn-turn" data-mn-prev aria-label="이전 장">'+mnIcon('back')+'</button><label class="mn-page-counter"><input type="number" min="1" step="1" inputmode="numeric" data-mn-page aria-label="페이지 번호"><span data-mn-page-total></span></label><button type="button" class="mn-jump" data-mn-jump>이동</button><button type="button" class="mn-turn" data-mn-next aria-label="다음 장">'+mnIcon('back')+'</button></nav>':'';
  const actions=(folder||MN.favorite)?'<div class="mn-study-actions"><button class="mn-primary" type="button" data-mn-flash>'+mnIcon('play')+' 플래시 학습</button><button class="mn-secondary" type="button" data-mn-test>'+mnIcon('check')+' 단어시험</button></div>':'';
  const header=(folder||MN.favorite)?'<header class="mn-head">'+(breadcrumb?'<div class="mn-top">'+breadcrumb+'</div>':'')+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+(folder?'<div class="mn-summary">'+(alias?scoped.length+'개 단어':aliases.length+'개 단원 · '+scoped.length+'개 단어')+'</div>':'')+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>':'';
  let content='';
@@ -6097,7 +6142,7 @@ function renderMemoList(){
      return '<button type="button" class="mn-card '+(folder?'mn-book':'mn-folder')+'" data-mn-color="'+mnColor(folder?folder.name:g.name)+'" data-mn-card="'+i+'"><div class="mn-card-top"><span class="mn-icon">'+mnIcon(folder?'book':'folder')+'</span><span class="mn-count">'+stats.total+'개</span></div><strong>'+escapeHtml(label)+'</strong>'+(!folder?'<span class="mn-small">'+unitAliases(g.rows,org).length+'개 단원</span>':'')+meter(stats)+'</button>';}).join('');
    content=(list.length?'<div class="mn-card-grid">'+cards+'</div><p class="mn-no-results" hidden>검색 결과가 없어요.</p>':'<div class="empty"><span class="display">'+(folder?'아직 단원이 없어요':'암기 리스트가 비어있어요')+'</span>'+(folder?'카테고리 관리에서 단원을 이동할 수 있어요.':'넣기 탭에서 암기 항목을 추가해 보세요.')+'</div>');
  }else{
-   const noteTools='<div class="mn-note-tools"><span>단어를 눌러 뜻을 확인하세요.</span><button type="button" class="mn-quiet" data-mn-reveal>뜻 모두 보기</button></div>';
+   const noteTools='<div class="mn-note-tools"><button type="button" class="mn-quiet" data-mn-reveal>뜻 모두 보기</button></div>';
    content=noteTools+alias.rows.map(([cat])=>{
     const rows = groups[cat].slice().sort((a,b)=>a.question.localeCompare(b.question,'ko'));
     return `<div class="memo-group expanded" data-cat="${escapeAttr(cat)}">
@@ -6123,7 +6168,7 @@ function renderMemoList(){
 
  }
  const indexTabs='<nav class="mn-index" aria-label="카테고리 색인"><button type="button" class="mn-index-tab mn-index-favorite" data-mn-index="-2" '+(MN.favorite?'aria-current="page"':'')+'>'+mnIcon('star')+'<span>즐겨찾기</span></button><button type="button" class="mn-index-tab mn-index-all" data-mn-index="-1" '+(!folder&&!MN.favorite?'aria-current="page"':'')+'>'+mnIcon('book')+'<span>전체 노트</span></button>'+parents.map((g,i)=>'<button type="button" class="mn-index-tab" data-mn-color="'+mnColor(g.name)+'" data-mn-index="'+i+'" '+(folder?.name===g.name?'aria-current="page"':'')+'>'+mnIcon('folder')+'<span>'+escapeHtml(g.name)+'</span></button>').join('')+'</nav>';
- container.classList.add('mn-view','mn-binder');container.innerHTML='<div class="mn-binder-shell"><div class="mn-rail-box">'+indexTabs+'<div class="mn-toolbox" aria-label="카테고리 도구"><button type="button" class="mn-tool" data-mn-search-toggle aria-label="'+(folder?'단원 검색':'카테고리 검색')+'" title="검색" aria-expanded="false">'+mnIcon('search')+'</button>'+manage+'<div class="mn-search-pop" hidden><input class="mn-search" type="search" placeholder="'+(folder?'단원 검색':'카테고리 검색')+'" aria-label="'+(folder?'단원 검색':'카테고리 검색')+'"></div></div></div><section class="mn-page" aria-label="학습 노트" data-mn-color="'+mnColor(folder?.name||'전체')+'">'+header+content+'</section></div>';
+ container.classList.add('mn-view','mn-binder');container.innerHTML='<div class="mn-binder-shell'+(reader?' mn-reader':'')+'"><div class="mn-rail-box"'+(reader?' inert aria-hidden="true"':'')+'>'+indexTabs+'<div class="mn-toolbox" aria-label="카테고리 도구"><button type="button" class="mn-tool" data-mn-search-toggle aria-label="'+(folder?'단원 검색':'카테고리 검색')+'" title="검색" aria-expanded="false">'+mnIcon('search')+'</button>'+manage+'<div class="mn-search-pop" hidden><input class="mn-search" type="search" placeholder="'+(folder?'단원 검색':'카테고리 검색')+'" aria-label="'+(folder?'단원 검색':'카테고리 검색')+'"></div></div></div><section class="mn-page" aria-label="학습 노트" data-mn-color="'+mnColor(folder?.name||'전체')+'">'+header+pageNav+content+'</section></div>';
  container.querySelectorAll('[data-mn-index]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.mnIndex;if(i===-2)mnNavigate(null,null,true);else if(i===-1)mnNavigate(null);else if(parents[i])mnNavigate(parents[i].name);});
  const index=container.querySelector('.mn-index'),active=index.querySelector('[aria-current="page"]');
  if(active&&index.scrollWidth>index.clientWidth){index.scrollLeft=Math.max(0,active.offsetLeft-index.offsetLeft-(index.clientWidth-active.offsetWidth)/2);}
@@ -6141,6 +6186,21 @@ function renderMemoList(){
  if(test){test.disabled=!scoped.some(flOk);test.onclick=()=>wtOpen(scoped.filter(flOk));}
  if(!alias&&!MN.favorite)return;
  if(MN.favorite&&!scoped.length)return;
+ if(paged&&scoped.length){
+   const leaves=[...container.querySelectorAll('.memo-row')],size=4,pages=Math.max(1,Math.ceil(leaves.length/size));
+   const prev=container.querySelector('[data-mn-prev]'),next=container.querySelector('[data-mn-next]'),jump=container.querySelector('[data-mn-page]'),total=container.querySelector('[data-mn-page-total]');
+   jump.max=String(pages);
+   total.textContent='/ '+pages;
+   const paint=(page,move=false)=>{
+     MN.page=Math.max(0,Math.min(pages-1,Number.isFinite(page)?page:0));
+     leaves.forEach((row,i)=>{const hidden=Math.floor(i/size)!==MN.page;row.hidden=hidden;row.classList.toggle('mn-leaf-hidden',hidden);});
+     container.querySelectorAll('.memo-group').forEach(g=>{const hidden=!g.querySelector('.memo-row:not(.mn-leaf-hidden)');g.hidden=hidden;g.classList.toggle('mn-leaf-hidden',hidden);});
+     prev.disabled=MN.page===0;next.disabled=MN.page===pages-1;jump.value=String(MN.page+1);
+     if(move)container.querySelector('.mn-leaf-nav').scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
+   };
+   prev.onclick=()=>paint(MN.page-1,true);next.onclick=()=>paint(MN.page+1,true);const go=()=>{const n=Number(jump.value);paint(Number.isInteger(n)&&n>=1?n-1:MN.page,true);};container.querySelector('[data-mn-jump]').onclick=go;jump.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};
+   paint(MN.page);
+ }
  for(const row of container.querySelectorAll('.memo-row'))if(revealed.has(row.dataset.id))row.classList.add('revealed');
  for(const details of container.querySelectorAll('.mn-admin'))if(editing.has(details.closest('.memo-group').dataset.cat)||memoSelCat===details.closest('.memo-group').dataset.cat)details.open=true;
 
