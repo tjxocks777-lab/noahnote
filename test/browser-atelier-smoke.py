@@ -43,12 +43,19 @@ try:
             page.evaluate("data.notes.push({id:'n1',part:'Grammar',title:'Prepositions',content:'In and on',att:[]},{id:'n2',part:'Vocabulary',title:'Verbs',content:'Make and do',att:[]}); data.questions[0].favorite=true")
             snapshot=page.evaluate('JSON.stringify(data.questions)')
             note_snapshot=page.evaluate('JSON.stringify(data.notes)')
-            assert page.locator('#na-tabs button').count()==8
-            assert page.locator('#na-tabs button').first.get_attribute('data-na-tab')=='favorite'
-            page.locator('[data-na-tab=favorite]').click()
-            assert page.locator('[data-na-tab=favorite]').get_attribute('aria-selected')=='true'
-            assert page.locator('#favorite-list').is_visible()
+            assert page.locator('#na-tabs button').count()==7
+            assert page.locator('[data-na-tab=favorite]').count()==0
+            page.locator('[data-na-tab=memo]').click()
+            assert page.locator('.mn-index-tab').first.inner_text()=='즐겨찾기'
+            page.locator('.mn-index-favorite').click()
+            assert page.locator('[data-na-tab=memo]').get_attribute('aria-selected')=='true'
+            assert page.locator('.mn-index-favorite').get_attribute('aria-current')=='page'
+            assert page.locator('#memo-list .memo-row').count()==1
+            assert page.locator('#memo-list .memo-row[data-id=fixture]').is_visible()
             assert page.locator('.note-chips').is_hidden()
+            page.locator('.mn-index-all').click()
+            assert page.locator('.mn-search').is_hidden()
+            assert page.locator('.mn-toolbox [data-unit-manage]').is_visible()
             for tab in ['note','memo','wrong','journal','review','scaninput','settings']:
                 page.locator('[data-na-tab='+tab+']').click()
                 assert page.locator('[data-na-tab='+tab+']').get_attribute('aria-selected')=='true'
@@ -65,6 +72,8 @@ try:
                     assert page.locator('#note-list .note-edit-btn:visible').is_visible()
                     page.locator('#note-list .sn-back').click()
                     assert page.locator('#note-list .sn-folder:visible').count()==2
+                    assert page.locator('#v-find').is_hidden()
+                    page.locator('#sn-tools-toggle').click()
                     page.locator('#v-find').fill('Make and do')
                     assert page.locator('#note-list .sn-folder:visible').count()==1
                     page.locator('#v-find').fill('')
@@ -87,6 +96,9 @@ try:
                 if tab=='review':
                     assert page.locator('#rv-home>.rv-title').count()==0
                     assert page.locator('#rv-date').is_visible()
+                    assert page.locator('#v-trip').count()==0
+                    assert page.locator('#v-coach').is_visible()
+                    assert 'Lv.' not in page.locator('#rv-home').inner_text()
                     assert 'radial-gradient' in page.locator('#rv-modes .rv-mode').first.evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                     assert 'repeating-linear-gradient' in page.locator('#rv-modes .rv-mode').nth(1).evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                 if tab=='scaninput':

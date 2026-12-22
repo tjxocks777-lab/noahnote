@@ -2440,11 +2440,33 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
 #note-list .note-item.expanded .note-item-body{border-top:1px dashed var(--line);font-family:var(--na-body,var(--font-body))}
 #note-list .note-item.expanded .row-actions button{min-height:44px;padding:7px 11px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}
 #note-list .note-item-title{font-family:var(--na-body,var(--font-body))}
-/* A fixed-in-index bookmark, rather than a chip consuming sheet space. */
-#app-shell #na-tabs{grid-template-columns:minmax(32px,.82fr) repeat(7,minmax(0,1fr))}
-#app-shell #na-tabs [data-na-tab=favorite]{font-size:20px;font-weight:500}
+/* Category index: bookmark is the first, pinned index, with tools outside the sheet. */
 #app-shell[data-na-interior] #panel-memo .note-chips{display:none}
-@media(max-width:380px){#app-shell #na-tabs{gap:2px;padding-inline:2px}#app-shell #na-tabs button{font-size:11px}#app-shell #na-tabs [data-na-tab=favorite]{font-size:18px}}
+#memo-list.mn-binder .mn-rail-box{min-width:0;position:relative;display:flex;flex-direction:column;align-items:stretch}
+#memo-list.mn-binder .mn-index{max-height:min(64vh,560px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#memo-list.mn-binder .mn-index-favorite{position:sticky;top:0;z-index:2;background:color-mix(in srgb,#d3b778 33%,var(--mn-page));color:var(--mn-ink);border-color:var(--mn-rule)}
+#memo-list.mn-binder .mn-index-favorite[aria-current="page"]{background:var(--mn-page)}
+#memo-list.mn-binder .mn-toolbox{display:flex;justify-content:center;gap:4px;position:relative;padding:5px 3px;z-index:5}
+.mn-tool{width:44px;min-width:44px;height:44px;border:1px solid var(--line);border-radius:5px 8px 5px 5px;background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.mn-tool svg{width:19px;height:19px;flex:none}
+.mn-tool[aria-pressed="true"],.mn-tool[aria-expanded="true"]{background:var(--hl-soft);color:var(--ink);border-color:var(--ink-soft)}
+#memo-list .mn-search-pop{position:absolute;z-index:6;left:100%;top:0;width:min(230px,65vw);padding:6px;background:var(--mn-page);border:1px solid var(--mn-rule);border-radius:5px;box-shadow:2px 4px 10px #302b2420}
+#memo-list .mn-search-pop[hidden]{display:none!important}
+#memo-list .mn-search-pop .mn-search{margin:0;min-height:44px}
+@media(max-width:600px){
+ #memo-list.mn-binder .mn-rail-box{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+ #memo-list.mn-binder .mn-index{max-height:none;overflow-x:auto;overflow-y:hidden}
+ #memo-list.mn-binder .mn-index-favorite{left:0;top:auto;box-shadow:2px 0 3px #302b2414}
+ #memo-list.mn-binder .mn-toolbox{padding:0 0 1px 4px;gap:3px}
+ #memo-list .mn-search-pop{left:auto;right:0;top:100%;width:min(225px,72vw)}
+}
+#note-list .v-tools{padding:0;margin:0 0 9px}
+#note-list .sn-tool-row{display:flex;justify-content:flex-end;gap:5px}
+#note-list .sn-tool-row .mn-tool{background:var(--card);border-color:var(--line)}
+#note-list .sn-tool-row #v-all svg:last-child{width:12px;height:12px;position:absolute;bottom:8px;right:6px;background:var(--card);border-radius:50%}
+#note-list .sn-tool-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);gap:8px;background:var(--card);border:1px solid var(--line);border-radius:4px 8px 4px 4px;padding:7px;margin-top:5px}
+#note-list .sn-tool-panel :is(input,select){min-width:0;min-height:44px;border:1px solid var(--line);border-radius:5px;margin:0;font:14px var(--na-body,var(--font-body));padding:7px 9px}
+@media(max-width:370px){#note-list .sn-tool-panel{grid-template-columns:1fr}}
 /* Journal: dated planner paper, washi tape, pencil-ring selection and record stickers. */
 #journal-area .jr-cal{position:relative;background:var(--card);border:1px solid var(--line);border-radius:4px 9px 4px 4px;box-shadow:2px 4px 0 color-mix(in srgb,var(--line) 60%,transparent);padding:17px 9px 10px;margin:12px 0 21px}
 #journal-area .jr-cal:before{content:'';position:absolute;top:-9px;left:calc(50% - 40px);width:80px;height:18px;background:repeating-linear-gradient(135deg,#ffffff9c 0 3px,transparent 3px 7px),#c8b9dd;transform:rotate(-3deg);pointer-events:none}
@@ -2466,7 +2488,24 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
 #journal-area .jr-box{background:repeating-linear-gradient(to bottom,transparent 0 26px,color-mix(in srgb,var(--line) 45%,transparent) 26px 27px),var(--card);border:0;border-radius:0;line-height:27px}
 #journal-area .jr-card{border:1px solid var(--line);border-radius:4px 7px 4px 4px;box-shadow:2px 3px 0 color-mix(in srgb,var(--line) 45%,transparent)}
 #journal-area .jr-del{min-height:44px}
-/* Compact notebook pages: index tabs carry the page title. */
+/* Review as a study planner with a date stamp, a ruled checklist, and small taped memo leaves. */
+#rv-home .rv-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#rv-home .rv-topline .rv-date{margin:0;color:var(--ink-soft);font:600 13px/1.5 var(--na-body,var(--font-body))}
+#rv-home .rv-topline #v-home{margin:0;flex:none}
+#rv-home .rv-topline #v-coach{min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:5px 8px 5px 5px;background:var(--card);font:600 13px var(--na-body,var(--font-body));box-shadow:none}
+#rv-home #cs-home{margin:17px 0 22px;padding:20px 15px 15px 23px;background:linear-gradient(90deg,transparent 12px,#c9999470 12px 13px,transparent 13px),repeating-linear-gradient(0deg,transparent 0 28px,color-mix(in srgb,var(--line) 35%,transparent) 28px 29px),var(--card);border-radius:3px 8px 4px 3px}
+#rv-home #cs-preview{font-family:var(--na-body,var(--font-body));font-size:clamp(17px,3vw,23px)}
+#rv-home #cs-start,#rv-home #cs-extra .rv-start{border-radius:4px 8px 4px 5px;box-shadow:2px 3px 0 color-mix(in srgb,var(--line) 60%,transparent)}
+#rv-home .rv-sec{border:0;background:linear-gradient(transparent 60%,#cbd8b580 60% 93%,transparent 93%);margin:0 0 10px;font:650 16px var(--na-body,var(--font-body))}
+#rv-home #rv-modes{padding:0 2px;gap:12px 10px}
+#rv-home #rv-modes .rv-mode{min-height:115px;padding:13px 10px 11px;border-radius:3px 7px 4px 3px;background:linear-gradient(0deg,color-mix(in srgb,var(--stationery) 11%,var(--card)),var(--card));transform:none}
+#rv-home #rv-modes .rv-mode::before{width:56px;height:15px;top:-7px;right:9px}
+#rv-home #rv-modes .rv-ico{width:29px;height:29px;border-radius:5px 7px 5px 4px;transform:rotate(-3deg)}
+#rv-home #rv-modes .rv-mt b{font:650 15px/1.35 var(--na-body,var(--font-body))}
+#rv-home #rv-modes .rv-mt small{font-size:12px}
+#rv-home #cs-extra{border-style:solid;border-radius:3px 7px 4px 3px;margin-top:16px;padding:11px;box-shadow:2px 3px 0 var(--line)}
+.study-stamp{display:grid;place-items:center;margin:10px auto;width:56px;height:56px;transform:rotate(-9deg);border:2px solid #859b7b;border-radius:47% 50% 43% 52%;font-size:30px;color:#859b7b;background:#b5c7a524}
+ /* Compact notebook pages: index tabs carry the page title. */
 #panel-scaninput .scan-drop{position:relative}
 #panel-scaninput #tut-help{position:absolute;top:8px;right:8px;margin:0;min-width:44px;min-height:44px;z-index:1}
 #rv-home .rv-date{margin:0 0 10px}
@@ -2546,8 +2585,7 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
   <section class="panel active" id="panel-review" aria-label="복습">
     <!-- 홈: 복습 시작 + 골라서 하기 -->
     <div id="rv-home">
-      <p class="rv-date" id="rv-date"></p>
-      <div id="v-home"></div>
+      <div class="rv-topline"><p class="rv-date" id="rv-date"></p><div id="v-home"></div></div>
       <div id="goal-chip"></div>
       <div class="rv-card" id="cs-home">
         <div class="cs-name-row"><span class="cs-badge" id="cs-mode">스마트 누적</span><button type="button" id="cs-setup">선택 학습</button></div>
@@ -2857,7 +2895,7 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT120-STATIONERY</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT121-NOTEINDEX</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3986,8 +4024,9 @@ function applySavedNoteView(){
 document.querySelectorAll('.list-toggle-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     try{ jrFlush(); }catch(_){}
-    document.querySelectorAll('.list-toggle-btn').forEach(b=>b.classList.toggle('active', b===btn));
-    const view = btn.dataset.listview;
+    const requested=btn.dataset.listview,view=requested==='favorite'?'memo':requested;
+    if(requested==='favorite'){MN.book=currentSubject;MN.folder=null;MN.alias=null;MN.favorite=true;}
+    document.querySelectorAll('.list-toggle-btn').forEach(b=>b.classList.toggle('active', b.dataset.listview===view));
     try{ localStorage.setItem('noah-note-list-view', view); }catch(_){}
     $id('panel-memo').dataset.view = view;
     document.getElementById('journal-area').style.display = view==='journal' ? 'block' : 'none';
@@ -5947,8 +5986,7 @@ function attachMemoRowHandlers(container, rerenderFn, isFavoritesView){
       q.favorite = !q.favorite;
       await saveData();
       if(isFavoritesView && !q.favorite){
-        const row = b.closest('.memo-row');
-        if(row) row.remove();
+        rerenderFn();
       } else {
         b.textContent = q.favorite ? '★' : '☆';
         b.classList.toggle('active', q.favorite);
@@ -6011,9 +6049,9 @@ function attachMemoSelect(container){
   });
   applyMemoSelUI(container);
 }
-const MN={book:null,folder:null,alias:null};
+const MN={book:null,folder:null,alias:null,favorite:false};
 function mnIcon(type){
- const paths={folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2H3z"/><path d="M3 11h19l-2 7a2 2 0 0 1-2 1H5a2 2 0 0 1-2-2z"/>',book:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M12 8h5M12 12h5"/>',back:'<path d="M15 6l-6 6 6 6"/>',play:'<path d="m9 5 11 7-11 7z"/>',check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'};
+ const paths={star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',settings:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2H3z"/><path d="M3 11h19l-2 7a2 2 0 0 1-2 1H5a2 2 0 0 1-2-2z"/>',book:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M12 8h5M12 12h5"/>',back:'<path d="M15 6l-6 6 6 6"/>',play:'<path d="m9 5 11 7-11 7z"/>',check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'};
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[type]+'</svg>';
 }
 function mnColor(name){
@@ -6021,14 +6059,14 @@ function mnColor(name){
  if(Object.hasOwn(named,name))return named[name];
  let hash=0;for(const char of String(name||''))hash=(Math.imul(hash,31)+char.codePointAt(0))>>>0;return hash%6;
 }
-function mnNavigate(folder,alias=null){
- MN.folder=folder;MN.alias=alias;memoSelCat=null;memoSel.clear();renderMemoList();
+function mnNavigate(folder,alias=null,favorite=false){
+ MN.folder=folder;MN.alias=alias;MN.favorite=favorite;memoSelCat=null;memoSel.clear();renderMemoList();
  const target=document.getElementById('memo-list');target.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
- const focus=target.querySelector('.mn-back,.mn-card');if(focus)focus.focus({preventScroll:true});
+ const focus=target.querySelector('.mn-index-tab[aria-current="page"]')||target.querySelector('.mn-back,.mn-card');if(focus)focus.focus({preventScroll:true});
 }
 function renderMemoList(){
  const container=document.getElementById('memo-list');
- if(MN.book!==currentSubject){container.innerHTML='';MN.book=currentSubject;MN.folder=null;MN.alias=null;memoSelCat=null;memoSel.clear();}
+ if(MN.book!==currentSubject){container.innerHTML='';MN.book=currentSubject;MN.folder=null;MN.alias=null;MN.favorite=false;memoSelCat=null;memoSel.clear();}
  const revealed=new Set([...container.querySelectorAll('.memo-row.revealed')].map(el=>el.dataset.id));
  const editing=new Set([...container.querySelectorAll('.mn-admin[open]')].map(el=>el.closest('.memo-group').dataset.cat));
  const org=unitOrgRead(data.unitOrg),items=data.questions.filter(q=>q.type==='memo');
@@ -6042,20 +6080,22 @@ function renderMemoList(){
  let alias=aliases.find(a=>a.key===MN.alias);if(!alias)MN.alias=null;
  const validIds=new Set(items.map(q=>q.id));for(const id of memoSel)if(!validIds.has(id))memoSel.delete(id);
  const scope=alias?alias.rows:folder?folder.rows:catNames.map(c=>[c,groups[c].length]);
- const scoped=scope.flatMap(([c])=>groups[c]||[]),mastered=scoped.filter(q=>q.mastered).length;
+ const scoped=MN.favorite?items.filter(q=>q.favorite):scope.flatMap(([c])=>groups[c]||[]),mastered=scoped.filter(q=>q.mastered).length;
  const progress=(rows)=>{const qs=rows.flatMap(([c])=>groups[c]||[]),done=qs.filter(q=>q.mastered).length;return {done,total:qs.length,pct:qs.length?Math.round(done/qs.length*100):0};};
  const meter=({done,total,pct})=>'<div class="mn-meter" role="progressbar" aria-label="숙달" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+pct+'%"></span></div><span class="mn-small">숙달 '+done+'/'+total+'</span>';
- const manage='<button type="button" class="mn-quiet" data-unit-manage>카테고리 관리</button>';
+ const manage='<button type="button" class="mn-tool" data-unit-manage aria-label="카테고리 관리" title="카테고리 관리">'+mnIcon('settings')+'</button>';
  const breadcrumb=folder?'<button type="button" class="mn-back">'+mnIcon('back')+escapeHtml(alias?folder.name:'카테고리')+'</button>':'';
  const title=alias?alias.label:folder?folder.name:'';
- const actions=folder?'<div class="mn-study-actions"><button class="mn-primary" type="button" data-mn-flash>'+mnIcon('play')+' 플래시 학습</button><button class="mn-secondary" type="button" data-mn-test>'+mnIcon('check')+' 단어시험</button></div>':'';
- const header='<header class="mn-head'+(folder?'':' mn-root-head')+'"><div class="mn-top">'+breadcrumb+manage+'</div>'+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+(folder?'<div class="mn-summary">'+(alias?scoped.length+'개 단어':aliases.length+'개 단원 · '+scoped.length+'개 단어')+'</div>':'')+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>';
+ const actions=(folder||MN.favorite)?'<div class="mn-study-actions"><button class="mn-primary" type="button" data-mn-flash>'+mnIcon('play')+' 플래시 학습</button><button class="mn-secondary" type="button" data-mn-test>'+mnIcon('check')+' 단어시험</button></div>':'';
+ const header=(folder||MN.favorite)?'<header class="mn-head">'+(breadcrumb?'<div class="mn-top">'+breadcrumb+'</div>':'')+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+(folder?'<div class="mn-summary">'+(alias?scoped.length+'개 단어':aliases.length+'개 단원 · '+scoped.length+'개 단어')+'</div>':'')+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>':'';
  let content='';
- if(!folder||!alias){
+ if(MN.favorite){
+   content=scoped.length?'<div class="mn-note-tools"><button type="button" class="mn-quiet" data-mn-reveal>뜻 모두 보기</button></div>'+catNames.filter(c=>groups[c].some(q=>q.favorite)).map(c=>'<div class="memo-group expanded" data-cat="'+escapeAttr(c)+'"><div class="memo-group-title-row"><p class="memo-group-title">'+escapeHtml(unitTitle(c,org))+'</p></div><div class="memo-group-rows"><div class="mn-word-grid">'+groups[c].filter(q=>q.favorite).slice().sort((a,b)=>a.question.localeCompare(b.question,'ko')).map(buildMemoRowHtml).join('')+'</div></div></div>').join(''):'<div class="empty">단어의 ☆를 누르면 여기에 담겨요.</div>';
+ }else if(!folder||!alias){
    const list=folder?aliases:parents;
    const cards=list.map((g,i)=>{const stats=progress(g.rows),label=folder?g.label:g.name;
      return '<button type="button" class="mn-card '+(folder?'mn-book':'mn-folder')+'" data-mn-color="'+mnColor(folder?folder.name:g.name)+'" data-mn-card="'+i+'"><div class="mn-card-top"><span class="mn-icon">'+mnIcon(folder?'book':'folder')+'</span><span class="mn-count">'+stats.total+'개</span></div><strong>'+escapeHtml(label)+'</strong>'+(!folder?'<span class="mn-small">'+unitAliases(g.rows,org).length+'개 단원</span>':'')+meter(stats)+'</button>';}).join('');
-   content=(list.length?'<label class="mn-search-wrap"><input class="mn-search" type="search" placeholder="'+(folder?'단원 검색':'카테고리 검색')+'" aria-label="'+(folder?'단원 검색':'카테고리 검색')+'"></label><div class="mn-card-grid">'+cards+'</div><p class="mn-no-results" hidden>검색 결과가 없어요.</p>':'<div class="empty"><span class="display">'+(folder?'아직 단원이 없어요':'암기 리스트가 비어있어요')+'</span>'+(folder?'카테고리 관리에서 단원을 이동할 수 있어요.':'넣기 탭에서 암기 항목을 추가해 보세요.')+'</div>');
+   content=(list.length?'<div class="mn-card-grid">'+cards+'</div><p class="mn-no-results" hidden>검색 결과가 없어요.</p>':'<div class="empty"><span class="display">'+(folder?'아직 단원이 없어요':'암기 리스트가 비어있어요')+'</span>'+(folder?'카테고리 관리에서 단원을 이동할 수 있어요.':'넣기 탭에서 암기 항목을 추가해 보세요.')+'</div>');
  }else{
    const noteTools='<div class="mn-note-tools"><span>단어를 눌러 뜻을 확인하세요.</span><button type="button" class="mn-quiet" data-mn-reveal>뜻 모두 보기</button></div>';
    content=noteTools+alias.rows.map(([cat])=>{
@@ -6082,26 +6122,30 @@ function renderMemoList(){
 
 
  }
- const indexTabs='<nav class="mn-index" aria-label="카테고리 색인"><button type="button" class="mn-index-tab mn-index-all" data-mn-index="-1" '+(!folder?'aria-current="page"':'')+'>'+mnIcon('book')+'<span>전체 노트</span></button>'+parents.map((g,i)=>'<button type="button" class="mn-index-tab" data-mn-color="'+mnColor(g.name)+'" data-mn-index="'+i+'" '+(folder?.name===g.name?'aria-current="page"':'')+'>'+mnIcon('folder')+'<span>'+escapeHtml(g.name)+'</span></button>').join('')+'</nav>';
- container.classList.add('mn-view','mn-binder');container.innerHTML='<div class="mn-binder-shell">'+indexTabs+'<section class="mn-page" aria-label="학습 노트" data-mn-color="'+mnColor(folder?.name||'전체')+'">'+header+content+'</section></div>';
- container.querySelectorAll('[data-mn-index]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.mnIndex;if(i===-1)mnNavigate(null);else if(parents[i])mnNavigate(parents[i].name);});
+ const indexTabs='<nav class="mn-index" aria-label="카테고리 색인"><button type="button" class="mn-index-tab mn-index-favorite" data-mn-index="-2" '+(MN.favorite?'aria-current="page"':'')+'>'+mnIcon('star')+'<span>즐겨찾기</span></button><button type="button" class="mn-index-tab mn-index-all" data-mn-index="-1" '+(!folder&&!MN.favorite?'aria-current="page"':'')+'>'+mnIcon('book')+'<span>전체 노트</span></button>'+parents.map((g,i)=>'<button type="button" class="mn-index-tab" data-mn-color="'+mnColor(g.name)+'" data-mn-index="'+i+'" '+(folder?.name===g.name?'aria-current="page"':'')+'>'+mnIcon('folder')+'<span>'+escapeHtml(g.name)+'</span></button>').join('')+'</nav>';
+ container.classList.add('mn-view','mn-binder');container.innerHTML='<div class="mn-binder-shell"><div class="mn-rail-box">'+indexTabs+'<div class="mn-toolbox" aria-label="카테고리 도구"><button type="button" class="mn-tool" data-mn-search-toggle aria-label="'+(folder?'단원 검색':'카테고리 검색')+'" title="검색" aria-expanded="false">'+mnIcon('search')+'</button>'+manage+'<div class="mn-search-pop" hidden><input class="mn-search" type="search" placeholder="'+(folder?'단원 검색':'카테고리 검색')+'" aria-label="'+(folder?'단원 검색':'카테고리 검색')+'"></div></div></div><section class="mn-page" aria-label="학습 노트" data-mn-color="'+mnColor(folder?.name||'전체')+'">'+header+content+'</section></div>';
+ container.querySelectorAll('[data-mn-index]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.mnIndex;if(i===-2)mnNavigate(null,null,true);else if(i===-1)mnNavigate(null);else if(parents[i])mnNavigate(parents[i].name);});
  const index=container.querySelector('.mn-index'),active=index.querySelector('[aria-current="page"]');
  if(active&&index.scrollWidth>index.clientWidth){index.scrollLeft=Math.max(0,active.offsetLeft-index.offsetLeft-(index.clientWidth-active.offsetWidth)/2);}
 
  container.querySelector('[data-unit-manage]').onclick=unitManagerOpen;
  const back=container.querySelector('.mn-back');if(back)back.onclick=()=>mnNavigate(alias?folder.name:null);
- const search=container.querySelector('.mn-search');
- if(search)search.oninput=()=>{const needle=search.value.trim(),cards=[...container.querySelectorAll('[data-mn-card]')];cards.forEach((card,i)=>{const g=(folder?aliases:parents)[i];card.hidden=!!needle&&!unitMatches(folder?g.label:g.name,needle)&&!g.rows.some(([n])=>unitMatches(unitTitle(n,org),needle));});container.querySelector('.mn-no-results').hidden=cards.some(c=>!c.hidden);};
+ const search=container.querySelector('.mn-search'),searchToggle=container.querySelector('[data-mn-search-toggle]'),searchPop=container.querySelector('.mn-search-pop');
+ const closeSearch=()=>{searchPop.hidden=true;searchToggle.setAttribute('aria-expanded','false');search.value='';search.dispatchEvent(new Event('input'));};
+ searchToggle.onclick=()=>{if(alias||MN.favorite){mnNavigate(null);document.querySelector('#memo-list [data-mn-search-toggle]').click();return;}if(searchPop.hidden){searchPop.hidden=false;searchToggle.setAttribute('aria-expanded','true');search.focus();}else closeSearch();};
+ search.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();searchToggle.focus();}});
+ if(search)search.oninput=()=>{const needle=search.value.trim(),cards=[...container.querySelectorAll('[data-mn-card]')];cards.forEach((card,i)=>{const g=(folder?aliases:parents)[i];card.hidden=!!needle&&!unitMatches(folder?g.label:g.name,needle)&&!g.rows.some(([n])=>unitMatches(unitTitle(n,org),needle));});const empty=container.querySelector('.mn-no-results');if(empty)empty.hidden=cards.some(c=>!c.hidden);};
  container.querySelectorAll('[data-mn-card]').forEach(btn=>btn.onclick=()=>{const item=(folder?aliases:parents)[+btn.dataset.mnCard];if(item)mnNavigate(folder?folder.name:item.name,folder?item.key:null);});
  const flash=container.querySelector('[data-mn-flash]'),test=container.querySelector('[data-mn-test]');
  if(flash){flash.disabled=!scoped.some(flOk);flash.onclick=()=>flOpen(scoped.filter(flOk),'');}
  if(test){test.disabled=!scoped.some(flOk);test.onclick=()=>wtOpen(scoped.filter(flOk));}
- if(!alias)return;
+ if(!alias&&!MN.favorite)return;
+ if(MN.favorite&&!scoped.length)return;
  for(const row of container.querySelectorAll('.memo-row'))if(revealed.has(row.dataset.id))row.classList.add('revealed');
  for(const details of container.querySelectorAll('.mn-admin'))if(editing.has(details.closest('.memo-group').dataset.cat)||memoSelCat===details.closest('.memo-group').dataset.cat)details.open=true;
 
- attachMemoRowHandlers(container,renderMemoList,false);
- attachRevealAll(container);attachMemoSelect(container);
+ attachMemoRowHandlers(container,renderMemoList,MN.favorite);
+ attachRevealAll(container);if(!MN.favorite)attachMemoSelect(container);
  const syncAll=()=>{const rows=[...container.querySelectorAll('.memo-row')],all=rows.length&&rows.every(r=>r.classList.contains('revealed'));container.querySelector('[data-mn-reveal]').textContent=all?'뜻 모두 숨기기':'뜻 모두 보기';for(const row of rows){const a=row.querySelector('.memo-click-area');if(a)a.setAttribute('aria-expanded',String(row.classList.contains('revealed')));const def=row.querySelector('.memo-def');if(def)def.setAttribute('aria-hidden',String(!row.classList.contains('revealed')));}};
  for(const area of container.querySelectorAll('.memo-click-area')){area.setAttribute('role','button');area.tabIndex=0;area.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();area.click();}});area.addEventListener('click',syncAll);}
  container.querySelectorAll('.memo-reveal-all-btn').forEach(b=>b.addEventListener('click',syncAll));
@@ -14352,25 +14396,11 @@ const Voyage=(()=>{
      else if(!e.shiftKey&&document.activeElement===focus.at(-1)){e.preventDefault();focus[0]?.focus();}
    }
  },true);
- const levels=[1,5,10,20,30,50,75,100],names=['종이배','작은 나룻배','돛단배','탐험선','범선','방주','대양 탐험선','전설의 항해사'];
- function ship(i=0){
-   const sail='<path d="M80 16v56M76 22 42 62h34z" fill="white"/><path d="M84 29v33h27z" fill="#ffd43b"/>';
-   const hull=i===0?'<path fill="white" d="M31 56l51-33 36 33"/><path fill="#ffd43b" d="m16 49 66 16 62-16-22 33H39z"/><path d="m82 23 0 42 40 17M39 82l43-17"/>':
-     (i===1?'<path stroke-width="5" d="M44 45l60 42M120 45 60 86"/>':i===5?'<path d="M30 59V39l50-23 50 23v23" fill="#fff"/><path d="M19 41 80 11l61 30M68 59V40h24v19M46 44h7m54 0h7"/>':sail+(i>2?'<path d="M32 32v32m0-28L9 60h23" fill="#fff"/>':'')+(i>3?'<path d="M122 25v42m0-36 24 30h-24" fill="#ffd43b"/>':''))+'<path d="M13 62h134l-24 23H36z" fill="#ffd43b"/><path d="M37 71h85"/>';
-   return '<svg class="v-boat" viewBox="0 0 160 105" fill="none" stroke="#141719" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" aria-hidden="true"><path d="M27 16v12m-6-6h12m100 7v10m-5-5h10" stroke="#edb900"/><g>'+hull+'</g><path d="M19 91q8-5 17 0t17 0t17 0t17 0t17 0t17 0t17 0M56 99h45"/></svg>';
- }
- function growth(){
-   const days=Object.keys(data.history||{}).filter(d=>histDay(d).done).sort();
-   let n=0,best=0,last,bonus=0,total=0,correct=0;
-   for(const d of days){const v=histDay(d);total+=v.done;correct+=v.correct;n=last&&addDays(last,1)===d?n+1:1;last=d;best=Math.max(best,n);if(n%3===0)bonus+=25;}
-   const xp=total*5+correct*5+bonus+(window.ArkCore?.focusStats(data).xp||0),level=Math.min(100,1+Math.floor(xp/200));
-   const i=levels.filter(x=>level>=x).length-1;
-   return {level,xp,i,best,total,days:days.length,correct};
- }
+ function studyStamp(){return '<span class="study-stamp" aria-hidden="true">✓</span>';}
  function home(){
-   const a=growth(),x=el('v-home');
-   x.innerHTML='<button id="v-trip">'+(data.boat?.paint||data.boat?.flag||a.i>5?vessel(a.i,data.boat||{}):ship(a.i))+'<span><b>Lv.'+a.level+' · '+esc(data.boat?.name||names[a.i])+'</b>'+meter(a.level===100?100:a.xp%200/2)+'</span></button><button id="v-coach">'+icon('ai')+' 학습 코치</button>';
-   el('v-trip').onclick=voyageView;el('v-coach').onclick=coach;
+   const x=el('v-home');
+   x.innerHTML='<button id="v-coach">'+icon('ai')+' 학습 코치</button>';
+   el('v-coach').onclick=coach;
    const ongoing=readExam();el('v-mock-label').textContent=ongoing?(ongoing.end<=Date.now()?'시간 종료 · 결과 확인':'이어서 풀기'):'시간 설정 · OMR';
  }
  const colors=['#ffd43b','#ffbd89','#83dfc4','#91cdfc','#cfb7ff','#ff9d96'];
@@ -14601,7 +14631,7 @@ const Voyage=(()=>{
    const groups=new Map(),all=data.exams||[],prev=all.slice(0,all.indexOf(r)).reverse().find(x=>x.cat===r.cat);
    r.rows.forEach(x=>{const g=groups.get(x.part)||[0,0];g[1]++;if(x.a===x.right)g[0]++;groups.set(x.part,g);});
    const weak=new Set(r.rows.filter(x=>x.a!==x.right||x.guess).map(x=>x.id)),quiz=data.questions.filter(q=>weak.has(q.id));
-   modal('시험 결과','<div class="v-card v-center">'+ship(growth().i)+'<h2>'+percent(r)+'% · '+r.correct+' / '+r.n+'</h2><p>'+(r.expired?'시간 종료 · ':'')+durationText(r.duration)+' 소요'+(prev?' · 직전 시험 대비 '+(percent(r)-percent(prev)>0?'+':'')+(percent(r)-percent(prev))+'%p':'')+'</p></div><div class="v-card">'+[...groups].map(([k,v])=>'<div class="v-row"><b>'+esc(k)+'</b><span>'+v[0]+' / '+v[1]+'</span></div>'+meter(100*v[0]/v[1])).join('')+'</div><h3>오답과 확신 없는 문제 · '+weak.size+'개</h3>'+
+   modal('시험 결과','<div class="v-card v-center">'+studyStamp()+'<h2>'+percent(r)+'% · '+r.correct+' / '+r.n+'</h2><p>'+(r.expired?'시간 종료 · ':'')+durationText(r.duration)+' 소요'+(prev?' · 직전 시험 대비 '+(percent(r)-percent(prev)>0?'+':'')+(percent(r)-percent(prev))+'%p':'')+'</p></div><div class="v-card">'+[...groups].map(([k,v])=>'<div class="v-row"><b>'+esc(k)+'</b><span>'+v[0]+' / '+v[1]+'</span></div>'+meter(100*v[0]/v[1])).join('')+'</div><h3>오답과 확신 없는 문제 · '+weak.size+'개</h3>'+
      (quiz.length?btn('v-ex-variant','변형 문제 준비하기'):'')+'<div class="v-card">'+r.rows.map((x,i)=>'<details '+(x.a!==x.right||x.guess?'open':'')+'><summary>'+(i+1)+'번 · '+(x.right===x.a?(x.guess?'찍은 정답':'정답'):'오답')+' · '+x.sec+'초</summary><p>'+esc(items?.[i]?.question||x.question)+'</p><b>내 답 '+esc(x.a||'미응답')+' → '+esc(x.right)+' · '+esc(items?.[i]?.choices[x.right]||x.solution)+'</b><p>'+esc(items?.[i]?.explanation||x.explanation)+'</p></details>').join('')+'</div>'+btn('v-ex-end','마치기','dark'),examMenu);
    const rows=[...body.querySelectorAll('details')];
    const index=new Map(data.questions.map(q=>[q.id,q]));
@@ -14780,7 +14810,9 @@ const Voyage=(()=>{
    const box=document.createElement('div');container.prepend(box);box.className='v-tools';
    const paths=new Set();
    data.notes.forEach(n=>{const arr=(n.part||'기타').split('/');for(let i=1;i<=Math.min(arr.length,12);i++)paths.add(arr.slice(0,i).join('/'));});
-   box.innerHTML='<input type="search" placeholder="제목 · 본문 · 북마크 검색" id="v-find"><div class="v-flex"><select id="v-folders" aria-label="폴더"><option value="">모든 폴더</option>'+[...paths].sort(naturalCompare).map(p=>'<option value="'+attr(p)+'">'+esc(p.split('/').join(' › '))+'</option>').join('')+'</select>'+btn('v-pins',icon('star')+' 북마크')+'</div>'+btn('v-all','문제 · 단어 · 일지도 함께 찾기');
+   box.innerHTML='<div class="sn-tool-row"><button type="button" id="sn-tools-toggle" class="mn-tool" aria-label="요점 검색 및 폴더 선택" title="요점 검색 및 폴더 선택" aria-expanded="false">'+mnIcon('search')+'</button><button type="button" class="mn-tool" id="v-pins" aria-label="북마크" title="북마크" aria-pressed="false">'+mnIcon('star')+'</button><button type="button" class="mn-tool" id="v-all" aria-label="공책 통합 검색" title="공책 통합 검색">'+mnIcon('book')+mnIcon('search')+'</button></div><div class="sn-tool-panel" hidden><input type="search" placeholder="제목 · 본문 · 북마크 검색" aria-label="요점 검색" id="v-find"><select id="v-folders" aria-label="폴더"><option value="">모든 폴더</option>'+[...paths].sort(naturalCompare).map(p=>'<option value="'+attr(p)+'">'+esc(p.split('/').join(' › '))+'</option>').join('')+'</select></div>';
+   const toggle=el('sn-tools-toggle'),panel=box.querySelector('.sn-tool-panel');
+   toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)el('v-find').focus();};
    const find=el('v-find'),filter=el('v-folders'),pin=el('v-pins'),bank=new Map(data.notes.map(n=>[n.id,n]));
    let only=false,drag=null;
    function apply(){
@@ -14926,7 +14958,7 @@ const Voyage=(()=>{
  el('v-exam').onclick=examMenu;
  el('cover-screen').setAttribute('tabindex','0');
  el('cover-screen').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el('cover-screen').click();}};
- el('v-intro').innerHTML=ship(0);
+ el('v-intro').innerHTML=studyStamp();
  function guess(where){
    const label=document.createElement('label');label.className='v-check';label.innerHTML='<input type="checkbox"> 확신 없이 골랐어요';where.before(label);return label.firstChild;
  }
@@ -15482,7 +15514,7 @@ const Voyage=(()=>{
  function practice(list,i,points,back,finish){
    const q=list[i];
    if(!q){
-     modal('연습 결과','<div class="v-card v-center">'+ship(0)+'<h2>'+points+' / '+list.length+'개 정답</h2><p>연습 결과는 원래 복습 일정에 영향을 주지 않아요.</p><div id="f-score"></div></div>'+btn('f-done','돌아가기','dark'),back);
+     modal('연습 결과','<div class="v-card v-center">'+studyStamp()+'<h2>'+points+' / '+list.length+'개 정답</h2><p>연습 결과는 원래 복습 일정에 영향을 주지 않아요.</p><div id="f-score"></div></div>'+btn('f-done','돌아가기','dark'),back);
      el('f-done').onclick=back;if(finish)finish(points);return;
    }
    const options=Object.entries(q.choices||{}).filter(([k,v])=>v);
@@ -15501,46 +15533,6 @@ const Voyage=(()=>{
  function archiveTools(container){
    const bank=new Map(data.questions.map(q=>[String(q.id),q]));
    container.querySelectorAll('.note-item').forEach(row=>{const q=bank.get(row.dataset.id);if(!q)return;const tools=document.createElement('div');tools.className='f-actions';tools.innerHTML='<button class="v-btn">AI 개인 교사</button>';tools.firstChild.onclick=()=>teacher(q);reasonButton(q,tools);row.querySelector('.note-item-body').append(tools);});
- }
-
- const ports=['종이배','나룻배','돛단배','탐험선','범선','방주 호','대양 탐험선','전설의 항해사'];
- const paints=['#ffd43b','#ff9476','#85dbc2','#7bcaff','#bfadfb','#ffaccc'];
- const flags=['없음','삼각기','별','두 줄 깃발'];
- function vessel(i,style={}){
-   const paint=paints[style.paint]||paints[0],hull=ship(Math.min(4,i)).replaceAll('#ffd43b',paint);
-   const flag=['','<path d="M80 29V5l21 6-21 7" fill="#fb7d60"/>','<path d="M80 2l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#f6b01d"/>','<path d="M80 27V3h25l-8 6 8 7H80" fill="#83dfc4"/>'][style.flag]||'';
-   const cabin='<path d="M30 60l8-24h25V22h32v14h23l12 24z" fill="white"/><path d="M44 48h70M72 30h14M18 61h126l-24 23H37z" fill="'+paint+'"/><path d="M43 71h72"/>';
-   const hull2=i<5?hull:hull.replace(/<g>.*?<\/g>/,'<g>'+cabin+(i>=6?'<path d="M52 36V20h-9v16M109 36V20h9v16" fill="'+paint+'"/><path d="M18 61H5m137 0h13"/>':'')+(i>=7?'<path fill="#ffd43b" d="M26 42 20 22l10 7 7-14 5 14 10-6-4 19z"/>':'')+'</g>');
-   return hull2.replace('</g>',flag+'</g>');
- }
- function routeMap(a,style){
-   const pts=levels.map((l,i)=>[i%2?218:62,55+98*i]);
-   const travel=pts.map(([x,y],i)=>i?'C'+pts[i-1][0]+' '+(y-38)+' '+x+' '+(y-60)+' '+x+' '+y:'M'+x+' '+y).join(' ');
-   return '<div class="f-route"><svg viewBox="0 0 280 800" preserveAspectRatio="none" aria-hidden="true"><path d="'+travel+'" fill="none" stroke="var(--pencil)" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 7" opacity=".55"/></svg>'+levels.map((l,i)=>'<div class="f-port '+(a.i===i?'here':i>a.i?'later':'')+'"><div>'+vessel(i,i<=a.i?style:{})+'<span><small>Lv.'+l+(i===a.i?' · 현재':'')+'</small><b>'+ports[i]+'</b></span></div></div>').join('')+'</div>';
- }
- function voyageView(){
-   const a=growth(),style={paint:0,flag:0,...data.boat};
-   const earned=[['첫 출항',a.total,1],['연속 학습',a.best,7],['정답 수',a.correct,100],['모의고사',data.exams?.length||0,1],['숙달한 카드',data.questions.filter(q=>q.mastered).length,goalTarget()],['학습한 날',a.days,30],['북마크한 공책 글',data.notes.filter(n=>n.pins?.length).length,3],['오답 분류',data.questions.filter(q=>causes(q).length).length,5]];
-   modal('나의 항해','<div id="f-port" class="v-card v-center v-port"><div id="f-boat"></div><h2 id="f-name"></h2><p>Lv.'+a.level+' · '+ports[a.i]+' · '+a.xp.toLocaleString()+' XP</p>'+meter(a.level===100?100:a.xp%200/2)+'<p>'+(a.level===100?'모든 항구에 도착했어요.':'다음 레벨까지 '+(200-a.xp%200)+' XP')+'</p><small>한 문제 5 XP · 정답 5 XP 추가 · 연속 3일마다 25 XP</small></div><div class="f-tabs">'+['항해 지도','배 꾸미기','업적'].map((t,i)=>'<button class="v-btn" data-port="'+i+'">'+t+'</button>').join('')+'</div><div id="f-bay"></div>');
-   const bay=el('f-bay');
-   function preview(){el('f-boat').innerHTML=vessel(a.i,style);el('f-name').textContent=style.name||ports[a.i];}
-   function tab(which){
-     body.querySelectorAll('[data-port]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.port===which)));
-     if(which===0)bay.innerHTML=routeMap(a,style);
-     if(which===2)bay.innerHTML='<div class="v-card"><h3>달성한 업적 '+earned.filter(x=>x[1]>=x[2]).length+' / '+earned.length+'</h3>'+earned.map(([label,n,m])=>'<div class="v-row"><b>'+(n>=m?'✓ ':'')+label+'</b><small>'+Math.min(n,m)+' / '+m+'</small></div>'+meter(n/m*100)).join('')+'</div>';
-     if(which!==1)return;
-     bay.innerHTML='<div class="v-card"><label>배 이름<input id="f-shipname" maxlength="14" value="'+attr(style.name||'')+'" placeholder="'+ports[a.i]+'"></label><h3>선체 색상</h3><div class="v-swatches">'+paints.map((c,i)=>'<button data-paint="'+i+'" style="--skin:'+c+'" aria-pressed="'+(style.paint===i)+'">'+['노랑','살구','민트','하늘','보라','분홍'][i]+'</button>').join('')+'</div><h3>깃발</h3><div class="f-tags">'+flags.map((t,i)=>'<button class="v-btn" data-flag="'+i+'" aria-pressed="'+(style.flag===i)+'">'+t+'</button>').join('')+'</div>'+btn('f-boat-save','내 배 저장','dark')+'</div><h3>공책 표지와 테마</h3><div class="v-swatches">'+colors.map((c,i)=>'<button data-skin="'+i+'" style="--skin:'+c+'" '+(i>a.i?'disabled':'')+' aria-pressed="'+((data.skin||0)===i)+'">'+(i>a.i?'Lv.'+levels[i]:['노랑','살구','민트','하늘','라일락','산호'][i])+'</button>').join('')+'</div>';
-     el('f-shipname').oninput=e=>{style.name=e.target.value.trim();preview();};
-     for(const k of ['paint','flag','skin']){
-       const buttons=bay.querySelectorAll('[data-'+k+']');
-       buttons.forEach(b=>b.onclick=()=>{
-         buttons.forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
-         if(k==='skin'){data.skin=+b.dataset.skin;skin();saveData();}else{style[k]=+b.dataset[k];preview();}
-       });
-     }
-     el('f-boat-save').onclick=async()=>{data.boat={...style};if(await saveData()){home();tab(0);showToast('배를 저장했어요.');body.scrollTop=0;}};
-   }
-   body.querySelectorAll('[data-port]').forEach(b=>b.onclick=()=>tab(+b.dataset.port));preview();tab(0);
  }
 
  const deskStorage='noah-share-f1';
@@ -15647,7 +15639,7 @@ const Voyage=(()=>{
  }
  window.addEventListener('hashchange',intake);
 
- return {modal,close,coach,teacher,teacherList,customExam,planner,errorsView,shareHome,accountView,voyageView,practice,vessel,growth,intake,scheduled,reviewTools,archiveTools,documents,onSave,flushDraft,localRecords,highlight,home,guess,markGuess,skin,cover,stats,scanTool,audit,place,arrange,noteList,editor,recover,cache,clearDraft,changed,undo,saved};
+ return {modal,close,coach,teacher,teacherList,customExam,planner,errorsView,shareHome,accountView,practice,intake,scheduled,reviewTools,archiveTools,documents,onSave,flushDraft,localRecords,highlight,home,guess,markGuess,skin,cover,stats,scanTool,audit,place,arrange,noteList,editor,recover,cache,clearDraft,changed,undo,saved};
 })();
 
 /* 저장본 찾기. 조회와 복사를 분리하고 서버에는 쓰지 않는다. */

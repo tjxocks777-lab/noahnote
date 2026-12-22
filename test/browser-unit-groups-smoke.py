@@ -57,7 +57,8 @@ with sync_playwright() as p:
         assert page.evaluate('JSON.stringify(data)===before')
         page.evaluate('renderMemoList()')
         assert page.locator('#memo-list .mn-folder').count()==3
-        assert page.locator('.mn-index-tab').count()==4
+        assert page.locator('.mn-index-tab').count()==5
+        assert page.locator('.mn-index-tab').first.inner_text()=='즐겨찾기'
         assert page.locator('.mn-index-tab[aria-current="page"]').inner_text()=='전체 노트'
         assert page.locator('.mn-page').is_visible()
         page.locator('.mn-index-tab').filter(has_text='형용사').click()
@@ -76,6 +77,7 @@ with sync_playwright() as p:
         assert page.locator('#memo-list .memo-row').count()==0
         page.click('[data-mn-flash]')
         assert page.evaluate("JSON.stringify(flashed)===JSON.stringify(['1','2'])")
+        page.locator('[data-mn-search-toggle]').click()
         page.fill('.mn-search','단독자동사')
         assert page.locator('.mn-book:visible').count()==1
         page.locator('.mn-book:visible').click()
