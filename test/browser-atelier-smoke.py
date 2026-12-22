@@ -17,8 +17,12 @@ try:
             page=b.new_page(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce',**({'user_agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15','is_mobile':True,'has_touch':True} if width==390 else {}))
             if width==390: page.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
             page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
+            page.add_init_script("localStorage.setItem('noah-note-prefs', JSON.stringify({font:"+repr('hand' if width==390 else 'round')+",theme:'default',fs:'1'}))")
             page.goto(base)
             page.wait_for_function('dataReady===true')
+            assert page.locator('html').get_attribute('data-font') is None
+            assert 'Noto Sans KR' in page.locator('.picker-title').evaluate('(el)=>getComputedStyle(el).fontFamily')
+            assert page.locator('#pf-font [data-v=hand],#pf-font [data-v=round]').count()==0
             if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
             assert not page.locator('#rescue').evaluate('(el)=>el.open')
             assert page.locator('#nn-tools-picker').is_hidden()
@@ -41,7 +45,7 @@ try:
                 page.locator('[data-na-tab='+tab+']').click()
                 assert page.locator('[data-na-tab='+tab+']').get_attribute('aria-selected')=='true'
                 if tab in ('note','memo','journal'):
-                    assert page.locator('#panel-memo>.wa-only-title').is_hidden()
+                    assert page.locator('#panel-memo>.wa-only-title').count()==0
                     assert page.locator('.wa-general-title').count()==0
                 if tab=='scaninput':
                     page.locator('#tut .tut-skip').wait_for(state='visible')
@@ -54,7 +58,7 @@ try:
             assert page.locator('.wa-book-card:visible').count()==1
             page.locator('.wa-book-card:visible').click()
             assert page.locator('.wa-unit:visible').count()==1
-            assert page.locator('.wa-page-title').inner_text()=='문제모음'
+            assert page.locator('#panel-memo>.wa-only-title,.wa-page-title').count()==0
             assert page.locator('.wa-unit:visible .note-item:visible').count()==1
             assert 'following address' in page.locator('.wa-unit:visible .note-item:visible .wa-question-text').inner_text()
             assert page.locator('.wa-unit:visible .wa-choice:visible').count()==2
@@ -86,8 +90,17 @@ try:
             page.locator('[data-na-tab=settings]').click()
             assert page.locator('#na-font').evaluate("(el)=>el.getBoundingClientRect().right<=el.parentElement.getBoundingClientRect().right+1")
             assert page.locator('#na-paper').evaluate("(el)=>el.getBoundingClientRect().width>90")
+            assert page.locator('#na-font option[value=handwritten]').count()==0
+            # Retired notebook font is safely normalized on reopening, without touching learning data.
+            page.evaluate("let a=JSON.parse(localStorage.getItem('noah-atelier-v7-appearance'));a.TEST.interior='handwritten';localStorage.setItem('noah-atelier-v7-appearance',JSON.stringify(a))")
+            page.locator('#switch-subject-btn').click()
+            page.locator('#subject-list .subject-row').first.click()
+            page.wait_for_function("document.getElementById('app-shell').dataset.naInterior==='editorial'")
+            page.locator('[data-na-tab=settings]').click()
+            assert page.locator('#na-font').input_value()=='editorial'
+            assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             # Each typography choice updates settings titles, form fields, tabs, and group labels together.
-            for key,body,head in [('editorial','InteriorDM','AtelierCormorant'),('classic','AtelierLora','AtelierPlayfair'),('modern','InteriorDM','InteriorDM'),('focus','InteriorInter','InteriorInter'),('academic','InteriorMerriweather','InteriorMerriweather'),('handwritten','InteriorCaveat','InteriorCaveat'),('quiet','InteriorInter','InteriorInter'),('softline','InteriorManrope','InteriorManrope'),('french','InteriorJost','AtelierCormorant'),('atelier','InteriorManrope','InteriorFraunces')]:
+            for key,body,head in [('editorial','InteriorDM','AtelierCormorant'),('classic','AtelierLora','AtelierPlayfair'),('modern','InteriorDM','InteriorDM'),('focus','InteriorInter','InteriorInter'),('academic','InteriorMerriweather','InteriorMerriweather'),('quiet','InteriorInter','InteriorInter'),('softline','InteriorManrope','InteriorManrope'),('french','InteriorJost','AtelierCormorant'),('atelier','InteriorManrope','InteriorFraunces')]:
                 page.locator('#na-font').select_option(key)
                 for selector in ['#na-font','#na-paper','#settings-search','#na-edit-cover','#na-tabs button','#panel-settings .sb-tt','#panel-settings .sb-tt small','#beta-block .btn']:
                     assert body in page.locator(selector).first.evaluate('(el)=>getComputedStyle(el).fontFamily'), (key,selector)
