@@ -16,7 +16,7 @@ assert.ok(process.env.NOAH_FIXTURE_ADMIN_KEY?.length>=16,'isolated ephemeral key
 const env={NOAH_KV:makeKV(),BETA_ADMIN_KEY:process.env.NOAH_FIXTURE_ADMIN_KEY,SCAN_CODE:'isolated-owner-only',GEMINI_API_KEY:'fixture-only',AI_LEDGER:{idFromName:x=>x,get:()=>({fetch:(url,options)=>ledger.fetch(new Request(url,options))})},ASSETS:{fetch:async req=>{
   const pathname=new URL(req.url).pathname,file=pathname==='/'?'index.html':pathname.slice(1);
   if(!/^[a-zA-Z0-9_.-]+$/.test(file))return new Response(null,{status:404});
-  try{return new Response(readFileSync(resolve(file)),{headers:{'Content-Type':({'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'})[extname(file)]||'text/plain'}});}catch{return new Response(null,{status:404});}
+  try{return new Response(readFileSync(resolve(file)),{headers:{'Content-Type':({'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.icc':'application/octet-stream','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'})[extname(file)]||'text/plain'}});}catch{return new Response(null,{status:404});}
 }}};
 globalThis.fetch=async(url,opts)=>{
   assert.match(String(url),/^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-3\.5-flash-lite:generateContent$/);

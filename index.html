@@ -2497,7 +2497,7 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
 </div><h2>한 번에 모아 담아요</h2><p>문제지와 정답표를 함께 올려 보세요.</p>
       <div class="scan-btns">
         <label class="file-label" for="scan-file"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 16l5-5 4 4 4-3 5 5M15 9h.1"/></svg>사진 · PDF</label>
-        <input type="file" id="scan-file" accept="image/*,application/pdf" multiple style="display:none;">
+        <input type="file" id="scan-file" accept="image/*,application/pdf,.pdf" multiple style="display:none;">
         <label class="file-label" for="scan-cam"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h5l2-3h4l2 3h5v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>카메라</label>
         <input type="file" id="scan-cam" accept="image/*" capture="environment" style="display:none;">
       </div>
@@ -2708,7 +2708,7 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT112-PDFQA</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT113-PDFLOCAL</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -2962,7 +2962,7 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
         <button id="cz-pdf">PDF 가져오기</button>
         <button id="cz-img">사진 읽기 · AI</button>
       </div>
-      <input type="file" id="cz-pdf-in" accept="application/pdf" style="display:none;">
+      <input type="file" id="cz-pdf-in" accept="application/pdf,.pdf" style="display:none;">
       <input type="file" id="cz-img-in" accept="image/*" multiple style="display:none;">
       <p class="mm-info" id="cz-info1"></p>
     </div>
@@ -2997,7 +2997,7 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
     <button class="ne-small" id="ne-attach-btn">사진·PDF</button>
     <button class="ne-small" id="ne-mm-btn">마인드맵</button>
     <button class="ne-small" id="ne-cz-btn">글 빈칸</button>
-    <input type="file" id="ne-attach-input" accept="image/*,application/pdf" multiple style="display:none;">
+    <input type="file" id="ne-attach-input" accept="image/*,application/pdf,.pdf" multiple style="display:none;">
   </div>
   <div class="ne-tools ne-pen-row" id="ne-pen-row"><select id="v-pen" aria-label="펜 종류"><option value="normal">기본 펜</option><option value="fine">세필</option><option value="bold">매직</option><option value="chisel">각진 형광펜</option><option value="wash">연한 형광펜</option></select>
     <span class="ne-label ne-colors-only">색</span>
@@ -4597,8 +4597,9 @@ async function neCompressImage(file, maxSide){
   const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0,0,w,h); c.drawImage(b.src, 0, 0, w, h);
   return { blob: await canvasToJpeg(cv, 0.82), ar: h/w };
 }
-const pdfEngineBase = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
-const loadPdfJs = window.NoahPdfQuick.engineLoader(()=>import(pdfEngineBase+'pdf.min.mjs'),pdfEngineBase+'pdf.worker.min.mjs');
+// Same-origin, pinned legacy PDF.js: no third-party CDN or cross-origin worker is required.
+const pdfEngineBase = new URL('.',document.baseURI).href;
+const loadPdfJs = window.NoahPdfQuick.engineLoader(attempt=>import(pdfEngineBase+'pdf-engine-5.6.205.mjs'+(attempt>1?'?retry='+attempt:'')),pdfEngineBase+'pdf-worker-5.6.205.mjs');
 async function neRenderPdf(file,limit=20,current=()=>true){
   const K=window.NoahPdfQuick;
   return K.withDocument(file,loadPdfJs,async pdf=>{
@@ -7505,7 +7506,8 @@ function addScanFiles(list){
   const all = Array.from(list||[]);
   const pdf = all.find(f=>f.type==='application/pdf' || /\.pdf$/i.test(f.name||''));
   if(pdf){ openPdfPick(pdf); }
-  const fs = all.filter(f=>!(f===pdf) && (!f.type || f.type.startsWith('image/')));
+  const fs = all.filter(f=>f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name||'')&&(!f.type||f.type.startsWith('image/')));
+  if(all.filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'')).length>1)showToast('PDF는 한 번에 한 파일씩 선택해 주세요.');
   if(!fs.length) return;
   const room = SCAN_MAX - scanFiles.length;
   if(fs.length > room) showToast(`한 번에 최대 ${SCAN_MAX}장까지만 돼요`);
@@ -9280,7 +9282,7 @@ async function openPdfPick(file){
   const observer=new MutationObserver(()=>{if(!current())dispose();});observer.observe(body,{childList:true});observer.observe(panel,{attributes:true,attributeFilter:['style','hidden']});
   try{if(!await K.validFile(file))throw Error('유효한 30MB 이하 PDF를 선택하세요.');const lib=await loadPdfJs();if(!current()){dispose();return;}const bytes=await K.readBytes(file);if(!current()){dispose();return;}
     job=K.openTask(lib,bytes);pdf=await job.promise;if(!current()){dispose();return;}}
-  catch(e){if(current())body.innerHTML='<div class="st-note">PDF를 열지 못했어요. 파일과 인터넷 연결을 확인해 주세요.</div>';dispose();return;}
+  catch(e){if(current()){const message=!file||file.size>30*1024*1024?'30MB 이하 PDF를 선택해 주세요.':e.message==='유효한 30MB 이하 PDF를 선택하세요.'?'PDF 파일을 읽지 못했어요. 파일이 완전히 다운로드되었는지 확인해 주세요.':K?.explainError(e)||'PDF 읽기 모듈을 다시 불러와 주세요.';body.innerHTML='<div class="st-note" role="alert"></div><div class="btn-row"><button type="button" class="btn" id="pp-retry">다시 열기</button></div>';body.querySelector('[role=alert]').textContent=message;body.querySelector('#pp-retry').onclick=()=>{if(data===owner&&currentSubject===book)void openPdfPick(file);};}dispose();return;}
   const n = pdf.numPages, shown = Math.min(n, 60), room = Math.max(0, SCAN_MAX - scanFiles.length);
   const sel = new Set(); for(let i=1;i<=Math.min(5, shown, room);i++) sel.add(i);
   const perPage = scanMode()==='eco' ? '3~5원' : '약 50원';

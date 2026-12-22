@@ -70,3 +70,12 @@ test('local text AI rejects repeated simultaneous request, then releases lock af
  const second=f('question',100);resolve({content:[{type:'text',text:'not json'}]});await assert.rejects(second);assert.equal(requests,2);
  const third=f('question',100);resolve({content:[{type:'text',text:'{"text":"retry"}'}]});assert.equal((await third).text,'retry');assert.equal(tracks,3);
 });
+
+test('PDF upload accepts MIME-less valid header within first KiB and rejects damaged files',async()=>{
+ const good=new Blob(['\ufeff%PDF-1.4\nfixture'],{type:'application/octet-stream'});
+ assert.equal(await P.validFile(good),true);
+ assert.equal(await P.validFile(new Blob(['not a PDF'])),false);
+ assert.equal(await P.validFile(new Blob(['x'.repeat(1024)+'%PDF-1.4'])),false);
+ assert.match(P.explainError({name:'PasswordException'}),/암호/);
+ assert.match(P.explainError({code:'PDF_ENGINE'}),/모듈/);
+});
