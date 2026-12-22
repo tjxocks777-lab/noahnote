@@ -69,7 +69,10 @@ try:
             page.locator('[data-na-tab=scaninput]').click()
             sample=pdf_fixture()
             # iOS Files may deliver a generic MIME. Extension and bytes must suffice.
-            page.locator('#scan-file').set_input_files({'name':'sample.pdf','mimeType':'application/octet-stream','buffer':sample})
+            page.locator('.bulk-acc summary').click()
+            assert '.pdf' in page.locator('#bulk-file-input').get_attribute('accept')
+            assert 'application/pdf' in page.locator('#bulk-file-input').get_attribute('accept')
+            page.locator('#bulk-file-input').set_input_files({'name':'sample.pdf','mimeType':'application/octet-stream','buffer':sample})
             page.locator('#pp-grid .pp').first.wait_for(timeout=60000)
             assert page.locator('#pp-grid .pp').count()==2
             page.locator('#pp-go').click()
@@ -98,7 +101,7 @@ try:
             with tempfile.TemporaryDirectory() as tmp:
                 path=Path(tmp)/'large.pdf'
                 large_pdf(path,199 if engine=='chromium' and width==1280 else 33)
-                page.locator('#scan-file').set_input_files(str(path))
+                page.locator('#bulk-file-input').set_input_files(str(path))
                 page.locator('#pp-grid .pp').first.wait_for(timeout=120000)
                 assert page.locator('#pp-grid .pp').count()==12
                 page.locator('#pp-range').fill('74,75')
