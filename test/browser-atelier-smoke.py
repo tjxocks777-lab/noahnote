@@ -14,7 +14,8 @@ try:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
         b=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
         for width in [390,1280]:
-            page=b.new_page(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce')
+            page=b.new_page(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce',**({'user_agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15','is_mobile':True,'has_touch':True} if width==390 else {}))
+            if width==390: page.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
             page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
             page.goto(base)
             page.wait_for_function('dataReady===true')
@@ -39,6 +40,10 @@ try:
             for tab in ['note','memo','wrong','journal','review','scaninput','settings']:
                 page.locator('[data-na-tab='+tab+']').click()
                 assert page.locator('[data-na-tab='+tab+']').get_attribute('aria-selected')=='true'
+                if tab=='scaninput':
+                    page.locator('#tut .tut-skip').wait_for(state='visible')
+                    page.locator('#tut .tut-skip').click()
+                    assert page.locator('#tut').count()==0
             page.locator('[data-na-tab=wrong]').click()
             assert page.locator('.wa-book-card:visible').count()==2
             assert page.locator('.wa-unit:visible').count()==0
@@ -99,6 +104,20 @@ try:
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             assert page.evaluate("JSON.parse(localStorage.getItem('noah-atelier-v7-appearance')).TEST.paper")=='ruled'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert page.locator('.na-appearance').evaluate("(e)=>getComputedStyle(e,'::before').content !== 'none'")
+            assert page.locator('#na-edit-cover').evaluate("(e)=>getComputedStyle(e,'::before').content !== 'none'")
+            if width==390:
+                page.wait_for_function("document.documentElement.classList.contains('nn-ios-standalone')")
+                page.wait_for_function("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nn-dock-height'))<=34 || getComputedStyle(document.documentElement).getPropertyValue('--nn-dock-height').includes('safe-area')")
+                page.locator('#nn-app-scroll').evaluate('(e)=>{e.scrollTop=e.scrollHeight}')
+                assert page.locator('#app-ver').evaluate("(e)=>{const r=e.getBoundingClientRect(),s=document.querySelector('#nn-app-scroll').getBoundingClientRect();return r.bottom<=s.bottom+1&&r.top>=s.top}")
+            # Restored failed PDF is closed, while an active page-picker remains untouched.
+            page.evaluate("aiPanel('PDF에서 페이지 고르기').innerHTML='<button id=pp-retry>다시 열기</button>'; window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+            assert page.locator('#aipanel').is_hidden()
+            page.evaluate("aiPanel('PDF에서 페이지 고르기').innerHTML='<div id=pp-grid></div>'; window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+            assert page.locator('#aipanel').is_visible()
+            page.locator('#ai-close').click()
+            assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             page.locator('#switch-subject-btn').click()
             assert page.locator('#subject-list .na-book').count()==1
             page.close()

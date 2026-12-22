@@ -61,7 +61,7 @@
     if(!active)return;
     const hidden=document.body.classList.contains('rv-hide-tabs');
     const h=(hidden?dock:nav)?.getBoundingClientRect().height||0;
-    root.style.setProperty('--nn-dock-height',h>0?Math.ceil(h)+'px':hidden?'calc(100px + env(safe-area-inset-bottom,0px))':'calc(72px + env(safe-area-inset-bottom,0px))');
+    root.style.setProperty('--nn-dock-height',h>0?Math.ceil(h)+'px':'env(safe-area-inset-bottom,0px)');
     if(keyboard&&sc.contains?.(field)&&typeof field.getBoundingClientRect==='function'){
       const r=field.getBoundingClientRect(),bounds=sc.getBoundingClientRect();
       const visibleTop=Math.max(bounds.top,top)+8,visibleBottom=Math.min(bounds.bottom,bottom)-12;
