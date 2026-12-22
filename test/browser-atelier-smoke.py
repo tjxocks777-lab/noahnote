@@ -47,7 +47,19 @@ try:
                 if tab in ('note','memo','journal'):
                     assert page.locator('#panel-memo>.wa-only-title').count()==0
                     assert page.locator('.wa-general-title').count()==0
+                if tab=='memo':
+                    assert page.locator('.mn-head h2:visible').count()==0
+                if tab=='wrong':
+                    assert page.locator('.wa-overview-head h3').count()==0
+                if tab=='settings':
+                    assert page.locator('#panel-settings>.rv-title,.sb-tt small').count()==0
+                    assert page.locator('#settings-search').is_visible()
+                if tab=='review':
+                    assert page.locator('#rv-home>.rv-title').count()==0
+                    assert page.locator('#rv-date').is_visible()
                 if tab=='scaninput':
+                    assert page.locator('#nn-scan-title,.scan-drop h2').count()==0
+                    assert page.locator('#tut-help').is_visible()
                     page.locator('#tut .tut-skip').wait_for(state='visible')
                     page.locator('#tut .tut-skip').click()
                     assert page.locator('#tut').count()==0
@@ -102,14 +114,14 @@ try:
             # Each typography choice updates settings titles, form fields, tabs, and group labels together.
             for key,body,head in [('editorial','InteriorDM','AtelierCormorant'),('classic','AtelierLora','AtelierPlayfair'),('modern','InteriorDM','InteriorDM'),('focus','InteriorInter','InteriorInter'),('academic','InteriorMerriweather','InteriorMerriweather'),('quiet','InteriorInter','InteriorInter'),('softline','InteriorManrope','InteriorManrope'),('french','InteriorJost','AtelierCormorant'),('atelier','InteriorManrope','InteriorFraunces')]:
                 page.locator('#na-font').select_option(key)
-                for selector in ['#na-font','#na-paper','#settings-search','#na-edit-cover','#na-tabs button','#panel-settings .sb-tt','#panel-settings .sb-tt small','#beta-block .btn']:
+                for selector in ['#na-font','#na-paper','#settings-search','#na-edit-cover','#na-tabs button','#panel-settings .sb-tt','#beta-block .btn']:
                     assert body in page.locator(selector).first.evaluate('(el)=>getComputedStyle(el).fontFamily'), (key,selector)
-                for selector in ['#panel-settings>.rv-title','#panel-settings .na-appearance h3','#panel-settings .set-group','#beta-block>h3']:
+                for selector in ['#panel-settings .na-appearance h3','#panel-settings .set-group','#beta-block>h3']:
                     assert body in page.locator(selector).first.evaluate('(el)=>getComputedStyle(el).fontFamily'), (key,selector)
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 assert body in page.locator('#ai-title').evaluate('(el)=>getComputedStyle(el).fontFamily')
                 assert body in page.locator('#ai-close').evaluate('(el)=>getComputedStyle(el).fontFamily')
-                assert page.locator('#panel-settings>.rv-title').evaluate('(el)=>getComputedStyle(el).fontFamily')==page.locator('#settings-search').evaluate('(el)=>getComputedStyle(el).fontFamily')
+                assert page.locator('#panel-settings .na-appearance h3').evaluate('(el)=>getComputedStyle(el).fontFamily')==page.locator('#settings-search').evaluate('(el)=>getComputedStyle(el).fontFamily')
             page.locator('#settings-search').fill('속지 글꼴')
             assert page.locator('.na-appearance').is_visible() and page.locator('#settings-empty').is_hidden()
             page.locator('#settings-search').fill('복습 주기')

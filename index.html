@@ -2401,6 +2401,11 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
 #app-shell[data-na-interior] :is(.panel,.top,#na-tabs) :is(h1,h2,h3,h4,.rv-title,.section-title,.set-group,.memo-term,.note-item-title){font-family:var(--na-body)}
 #subject-picker #picker-sub[hidden]{display:none!important}
 #subject-picker .picker-title{font-family:var(--font-body);font-weight:650}
+/* Compact notebook pages: index tabs carry the page title. */
+#panel-scaninput .scan-drop{position:relative}
+#panel-scaninput #tut-help{position:absolute;top:8px;right:8px;margin:0;min-width:44px;min-height:44px;z-index:1}
+#rv-home .rv-date{margin:0 0 10px}
+.wa-overview-head p{margin:0}
 </style>
 </head>
 <body>
@@ -2473,11 +2478,11 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
   </nav>
 
   <!-- REVIEW PANEL -->
-  <section class="panel active" id="panel-review">
+  <section class="panel active" id="panel-review" aria-label="복습">
     <!-- 홈: 복습 시작 + 골라서 하기 -->
     <div id="rv-home">
       <p class="rv-date" id="rv-date"></p>
-      <h2 class="rv-title">오늘의 학습</h2><div id="v-home"></div>
+      <div id="v-home"></div>
       <div id="goal-chip"></div>
       <div class="rv-card" id="cs-home">
         <div class="cs-name-row"><span class="cs-badge" id="cs-mode">스마트 누적</span><button type="button" id="cs-setup">선택 학습</button></div>
@@ -2570,12 +2575,11 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
   </section>
 
   <!-- SCAN + NOTES + INPUT (통합) PANEL -->
-  <section class="panel" id="panel-scaninput">
-    <div class="title-row"><p class="section-title" id="nn-scan-title">자료 넣기</p><button type="button" class="help-btn" id="tut-help" aria-label="사용법 보기" title="사용법 보기">?</button></div>
+  <section class="panel" id="panel-scaninput" aria-label="넣기">
     <div id="nn-pick">
-    <div class="scan-drop">
+    <div class="scan-drop"><button type="button" class="help-btn" id="tut-help" aria-label="사용법 보기" title="사용법 보기">?</button>
 <div class="nn-art" aria-hidden="true"><div class="folio"><div class="fback"></div><div class="sheet left"></div><div class="sheet right"></div><div class="sheet move"></div><div class="fcover"><svg width="48" viewBox="0 0 84 52" fill="none" stroke="#171819" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 27L77 18 62 41H23Z" fill="white"/><path d="M18 25L40 4 55 22M7 27l34 6 36-15M41 33 40 4" fill="none"/><path d="M27 48h30"/></svg></div><div class="spark" style="left:-6px;top:28px">✦</div><div class="spark" style="right:-5px;top:14px;font-size:18px">✦</div></div>
-</div><h2>한 번에 모아 담아요</h2><p>문제지와 정답표를 함께 올려 보세요.</p>
+</div>
       <div class="scan-btns">
         <label class="file-label" for="scan-file"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 16l5-5 4 4 4-3 5 5M15 9h.1"/></svg>사진 · PDF</label>
         <input type="file" id="scan-file" accept="image/*,application/pdf,.pdf" multiple style="display:none;">
@@ -2594,7 +2598,7 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
       <button class="btn" id="scan-run-btn" disabled>인식하기</button>
       <button class="btn outline" id="scan-mm-btn" style="display:none;" disabled>마인드맵 만들기</button>
     </div>
-    <p class="adaptive-note">문제지와 정답표를 함께 올리면 같은 번호의 답을 연결해요. 번호가 겹치는 세트는 따로 올려 주세요.</p>
+    <p class="adaptive-note">문제지·정답표를 함께 올리면 번호별로 연결돼요. 번호가 겹치는 세트는 따로 올려 주세요.</p>
     </div>
     <div id="read-progress" hidden><div class="nn-doc"><img id="nn-original" alt="인식 중인 자료"><div class="nn-beam"></div></div><div class="paper-copy"><b><span id="nn-stage">자료 읽는 중</span><span id="read-count"></span></b><i><em id="read-fill"></em></i></div><div id="nn-counts"></div></div>
     <div class="scan-status" id="scan-status" role="status"></div><div id="scan-notice" hidden></div>
@@ -2611,7 +2615,7 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
 
 
     <div id="notes-block">
-      <p class="section-title" id="notes-section-title" style="font-size:15px;margin:0 0 10px;">문제 쓰기</p>
+      
       <div class="btn-row" style="margin-bottom:16px;">
         <button class="btn outline" id="notes-add-blank-btn">+ 문제 추가</button>
       </div>
@@ -2733,8 +2737,7 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
   </section>
 
   <!-- OVERVIEW PANEL -->
-  <section class="panel" id="panel-settings">
-    <h2 class="rv-title">설정</h2>
+  <section class="panel" id="panel-settings" aria-label="설정">
     <input type="search" id="settings-search" placeholder="설정 검색" aria-label="설정 검색">
     <p id="settings-empty" hidden>일치하는 설정이 없어요.</p>
 
@@ -2774,7 +2777,7 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
       <div class="pf-row"><input type="text" id="pf-name" maxlength="16" placeholder="NOAH NOTE" style="flex:1;min-width:140px;padding:10px 12px;border:1px solid var(--line);font:inherit;font-size:14px;background:var(--card);color:var(--ink);"><button id="pf-name-save">저장</button></div>
       <div class="pf-lab">현재 과목 이름 바꾸기</div>
       <div class="pf-row"><input type="text" id="pf-subj" maxlength="20" style="flex:1;min-width:140px;padding:10px 12px;border:1px solid var(--line);font:inherit;font-size:14px;background:var(--card);color:var(--ink);"><button id="pf-subj-save">변경</button></div>
-      <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:0;">꾸미기 설정은 이 기기에만 적용돼요. 공책 내부의 글꼴은 위 공책 디자인에서 선택해요.</p>
+      <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:0;">꾸미기 설정은 이 기기에만 적용돼요.</p>
     </div>
 
     <div class="settings-block" id="push-block">
@@ -2789,7 +2792,7 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT117-FONTCLEAN</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT118-COMPACT</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -5966,9 +5969,9 @@ function renderMemoList(){
  const meter=({done,total,pct})=>'<div class="mn-meter" role="progressbar" aria-label="숙달" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+pct+'%"></span></div><span class="mn-small">숙달 '+done+'/'+total+'</span>';
  const manage='<button type="button" class="mn-quiet" data-unit-manage>카테고리 관리</button>';
  const breadcrumb=folder?'<button type="button" class="mn-back">'+mnIcon('back')+escapeHtml(alias?folder.name:'카테고리')+'</button>':'';
- const title=alias?alias.label:folder?folder.name:'암기 카테고리';
+ const title=alias?alias.label:folder?folder.name:'';
  const actions=folder?'<div class="mn-study-actions"><button class="mn-primary" type="button" data-mn-flash>'+mnIcon('play')+' 플래시 학습</button><button class="mn-secondary" type="button" data-mn-test>'+mnIcon('check')+' 단어시험</button></div>':'';
- const header='<header class="mn-head"><div class="mn-top">'+breadcrumb+manage+'</div><h2>'+escapeHtml(title)+'</h2><div class="mn-summary">'+(alias?scoped.length+'개 단어':folder?aliases.length+'개 단원 · '+scoped.length+'개 단어':parents.length+'개 카테고리 · '+items.length+'개 단어')+'</div>'+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>';
+ const header='<header class="mn-head"><div class="mn-top">'+breadcrumb+manage+'</div>'+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+'<div class="mn-summary">'+(alias?scoped.length+'개 단어':folder?aliases.length+'개 단원 · '+scoped.length+'개 단어':parents.length+'개 카테고리 · '+items.length+'개 단어')+'</div>'+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>';
  let content='';
  if(!folder||!alias){
    const list=folder?aliases:parents;
@@ -8408,7 +8411,7 @@ async function startScan(mindmap=false){
   const epoch=scanEpoch,kind=$id('scan-kind').value;
   scanBusy=true;refreshScanAction();
   $id('nn-pick').hidden=true;
-  $id('nn-scan-title').textContent='자료를 읽고 있어요';
+  $id('scan-status').textContent='자료를 읽고 있어요…';
   if($id('panel-scaninput').classList.contains('active')){window.NoahViewport ? window.NoahViewport.scrollTo(0) : window.scrollTo(0,0);}
   try{
     if(kind==='document')await Voyage.documents();
@@ -8433,7 +8436,6 @@ async function startScan(mindmap=false){
     if(epoch!==scanEpoch)discardScans();
     scanBusy=false;refreshScanAction();
     $id('nn-pick').hidden=false;
-    $id('nn-scan-title').textContent='자료 넣기';
     $id('read-progress').hidden=true;
     $id('nn-original').removeAttribute('src');
     if(epoch===scanEpoch&&$id('panel-scaninput').classList.contains('active')){
@@ -10286,8 +10288,8 @@ function renderWrongArchive(){
   if(!Object.hasOwn(groups,waOpenCat??'')){waOpenCat=null;waPageId=null;waSelCat=null;waSel.clear();}
   const palette=['#d9bca5','#a6b9ac','#b9cbd8','#d5c9dc','#d8cfaa','#b8bbb7'];
   const cardIcon='<span class="wa-mini-book" aria-hidden="true"><i></i><i></i><i></i></span>';
-  const overview='<section class="wa-overview"><div class="wa-overview-head"><div><h3>단원별 문제집</h3><p>'+cats.length+'개 단원 · '+items.length+'문제</p></div><label class="wa-search-label"><span class="wa-sr">단원 검색</span><input type="search" class="wa-search" placeholder="단원 검색"></label></div><div class="wa-shelf">'+cats.map((cat,i)=>{const list=groups[cat],bad=list.filter(q=>(q.wrongCount||0)>0).length,mastered=list.filter(q=>q.mastered).length;return '<button type="button" class="wa-book-card" data-wa-cat="'+escapeAttr(cat)+'" style="--wa-cover:'+palette[i%palette.length]+'">'+cardIcon+'<span class="wa-book-label"><strong>'+escapeHtml(cat)+'</strong><span>'+list.length+'문제'+(bad?' · 오답 '+bad:'')+'</span><span class="wa-meter" aria-label="숙달 '+mastered+'문제"><i style="width:'+Math.round(100*mastered/list.length)+'%"></i></span></span></button>'}).join('')+'</div><p class="wa-no-results" hidden>검색 결과가 없어요.</p></section>';
-  container.innerHTML = pendNote + overview+'<div class="wa-detail" hidden><button type="button" class="wa-back">‹ 문제모음</button></div>'+cats.map(cat=>{
+  const overview='<section class="wa-overview"><div class="wa-overview-head"><div><p>'+cats.length+'개 단원 · '+items.length+'문제</p></div><label class="wa-search-label"><span class="wa-sr">단원 검색</span><input type="search" class="wa-search" placeholder="단원 검색"></label></div><div class="wa-shelf">'+cats.map((cat,i)=>{const list=groups[cat],bad=list.filter(q=>(q.wrongCount||0)>0).length,mastered=list.filter(q=>q.mastered).length;return '<button type="button" class="wa-book-card" data-wa-cat="'+escapeAttr(cat)+'" style="--wa-cover:'+palette[i%palette.length]+'">'+cardIcon+'<span class="wa-book-label"><strong>'+escapeHtml(cat)+'</strong><span>'+list.length+'문제'+(bad?' · 오답 '+bad:'')+'</span><span class="wa-meter" aria-label="숙달 '+mastered+'문제"><i style="width:'+Math.round(100*mastered/list.length)+'%"></i></span></span></button>'}).join('')+'</div><p class="wa-no-results" hidden>검색 결과가 없어요.</p></section>';
+  container.innerHTML = pendNote + overview+'<div class="wa-detail" hidden><button type="button" class="wa-back">‹ 단원 목록</button></div>'+cats.map(cat=>{
     const rows = groups[cat].slice().sort((a,b)=>(b.wrongCount||0)-(a.wrongCount||0) || String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
     return `<section class="memo-group wa-unit" data-cat="${escapeAttr(cat)}" hidden>
       <div class="memo-group-title-row">
@@ -10295,7 +10297,7 @@ function renderWrongArchive(){
         <button class="memo-group-sel-btn" type="button">선택</button>
       </div>
       <div class="wa-spread">
-      <aside class="wa-index" aria-label="문제 색인"><p class="wa-index-title">문제 색인</p><div class="wa-index-grid">${rows.map((q,j)=>`<button type="button" data-wa-page="${j}" class="${q.mastered?'wa-mastered':(q.wrongCount||0)>0?'wa-missed':''}" aria-label="${j+1}번 문제${q.mastered?' · 숙달':(q.wrongCount||0)>0?' · 오답 기록 있음':''}">${j+1}</button>`).join('')}</div></aside>
+      <aside class="wa-index" aria-label="문제 색인"><div class="wa-index-grid">${rows.map((q,j)=>`<button type="button" data-wa-page="${j}" class="${q.mastered?'wa-mastered':(q.wrongCount||0)>0?'wa-missed':''}" aria-label="${j+1}번 문제${q.mastered?' · 숙달':(q.wrongCount||0)>0?' · 오답 기록 있음':''}">${j+1}</button>`).join('')}</div></aside>
       <div class="memo-group-rows wa-sheet">
       <div class="memo-toolbar">
         <span class="memo-sel-info" style="font-size:13px;"></span>
@@ -16071,7 +16073,8 @@ const Rescue=(()=>{
         const body=document.createElement('div'); body.className='sb-body';
         while(h.nextSibling) body.appendChild(h.nextSibling);
         b.appendChild(body);
-        h.innerHTML='<span class="sb-ico">'+ico+'</span><span class="sb-tt">'+name+'<small>'+sub+'</small></span><span class="sb-arr">▾</span>';
+        b.dataset.settingKeywords=sub;
+        h.innerHTML='<span class="sb-ico">'+ico+'</span><span class="sb-tt">'+name+'</span><span class="sb-arr">▾</span>';
         h.setAttribute('role','button'); h.tabIndex=0; h.setAttribute('aria-expanded','false');
         const tog=()=>h.setAttribute('aria-expanded',String(b.classList.toggle('open')));
         h.addEventListener('click',tog);
@@ -16084,7 +16087,7 @@ const Rescue=(()=>{
     document.getElementById('settings-search').addEventListener('input',e=>{
       const norm=x=>x.toLowerCase().replace(/\s/g,'');
       const query=norm(e.target.value);
-      blocks.forEach(b=>b.hidden=!norm(b.querySelector('h3').textContent+' '+Array.from(b.querySelectorAll('label')).map(l=>l.textContent).join(' ')).includes(query));
+      blocks.forEach(b=>b.hidden=!norm(b.querySelector('h3').textContent+' '+(b.dataset.settingKeywords||'')+' '+Array.from(b.querySelectorAll('label')).map(l=>l.textContent).join(' ')).includes(query));
       panel.querySelectorAll('.set-group').forEach(t=>{
         let b=t.nextElementSibling; t.hidden=true;
         while(b && b.classList.contains('settings-block')){
