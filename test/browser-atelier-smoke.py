@@ -40,15 +40,45 @@ try:
             page.wait_for_function("currentSubject==='TEST'")
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='grid'
             page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'동사',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0}, {id:'q3',type:'quiz',part:'RC5',question:'Second RC5 question',answer:'C',wrongCount:0});")
+            page.evaluate("data.notes.push({id:'n1',part:'Grammar',title:'Prepositions',content:'In and on',att:[]},{id:'n2',part:'Vocabulary',title:'Verbs',content:'Make and do',att:[]}); data.questions[0].favorite=true")
             snapshot=page.evaluate('JSON.stringify(data.questions)')
+            note_snapshot=page.evaluate('JSON.stringify(data.notes)')
+            assert page.locator('#na-tabs button').count()==8
+            assert page.locator('#na-tabs button').first.get_attribute('data-na-tab')=='favorite'
+            page.locator('[data-na-tab=favorite]').click()
+            assert page.locator('[data-na-tab=favorite]').get_attribute('aria-selected')=='true'
+            assert page.locator('#favorite-list').is_visible()
+            assert page.locator('.note-chips').is_hidden()
             for tab in ['note','memo','wrong','journal','review','scaninput','settings']:
                 page.locator('[data-na-tab='+tab+']').click()
                 assert page.locator('[data-na-tab='+tab+']').get_attribute('aria-selected')=='true'
                 if tab in ('note','memo','journal'):
                     assert page.locator('#panel-memo>.wa-only-title').count()==0
                     assert page.locator('.wa-general-title').count()==0
+                if tab=='note':
+                    assert page.locator('#note-list .sn-folder:visible').count()==2
+                    assert page.locator('#note-list .note-item:visible').count()==0
+                    page.locator('#note-list .sn-folder').first.click()
+                    assert page.locator('#note-list .sn-folder:visible').count()==1
+                    page.locator('#note-list .note-item-title:visible').click()
+                    assert page.locator('#note-list .note-item-body:visible').inner_text()=='In and on'
+                    assert page.locator('#note-list .note-edit-btn:visible').is_visible()
+                    page.locator('#note-list .sn-back').click()
+                    assert page.locator('#note-list .sn-folder:visible').count()==2
+                    page.locator('#v-find').fill('Make and do')
+                    assert page.locator('#note-list .sn-folder:visible').count()==1
+                    page.locator('#v-find').fill('')
+                    assert page.locator('#note-list .sn-folder:visible').count()==2
+                    assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
+                if tab=='journal':
+                    assert 'repeating-linear-gradient' in page.locator('.jr-cal').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
+                    assert page.locator('.jr-d.sel').get_attribute('aria-pressed')=='true'
+                    page.locator('#jr-prev').click()
+                    page.locator('#jr-next').click()
+                    assert page.locator('.jr-d.today').is_visible()
                 if tab=='memo':
-                    assert page.locator('.mn-head h2:visible').count()==0
+                    assert page.locator('.mn-head h2:visible,.mn-root-head .mn-summary').count()==0
+                    assert page.locator('[data-unit-manage]:visible').count()==1
                 if tab=='wrong':
                     assert page.locator('.wa-overview-head h3').count()==0
                 if tab=='settings':
@@ -57,6 +87,8 @@ try:
                 if tab=='review':
                     assert page.locator('#rv-home>.rv-title').count()==0
                     assert page.locator('#rv-date').is_visible()
+                    assert 'radial-gradient' in page.locator('#rv-modes .rv-mode').first.evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
+                    assert 'repeating-linear-gradient' in page.locator('#rv-modes .rv-mode').nth(1).evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                 if tab=='scaninput':
                     assert page.locator('#nn-scan-title,.scan-drop h2').count()==0
                     assert page.locator('#tut-help').is_visible()
