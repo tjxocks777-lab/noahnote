@@ -6197,7 +6197,7 @@ function renderMemoList(){
      prev.disabled=MN.page===0;next.disabled=MN.page===pages-1;jump.value=String(MN.page);
      if(move)container.querySelector('.mn-leaf-nav').scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
    };
-   prev.onclick=()=>paint(MN.page-1,true);next.onclick=()=>paint(MN.page+1,true);jump.onchange=()=>paint(Number(jump.value),true);
+   prev.onclick=()=>paint(MN.page-1,true);next.onclick=()=>paint(MN.page+1,true);jump.oninput=jump.onchange=()=>paint(Number(jump.value),true);
    paint(MN.page);
  }
  for(const row of container.querySelectorAll('.memo-row'))if(revealed.has(row.dataset.id))row.classList.add('revealed');
