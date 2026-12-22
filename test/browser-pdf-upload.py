@@ -1,0 +1,88 @@
+"""Real PDF page decoding and scan upload using local assets; no AI charge or user data."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import os, shutil, subprocess, time, json, urllib.request, secrets, base64
+root=Path(__file__).resolve().parents[1]
+base='http://127.0.0.1:8788'
+fixture_key='pdf-qa-'+secrets.token_hex(24)
+def pdf_fixture():
+    # Two pages: standard-font text and a raster-only page using an RGB image.
+    def stream(data,extra=b''):
+        return b'<< /Length '+str(len(data)).encode()+b' '+extra+b' >>\nstream\n'+data+b'\nendstream'
+    objects=[
+        b'<< /Type /Catalog /Pages 2 0 R >>',
+        b'<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Resources << /XObject << /Im0 8 0 R >> >> /Contents 7 0 R >>',
+        b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        stream(b'BT /F1 24 Tf 40 220 Td (NOAH PDF QA 2 + 2 = 4) Tj ET'),
+        stream(b'q 240 0 0 160 80 70 cm /Im0 Do Q'),
+        stream(bytes([220,20,20, 20,180,20, 20,20,220, 80,80,80, 10,140,170, 190,120,20]),b'/Type /XObject /Subtype /Image /Width 3 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8')
+    ]
+    data=b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';offsets=[0]
+    for i,obj in enumerate(objects,1):
+        offsets.append(len(data));data+=str(i).encode()+b' 0 obj\n'+obj+b'\nendobj\n'
+    start=len(data)
+    return data+b'xref\n0 9\n0000000000 65535 f \n'+b''.join(f'{off:010d} 00000 n \n'.encode() for off in offsets[1:])+b'trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n'+str(start).encode()+b'\n%%EOF\n'
+def req(path,body=None,headers=None):
+    r=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json',**(headers or {})})
+    with urllib.request.urlopen(r,timeout=10) as f:return json.load(f)
+server=subprocess.Popen(['node','test/beta-e2e-server.mjs'],cwd=root,env={**os.environ,'NOAH_FIXTURE_ADMIN_KEY':fixture_key})
+try:
+    for _ in range(60):
+        try: req('/api/health');break
+        except Exception: time.sleep(.25)
+    else: raise RuntimeError('fixture unavailable')
+    with sync_playwright() as p:
+        engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
+        browser=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox'])
+        for width in ((390,820) if engine=='webkit' else (375,1280)):
+            invite=req('/api/beta?op=create',{'label':'PDF '+str(width),'credits':30,'daily':3,'days':1},{'x-beta-admin':fixture_key})
+            token=invite['link'].split('#beta=')[1]
+            page=browser.new_page(viewport={'width':width,'height':800},service_workers='block',has_touch=width<1000,is_mobile=width<500,reduced_motion='reduce')
+            external=[]
+            def route(r):
+                if r.request.url.startswith(base):r.continue_()
+                else:external.append(r.request.url);r.abort()
+            page.route('**/*',route)
+            page.goto(invite['link']);page.wait_for_function('dataReady===true');page.locator('#na-create').click()
+            page.locator('[data-na-design="7"]').click();page.locator('#na-dialog [name=name]').fill('PDF QA');page.locator('#na-dialog [name=subject]').fill('PDF QA');page.locator('.na-submit').click()
+            page.wait_for_function("currentSubject==='PDF QA'")
+            page.locator('[data-na-tab=scaninput]').click()
+            sample=pdf_fixture()
+            # iOS Files may deliver a generic MIME. Extension and bytes must suffice.
+            page.locator('#scan-file').set_input_files({'name':'sample.pdf','mimeType':'application/octet-stream','buffer':sample})
+            page.locator('#pp-grid .pp').first.wait_for(timeout=60000)
+            assert page.locator('#pp-grid .pp').count()==2
+            page.locator('#pp-go').click()
+            page.wait_for_function("scanFiles.length===2 && scanFiles.every(f=>f.type==='image/jpeg'&&f.size>100)",timeout=60000)
+            assert page.locator('#scan-thumbs .scan-thumb').count()==2
+            # Verify actual text extraction and nonblank raster-only page, not only mocked PDF APIs.
+            check=page.evaluate("""async (b64)=>{
+                const f=new File([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],'test.pdf',{type:'application/pdf'});
+                return NoahPdfQuick.withDocument(f,loadPdfJs,async d=>{
+                  const p1=await NoahPdfQuick.getPage(d,1),p2=await NoahPdfQuick.getPage(d,2);
+                  const text=NoahPdfQuick.text(await NoahPdfQuick.readText(p1));
+                  const canvas=document.createElement('canvas'),v=p2.getViewport({scale:1});canvas.width=v.width;canvas.height=v.height;
+                  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+                  await NoahPdfQuick.waitRender(p2.render({canvasContext:ctx,viewport:v}));
+                  const rgb=Array.from(ctx.getImageData(120,120,1,1).data);
+                  const font=await (await import(new URL('pdf-resources-5.6.205.mjs',document.baseURI).href)).fetchAsset('cMapUrl','Adobe-Korea1-UCS2.bcmap');
+                  return {pages:d.numPages,text,rgb,cmap:font.length};
+                });
+            }""",base64.b64encode(sample).decode())
+            assert check['pages']==2 and 'NOAH PDF QA 2 + 2 = 4' in check['text'],check
+            assert check['rgb'][0]<250 or check['rgb'][1]<250 or check['rgb'][2]<250, check
+            assert check['cmap']>1000,check
+            assert not any('pdfjs' in x or 'cdn.jsdelivr' in x for x in external),external
+            page.locator('#scan-file').set_input_files({'name':'invalid.pdf','mimeType':'application/pdf','buffer':b'not a pdf file'})
+            page.locator('#pp-retry').wait_for(timeout=20000)
+            assert page.locator('#ai-body [role=alert]').inner_text()
+            assert page.evaluate('scanFiles.length')==2 # failed PDF never deletes earlier pages
+            assert req('/api/beta?op=status',{}, {'x-beta-token':token})['used']==0
+            page.close()
+            print('PDF upload passed',engine,width,'2 pages, text+raster, invalid file, no AI credits')
+        browser.close()
+finally:
+    server.terminate()
+    server.wait(timeout=10)

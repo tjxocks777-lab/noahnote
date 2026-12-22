@@ -1,8 +1,25 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.NoahPdfQuick=api;})(globalThis,()=>{
  'use strict';
+ function blobBytes(blob){
+   if(typeof blob?.arrayBuffer==='function')return blob.arrayBuffer();
+   return new Promise((resolve,reject)=>{if(typeof FileReader!=='function')return reject(Error('파일 읽기를 지원하지 않아요.'));const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('파일을 읽지 못했어요.'));reader.onabort=()=>reject(Error('파일 읽기가 취소됐어요.'));reader.readAsArrayBuffer(blob);});
+ }
  async function validFile(file){
    if(!file||!Number.isFinite(file.size)||file.size<5||file.size>30*1024*1024)return false;
-   try{return await bounded(file.slice(0,5).text(),15000,'PDF 파일 읽기 시간 초과')==='%PDF-';}catch(_){return false;}
+   try{const bytes=new Uint8Array(await bounded(blobBytes(file.slice(0,1024)),15000,'PDF 파일 읽기 시간 초과'));
+     for(let i=0;i+5<=bytes.length;i++)if(bytes[i]===37&&bytes[i+1]===80&&bytes[i+2]===68&&bytes[i+3]===70&&bytes[i+4]===45)return true;
+     return false;
+   }catch(_){return false;}
+ }
+ function explainError(e){
+   if(e?.name==='PasswordException')return '암호가 걸린 PDF예요. 암호를 해제한 사본을 선택해 주세요.';
+   if(e?.name==='InvalidPDFException'||e?.name==='MissingPDFException')return 'PDF 형식이 손상되었거나 읽을 수 없어요. 원본 파일을 다시 내려받아 주세요.';
+   if(e?.code==='PDF_ENGINE')return 'PDF 읽기 모듈을 불러오지 못했어요. 다시 시도하거나 앱을 새로고침해 주세요.';
+   if(e?.code==='PDF_TIMEOUT')return e.message;
+   return 'PDF를 열지 못했어요. 암호·파일 크기(30MB 이하)를 확인하고 다시 시도해 주세요.';
+ }
+ class LocalBinaryDataFactory{
+   async fetch({kind,filename}){const base=new URL('.',document.baseURI);const module=await import(new URL('pdf-resources-5.6.205.mjs',base).href);return module.fetchAsset(kind,filename);}
  }
  function scale(w,h){if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)throw Error('PDF 페이지 크기가 올바르지 않아요.');const s=Math.min(2,(1400-1e-6)/Math.max(w,h),Math.sqrt(1960000/(w*h)));if(!Number.isFinite(s)||s<=0)throw Error('PDF 페이지 크기가 올바르지 않아요.');return s;}
  // PDF.js can split a single printed word at font/style boundaries. Only
@@ -58,15 +75,15 @@
  // Share one CDN load across callers. A stalled import cannot keep every PDF screen busy forever.
  // Dynamic import cannot be aborted; a late completion must not replace a newer attempt.
  function engineLoader(importer,workerSrc,timeoutMs=20000){
-   let pending=null;
+   let pending=null,attemptNo=0;
    return function load(){
      if(pending)return pending;
      let timer;
-     const work=Promise.resolve().then(importer).then(lib=>{
+     const work=Promise.resolve().then(()=>importer(++attemptNo)).then(lib=>{
        if(typeof lib?.getDocument!=='function'||!lib.GlobalWorkerOptions)throw Error('PDF 엔진 형식 오류');
        return lib;
-     });
-     const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(Error('PDF 엔진 연결 시간 초과 · 인터넷 연결을 확인해 주세요.'),{code:'PDF_TIMEOUT'})),timeoutMs);});
+     }).catch(()=>{throw Object.assign(Error('PDF 읽기 모듈을 불러오지 못했어요. 다시 시도해 주세요.'),{code:'PDF_ENGINE'});});
+     const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(Error('PDF 읽기 모듈 연결 시간 초과 · 다시 시도해 주세요.'),{code:'PDF_TIMEOUT'})),timeoutMs);});
      const attempt=Promise.race([work,deadline]).then(lib=>{lib.GlobalWorkerOptions.workerSrc=workerSrc;return lib;}).finally(()=>clearTimeout(timer));
      pending=attempt;
      attempt.catch(()=>{if(pending===attempt)pending=null;});
@@ -84,7 +101,12 @@
  }
  function openTask(lib,bytes,ms=45000){
    // The learning app renders page images/text only; it does not need PDF JavaScript or XFA.
-   const raw=lib.getDocument({data:bytes,isEvalSupported:false,enableXfa:false});
+   const opts={data:bytes,isEvalSupported:false,enableXfa:false};
+   if(lib.version==='5.6.205'&&typeof document!=='undefined'){
+     const base=new URL('.',document.baseURI).href;
+     Object.assign(opts,{BinaryDataFactory:LocalBinaryDataFactory,useWorkerFetch:false,cMapPacked:true,wasmUrl:base,iccUrl:base,isOffscreenCanvasSupported:false,isImageDecoderSupported:false});
+   }
+   const raw=lib.getDocument(opts);
    let destroyed=false,closing;
    function destroy(){
      if(!destroyed){destroyed=true;closing=bounded(Promise.resolve().then(()=>raw.destroy()),2000,'PDF 정리 시간 초과').catch(()=>{});}
@@ -97,7 +119,7 @@
    }).catch(error=>{destroy();throw error;});
    return {promise,destroy};
  }
- function readBytes(file,ms=15000){return bounded(file.arrayBuffer(),ms,'PDF 파일 읽기 시간 초과');}
+ function readBytes(file,ms=15000){return bounded(blobBytes(file),ms,'PDF 파일 읽기 시간 초과');}
  function encodePage(work,ms=15000){return bounded(work,ms,'PDF 이미지 만들기 시간 초과');}
  function getPage(doc,n,ms=30000){return bounded(doc.getPage(n),ms,'PDF 페이지 열기 시간 초과');}
  function waitRender(task,ms=30000){return bounded(task.promise,ms,'PDF 페이지 표시 시간 초과',()=>task.cancel());}
@@ -132,5 +154,5 @@
      ensure(current);commit(staged);committed=true;return staged;
    }finally{if(!committed)for(const row of staged){try{if(referenced(row.id)===false)await remove(row.id);}catch(_){}}}
  }
- return Object.freeze({findText,validFile,scale,text,savePage,engineLoader,openTask,readBytes,encodePage,getPage,waitRender,readText,withDocument,capturePages,persistAttachments});
+ return Object.freeze({findText,validFile,explainError,scale,text,savePage,engineLoader,openTask,readBytes,encodePage,getPage,waitRender,readText,withDocument,capturePages,persistAttachments});
 });

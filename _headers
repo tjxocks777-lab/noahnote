@@ -7,3 +7,30 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+
+/pdf-engine-5.6.205.mjs
+  Content-Type: application/javascript
+
+/pdf-resources-5.6.205-0.mjs
+  Content-Type: application/javascript
+
+/pdf-resources-5.6.205-1.mjs
+  Content-Type: application/javascript
+
+/pdf-resources-5.6.205-2.mjs
+  Content-Type: application/javascript
+
+/pdf-resources-5.6.205-3.mjs
+  Content-Type: application/javascript
+
+/pdf-resources-5.6.205-4.mjs
+  Content-Type: application/javascript
+
+/pdf-resources-5.6.205.mjs
+  Content-Type: application/javascript
+
+/pdf-worker-5.6.205.mjs
+  Content-Type: application/javascript
+
+/CGATS001Compat-v2-micro.icc
+  Content-Type: application/octet-stream

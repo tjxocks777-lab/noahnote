@@ -1,11 +1,11 @@
 /* NOAH NOTE 서비스워커 — 앱 껍데기를 저장해 두어 오프라인에서도 열리게 함 */
-const BUILD = '20261222-INT112-PDFQA';
+const BUILD = '20261222-INT113-PDFLOCAL';
 // Every release must use its own cache: never stage new files into the active release.
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png','noah-tools.css','ark.css','ark-core.js','ark.js','ark-harbor.css','ark-harbor-core.js','ark-harbor.js','noah-pro-core.js','noah-exam-safe.js','noah-pdf-quick.js','noah-ocr-review.js','noah-variant-core.js','noah-planner-core.js','noah-tutor-evidence.js','noah-review-priority.js','noah-pro.js','noah-pro.css','noah-white.css','noah-studio.css','noah-studio-core.js','noah-studio.js','noah-studio-backup.js','noah-pdf-session.js','noah-learning-records.js','noah-xlsx.js','noah-viewport.css','noah-viewport.js','ark-chart.webp','ark-ocean.webp','noah-atelier.css','noah-atelier.js'];
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png','noah-tools.css','ark.css','ark-core.js','ark.js','ark-harbor.css','ark-harbor-core.js','ark-harbor.js','noah-pro-core.js','noah-exam-safe.js','noah-pdf-quick.js','noah-ocr-review.js','noah-variant-core.js','noah-planner-core.js','noah-tutor-evidence.js','noah-review-priority.js','noah-pro.js','noah-pro.css','noah-white.css','noah-studio.css','noah-studio-core.js','noah-studio.js','noah-studio-backup.js','noah-pdf-session.js','noah-learning-records.js','noah-xlsx.js','noah-viewport.css','noah-viewport.js','ark-chart.webp','ark-ocean.webp','noah-atelier.css','noah-atelier.js','pdf-engine-5.6.205.mjs','pdf-resources-5.6.205-0.mjs','pdf-resources-5.6.205-1.mjs','pdf-resources-5.6.205-2.mjs','pdf-resources-5.6.205-3.mjs','pdf-resources-5.6.205-4.mjs','pdf-resources-5.6.205.mjs','pdf-worker-5.6.205.mjs','openjpeg_nowasm_fallback.js','CGATS001Compat-v2-micro.icc'];
 // RELEASE_HASHES_BEGIN
 const RELEASE_HASHES = Object.freeze({
-  "./": "74c906cf5466b16e8fbbdb80c7a858dc631c0ee7123651c9aced4b2e4bc131fc",
-  "index.html": "74c906cf5466b16e8fbbdb80c7a858dc631c0ee7123651c9aced4b2e4bc131fc",
+  "./": "f38dcaeb736f0bad0c9188327e3efef7c54813805235b13205a18b325d02b600",
+  "index.html": "f38dcaeb736f0bad0c9188327e3efef7c54813805235b13205a18b325d02b600",
   "manifest.webmanifest": "6f2ecc3aa69960741cd7cb0bd27d29a74d5647ae7447f20c8256fb17216c9ade",
   "icon-192.png": "657c83037a6770161ff208d8be9a791c061bc8c9a5448c8e3a99cf81fe141191",
   "icon-512.png": "c40053df69fc4456e66969197bc69a7817e3f46ab6e4335e2f9c898cd50a01dd",
@@ -19,13 +19,13 @@ const RELEASE_HASHES = Object.freeze({
   "ark-harbor.js": "54142007942cae17941178715bce37d9150b401877c8b47f93acbc4967da77bc",
   "noah-pro-core.js": "b3ad930b1a1be20c9833f76a5b8cb7e67e4b53320685974c776d1209ef166f64",
   "noah-exam-safe.js": "d305839c5bcf675da50e8595ba2d10c6329392c8672e5a292950ee35fc7b0231",
-  "noah-pdf-quick.js": "32da71e0dbc8327a843085651906262e354a055c84d9d28dbe82b6b0cedab236",
+  "noah-pdf-quick.js": "63d6950a88014c75ecf7bb30d3ed54f77a36ad3e54f52bef99f4a6cf6ff70be6",
   "noah-ocr-review.js": "d93167569dfa296a1431bf8620eef483a2d38524e2f50aaf05a99f238035d275",
   "noah-variant-core.js": "8126d8a3b85788e51ec51fc17b6e737488d3e39f508812303c824cb59c473c16",
   "noah-planner-core.js": "25cd86ab36321a33f346a6afa8a2f2316190e56b8b64822cff18d8192bb5fc8b",
   "noah-tutor-evidence.js": "d811fb6e52986f414c7583b89d34c053bc5761e2bfc0c572cd757404d73bb7d1",
   "noah-review-priority.js": "1d744379b62ce6bc89f439dfd60c9a62d4c1678b478c64e4a70e9577af66c2e7",
-  "noah-pro.js": "0d27933ef57945d650c537de0d51b5492cf7085acab6d2a382840c319ac502c0",
+  "noah-pro.js": "ae3bb154f2ed3e0471885a2342e9b18e1046d6dd210718af27e88b3b8284122c",
   "noah-pro.css": "faa4d990097d4b328f1f77f3fef670c3fb8b0fe155196de2cd33fbceec3bbf5a",
   "noah-white.css": "ff48f55521370e35c21cd840e0266e3ce989caf7f1cc7747b94718d5e1ab8f10",
   "noah-studio.css": "9638cecfa6bd4ecc549cdb588a1f2fd4114bf8031311dd981f2e1ad64790dbca",
@@ -40,9 +40,19 @@ const RELEASE_HASHES = Object.freeze({
   "ark-chart.webp": "9bfd5a498a6add2e12f59d1d8efaac2c153d45e9e2067b410bfaa6af6e64960f",
   "ark-ocean.webp": "f320c2fbd374dfb9c13c3dc3dcc643e78b68987670728c498d6724fbc2aca486",
   "noah-atelier.css": "41796e1e8b65323211ca6aebe560b576046b0fde813f9eba4528e48c61668bd8",
-  "noah-atelier.js": "dcfdbb5104b730f62439529f2f72251723f98a67bb3ea8775a1cb09c2773daf9"
+  "noah-atelier.js": "dcfdbb5104b730f62439529f2f72251723f98a67bb3ea8775a1cb09c2773daf9",
+  "pdf-engine-5.6.205.mjs": "0d29c4871eff0b72f3896825f2673ddf7dfbccf815a7095a5d14f5aa68fab0e5",
+  "pdf-resources-5.6.205-0.mjs": "256d3e2268ce7cea398ee749637cd986c413f2d128ceef2d612524e90b33e010",
+  "pdf-resources-5.6.205-1.mjs": "03d2eddaaa22c25ba5ba3c5c05beaaad7ff2e8c68f19acfdac2cf4a3c6939a77",
+  "pdf-resources-5.6.205-2.mjs": "8042c6a4c495de2b33a1eb99799426202c037ea483299fb811b3823c7e8449b8",
+  "pdf-resources-5.6.205-3.mjs": "e6e00957eebf8902ac6fc0be16205d8b686a107345aee53188618f2c4b3cf58d",
+  "pdf-resources-5.6.205-4.mjs": "87154bb79dbaf3db790d36fc59d74b774cb3a0a32a161c3749a5fc681b650260",
+  "pdf-resources-5.6.205.mjs": "21a56eea4ed6aebb8bb72756ed538652b30535b719499094126984d31cc83e04",
+  "pdf-worker-5.6.205.mjs": "7fc442c268d107d656755252cf38c422a88e825b7f0caaac6a5f58364dff4179",
+  "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
+  "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "9abf987ba61ae8a5"
+const RELEASE_ID = "bf82f53e425c56db"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.
@@ -62,11 +72,12 @@ async function validApp(response, expected){
 function validAsset(response,path){
   if(!response || !response.ok || response.redirected) return false;
   const type=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-  if(path.endsWith('.js')) return /^(?:text|application)\/(?:x-)?(?:java|ecma)script$/.test(type);
+  if(path.endsWith('.js')||path.endsWith('.mjs')) return /^(?:text|application)\/(?:x-)?(?:java|ecma)script$/.test(type);
   if(path.endsWith('.css')) return type==='text/css';
   if(path.endsWith('.webmanifest')) return type==='application/manifest+json'||type==='application/json';
   if(path.endsWith('.png')) return type==='image/png';
   if(path.endsWith('.webp')) return type==='image/webp';
+  if(path.endsWith('.icc')) return ['application/octet-stream','application/vnd.iccprofile','application/vnd.icc-profile','application/x-iccprofile'].includes(type);
   return false;
 }
 // Match actual bytes, not just a status code/MIME/build label. The expected

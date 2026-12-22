@@ -43,10 +43,13 @@ jobs:
         run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-atelier-smoke.py
       - name: Verify tester invite through notebook, AI tutor, quota and reload
         run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-beta-e2e.py
+      - name: Verify real PDF upload in Chromium without CDN or AI
+        run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-pdf-upload.py
       - name: Verify Safari-like WebKit phone and tablet tester flow
         run: |
           python -m playwright install --with-deps webkit
           NOAH_BROWSER_ENGINE=webkit python test/browser-beta-e2e.py
+          NOAH_BROWSER_ENGINE=webkit python test/browser-pdf-upload.py
       - name: Verify real Chromium PWA cache, offline reopen and reconnection
         run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-pwa-reopen.py
       - name: Build Worker without uploading or touching KV

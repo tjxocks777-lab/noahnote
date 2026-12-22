@@ -9,7 +9,7 @@ const scope='https://example.test/';
 const build=/const BUILD = '([^']+)'/.exec(code)[1];
 const page=(v='future')=>new Response(`<html><span id="app-ver">${v}</span></html>`,{headers:{'Content-Type':'text/html'}});
 const asset=(text='old JS')=>new Response(text,{headers:{'Content-Type':'application/javascript'}});
-const shellType=url=>url.endsWith('.js')?'application/javascript':url.endsWith('.css')?'text/css':url.endsWith('.png')?'image/png':url.endsWith('.webp')?'image/webp':url.endsWith('.webmanifest')?'application/manifest+json':'text/html';
+const shellType=url=>(url.endsWith('.js')||url.endsWith('.mjs'))?'application/javascript':url.endsWith('.icc')?'application/octet-stream':url.endsWith('.css')?'text/css':url.endsWith('.png')?'image/png':url.endsWith('.webp')?'image/webp':url.endsWith('.webmanifest')?'application/manifest+json':'text/html';
 const realBytes=url=>fs.readFileSync(new URL('../'+(new URL(url).pathname.slice(1)||'index.html'),import.meta.url));
 const real=url=>new Response(realBytes(url),{headers:{'Content-Type':shellType(url)}});
 const currentCache='noah-note-ark-'+build.toLowerCase()+'-'+/const RELEASE_ID = "([^"]+)"/.exec(code)[1]+'-cache';
@@ -24,7 +24,7 @@ function setup({failInstall=false,wrongBuild=false,wrongRoot=false,badAsset=fals
 }
 const sameJS=async res=>assert.equal(await res.text(),realBytes(scope+'noah-pro.js').toString());
 const sameApp=async res=>assert.equal(await res.text(),html);
-test('install validates all 37 release resources including offline images; waits naturally',async()=>{const a=setup();await a.fire('install');const add=a.actions.find(x=>x[0]==='addAll');assert.equal(add[1].length,37);assert.ok(add[1].includes(scope+'ark-chart.webp'));assert.ok(add[1].includes(scope+'ark-ocean.webp'));assert.ok(add[2]);assert.ok(!a.actions.some(x=>x[0]==='skipWaiting'));assert.ok(html.includes('id="app-ver">'+build+'<'));});
+test('install validates all 47 release resources including offline images; waits naturally',async()=>{const a=setup();await a.fire('install');const add=a.actions.find(x=>x[0]==='addAll');assert.equal(add[1].length,47);assert.ok(add[1].includes(scope+'ark-chart.webp'));assert.ok(add[1].includes(scope+'ark-ocean.webp'));assert.ok(add[2]);assert.ok(!a.actions.some(x=>x[0]==='skipWaiting'));assert.ok(html.includes('id="app-ver">'+build+'<'));});
 test('partial or stale install cannot skip waiting or delete the old cache',async()=>{for(const opts of [{failInstall:true},{wrongBuild:true}]){const a=setup(opts);await assert.rejects(a.fire('install'));assert.ok(!a.actions.some(x=>['skipWaiting','delete','claim'].includes(x[0])));}});
 test('natural activation deletes only old app shell caches, never shared or unrelated data and does not claim clients',async()=>{const a=setup();await a.fire('activate');assert.deepEqual(a.actions.filter(x=>x[0]==='delete').map(x=>x[1]),['noah-note-ark-ac-mobile','noah-note-v-old','noah-note-ark-int3-cache']);assert.ok(!a.actions.some(x=>x[0]==='claim'));});
 test('new HTML stays out of active release online and offline',async()=>{const a=setup();await sameApp(await a.request('/?quick=review',{mode:'navigate'}));a.setNet(async()=>{throw Error('offline');});await sameApp(await a.request('/?quick=review',{mode:'navigate'}));assert.ok(!a.actions.some(x=>x[0]==='put'));});

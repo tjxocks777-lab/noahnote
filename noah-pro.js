@@ -43,7 +43,7 @@
   function release(){token++;rendered=false;try{task?.cancel();}catch(_){}const old=job,pending=pendingJob;task=job=pendingJob=doc=null;dispose(old);if(pending!==old)dispose(pending);cv.width=cv.height=0;}
   cleanup=()=>{closed=true;release();};
   controls();if(!K){st.textContent='PDF 모듈을 다시 불러와 주세요.';return;}
-  async function run(fn){if(busy||!alive())return;busy=true;controls();try{await fn();}catch(e){if(alive())st.textContent=(e.message||'PDF 작업 실패')+(rendered?' · 이전 페이지는 유지했어요.':'');}finally{busy=false;if(alive())controls();}}
+  async function run(fn){if(busy||!alive())return;busy=true;controls();try{await fn();}catch(e){if(alive())st.textContent=((e?.code==='PDF_ENGINE'||e?.name==='PasswordException'||e?.name==='InvalidPDFException')?K.explainError(e):(e.message||'PDF 작업 실패'))+(rendered?' · 이전 페이지는 유지했어요.':'');}finally{busy=false;if(alive())controls();}}
   async function render(d,n,k){
    ensure(k);st.textContent='페이지 불러오는 중…';
    const p=await K.getPage(d,n);ensure(k);
