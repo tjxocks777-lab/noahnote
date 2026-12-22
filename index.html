@@ -2876,9 +2876,9 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
       <div class="btn-row" style="margin-top:14px;">
         <button class="btn" id="bulk-add-btn">일괄 추가</button>
         <button class="btn outline" id="bulk-file-btn">파일에서 불러오기</button>
-        <input type="file" id="bulk-file-input" accept=".txt,text/plain" style="display:none;">
+        <input type="file" id="bulk-file-input" accept=".txt,text/plain,.pdf,application/pdf" style="display:none;">
       </div>
-      <small class="st-note">UTF-8 TXT · 최대 200MB · 큰 파일은 나눠 저장해요.</small><progress id="bulk-progress" hidden value="0" max="1" style="width:100%;height:8px;margin-top:8px"></progress><button type="button" id="bulk-cancel" class="btn outline" hidden>가져오기 중단</button>
+      <small class="st-note">TXT · PDF · 최대 200MB. PDF는 페이지 선택 후 AI 인식으로 이어져요.</small><progress id="bulk-progress" hidden value="0" max="1" style="width:100%;height:8px;margin-top:8px"></progress><button type="button" id="bulk-cancel" class="btn outline" hidden>가져오기 중단</button>
       <div id="bulk-result" role="status" style="margin-top:12px;font-size:12px;color:var(--pencil);white-space:pre-line;"></div>
     </details></div>
   </section>
@@ -2939,7 +2939,7 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT125-BULK200</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT126-BULKPDF</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -4176,7 +4176,19 @@ async function runBulkImport(file,fromFile=false){
 }
 $id('bulk-add-btn').addEventListener('click',()=>{if(!bulkBusy)void runBulkImport(new Blob([$id('bulk-text').value],{type:'text/plain'}));});
 $id('bulk-file-btn').addEventListener('click',()=>{if(!bulkBusy)$id('bulk-file-input').click();});
-$id('bulk-file-input').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f&&!bulkBusy)void runBulkImport(f,true);});
+$id('bulk-file-input').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||bulkBusy)return;
+  const result=$id('bulk-result');
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name||'')){
+    if(f.size>BULK_FILE_MAX){result.textContent='200MB 이하 PDF를 선택해 주세요.';return;}
+    if(!currentSubject||!dataReady||loadFailed||storageBlocked||syncApplying||Rescue.lock()){result.textContent='공책과 저장 상태를 확인해 주세요.';return;}
+    if(scanBusy||$id('scan-results').children.length||$id('note-preview-area').children.length||scanQueue.length){result.textContent='현재 인식 결과를 먼저 저장하거나 정리해 주세요.';return;}
+    result.textContent='PDF에서 페이지를 골라 스캔에 담고 인식하기를 눌러 주세요.';
+    void openPdfPick(f);return;
+  }
+  if(f.type!=='text/plain'&&!/\.txt$/i.test(f.name||'')){result.textContent='TXT 또는 PDF 파일을 선택해 주세요.';return;}
+  void runBulkImport(f,true);
+});
 $id('bulk-cancel').addEventListener('click',()=>{bulkCancelled=true;$id('bulk-cancel').disabled=true;});
 
 /* ---------- 암기 리스트 (MEMO) ---------- */
