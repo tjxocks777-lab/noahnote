@@ -79,3 +79,25 @@ test('PDF upload accepts MIME-less valid header within first KiB and rejects dam
  assert.match(P.explainError({name:'PasswordException'}),/암호/);
  assert.match(P.explainError({code:'PDF_ENGINE'}),/모듈/);
 });
+
+test('200 MiB PDF boundary uses header reads only and page selection reaches entire book',async()=>{
+ const fake=size=>({size,slice:(a,b)=>{assert.equal(a,0);assert.equal(b,1024);return new Blob(['%PDF-1.4']);}});
+ assert.equal(P.MAX_BYTES,200*1024*1024);
+ assert.equal(await P.validFile(fake(P.MAX_BYTES)),true);
+ assert.equal(await P.validFile(fake(P.MAX_BYTES+1)),false);
+ assert.deepEqual(P.pageSelection('1, 65-67 99',100,5),[1,65,66,67,99]);
+ assert.deepEqual(P.pageSelection('99,99,100',100,2),[99,100]);
+ for(const val of ['0','101','1-100','3-1','1.2','1,2-6'])assert.throws(()=>P.pageSelection(val,100,5));
+});
+
+test('large PDF opens through bounded local slices, not a whole-file ArrayBuffer',async()=>{
+ const size=200*1024*1024,reads=[],fake={size,name:'large.pdf',slice(a,b){reads.push([a,b]);return {arrayBuffer:async()=>new ArrayBuffer(b-a)};},arrayBuffer(){throw Error('full read forbidden');}};
+ let transport,options,destroyed=false;
+ class Range{constructor(length,initial){assert.equal(length,size);assert.equal(initial.length,256*1024);}onDataRange(a,bytes){assert.equal(a,size-256*1024);assert.equal(bytes.length,256*1024);}}
+ const lib={PDFDataRangeTransport:Range,getDocument(opts){options=opts;transport=opts.range;return {promise:Promise.resolve({numPages:700}),destroy(){destroyed=true;transport.abort();}};}};
+ const job=await P.openFileTask(lib,fake);assert.equal((await job.promise).numPages,700);
+ assert.equal(options.disableAutoFetch,true);assert.equal(options.disableStream,true);assert.equal(options.data,undefined);
+ transport.requestDataRange(size-256*1024,size);await new Promise(r=>setTimeout(r,0));
+ assert.deepEqual(reads,[[0,256*1024],[size-256*1024,size]]);
+ await job.destroy();assert.equal(destroyed,true);transport.requestDataRange(0,10);assert.equal(reads.length,2);
+});

@@ -1,7 +1,7 @@
 """Real PDF page decoding and scan upload using local assets; no AI charge or user data."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import os, shutil, subprocess, time, json, urllib.request, secrets, base64
+import os, shutil, subprocess, time, json, urllib.request, secrets, base64, tempfile
 root=Path(__file__).resolve().parents[1]
 base='http://127.0.0.1:8788'
 fixture_key='pdf-qa-'+secrets.token_hex(24)
@@ -24,6 +24,24 @@ def pdf_fixture():
         offsets.append(len(data));data+=str(i).encode()+b' 0 obj\n'+obj+b'\nendobj\n'
     start=len(data)
     return data+b'xref\n0 9\n0000000000 65535 f \n'+b''.join(f'{off:010d} 00000 n \n'.encode() for off in offsets[1:])+b'trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n'+str(start).encode()+b'\n%%EOF\n'
+def large_pdf(path, mib):
+    # Genuine xref-based 75-page PDF with a large unused stream. Sparse payload
+    # keeps fixture generation cheap but the browser sees the actual file size.
+    count=75
+    with open(path,'wb') as f:
+        f.write(b'%PDF-1.4\n');offsets=[0]
+        def obj(i,body):
+            offsets.append(f.tell());f.write(str(i).encode()+b' 0 obj\n'+body+b'\nendobj\n')
+        obj(1,b'<< /Type /Catalog /Pages 2 0 R >>')
+        obj(2,b'<< /Type /Pages /Count 75 /Kids ['+b' '.join(str(i).encode()+b' 0 R' for i in range(3,78))+b'] >>')
+        for i in range(3,78):
+            obj(i,b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Resources << >> /Contents 78 0 R >>')
+        drawing=b'0.15 0.5 0.8 rg 20 20 200 160 re f'
+        obj(78,b'<< /Length '+str(len(drawing)).encode()+b' >>\nstream\n'+drawing+b'\nendstream')
+        offsets.append(f.tell());size=mib*1024*1024
+        f.write(b'79 0 obj\n<< /Length '+str(size).encode()+b' >>\nstream\n')
+        f.seek(size-1,1);f.write(b'\x00\nendstream\nendobj\n')
+        start=f.tell();f.write(b'xref\n0 80\n0000000000 65535 f \n'+b''.join(f'{off:010d} 00000 n \n'.encode() for off in offsets[1:])+b'trailer\n<< /Size 80 /Root 1 0 R >>\nstartxref\n'+str(start).encode()+b'\n%%EOF\n')
 def req(path,body=None,headers=None):
     r=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json',**(headers or {})})
     with urllib.request.urlopen(r,timeout=10) as f:return json.load(f)
@@ -75,10 +93,26 @@ try:
             assert check['rgb'][0]<250 or check['rgb'][1]<250 or check['rgb'][2]<250, check
             assert check['cmap']>1000,check
             assert not any('pdfjs' in x or 'cdn.jsdelivr' in x for x in external),external
+            # Check a PDF beyond both original limits, last-page conversion,
+            # sequential preview and bounded DOM on the actual production engine.
+            with tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/'large.pdf'
+                large_pdf(path,199 if engine=='chromium' and width==1280 else 33)
+                page.locator('#scan-file').set_input_files(str(path))
+                page.locator('#pp-grid .pp').first.wait_for(timeout=120000)
+                assert page.locator('#pp-grid .pp').count()==12
+                page.locator('#pp-range').fill('74,75')
+                page.locator('#pp-range-go').click()
+                assert page.locator('#pp-grid .pp').count()==3
+                assert page.locator('#pp-window').inner_text()=='73–75 / 75쪽'
+                page.wait_for_function("document.querySelector('#pp-preview-bar').value===3",timeout=90000)
+                assert '실패' not in page.locator('#pp-preview-progress').inner_text()
+                page.locator('#pp-go').click()
+                page.wait_for_function("scanFiles.length===4 && scanFiles[2].name.endsWith('-p74.jpg') && scanFiles[3].name.endsWith('-p75.jpg')",timeout=90000)
             page.locator('#scan-file').set_input_files({'name':'invalid.pdf','mimeType':'application/pdf','buffer':b'not a pdf file'})
             page.locator('#pp-retry').wait_for(timeout=20000)
             assert page.locator('#ai-body [role=alert]').inner_text()
-            assert page.evaluate('scanFiles.length')==2 # failed PDF never deletes earlier pages
+            assert page.evaluate('scanFiles.length')==4 # failed PDF never deletes earlier pages
             assert req('/api/beta?op=status',{}, {'x-beta-token':token})['used']==0
             page.close()
             print('PDF upload passed',engine,width,'2 pages, text+raster, invalid file, no AI credits')

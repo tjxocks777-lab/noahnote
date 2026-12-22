@@ -234,7 +234,7 @@
  let pdfDraftJournal=null;
  function pdfDrafts(){let st;try{st=window.localStorage;}catch(_){}return pdfDraftJournal||(pdfDraftJournal=window.NoahPdfSession.drafts(st,prefix));}
  async function pdf(){
-  const owner=data,book=currentSubject,root=show('PDF 보관·분할 학습',card('<p>PDF 원본과 페이지별 형광펜·책갈피·메모는 이 기기에 저장됩니다. 일반 동기화에는 포함되지 않습니다. 데이터 복구 센터에서 학습자료 백업을 만들 수 있어요.</p><input id="studio-file" type="file" accept="application/pdf,.pdf">'+B('studio-import','PDF 원본 보관')+'<div id="studio-files"></div>')+stat+'<div id="studio-work"></div>');
+  const owner=data,book=currentSubject,root=show('PDF 보관·분할 학습',card('<p>200MB 이하 PDF 원본과 페이지별 형광펜·책갈피·메모는 이 기기에 저장됩니다. 일반 동기화에는 포함되지 않습니다. 데이터 복구 센터에서 학습자료 백업을 만들 수 있어요.</p><input id="studio-file" type="file" accept="application/pdf,.pdf">'+B('studio-import','PDF 원본 보관')+'<div id="studio-files"></div>')+stat+'<div id="studio-work"></div>');
   const K=window.NoahPdfSession;
   if(!K)return status('PDF 저장 모듈을 불러오지 못했어요. 앱을 다시 열어 주세요.');
   const drafts=pdfDrafts(),lock=K.exclusive();
@@ -298,7 +298,7 @@
     }));
    });
   }
-  on('studio-import',()=>run(async()=>{guard(owner,root);const f=D('studio-file').files[0];if(!f||f.size>30*1024*1024)throw Error('30MB 이하 PDF를 선택하세요.');if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name))throw Error('PDF 파일만 가능합니다.');if(!await window.NoahPdfQuick.validFile(f))throw Error('유효한 PDF가 아닙니다.');guard(owner,root);await filePut({id:uid(),kind:'pdf',book,name:f.name,blob:f,marks:{},memo:{},bookmarks:[],last:1});await list();say('원본 보관 완료');}));
+  on('studio-import',()=>run(async()=>{guard(owner,root);const f=D('studio-file').files[0];if(!f||f.size>window.NoahPdfQuick.MAX_BYTES)throw Error('200MB 이하 PDF를 선택하세요.');if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name))throw Error('PDF 파일만 가능합니다.');if(!await window.NoahPdfQuick.validFile(f))throw Error('유효한 PDF가 아닙니다.');guard(owner,root);await filePut({id:uid(),kind:'pdf',book,name:f.name,blob:f,marks:{},memo:{},bookmarks:[],last:1});await list();say('원본 보관 완료');}));
   function bookmarks(){
    if(!active||!doc)return;D('studio-bookmarks').innerHTML=active.bookmarks.filter(n=>n<=doc.numPages).map(n=>B('studio-bm-'+n,n+'쪽')).join('');
    active.bookmarks.forEach(n=>on('studio-bm-'+n,()=>run(()=>move(n))));D('studio-bookmark').textContent=active.bookmarks.includes(page)?'책갈피 해제':'책갈피 표시';syncControls(lock.busy);
@@ -308,8 +308,7 @@
    if(!r||r.kind!=='pdf'||r.book!==book)throw Error('PDF를 찾지 못했어요.');
    release();const k=++epoch;active=r;work().replaceChildren();say('PDF 불러오는 중…');
    let loaded;
-   try{const lib=await loadPdfJs();if(k!==epoch||!alive())return;const bytes=await window.NoahPdfQuick.readBytes(r.blob);if(k!==epoch||!alive())return;
-     const opening=window.NoahPdfQuick.openTask(lib,bytes);job=opening;loaded=await opening.promise;if(k!==epoch||!alive()){await opening.destroy();return;}
+   try{const lib=await loadPdfJs();if(k!==epoch||!alive())return;const opening=await window.NoahPdfQuick.openFileTask(lib,r.blob,{current:()=>k===epoch&&alive(),progress:({loaded,total})=>{if(k===epoch&&alive()&&total>0)say('PDF 구조 읽는 중 · '+Math.min(100,Math.floor(100*loaded/total))+'%');}});if(k!==epoch||!alive()){await opening.destroy();return;}job=opening;loaded=await opening.promise;if(k!==epoch||!alive()){await opening.destroy();return;}
    }catch(e){if(k===epoch&&alive())release();throw e;}
    doc=loaded;page=Math.min(loaded.numPages,Math.max(1,r.last||1));
    work().innerHTML=card('<h3>'+E(r.name)+'</h3><div class="studio-grid">'+B('studio-prev','이전 페이지')+B('studio-next','다음 페이지')+'</div><label>페이지<input id="studio-page" type="number" min="1" max="'+doc.numPages+'" value="'+page+'"></label><div class="studio-grid">'+B('studio-jump','이동')+B('studio-bookmark','책갈피 표시')+'</div><div id="studio-bookmarks"></div>')+'<div class="studio-split"><section class="v-card"><div class="studio-canvas-wrap"><canvas id="studio-canvas"></canvas><div id="studio-overlay" class="studio-overlay" aria-label="형광펜 영역"></div></div><small>원문에서 드래그해 형광펜 영역을 추가하세요.</small>'+B('studio-undo','마지막 형광펜 지우기')+'</section>'+card(field('studio-page-find','현재 페이지 텍스트 검색')+B('studio-page-find-next','다음 일치 항목')+'<p id="studio-page-find-info" role="status"></p>'+area('studio-text','페이지 원문 텍스트')+area('studio-memo','페이지 메모')+B('studio-memo-save','메모 저장')+B('studio-note','현재 페이지와 메모를 공책에 저장')+area('studio-pdf-question','현재 PDF 페이지에 대한 질문')+B('studio-pdf-ask','이 페이지 원문으로 AI 질문')+'<div id="studio-pdf-answer"></div>')+'</div>';

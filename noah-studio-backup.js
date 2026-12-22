@@ -1,6 +1,6 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.NoahStudioBackup=api;})(globalThis,()=>{
  'use strict';
- const MB=1024*1024,MAX=120*MB,HEADER_MAX=2*MB,COUNT=200,MAGIC='NNSTUDIO1\n';
+ const MB=1024*1024,MAX=200*MB,HEADER_MAX=2*MB,COUNT=200,MAGIC='NNSTUDIO1\n';
  const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
  const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  const str=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n;
@@ -19,14 +19,14 @@
   if(!Array.isArray(row.bookmarks)||row.bookmarks.length>10000||!row.bookmarks.every(page)||!page(row.last))fail('PDF 책갈피 또는 페이지 정보가 잘못되었어요.');
   return {...out,marks:pageMap(row.marks,rects),memo:pageMap(row.memo,v=>{if(typeof v!=='string'||v.length>16000)fail('페이지 메모 형식이 잘못되었어요.');return v;}),bookmarks:[...new Set(row.bookmarks)],last:row.last};
  }
- function sizeType(row,type,size){if(!Number.isSafeInteger(size)||size<1||size>(row.kind==='pdf'?30:15)*MB)fail('원본 크기 제한을 초과했거나 원본이 없어요.');
+ function sizeType(row,type,size){if(!Number.isSafeInteger(size)||size<1||size>(row.kind==='pdf'?200:15)*MB)fail('원본 크기 제한을 초과했거나 원본이 없어요.');
   if(row.kind==='pdf'&&type!=='application/pdf'||row.kind==='mask'&&!imageTypes.has(type))fail('지원되지 않는 원본 파일 형식입니다.');}
- async function checkBlob(row,blob,type){sizeType(row,type,blob.size);if(row.kind==='pdf'&&await blob.slice(0,5).text()!=='%PDF-')fail('유효하지 않은 PDF 원본입니다.');}
+ async function checkBlob(row,blob,type){sizeType(row,type,blob.size);if(row.kind==='pdf'){const a=new Uint8Array(await blob.slice(0,1024).arrayBuffer());if(!a.some((b,i)=>b===37&&a[i+1]===80&&a[i+2]===68&&a[i+3]===70&&a[i+4]===45))fail('유효하지 않은 PDF 원본입니다.');}}
  function validateRows(rows){if(!Array.isArray(rows)||!rows.length||rows.length>COUNT)fail('백업은 1~200개 자료씩 선택하세요.');const ids=new Set();for(const r of rows){if(!obj(r)||!str(r.id,200))fail('자료 ID가 올바르지 않아요.');if(ids.has(r.id))fail('백업에 중복된 자료 ID가 있어요.');ids.add(r.id);}}
  async function pack(rows,progress=noop){
   validateRows(rows);const entries=[],blobs=[];let total=0;
   for(const row of rows){const meta=metadata(row),blob=row.blob;if(!(blob instanceof Blob))fail('원본 파일이 누락되었어요.');
-   const type=meta.kind==='pdf'?'application/pdf':blob.type;await checkBlob(meta,blob,type);total+=blob.size;if(total>MAX)fail('원본 합계 120MB 이하로 나누어 선택하세요.');
+   const type=meta.kind==='pdf'?'application/pdf':blob.type;await checkBlob(meta,blob,type);total+=blob.size;if(total>MAX)fail('원본 합계 200MB 이하로 나누어 선택하세요.');
    entries.push({...meta,type,size:blob.size,sha256:await hash(blob)});blobs.push(blob);progress(entries.length,rows.length);
   }
   const header=new Blob([JSON.stringify({format:1,createdAt:new Date().toISOString(),entries})]);if(header.size>HEADER_MAX)fail('페이지 메모·표시 정보가 너무 많아요. 더 적은 자료를 선택하세요.');
