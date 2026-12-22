@@ -2320,6 +2320,55 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
 @media(max-width:350px){#rv-home #rv-modes{gap:9px}#rv-home #rv-modes .rv-mode{padding:13px 10px;min-height:130px}#rv-home .rv-mt b{font-size:14px}}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){#rv-home #rv-modes .rv-mode:hover{transform:translateY(-3px) rotate(-.5deg);box-shadow:2px 6px 10px #17181918}}
 </style>
+<style id="nn-atelier-settings-unified">
+/* Keep all notebook navigation and settings on the chosen interior type system. */
+#app-shell[data-na-interior]{--font-body:var(--na-body);--font-display:var(--na-head,var(--na-body));font-family:var(--na-body)}
+#app-shell[data-na-interior=editorial]{--na-body:InteriorDM,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif;--na-head:AtelierCormorant,"Noto Serif KR",AppleMyungjo,Batang,serif}
+#app-shell[data-na-interior=classic]{--na-body:AtelierLora,"Noto Serif KR",AppleMyungjo,Batang,serif;--na-head:AtelierPlayfair,"Noto Serif KR",AppleMyungjo,Batang,serif}
+#app-shell[data-na-interior=modern]{--na-body:InteriorDM,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
+#app-shell[data-na-interior=focus]{--na-body:InteriorInter,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif;--na-head:InteriorInter,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
+#app-shell[data-na-interior=academic]{--na-body:InteriorMerriweather,"Noto Serif KR",AppleMyungjo,Batang,serif}
+#app-shell[data-na-interior=handwritten]{--na-body:InteriorCaveat,Gaegu,"Noto Serif KR",AppleMyungjo,Batang,serif}
+#app-shell[data-na-interior=quiet]{--na-body:InteriorInter,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
+#app-shell[data-na-interior=softline]{--na-body:InteriorManrope,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
+#app-shell[data-na-interior=french]{--na-body:InteriorJost,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif;--na-head:AtelierCormorant,"Noto Serif KR",AppleMyungjo,Batang,serif}
+#app-shell[data-na-interior=atelier]{--na-body:InteriorManrope,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif;--na-head:InteriorFraunces,"Noto Serif KR",AppleMyungjo,Batang,serif}
+#app-shell[data-na-interior] :is(#na-tabs button,.top button,.panel button,.panel input,.panel select,.panel textarea){font-family:var(--na-body)}
+#app-shell[data-na-interior] #panel-settings :is(button,input,select,textarea,label,summary,small,p,.sb-tt,.sb-arr,.pf-lab){font-family:var(--na-body)}
+#app-shell[data-na-interior] #panel-settings :is(h2,h3,h4,.set-group){font-family:var(--na-head,var(--na-body))}
+#app-shell #panel-settings{--nn-setting-edge:var(--line);--nn-setting-radius:7px 12px 10px 7px;--nn-setting-gap:clamp(12px,2vw,18px)}
+#app-shell #panel-settings>.rv-title{font-size:clamp(28px,5vw,38px);line-height:1.25;letter-spacing:-.035em;font-weight:650;margin:0 0 14px}
+#app-shell #settings-search{display:block;width:100%;min-height:48px;margin:0 0 20px;padding:12px 15px;border:1px solid var(--nn-setting-edge);border-radius:var(--nn-setting-radius);background:var(--card);color:var(--ink);font-size:16px;box-shadow:none}
+#app-shell #panel-settings .na-appearance{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 18px;padding:clamp(15px,3vw,24px);margin:0 0 24px;border:1px solid var(--nn-setting-edge);border-radius:var(--nn-setting-radius);background:var(--card);box-shadow:0 2px 0 var(--nn-setting-edge)}
+#app-shell #panel-settings .na-appearance h3{grid-column:1/-1;margin:0;font-size:20px;font-weight:650;line-height:1.35}
+#app-shell #panel-settings #na-edit-cover{grid-column:1/-1;min-height:46px;text-align:left;padding:12px 14px;border-radius:8px;border:1px solid var(--nn-setting-edge);font-size:15px;font-weight:650;color:var(--ink);background:var(--paper)}
+#app-shell #panel-settings .na-appearance label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-size:13px;font-weight:600;white-space:normal;word-break:keep-all}
+#app-shell #panel-settings .na-appearance select{min-width:0;width:100%;height:auto;min-height:46px;font-size:16px;border-radius:8px;padding:8px 10px;background:var(--card)}
+#app-shell #panel-settings .set-group{font-size:15px;line-height:1.4;font-weight:650;letter-spacing:0;margin:25px 0 10px;border-bottom:1px solid var(--nn-setting-edge);padding:0 2px 7px;color:var(--ink-soft)}
+#app-shell #panel-settings .settings-block:not(#beta-block){padding:0;margin:0 0 9px;border:1px solid var(--nn-setting-edge);border-radius:var(--nn-setting-radius);background:var(--card);box-shadow:0 1px 0 var(--nn-setting-edge)}
+#app-shell #panel-settings .settings-block:not(#beta-block)>h3{font-size:16px;font-weight:650;min-height:64px;gap:12px;padding:12px 15px;margin:0;border-radius:0;background:transparent;line-height:1.4}
+#app-shell #panel-settings .settings-block.open:not(#beta-block)>h3{border-bottom:1px solid var(--nn-setting-edge);background:var(--paper)}
+#app-shell #panel-settings .sb-ico{width:34px;height:34px;border-radius:7px 10px 8px 7px;background:var(--paper);color:var(--ink);margin:0;flex:none}
+#app-shell #panel-settings .sb-ico svg{width:20px;height:20px}
+#app-shell #panel-settings .sb-tt{font-size:16px;font-weight:650;line-height:1.4;white-space:normal;word-break:keep-all}
+#app-shell #panel-settings .sb-tt small{font-size:12px;font-weight:400;line-height:1.45;margin-top:4px;color:var(--ink-soft)}
+#app-shell #panel-settings .sb-body{padding:var(--nn-setting-gap)}
+#app-shell #panel-settings .sb-body .field{min-width:0}
+#app-shell #panel-settings .sb-body :is(input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]),select,textarea){min-height:44px;border-radius:8px;font-size:16px;max-width:100%;min-width:0}
+#app-shell #panel-settings .sb-body :is(.btn,.pf-row button:not(.pf-sw)){min-height:44px;border-radius:8px;white-space:normal;overflow-wrap:anywhere}
+#app-shell #panel-settings #beta-block{border-radius:var(--nn-setting-radius);max-width:none;margin:24px 0 12px;padding:clamp(15px,3vw,24px);box-shadow:0 2px 0 var(--nn-setting-edge)}
+#app-shell #panel-settings #beta-block>h3{font-size:20px;line-height:1.35;font-weight:650}
+#app-shell #panel-settings #beta-block :is(.beta-usage,.beta-admin,.beta-tester){border-radius:8px}
+#app-shell #panel-settings :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#app-shell #panel-settings [hidden]{display:none!important}
+@media(max-width:420px){
+  #app-shell #panel-settings .na-appearance{gap:12px;grid-template-columns:minmax(0,1fr)}
+  #app-shell #panel-settings .settings-block:not(#beta-block)>h3{padding:12px 11px;gap:9px}
+  #app-shell #panel-settings .sb-ico{width:32px;height:32px}
+  #app-shell #panel-settings .sb-tt{font-size:15px}
+  #app-shell #panel-settings .settings-grid{grid-template-columns:minmax(0,1fr)}
+}
+</style>
 </head>
 <body>
 
@@ -2687,13 +2736,13 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
     <div class="settings-block" id="look-block">
       <h3>화면 꾸미기</h3>
       <div class="pf-lab">색 테마</div><div class="pf-row" id="pf-theme"></div>
-      <div class="pf-lab">글꼴</div><div class="pf-row" id="pf-font"></div>
+      <div class="pf-lab">공책 밖 화면 글꼴</div><div class="pf-row" id="pf-font"></div>
       <div class="pf-lab">글씨 크기</div><div class="pf-row" id="pf-size"></div>
       <div class="pf-lab">앱 이름 (화면 맨 위에 표시)</div>
       <div class="pf-row"><input type="text" id="pf-name" maxlength="16" placeholder="NOAH NOTE" style="flex:1;min-width:140px;padding:10px 12px;border:1px solid var(--line);font:inherit;font-size:14px;background:var(--card);color:var(--ink);"><button id="pf-name-save">저장</button></div>
       <div class="pf-lab">현재 과목 이름 바꾸기</div>
       <div class="pf-row"><input type="text" id="pf-subj" maxlength="20" style="flex:1;min-width:140px;padding:10px 12px;border:1px solid var(--line);font:inherit;font-size:14px;background:var(--card);color:var(--ink);"><button id="pf-subj-save">변경</button></div>
-      <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:0;">꾸미기 설정은 이 기기에만 적용돼요 (폰은 다크, 컴퓨터는 밝게처럼 따로 쓸 수 있어요).</p>
+      <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:0;">꾸미기 설정은 이 기기에만 적용돼요. 공책 내부의 글꼴은 위 공책 디자인에서 선택해요.</p>
     </div>
 
     <div class="settings-block" id="push-block">
@@ -2708,7 +2757,7 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT113-PDFLOCAL</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT114-SETTINGS</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>

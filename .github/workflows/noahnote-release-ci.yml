@@ -48,6 +48,7 @@ jobs:
       - name: Verify Safari-like WebKit phone and tablet tester flow
         run: |
           python -m playwright install --with-deps webkit
+          NOAH_BROWSER_ENGINE=webkit python test/browser-atelier-smoke.py
           NOAH_BROWSER_ENGINE=webkit python test/browser-beta-e2e.py
           NOAH_BROWSER_ENGINE=webkit python test/browser-pdf-upload.py
       - name: Verify real Chromium PWA cache, offline reopen and reconnection

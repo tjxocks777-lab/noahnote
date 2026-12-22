@@ -11,7 +11,8 @@ Thread(target=server.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{server.server_port}'
 try:
     with sync_playwright() as p:
-        b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+        engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
+        b=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
         for width in [390,1280]:
             page=b.new_page(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce')
             page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
@@ -77,6 +78,20 @@ try:
             page.locator('[data-na-tab=settings]').click()
             assert page.locator('#na-font').evaluate("(el)=>el.getBoundingClientRect().right<=el.parentElement.getBoundingClientRect().right+1")
             assert page.locator('#na-paper').evaluate("(el)=>el.getBoundingClientRect().width>90")
+            # Each typography choice updates settings titles, form fields, tabs, and group labels together.
+            for key,body,head in [('editorial','InteriorDM','AtelierCormorant'),('classic','AtelierLora','AtelierPlayfair'),('modern','InteriorDM','InteriorDM'),('focus','InteriorInter','InteriorInter'),('academic','InteriorMerriweather','InteriorMerriweather'),('handwritten','InteriorCaveat','InteriorCaveat'),('quiet','InteriorInter','InteriorInter'),('softline','InteriorManrope','InteriorManrope'),('french','InteriorJost','AtelierCormorant'),('atelier','InteriorManrope','InteriorFraunces')]:
+                page.locator('#na-font').select_option(key)
+                for selector in ['#na-font','#na-paper','#settings-search','#na-edit-cover','#na-tabs button','#panel-settings .sb-tt','#panel-settings .sb-tt small','#beta-block .btn']:
+                    assert body in page.locator(selector).first.evaluate('(el)=>getComputedStyle(el).fontFamily'), (key,selector)
+                for selector in ['#panel-settings>.rv-title','#panel-settings .na-appearance h3','#panel-settings .set-group','#beta-block>h3']:
+                    assert head in page.locator(selector).first.evaluate('(el)=>getComputedStyle(el).fontFamily'), (key,selector)
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.locator('#settings-search').fill('속지 글꼴')
+            assert page.locator('.na-appearance').is_visible() and page.locator('#settings-empty').is_hidden()
+            page.locator('#settings-search').fill('복습 주기')
+            assert page.locator('.na-appearance').is_hidden()
+            page.locator('#settings-search').fill('')
+            assert page.locator('.na-appearance').is_visible()
             page.locator('#na-font').select_option('classic')
             page.locator('#na-paper').select_option('ruled')
             assert page.locator('#app-shell').get_attribute('data-na-interior')=='classic'
