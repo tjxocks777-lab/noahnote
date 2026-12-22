@@ -40,6 +40,10 @@ try:
             for tab in ['note','memo','wrong','journal','review','scaninput','settings']:
                 page.locator('[data-na-tab='+tab+']').click()
                 assert page.locator('[data-na-tab='+tab+']').get_attribute('aria-selected')=='true'
+                if tab=='scaninput':
+                    page.locator('#tut .tut-skip').wait_for(state='visible')
+                    page.locator('#tut .tut-skip').click()
+                    assert page.locator('#tut').count()==0
             page.locator('[data-na-tab=wrong]').click()
             assert page.locator('.wa-book-card:visible').count()==2
             assert page.locator('.wa-unit:visible').count()==0
