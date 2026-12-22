@@ -107,6 +107,7 @@ try:
                 if tab=='scaninput':
                     assert page.locator('#nn-scan-title,.scan-drop h2').count()==0
                     assert page.locator('#tut-help').is_visible()
+                    assert page.locator('.scan-btns .file-label').evaluate_all("els=>els.length===2&&['borderWidth','borderColor','backgroundColor','borderRadius'].every(k=>getComputedStyle(els[0])[k]===getComputedStyle(els[1])[k])")
                     page.locator('#tut .tut-skip').wait_for(state='visible')
                     page.locator('#tut .tut-skip').click()
                     assert page.locator('#tut').count()==0
