@@ -39,14 +39,14 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
     --hl-soft:#FFF2BD;
     --on-hl:#111114;
     --font-body:'Noto Sans KR',sans-serif;
-    --font-display:'Jua','Gaegu','Noto Sans KR',sans-serif;
+    --font-display:var(--font-body);
     --font-num:'Noto Sans KR',sans-serif;
     --r-sm:10px;--r-md:14px;--r-lg:20px;--r-pill:999px;
     --sh-card:none;
     --sh-pop:0 8px 28px rgba(17,17,20,.16);
     --sh-btn:transparent;
   }
-  html[data-theme="classic"]{--font-display:'Black Han Sans',sans-serif;--font-num:'IBM Plex Mono',monospace;--r-sm:0;--r-md:0;--r-lg:0;--r-pill:0;--sh-card:none;--sh-pop:none;--paper:#EFF1EC;--ink:#16233F;--ink-soft:#3C4A66;--red:#C1443B;--red-soft:#F4E2DF;--green:#2F7D5D;--green-soft:#DEEBE3;--pencil:#8A8578;--line:#D8D5C9;--brand:#16233F;--hl:#E8C45A;--hl-soft:#F6E7B0;}
+  html[data-theme="classic"]{--font-display:var(--font-body);--font-num:'IBM Plex Mono',monospace;--r-sm:0;--r-md:0;--r-lg:0;--r-pill:0;--sh-card:none;--sh-pop:none;--paper:#EFF1EC;--ink:#16233F;--ink-soft:#3C4A66;--red:#C1443B;--red-soft:#F4E2DF;--green:#2F7D5D;--green-soft:#DEEBE3;--pencil:#8A8578;--line:#D8D5C9;--brand:#16233F;--hl:#E8C45A;--hl-soft:#F6E7B0;}
   html[data-theme="dark"]{--paper:#0E1524;--card:#18223A;--ink:#E7ECF7;--ink-soft:#AEB9D2;--red:#E0645A;--red-soft:#3A2327;--green:#4DB68A;--green-soft:#1E3329;--pencil:#8793AE;--line:#2E3A56;--on-ink:#0E1524;--brand:#26375F;--on-brand:#fff;--hl:#E8C45A;--hl-soft:#4A4120;--on-hl:#1B1E2B;--sh-card:none;--sh-pop:0 10px 28px rgba(0,0,0,.5);--sh-btn:rgba(0,0,0,.5);color-scheme:dark;}
   html[data-theme="cream"]{--paper:#F6F0E4;--card:#FFFDF7;--ink:#3A2F20;--ink-soft:#6B5B45;--pencil:#9C8E78;--line:#E0D5BD;--brand:#3A2F20;}
   html[data-theme="blue"]{--paper:#E9F0FA;--card:#FFFFFF;--ink:#12305E;--ink-soft:#3F5C8F;--pencil:#7A8BA8;--line:#CBD8EC;--brand:#12305E;}
@@ -2322,17 +2322,17 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
 </style>
 <style id="nn-atelier-settings-unified">
 /* Keep all notebook navigation and settings on the chosen interior type system. */
-#app-shell[data-na-interior]{--font-body:var(--na-body);--font-display:var(--na-head,var(--na-body));font-family:var(--na-body)}
-#app-shell[data-na-interior=editorial]{--na-body:InteriorDM,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif;--na-head:AtelierCormorant,"Noto Serif KR",AppleMyungjo,Batang,serif}
-#app-shell[data-na-interior=classic]{--na-body:AtelierLora,"Noto Serif KR",AppleMyungjo,Batang,serif;--na-head:AtelierPlayfair,"Noto Serif KR",AppleMyungjo,Batang,serif}
-#app-shell[data-na-interior=modern]{--na-body:InteriorDM,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
-#app-shell[data-na-interior=focus]{--na-body:InteriorInter,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif;--na-head:InteriorInter,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
-#app-shell[data-na-interior=academic]{--na-body:InteriorMerriweather,"Noto Serif KR",AppleMyungjo,Batang,serif}
-#app-shell[data-na-interior=handwritten]{--na-body:InteriorCaveat,Gaegu,"Noto Serif KR",AppleMyungjo,Batang,serif}
-#app-shell[data-na-interior=quiet]{--na-body:InteriorInter,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
-#app-shell[data-na-interior=softline]{--na-body:InteriorManrope,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
-#app-shell[data-na-interior=french]{--na-body:InteriorJost,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif;--na-head:AtelierCormorant,"Noto Serif KR",AppleMyungjo,Batang,serif}
-#app-shell[data-na-interior=atelier]{--na-body:InteriorManrope,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif;--na-head:InteriorFraunces,"Noto Serif KR",AppleMyungjo,Batang,serif}
+html[data-na-active-interior],#app-shell[data-na-interior]{--font-body:var(--na-body);--font-display:var(--na-body);--na-head:var(--na-body);font-family:var(--na-body)}
+html[data-na-active-interior=editorial],#app-shell[data-na-interior=editorial]{--na-body:InteriorDM,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
+html[data-na-active-interior=classic],#app-shell[data-na-interior=classic]{--na-body:AtelierLora,"Noto Serif KR",AppleMyungjo,Batang,serif}
+html[data-na-active-interior=modern],#app-shell[data-na-interior=modern]{--na-body:InteriorDM,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
+html[data-na-active-interior=focus],#app-shell[data-na-interior=focus]{--na-body:InteriorInter,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
+html[data-na-active-interior=academic],#app-shell[data-na-interior=academic]{--na-body:InteriorMerriweather,"Noto Serif KR",AppleMyungjo,Batang,serif}
+html[data-na-active-interior=handwritten],#app-shell[data-na-interior=handwritten]{--na-body:InteriorCaveat,Gaegu,"Noto Serif KR",AppleMyungjo,Batang,serif}
+html[data-na-active-interior=quiet],#app-shell[data-na-interior=quiet]{--na-body:InteriorInter,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
+html[data-na-active-interior=softline],#app-shell[data-na-interior=softline]{--na-body:InteriorManrope,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
+html[data-na-active-interior=french],#app-shell[data-na-interior=french]{--na-body:InteriorJost,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
+html[data-na-active-interior=atelier],#app-shell[data-na-interior=atelier]{--na-body:InteriorManrope,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
 #app-shell[data-na-interior] :is(#na-tabs button,.top button,.panel button,.panel input,.panel select,.panel textarea){font-family:var(--na-body)}
 #app-shell[data-na-interior] #panel-settings :is(button,input,select,textarea,label,summary,small,p,.sb-tt,.sb-arr,.pf-lab){font-family:var(--na-body)}
 #app-shell[data-na-interior] #panel-settings :is(h2,h3,h4,.set-group){font-family:var(--na-head,var(--na-body))}
@@ -2396,6 +2396,17 @@ html[data-theme=dark] #app-shell #panel-settings{--st-edge:#66675e;--st-note:#33
 #app-shell #panel-settings #beta-block{background:var(--st-note);border:1px solid var(--st-edge);border-top:6px solid #b8b99a;border-radius:3px 7px 6px 3px;box-shadow:2px 3px 0 var(--st-shadow)}
 #app-shell #panel-settings #beta-block>h3{display:table;background:linear-gradient(transparent 62%,#d6bb7970 62%,#d6bb7970 92%,transparent 92%)}
 @media(max-width:350px){#app-shell #panel-settings .na-appearance{grid-template-columns:1fr}}
+</style>
+<style id="nn-unified-typography">
+html[data-theme] {--font-display:var(--font-body)}
+html[data-na-active-interior] {--font-body:var(--na-body);--font-display:var(--na-body);--na-head:var(--na-body)}
+body :where(button,input,select,textarea){font-family:var(--font-body)}
+html[data-na-active-interior] :is(#aipanel,#v-layer,#note-editor,#mm-editor,#cz,#tut,#confirm-modal,.ark-app,.ark-dashboard,.ark-contents,.na-dialog){font-family:var(--font-body)}
+html[data-na-active-interior] :is(#aipanel,#v-layer,#note-editor,#mm-editor,#cz,#tut,#confirm-modal,.ark-app,.ark-dashboard,.ark-contents,.na-dialog) :is(h1,h2,h3,h4,button,input,select,textarea,label,summary){font-family:var(--font-body)}
+html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashboard,html[data-na-active-interior] .ark-contents{--ark-serif:var(--font-body)}
+#app-shell[data-na-interior] :is(.panel,.top,#na-tabs) :is(h1,h2,h3,h4,.rv-title,.section-title,.set-group,.memo-term,.note-item-title){font-family:var(--na-body)}
+#subject-picker #picker-sub[hidden]{display:none!important}
+#subject-picker .picker-title{font-family:var(--font-body);font-weight:650}
 </style>
 </head>
 <body>
@@ -2785,7 +2796,7 @@ html[data-theme=dark] #app-shell #panel-settings{--st-edge:#66675e;--st-note:#33
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT115-ENTRY</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261222-INT116-TYPE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -10932,6 +10943,7 @@ function renderSubjectList(){
   if(addRow) addRow.classList.toggle('on', open);
   if(newBtn) newBtn.style.display = open ? 'none' : '';
 
+  if(sub)sub.hidden=names.length>0;
   if(names.length===0){
     $id('picker-sync').style.display='none';
     if(sub) sub.textContent = storageBlocked||loadFailed?'저장 상태를 먼저 확인해 주세요.':(betaToken()?'초대받은 테스터도 별도 백업 계정 없이 공책을 만들고 학습할 수 있어요.':'계정 없이 바로 시작할 수 있어요. 기존 공책은 아래에서 복구할 수 있어요.');
@@ -10941,17 +10953,14 @@ function renderSubjectList(){
   }
 
   const sums = Object.create(null);
-  let totalDue = 0;
-  names.forEach(n=>{ sums[n] = subjectSummary(n); totalDue += sums[n].due; });
+  names.forEach(n=>{ sums[n] = subjectSummary(n); });
 
   // 오늘 할 게 있는 공책을 먼저, 많은 순서로. 그다음은 최근에 본 순서, 마지막은 이름순.
   names.sort((a,b)=>
     (sums[b].due - sums[a].due) ||
     ((sums[b].last||'') > (sums[a].last||'') ? 1 : (sums[b].last||'') < (sums[a].last||'') ? -1 : 0) ||
     a.localeCompare(b,'ko'));
-  if(sub) sub.textContent = totalDue
-    ? `오늘 복습할 카드 ${totalDue.toLocaleString('ko-KR')}장이 기다리고 있어요`
-    : '오늘 복습할 카드는 없어요. 쉬어가도 좋아요.';
+  if(sub) sub.textContent = '';
 
   renderSyncNotice(names, sums);
 

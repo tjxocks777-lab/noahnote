@@ -89,8 +89,11 @@ try:
                 for selector in ['#na-font','#na-paper','#settings-search','#na-edit-cover','#na-tabs button','#panel-settings .sb-tt','#panel-settings .sb-tt small','#beta-block .btn']:
                     assert body in page.locator(selector).first.evaluate('(el)=>getComputedStyle(el).fontFamily'), (key,selector)
                 for selector in ['#panel-settings>.rv-title','#panel-settings .na-appearance h3','#panel-settings .set-group','#beta-block>h3']:
-                    assert head in page.locator(selector).first.evaluate('(el)=>getComputedStyle(el).fontFamily'), (key,selector)
+                    assert body in page.locator(selector).first.evaluate('(el)=>getComputedStyle(el).fontFamily'), (key,selector)
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                assert body in page.locator('#ai-title').evaluate('(el)=>getComputedStyle(el).fontFamily')
+                assert body in page.locator('#ai-close').evaluate('(el)=>getComputedStyle(el).fontFamily')
+                assert page.locator('#panel-settings>.rv-title').evaluate('(el)=>getComputedStyle(el).fontFamily')==page.locator('#settings-search').evaluate('(el)=>getComputedStyle(el).fontFamily')
             page.locator('#settings-search').fill('속지 글꼴')
             assert page.locator('.na-appearance').is_visible() and page.locator('#settings-empty').is_hidden()
             page.locator('#settings-search').fill('복습 주기')
@@ -120,6 +123,9 @@ try:
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             page.locator('#switch-subject-btn').click()
             assert page.locator('#subject-list .na-book').count()==1
+            assert page.locator('#picker-sub').is_hidden()
+            assert page.locator('#picker-sub').text_content()==''
+            assert page.evaluate("!document.documentElement.dataset.naActiveInterior")
             page.close()
         # Tester invite, Instagram-style viewport, account login/back and signup.
         for mode in ('login','register','existing-backup'):
