@@ -2537,7 +2537,8 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
 #memo-list.mn-binder .mn-turn[data-mn-next] svg{transform:rotate(180deg)}
 #memo-list.mn-binder .mn-turn:disabled{opacity:.35;cursor:default}
 #memo-list.mn-binder .mn-page-counter{display:flex;align-items:center;gap:5px;color:var(--mn-muted);font:600 13px var(--font-body)}
-#memo-list.mn-binder .mn-page-counter select{width:auto;min-width:51px;min-height:44px;padding:5px 8px;border:1px solid var(--mn-rule);background:var(--mn-page);color:var(--mn-ink);border-radius:4px;font:600 13px var(--font-body)}
+#memo-list.mn-binder .mn-page-counter input{width:62px;min-width:51px;min-height:44px;padding:5px 8px;border:1px solid var(--mn-rule);background:var(--mn-page);color:var(--mn-ink);border-radius:4px;font:600 13px var(--font-body)}
+#memo-list.mn-binder .mn-jump{min-height:44px;padding:0 9px;border:1px solid var(--mn-rule);border-radius:4px;background:var(--mn-page);color:var(--mn-ink);font-size:13px}
 #memo-list.mn-binder .mn-reader .mn-note-tools{justify-content:flex-end}
 #memo-list.mn-binder .mn-reader .memo-row{padding:9px 3px 7px}
 #memo-list.mn-binder .mn-reader .memo-click-area{min-height:44px}
@@ -6129,7 +6130,7 @@ function renderMemoList(){
  const breadcrumb=folder?'<button type="button" class="mn-back">'+mnIcon('back')+escapeHtml(alias?folder.name:'카테고리')+'</button>':'';
  const title=alias?alias.label:folder?folder.name:'';
  const reader=!!alias, paged=reader||MN.favorite;
- const pageNav=paged&&scoped.length?'<nav class="mn-leaf-nav" aria-label="속지 넘기기"><button type="button" class="mn-turn" data-mn-prev aria-label="이전 장">'+mnIcon('back')+'</button><label class="mn-page-counter"><select data-mn-page aria-label="페이지 선택"></select><span data-mn-page-total></span></label><button type="button" class="mn-turn" data-mn-next aria-label="다음 장">'+mnIcon('back')+'</button></nav>':'';
+ const pageNav=paged&&scoped.length?'<nav class="mn-leaf-nav" aria-label="속지 넘기기"><button type="button" class="mn-turn" data-mn-prev aria-label="이전 장">'+mnIcon('back')+'</button><label class="mn-page-counter"><input type="number" min="1" step="1" inputmode="numeric" data-mn-page aria-label="페이지 번호"><span data-mn-page-total></span></label><button type="button" class="mn-jump" data-mn-jump>이동</button><button type="button" class="mn-turn" data-mn-next aria-label="다음 장">'+mnIcon('back')+'</button></nav>':'';
  const actions=(folder||MN.favorite)?'<div class="mn-study-actions"><button class="mn-primary" type="button" data-mn-flash>'+mnIcon('play')+' 플래시 학습</button><button class="mn-secondary" type="button" data-mn-test>'+mnIcon('check')+' 단어시험</button></div>':'';
  const header=(folder||MN.favorite)?'<header class="mn-head">'+(breadcrumb?'<div class="mn-top">'+breadcrumb+'</div>':'')+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+(folder?'<div class="mn-summary">'+(alias?scoped.length+'개 단어':aliases.length+'개 단원 · '+scoped.length+'개 단어')+'</div>':'')+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>':'';
  let content='';
@@ -6188,16 +6189,16 @@ function renderMemoList(){
  if(paged&&scoped.length){
    const leaves=[...container.querySelectorAll('.memo-row')],size=4,pages=Math.max(1,Math.ceil(leaves.length/size));
    const prev=container.querySelector('[data-mn-prev]'),next=container.querySelector('[data-mn-next]'),jump=container.querySelector('[data-mn-page]'),total=container.querySelector('[data-mn-page-total]');
-   jump.innerHTML=Array.from({length:pages},(_,i)=>'<option value="'+i+'">'+(i+1)+'</option>').join('');
+   jump.max=String(pages);
    total.textContent='/ '+pages;
    const paint=(page,move=false)=>{
      MN.page=Math.max(0,Math.min(pages-1,Number.isFinite(page)?page:0));
      leaves.forEach((row,i)=>{const hidden=Math.floor(i/size)!==MN.page;row.hidden=hidden;row.classList.toggle('mn-leaf-hidden',hidden);});
      container.querySelectorAll('.memo-group').forEach(g=>{const hidden=!g.querySelector('.memo-row:not(.mn-leaf-hidden)');g.hidden=hidden;g.classList.toggle('mn-leaf-hidden',hidden);});
-     prev.disabled=MN.page===0;next.disabled=MN.page===pages-1;jump.value=String(MN.page);
+     prev.disabled=MN.page===0;next.disabled=MN.page===pages-1;jump.value=String(MN.page+1);
      if(move)container.querySelector('.mn-leaf-nav').scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
    };
-   prev.onclick=()=>paint(MN.page-1,true);next.onclick=()=>paint(MN.page+1,true);jump.oninput=jump.onchange=()=>paint(Number(jump.value),true);
+   prev.onclick=()=>paint(MN.page-1,true);next.onclick=()=>paint(MN.page+1,true);const go=()=>{const n=Number(jump.value);paint(Number.isInteger(n)&&n>=1?n-1:MN.page,true);};container.querySelector('[data-mn-jump]').onclick=go;jump.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};
    paint(MN.page);
  }
  for(const row of container.querySelectorAll('.memo-row'))if(revealed.has(row.dataset.id))row.classList.add('revealed');

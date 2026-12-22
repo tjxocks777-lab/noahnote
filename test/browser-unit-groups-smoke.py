@@ -174,9 +174,10 @@ with sync_playwright() as p:
         assert page.locator('[data-mn-page-total]').inner_text()=='/ 3'
         page.locator('[data-mn-next]').click()
         assert page.locator('.memo-row:visible').count()==4
-        assert page.locator('[data-mn-page]').input_value()=='1'
-        page.locator('[data-mn-page]').select_option('2')
-        page.wait_for_function('MN.page===2')
+        assert page.locator('[data-mn-page]').input_value()=='2'
+        page.locator('[data-mn-page]').fill('3')
+        page.locator('[data-mn-jump]').click()
+        assert page.evaluate('MN.page===2')
         assert page.locator('.memo-row:visible').count()==2, page.evaluate("({page:MN.page,rows:[...document.querySelectorAll('.memo-row')].map(e=>[e.dataset.id,e.hidden,getComputedStyle(e).display]),select:document.querySelector('[data-mn-page]').value})")
         assert page.locator('[data-mn-next]').is_disabled()
         page.locator('[data-mn-test]').click()
