@@ -434,8 +434,6 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   .pf-row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;}
   .pf-row button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
   .pf-row button.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink);}
-  .pf-sw{width:34px;height:34px;border-radius:50%;padding:0 !important;border:2px solid var(--line) !important;}
-  .pf-sw.on{box-shadow:0 0 0 3px var(--ink);}
   .pf-lab{font-size:12px;font-weight:700;color:var(--ink-soft);margin:0 0 6px;}
 
   #aipanel{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:195;flex-direction:column;background:var(--paper);height:100vh;height:100dvh;}
@@ -931,8 +929,6 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   .type-btn,.list-toggle-btn,.pf-row button,.wrong-filter button,.ai-opt button,.ne-tool,.memo-toolbar button,.cat-pick-actions button{border-radius:var(--r-pill);border-width:1.5px;}
   .type-btn,.list-toggle-btn{border-color:var(--line);}
   .type-btn.active,.list-toggle-btn.active,.pf-row button.on,.wrong-filter button.active,.ai-opt button.on,.ne-tool.active{background:var(--hl);color:var(--on-hl);border-color:var(--hl);}
-  .pf-sw{border-radius:50%;}
-  .pf-sw.on{box-shadow:0 0 0 3px var(--hl);}
   .badge,.status-tag{border-radius:var(--r-pill);}
   .ne-done{border-radius:var(--r-pill);}
 
@@ -2245,7 +2241,7 @@ html[data-na-active-interior=atelier],#app-shell[data-na-interior=atelier]{--na-
 #app-shell #panel-settings .sb-body{padding:var(--nn-setting-gap)}
 #app-shell #panel-settings .sb-body .field{min-width:0}
 #app-shell #panel-settings .sb-body :is(input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]),select,textarea){min-height:44px;border-radius:8px;font-size:16px;max-width:100%;min-width:0}
-#app-shell #panel-settings .sb-body :is(.btn,.pf-row button:not(.pf-sw)){min-height:44px;border-radius:8px;white-space:normal;overflow-wrap:anywhere}
+#app-shell #panel-settings .sb-body :is(.btn,.pf-row button){min-height:44px;border-radius:8px;white-space:normal;overflow-wrap:anywhere}
 #app-shell #panel-settings #beta-block{border-radius:var(--nn-setting-radius);max-width:none;margin:24px 0 12px;padding:clamp(15px,3vw,24px);box-shadow:0 2px 0 var(--nn-setting-edge)}
 #app-shell #panel-settings #beta-block>h3{font-size:20px;line-height:1.35;font-weight:650}
 #app-shell #panel-settings #beta-block :is(.beta-usage,.beta-admin,.beta-tester){border-radius:8px}
@@ -2666,6 +2662,35 @@ body:has(#panel-scaninput.active) .toast{bottom:calc(20px + env(safe-area-inset-
 body:has(#panel-scaninput.active .ni-strip) .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media(prefers-reduced-motion:reduce){.ni-tape,.ni-tile svg{transition:none}.ni-stamp{animation:none}}
 </style>
+<style id="nn-theme-book">
+/* 색 테마 = 공책 한 권 (v20261223-E): 책상(--paper) · 속지(--t-page) · 줄(--t-line) · 표지(--t-cover) · 테이프(--t-tape).
+   카드·아이콘·책 그림은 테마를 따라가지 않는다. */
+html[data-theme=cream]{--paper:#E9DCC3;--brand:#6B4526;--t-page:#F1E5CF;--t-line:#a07c4c66;--t-cover:#7A5230;--t-tape:#C98B4E}
+html[data-theme=blue]{--paper:#CFDFF0;--brand:#274B7A;--t-page:#F1E9D8;--t-line:#6f8db366;--t-cover:#274B7A;--t-tape:#7FAEDB}
+html[data-theme=green]{--paper:#CFE0D0;--brand:#2F5A41;--t-page:#F0E8CC;--t-line:#7d9c7c66;--t-cover:#2F5A41;--t-tape:#86B58A}
+html[data-theme=pink]{--paper:#F3D3DA;--brand:#8A4058;--t-page:#F5E8DA;--t-line:#c08a9766;--t-cover:#96485F;--t-tape:#E79AAE}
+html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]) #app-shell{--t-edge:var(--na-cover)}
+html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]) #app-shell[style*="#324a3d"]{--t-edge:var(--t-cover)}   /* 표지 색을 직접 고르지 않은 공책만 테마 표지 */
+html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]) #app-shell .panel.active{background-color:var(--t-page);border-color:color-mix(in srgb,var(--t-edge) 28%,#fff);box-shadow:0 3px color-mix(in srgb,var(--t-edge) 14%,#fff),0 6px color-mix(in srgb,var(--t-edge) 26%,#fff),0 13px var(--t-edge),0 18px 26px #0002}
+html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]) #app-shell[data-na-paper=ruled] .panel.active{background-image:repeating-linear-gradient(transparent 0 29px,var(--t-line) 29px 30px)}
+html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]) #app-shell[data-na-paper=grid] .panel.active{background-image:linear-gradient(var(--t-line) 1px,transparent 1px),linear-gradient(90deg,var(--t-line) 1px,transparent 1px)}
+html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]) #app-shell[data-na-paper=dot] .panel.active{background-image:radial-gradient(color-mix(in srgb,var(--t-line) 100%,var(--t-cover) 40%) .9px,transparent 1.1px)}
+html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]) #na-tabs button{background:color-mix(in srgb,var(--na-tab) 58%,var(--t-tape))}
+html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]) #na-tabs button[aria-selected=true]{background:var(--t-cover);color:#fff}
+html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]) #panel-scaninput{--ni-1:var(--t-tape)}
+/* 색 테마 고르기: 작은 공책 (설정 › 공책 디자인) */
+#app-shell #panel-settings #pf-theme-box{grid-column:1/-1;min-width:0}
+#app-shell #panel-settings #pf-theme-box .pf-lab{margin:2px 0 6px;font-size:13px;font-weight:600;color:var(--st-ink)}
+#pf-theme{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#app-shell #panel-settings #pf-theme .pf-book{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;min-height:64px;padding:7px 0 4px;border:0;border-radius:4px;background:none;box-shadow:none;color:var(--st-ink);font-size:12px;font-weight:500;line-height:1.3;white-space:nowrap;cursor:pointer}
+.pf-book i{position:relative;width:27px;height:35px;border-radius:2px 4px 4px 2px;background:linear-gradient(90deg,#0003 0 5px,#ffffff30 5px 6px,transparent 6px),var(--cv);outline:1px solid #0002;outline-offset:-1px;box-shadow:2px 1px 0 var(--pg),3px 2px 0 #0003,3px 4px 4px #0002;transition:transform .16s ease}
+.pf-book i::after{content:"";position:absolute;left:10px;right:4px;top:7px;height:7px;border-radius:1px;background:var(--pg)}
+#app-shell #panel-settings #pf-theme .pf-book[aria-pressed=true]{font-weight:800;background:linear-gradient(transparent 72%,color-mix(in srgb,var(--st-tape) 80%,transparent) 72% 96%,transparent 96%)}
+.pf-book[aria-pressed=true] i{transform:translateY(-4px) rotate(-5deg)}
+@media(max-width:350px){#pf-theme{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.pf-book i{transition:none}}
+</style>
+
 </head>
 <body>
 
@@ -3046,7 +3071,7 @@ body:has(#panel-scaninput.active .ni-strip) .toast{bottom:calc(84px + env(safe-a
 
     <div class="settings-block" id="look-block">
       <h3>화면 꾸미기</h3>
-      <div class="pf-lab">색 테마</div><div class="pf-row" id="pf-theme"></div>
+      <div id="pf-theme-box"><div class="pf-lab">색 테마</div><div id="pf-theme" role="group" aria-label="색 테마"></div></div>
       <div class="pf-lab">공책 밖 화면 글꼴</div><div class="pf-row" id="pf-font"></div>
       <div class="pf-lab">글씨 크기</div><div class="pf-row" id="pf-size"></div>
       <div class="pf-lab">앱 이름 (화면 맨 위에 표시)</div>
@@ -3068,7 +3093,7 @@ body:has(#panel-scaninput.active .ni-strip) .toast{bottom:calc(84px + env(safe-a
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261223-INT133-TOPIC-MAKER</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261223-INT134-THEME-BOOK</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -9622,8 +9647,8 @@ document.getElementById('dedupe-scan-btn').addEventListener('click', ()=>{
 
 /* ---------- 화면 꾸미기 (테마·글꼴·글씨 크기·앱 이름) ---------- */
 const PREFS_KEY = 'noah-note-prefs';
-const THEMES = [['default','화이트 · 블랙','#FFFFFF','#111111'],['classic','기존','#EFF1EC','#16233F'],['dark','다크','#0E1524','#E7ECF7'],['cream','크림','#F6F0E4','#3A2F20'],['blue','블루','#E9F0FA','#12305E'],['green','그린','#EAF2EC','#1B3A2B'],['pink','핑크','#FAEEF1','#4A2236']];
-const THEME_BAR = { default:'#FFFFFF', classic:'#16233F', dark:'#26375F', cream:'#3A2F20', blue:'#12305E', green:'#1B3A2B', pink:'#4A2236' };
+const THEMES = [['default','화이트','#222222','#FBFAF6'],['classic','기존','#EFF1EC','#5B6780'],['dark','다크','#3A4D78','#0E1524'],['cream','크림','#F1E5CF','#7A5230'],['blue','블루','#F1E9D8','#274B7A'],['green','그린','#F0E8CC','#2F5A41'],['pink','핑크','#F5E8DA','#96485F']];
+const THEME_BAR = { default:'#FFFFFF', classic:'#16233F', dark:'#26375F', cream:'#E9DCC3', blue:'#CFDFF0', green:'#CFE0D0', pink:'#F3D3DA' };
 const FONTS = [['sans','고딕'],['serif','명조']];
 const SIZES = [['0.92','작게'],['1','보통'],['1.12','크게'],['1.25','아주 크게']];
 function prefsGet(){ try{ return JSON.parse(localStorage.getItem(PREFS_KEY)||'{}') || {}; }catch(_){ return {}; } }
@@ -9641,8 +9666,7 @@ function prefsApply(){
 function prefsUi(){
   const p = prefsGet(), cur = {theme:p.theme||'default', font:p.font==='serif'?'serif':'sans', fs:p.fs||'1'};
   const th = document.getElementById('pf-theme'), fo = document.getElementById('pf-font'), sz = document.getElementById('pf-size');
-  th.innerHTML = THEMES.map(t=>`<button class="pf-sw ${cur.theme===t[0]?'on':''}" data-v="${t[0]}" title="${t[1]}" style="background:linear-gradient(135deg,${t[2]} 50%,${t[3]} 50%);"></button>`).join('')
-    + `<span style="align-self:center;font-size:12px;color:var(--ink-soft);">${(THEMES.find(t=>t[0]===cur.theme)||THEMES[0])[1]}</span>`;
+  th.innerHTML = THEMES.map(t=>`<button type="button" class="pf-book" data-v="${t[0]}" aria-pressed="${cur.theme===t[0]}" style="--pg:${t[2]};--cv:${t[3]}"><i></i>${t[1]}</button>`).join('');
   fo.innerHTML = FONTS.map(f=>`<button class="${cur.font===f[0]?'on':''}" data-v="${f[0]}">${f[1]}</button>`).join('');
   sz.innerHTML = SIZES.map(f=>`<button class="${cur.fs===f[0]?'on':''}" data-v="${f[0]}">${f[1]}</button>`).join('');
   const bind = (box,key)=>box.querySelectorAll('button[data-v]').forEach(b=>b.addEventListener('click', ()=>{ const q=prefsGet(); q[key]=b.dataset.v; prefsSet(q); prefsApply(); prefsUi(); }));
