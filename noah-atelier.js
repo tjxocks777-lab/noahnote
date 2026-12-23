@@ -213,15 +213,18 @@ function applyPlan(plan){
  if(plan.exam)planChange(key('month',plan.exam.day),v=>{if(!array(v.events).some(x=>x.day===plan.exam.day&&x.title===plan.exam.title))v.events=[...array(v.events),{id:uid(),day:plan.exam.day,title:plan.exam.title,guided:true}];});
 }
 function decorateHtml(v){return !decorate?'':'<section class="sd-custom"><h3>꾸미기</h3><label>테이프 무늬 <select data-custom="pattern">'+Object.entries(patterns).map(([k,n])=>'<option value="'+k+'" '+((v.pattern||'gingham')===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="sd-swatches">'+Object.entries(colors).map(([k,c])=>btn('color','', 'sd-swatch', 'data-id="'+k+'" style="--swatch:'+c+'" aria-label="'+k+' 색상" aria-pressed="'+((v.color||'sage')===k)+'"')).join('')+'</div><div class="sd-sticker-palette">'+Object.entries(stamps).map(([k,s])=>btn('sticker',s.join(' '),'','data-id="'+k+'"')).join('')+'</div><small>붙인 스티커는 ↕로 위·아래를 이동하고 ×로 지울 수 있어요.</small></section>'}
+function diaryTools(){
+ const icon=(action,label,expanded,shape)=>'<button type="button" class="sd-icon-tool" data-sd="'+action+'" aria-label="'+label+'" title="'+label+'" aria-expanded="'+expanded+'"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+'</svg></button>';
+ return '<div class="sd-icon-tools" role="group" aria-label="일지 도구">'+icon('layout','속지 선택 · 꾸미기',layoutPicker,'<path d="M4 4h11a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2zM7 4v16M10 9h4M10 13h3"/><path d="m20 3 .7 2.3L23 6l-2.3.7L20 9l-.7-2.3L17 6l2.3-.7z"/>')+icon('wizard','계획 함께 만들기',!!wizard,'<rect x="4" y="5" width="15" height="16" rx="2"/><path d="M8 3v4m7-4v4M4 10h15m-11 5 2 2 4-4m4-10 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>')+'</div>';
+}
+function diaryCustomizer(v,l){return !layoutPicker?'':'<section class="sd-customizer" aria-label="속지 선택 및 꾸미기"><div class="sd-wiz-head"><b>속지 선택 · 꾸미기</b>'+btn('layout','닫기')+'</div><h3>속지 선택</h3><div class="sd-layouts">'+['A','B','C'].map((x,i)=>btn('layout-select',modes[mode][i+1],'sd-layout-card '+x,'data-id="'+x+'" aria-pressed="'+(l===x)+'"')).join('')+'</div>'+decorateHtml(v)+'</section>';}
 function render(){
  if(!host||!host.isConnected)return;
  legacy.hidden=true;legacy.style.display='none';
  let header='<div class="sd-nav" role="group" aria-label="일지 속지">'+Object.entries(modes).map(([k,n])=>btn('mode',n[0],mode===k?'active':'','data-id="'+k+'" aria-pressed="'+(mode===k)+'"')).join('')+'</div>';
  const v=page().value,l=layout(),title=mode==='month'?date(selected).getFullYear()+'년 '+(date(selected).getMonth()+1)+'월':mode==='week'?week(selected).slice(5).replace('-','.')+' – '+shift(week(selected),6).slice(5).replace('-','.'):selected.replaceAll('-','.')+' '+dayNames[(date(selected).getDay()+6)%7];
- host.innerHTML=header+'<div class="sd-controls">'+btn('layout','속지 선택')+btn('decor','꾸미기')+btn('wizard','계획 함께 만들기','sd-guide')+'</div>'+
- (layoutPicker?'<div class="sd-layouts">'+['A','B','C'].map((x,i)=>btn('layout-select',modes[mode][i+1],'sd-layout-card '+x,'data-id="'+x+'" aria-pressed="'+(l===x)+'"')).join('')+'</div>':'')+
- decorateHtml(v)+wizardHtml()+
- '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'"><div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+'<strong>'+title+'</strong>'+btn('next','›','','aria-label="다음 기간"')+'</div><div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></div>'+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>';
+ host.innerHTML=header+
+ '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'"><div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+'<strong>'+title+'</strong>'+btn('next','›','','aria-label="다음 기간"')+'</div><div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>'+diaryCustomizer(v,l)+wizardHtml()+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>';
  if(mode==='day'){hydrateNV(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
 }
 function setMode(next){mode=next;routineEdit=routineSelected=null;layoutPicker=decorate=false;wizard=null;render();}
@@ -245,10 +248,9 @@ function click(e){const b=e.target.closest('[data-sd]');if(!b||saving)return;con
  if(a.startsWith('routine-')){routineClick(a,id);return;}
  if(a==='mode'){setMode(id);return;}
  if(a==='save'){void save();return;}
- if(a==='layout'){layoutPicker=!layoutPicker;}
- else if(a==='layout-select'){setLayout(id);layoutPicker=false;}
- else if(a==='decor'){decorate=!decorate;}
- else if(a==='wizard'){wizard={step:0,answers:{},scope:mode,day:selected};}
+ if(a==='layout'){layoutPicker=!layoutPicker;decorate=layoutPicker;if(layoutPicker)wizard=null;}
+ else if(a==='layout-select'){setLayout(id);layoutPicker=decorate=false;}
+ else if(a==='wizard'){layoutPicker=decorate=false;wizard=wizard?null:{step:0,answers:{},scope:mode,day:selected};}
  else if(a==='wizard-close'){wizard=null;}
  else if(a==='wizard-back'){wizard.step=Math.max(0,wizard.step-1);}
  else if(a==='wizard-answer'){const q=wizardQuestions(wizard)[wizard.step];if(q.id==='scope')wizard.scope=id;wizard.answers[q.id]=q.id==='topic'&&id!=='all'?q.topics[Number(id.slice(1))]:q.id==='exam'?null:id;wizard.step++;}
