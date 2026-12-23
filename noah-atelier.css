@@ -1677,3 +1677,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(max-width:520px){#study-diary .sd-routine-shelf{padding:9px}#study-diary .sd-rt-edit{min-width:40px!important;min-height:44px}#study-diary .sd-rt-grab{min-height:48px}#study-diary .sd-rt-event-title{font-size:12px!important}}
 #study-diary .sd-rt-placed{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 12px}#study-diary .sd-rt-placed button{min-height:44px;font-size:12px;border-radius:5px!important;background:#f2ecdf!important;border-color:#d4cbb6!important}
 #study-diary .sd-old-journal{margin-top:15px;background:#fffcf3}#study-diary .sd-old-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin-bottom:10px}#study-diary .sd-old-journal .nv{max-width:100%;cursor:zoom-in}#study-diary .sd-old-journal button{min-height:44px}
+/* Compact diary stationery tools live on the paper, not in the index. */
+#study-diary .sd-date-tools{justify-content:flex-start;gap:6px;flex-wrap:nowrap}
+#study-diary .sd-date-tools>input{flex:0 1 145px;min-width:0;width:100%}
+#study-diary .sd-date-tools>[data-sd=today]{flex:none;padding-inline:5px}
+#study-diary .sd-icon-tools{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
+#study-diary .sd-icon-tools .sd-icon-tool{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:44px;padding:0;text-decoration:none;border:1px solid transparent;border-radius:8px;background:transparent;color:#59614e;box-shadow:none}
+#study-diary .sd-icon-tools .sd-icon-tool[aria-expanded=true]{background:#e4e9d9;border-color:#b9c5ac;color:#40523a}
+@media(hover:hover){#study-diary .sd-icon-tools .sd-icon-tool:hover{background:#e9e5d8;border-color:#d7cfba}}
+#study-diary .sd-customizer{padding:12px;background:#f5efdf;border:1px solid #d7cfb9;border-radius:6px;margin:8px 0 14px}
+#study-diary .sd-customizer .sd-custom{background:transparent;border:none;border-top:1px dashed #c8bea6;padding:12px 0 0;margin:0}
+#study-diary .sd-customizer .sd-layouts{margin-bottom:12px}
+@media(max-width:360px){#study-diary .sd-date-tools{gap:3px}#study-diary .sd-icon-tools{gap:1px}#study-diary .sd-date-tools>input{font-size:12px;padding-inline:3px}}
