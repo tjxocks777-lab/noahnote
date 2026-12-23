@@ -1639,3 +1639,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #study-diary #sd-status{flex:1;color:#766a55;font-size:12px}
 #study-diary .sd-primary{background:#374737;color:white;border-color:#374737;padding:10px 21px;min-height:44px}
 @media(max-width:520px){#study-diary{font-size:13px}#study-diary .sd-paper{padding:12px 8px 17px}#study-diary .sd-pagehead strong{font-size:23px}#study-diary .sd-calendar .sd-cell,#study-diary .sd-blank{min-height:62px;padding:5px 2px;font-size:12px}#study-diary .sd-calendar .sd-cell small{font-size:9px}#study-diary .sd-pair{grid-template-columns:1fr;gap:3px}#study-diary .sd-card{padding:13px 9px 9px}#study-diary .sd-time-day,#study-diary .sd-time-cell{font-size:9px;padding:2px}#study-diary .sd-week-times{grid-template-columns:33px repeat(7,minmax(0,1fr))}#study-diary .sd-layout-card{font-size:11px}}
+#study-diary .sd-wiz-custom{display:grid;gap:7px;margin:12px 0;padding:9px 0;border-top:1px dashed #c9be9f}
+#study-diary .sd-wiz-custom label{display:grid;gap:5px;font-size:13px;color:#665c4c}
+#study-diary .sd-wiz-custom button{background:#e9e5ce;min-height:44px}
+#study-diary .sd-plan-summary{display:flex;flex-direction:column;gap:4px;padding:12px;background:#e5ebd9;border-radius:5px;margin:8px 0;color:#3d5137}
+#study-diary .sd-plan-preview{padding:12px 9px;border:1px solid #d9cfbb;background:#fff9e9;box-shadow:2px 3px 3px #59492b15;margin:10px 0}
+#study-diary .sd-plan-preview>div{padding:7px 0;border-bottom:1px solid #e6decb;overflow-wrap:anywhere}
+#study-diary .sd-plan-preview span{color:#75654d;font-size:12px}
+#study-diary .sd-plan-notice{font-size:12px;color:#855d36;line-height:1.5}
+#study-diary .sd-wizard details{margin:10px 0;padding:8px;background:#fffdf6;border:1px solid #e1d9c8;border-radius:4px}
+#study-diary .sd-wizard details p{margin:4px;font-size:12px}

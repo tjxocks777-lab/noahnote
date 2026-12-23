@@ -61,20 +61,21 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>crypto.randomUUID();
 const array=x=>Array.isArray(x)?x:[];
 const text=(x,n=1000)=>typeof x==='string'?x.slice(0,n):'';
-const record=(m,d)=>data?.studyDiary?.[key(m,d)]||{};
+const record=(m,d)=>drafts.get(key(m,d))?.value||data?.studyDiary?.[key(m,d)]||{};
 const row=(label,value,attrs='')=>'<label class="sd-field"><span>'+E(label)+'</span><input '+attrs+' value="'+E(value)+'" maxlength="240"></label>';
 const textarea=(label,value,attrs='')=>'<label class="sd-field"><span>'+E(label)+'</span><textarea '+attrs+' maxlength="2000" rows="3">'+E(value)+'</textarea></label>';
 const btn=(action,label,cls='',extra='')=>'<button type="button" class="'+cls+'" data-sd="'+action+'" '+extra+'>'+E(label)+'</button>';
 let mode='month',selected=null,owner=null,book=null,host=null,legacy=null,layoutPicker=false,decorate=false,wizard=null,saving=false,status='',dirty=false;
 let drafts=new Map();const bookDrafts=new WeakMap();let unsavedBooks=new Set();
-function page(){const k=key(mode,selected);if(!drafts.has(k)){const r=record(mode,selected);drafts.set(k,{base:JSON.stringify(r),value:clone(r),dirty:false});}return drafts.get(k);}
+function draftFor(k){if(!drafts.has(k)){const r=data?.studyDiary?.[k]||{};drafts.set(k,{base:JSON.stringify(r),value:clone(r),dirty:false});}return drafts.get(k);}
+function page(){return draftFor(key(mode,selected));}
 function change(fn){if(saving)return;const v=page();fn(v.value);v.dirty=true;dirty=true;status='저장 대기 중';unsavedBooks.add(owner);updateStatus();}
 function updateStatus(){if(!host)return;const s=host.querySelector('#sd-status');if(s)s.textContent=status||(dirty?'저장 대기 중':'');const b=host.querySelector('[data-sd=save]');if(b)b.disabled=saving||!dirty;}
 function layout(){const val=page().value.layout||drafts.get('pref:'+mode)?.value.layout||data.studyDiary?.['pref:'+mode]?.layout;return ['A','B','C'].includes(val)?val:'A';}
 function tape(v){const p=patterns[v.pattern]?v.pattern:'gingham',c=colors[v.color]||colors.sage;return '<i aria-hidden="true" class="sd-tape '+p+'" style="--tape:'+c+'"></i>'}
 function cards(label,content,v,extra=''){return '<section class="sd-card '+extra+'">'+tape(v)+'<h3>'+label+'</h3>'+content+'</section>';}
 function tasks(v,label='할 일',filter=null){const all=array(v.tasks);const list=filter?all.filter(filter):all;return '<section class="sd-tasks"><h3>'+E(label)+'</h3>'+list.map(t=>'<div class="sd-task"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span class="'+(t.done?'done':'')+'">'+E(t.title)+'</span></label>'+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="'+E(label)+' 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
-function eventRows(v){return array(v.events).map(t=>'<div class="sd-event"><span>'+E(t.day||t.time||'')+'</span><span>'+E(t.title)+'</span>'+btn('event-remove','×','sd-remove','aria-label="일정 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')}
+function eventRows(v){return array(v.events).map(t=>'<div class="sd-event"><span>'+E(t.day||(t.time&&t.duration? t.time+'–'+clock(timeMins(t.time)+Number(t.duration)):t.time)||'')+'</span><span>'+E(t.title)+'</span>'+btn('event-remove','×','sd-remove','aria-label="일정 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')}
 function addEvent(m){return '<form class="sd-add sd-add-event" data-form="event"><input name="when" '+(m==='day'?'type="time" aria-label="시간"':'type="date" aria-label="날짜" value="'+selected+'"')+' required><input name="title" aria-label="일정 내용" placeholder="일정 추가" maxlength="120" required><button type="submit">+</button></form>'}
 function periodEvents(v){return eventRows(v)+addEvent(mode);}
 function linkedEvents(d){return ['month','week'].flatMap(m=>array(record(m,d).events).filter(x=>x.day===d))}
@@ -94,13 +95,13 @@ function habitView(v,start,count){const done=Array.from({length:count},(_,i)=>sh
 function weekView(v,l){
  const first=week(selected),ds=Array.from({length:7},(_,i)=>shift(first,i));
  const rows=ds.map((d,i)=>{const r=record('day',d),ts=array(r.tasks),events=[...array(r.events),...linkedEvents(d)];return '<div class="sd-week-row">'+btn('date',dayNames[i]+' '+date(d).getDate(),'sd-week-day','data-date="'+d+'"')+'<div>'+ (ts.length?ts.slice(0,5).map(t=>'<div class="sd-week-task">'+(t.done?'✓':'□')+' '+E(t.title)+'</div>').join(''):'<small>계획 추가</small>')+(l==='C'&&r.memo?'<p>'+E(r.memo)+'</p>':'')+events.slice(0,2).map(x=>'<small>'+E(x.time||'')+' '+E(x.title)+'</small>').join('')+'</div></div>'}).join('');
- const blocks='<div class="sd-week-times"><div></div>'+ds.map((d,i)=>btn('date',dayNames[i]+' '+date(d).getDate(),'sd-time-day','data-date="'+d+'"')).join('')+Array.from({length:15},(_,i)=>{const h=String(i+8).padStart(2,'0');return '<span class="sd-hour">'+h+':00</span>'+ds.map(d=>'<button type="button" class="sd-time-cell" data-sd="date" data-date="'+d+'" aria-label="'+d+' '+h+'시">'+array(record('day',d).events).filter(t=>String(t.time||'').slice(0,2)===h).map(t=>'<small>'+E(t.title)+'</small>').join('')+'</button>').join('')}).join('')+'</div>';
+ const blocks='<div class="sd-week-times"><div></div>'+ds.map((d,i)=>btn('date',dayNames[i]+' '+date(d).getDate(),'sd-time-day','data-date="'+d+'"')).join('')+Array.from({length:15},(_,i)=>{const h=String(i+8).padStart(2,'0');return '<span class="sd-hour">'+h+':00</span>'+ds.map(d=>'<button type="button" class="sd-time-cell" data-sd="date" data-date="'+d+'" aria-label="'+d+' '+h+'시">'+array(record('day',d).events).filter(t=>eventInHour(t,h)).map(t=>'<small>'+E(t.title)+'</small>').join('')+'</button>').join('')}).join('')+'</div>';
  const goal=cards('이번 주 목표',tasks(v,'목표')+periodEvents(v),v);
  const memo=cards('주간 회고',textarea('기록',v.memo,'data-field="memo"')+habitView(v,first,7),v);
  return l==='A'?goal+'<div class="sd-week-list">'+rows+'</div>'+memo:l==='B'?goal+blocks+memo:'<div class="sd-week-list diary">'+rows+'</div><div class="sd-pair">'+goal+memo+'</div>';
 }
 function dayView(v,l){
- const s=stats(selected),planned=Math.max(0,Number(v.minutes)||0);const time='<section class="sd-timeline"><h3>시간표</h3>'+Array.from({length:15},(_,i)=>{const h=String(i+8).padStart(2,'0');return '<div class="sd-time-row"><span>'+h+':00</span><span>'+array(v.events).filter(e=>String(e.time||'').slice(0,2)===h).map(e=>E(e.title)).join(' · ')+'</span></div>'}).join('')+periodEvents(v)+'</section>';
+ const s=stats(selected),planned=Math.max(0,Number(v.minutes)||0);const time='<section class="sd-timeline"><h3>시간표</h3>'+Array.from({length:15},(_,i)=>{const h=String(i+8).padStart(2,'0');return '<div class="sd-time-row"><span>'+h+':00</span><span>'+array(v.events).filter(e=>eventInHour(e,h)).map(e=>E(e.title)).join(' · ')+'</span></div>'}).join('')+periodEvents(v)+'</section>';
  const goals=textarea('오늘의 우선순위',v.goal,'data-field="goal"');
  const study='<section class="sd-study"><h3>공부 시간</h3>'+row('목표 (분)',v.minutes??'','type="number" min="0" max="1440" data-field="minutes"')+'<strong>'+s.minutes+'분</strong><small>집중 타이머 기록 · '+s.done+'문제 복습</small>'+(planned?'<progress value="'+Math.min(s.minutes,planned)+'" max="'+planned+'"></progress>':'')+'</section>';
  const memo=cards(l==='C'?'오늘의 메모':'메모',textarea('하루 회고',v.memo,'data-field="memo"'),v,'sd-memo');
@@ -110,8 +111,84 @@ function dayView(v,l){
  if(l==='B')return linked+tasks(v)+ '<div class="sd-pair">'+cards('학습 집중 영역',goals+study,v)+cards('오늘의 일정',periodEvents(v),v)+'</div>'+mood+memo;
  return linked+'<div class="sd-pair">'+cards('오늘의 우선순위',goals,v)+memo+'</div><div class="sd-pair">'+time+'<div>'+tasks(v,'오늘의 학습 성과')+study+mood+'</div></div>';
 }
-function wizardHtml(){if(!wizard)return '';const w=wizard;const qs=[[(mode==='day'?'오늘':mode==='week'?'이번 주':'이번 달')+' 어떤 공부를 하고 싶어요?',[['review','복습 중심'],['vocab','단어 암기'],['questions','문제 풀이'],['notes','개념 정리'],['mixed','골고루']]],['얼마나 공부할 수 있어요?',[['30','30분'],['60','1시간'],['120','2시간'],['180','3시간']]],['어떤 방식으로 계획할까요?',[['light','여유롭게'],['balanced','균형 있게'],['focus','집중해서']]]];if(w.step<3){const [q,choices]=qs[w.step];return '<section class="sd-wizard"><div class="sd-wiz-head"><b>계획 함께 만들기</b>'+btn('wizard-close','닫기')+'</div><progress max="3" value="'+(w.step+1)+'"></progress><h3>'+q+'</h3><div class="sd-wiz-options">'+choices.map(([id,l])=>btn('wizard-answer',l,'','data-id="'+id+'"')).join('')+'</div>'+(w.step?btn('wizard-back','이전'):'')+'</section>';}const plan=makePlan(w.answers);return '<section class="sd-wizard"><div class="sd-wiz-head"><b>이렇게 공부해 볼까요?</b>'+btn('wizard-close','닫기')+'</div><ul>'+plan.tasks.map(t=>'<li>'+E(t)+'</li>').join('')+'</ul><small>기존 계획에 추가돼요. AI 이용권은 사용하지 않아요.</small><div class="sd-controls">'+btn('wizard-back','이전')+btn('wizard-apply','계획에 추가','sd-primary')+'</div></section>';}
-function makePlan(a){const mins=Number(a[1])||60,focus=a[0],style=a[2],name=book||'이 과목';const names={review:['밀린 복습','틀린 항목 다시 풀기'],vocab:['단어 암기','뜻 가리고 확인'],questions:['문제 풀이','오답 원인 정리'],notes:['핵심 개념 정리','개념 예제 확인'],mixed:['단어 · 개념 복습','문제 풀이 · 오답 정리']};const arr=names[focus]||names.mixed;const split=style==='light'?.55:style==='focus'?.75:.65;const main=Math.max(5,Math.round(mins*split/5)*5),rest=mins-main;return {mins,tasks:[name+' · '+arr[0]+' '+main+'분',name+' · '+arr[1]+' '+rest+'분']};}
+const focusNames={review:'복습',vocab:'단어 암기',questions:'문제 풀이',notes:'개념 정리',mixed:'균형 학습'};
+const rhythmNames={light:'여유롭게',balanced:'균형 있게',focus:'집중해서'};
+const timeMins=s=>/^\d{2}:\d{2}$/.test(s||'')?Number(s.slice(0,2))*60+Number(s.slice(3)):NaN;
+const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const eventInHour=(t,h)=>{const n=timeMins(t.time),start=Number(h)*60;return Number.isFinite(n)&&n<start+60&&n+Math.max(1,Number(t.duration)||1)>start;};
+function wizardQuestions(w){
+ const topics=[...new Set([...array(data.questions).map(x=>x.part),...array(data.notes).map(x=>x.part)].filter(x=>typeof x==='string'&&x.trim()))].sort((a,b)=>a.localeCompare(b,'ko'));
+ return [
+  {id:'scope',q:'어느 기간의 계획을 세울까요?',opt:[['day','하루'],['week','일주일'],['month','한 달']]},
+  {id:'focus',q:'어떤 공부부터 할까요?',opt:Object.entries(focusNames)},
+  {id:'topic',q:'어느 단원을 공부할까요?',opt:[['all','공책 전체'],...topics.slice(0,16).map((t,i)=>['t'+i,t])],topics,custom:'직접 입력'},
+  {id:'mins',q:'하루에 얼마나 공부할 수 있어요?',opt:[['30','30분'],['60','1시간'],['90','1시간 30분'],['120','2시간'],['180','3시간'],['240','4시간']]},
+  {id:'start',q:'몇 시부터 공부할까요?',opt:[['08:00','아침 8시'],['10:00','오전 10시'],['14:00','오후 2시'],['18:00','저녁 6시'],['20:00','저녁 8시'],['flex','시간은 유동적으로']]},
+  ...(w.scope==='day'?[]:[{id:'days',q:'어느 날에 공부할까요?',opt:[['weekdays','평일만'],['daily','매일'],['weekends','주말만'],['alternate','하루 걸러']] }]),
+  {id:'pace',q:'어떤 리듬으로 공부하고 싶어요?',opt:Object.entries(rhythmNames)},
+  {id:'exam',q:'다가오는 시험이나 중요한 마감이 있나요?',opt:[['none','없어요 / 건너뛰기']],exam:true}
+ ];
+}
+function wizardHtml(){
+ if(!wizard)return '';const w=wizard,qs=wizardQuestions(w),q=qs[w.step],progress=Math.min(w.step+1,qs.length);
+ const top='<section class="sd-wizard" aria-label="질문형 계획 도우미"><div class="sd-wiz-head"><b>다이어리 채우기</b>'+btn('wizard-close','닫기')+'</div><progress max="'+qs.length+'" value="'+progress+'"></progress>';
+ if(q){const custom=q.custom?'<form data-form="wizard-topic" class="sd-wiz-custom"><label>원하는 단원 직접 입력<input name="topic" maxlength="80" required placeholder="예: RC5 동사"></label><button type="submit">다음</button></form>':'';
+ const exam=q.exam?'<form data-form="wizard-exam" class="sd-wiz-custom"><label>시험 또는 마감 이름<input name="title" maxlength="80" required placeholder="예: 토익 시험"></label><label>날짜<input name="day" type="date" min="'+todayStr()+'" required></label><button type="submit">다음</button></form>':'';
+ return top+'<small>'+progress+' / '+qs.length+' · '+E(w.day)+' 기준</small><h3>'+E(q.q)+'</h3><div class="sd-wiz-options">'+q.opt.map(([id,l])=>btn('wizard-answer',l,'','data-id="'+E(id)+'"')).join('')+'</div>'+custom+exam+(w.step?btn('wizard-back','이전'):'')+'</section>';}
+ const plan=makePlan(w),first=plan.days[0];
+ return top+'<h3>이대로 다이어리를 채울까요?</h3><div class="sd-plan-summary"><b>'+E(plan.topic)+'</b><span>'+plan.days.length+'일 · 총 '+Math.floor(plan.total/60)+'시간 '+plan.total%60+'분</span></div>'+
+ (first?'<div class="sd-plan-preview"><b>'+E(first.day)+' · 첫날 계획</b>'+first.tasks.map(t=>'<div><span>'+E(t.time||'시간 자유')+'</span> '+E(t.title)+'</div>').join('')+'</div>':'<p>선택한 기간에 해당하는 앞으로의 날짜가 없어요. 날짜나 요일을 다시 선택해 주세요.</p>')+
+ (plan.days.length>1?'<details><summary>날짜별 전체 계획 확인</summary>'+plan.days.map(d=>'<p>'+E(d.day)+' · '+d.mins+'분'+(d.adjusted?' · 시간 조정 필요':'')+'</p>').join('')+'</details>':'')+
+ (plan.exam?'<p>시험 일정: '+E(plan.exam.day)+' '+E(plan.exam.title)+'</p>':'')+
+ (plan.adjusted?'<p class="sd-plan-notice">기존 일정과 겹치는 날은 시간을 옮기거나 자유 시간으로 남겼어요. 기존 일정은 수정하지 않아요.</p>':'')+
+ '<small>월간·주간·일간 속지에 연결해서 채워요. 실제 공부 기록이나 회고는 건드리지 않으며, AI 이용권을 사용하지 않아요.</small><div class="sd-controls">'+btn('wizard-back','이전')+btn('wizard-apply','다이어리 채우고 저장','sd-primary',plan.days.length?'':'disabled')+'</div></section>';
+}
+// Split selected study time into focused work, with rest gaps between blocks.
+function makePlan(w){
+ const a=w.answers,topic=a.topic==='all'?book:(a.topic||book),focus=focusNames[a.focus]?a.focus:'mixed',mins=[30,60,90,120,180,240].includes(+a.mins)?+a.mins:60;
+ const scope=w.scope,startDay=w.day,first=scope==='month'?month(startDay):scope==='week'?week(startDay):startDay;
+ const end=scope==='month'?dstr(new Date(date(first).getFullYear(),date(first).getMonth()+1,0,12)):scope==='week'?shift(first,6):first;
+ const names={review:['밀린 복습','오답 다시 풀기'],vocab:['단어 암기','뜻 가리고 확인'],questions:['문제 풀이','오답 원인 정리'],notes:['핵심 개념 정리','개념 예제 확인'],mixed:['단어 · 개념 복습','문제 풀이 · 오답 정리']};
+ const ratio=a.pace==='light'?.55:a.pace==='focus'?.75:.65,main=Math.max(5,Math.round(mins*ratio/5)*5),rest=mins-main;
+ const exam=a.exam&&typeof a.exam==='object'?a.exam:null,days=[];
+ const begin=scope==='day'?first:(first<todayStr()?todayStr():first);
+ const cutoff=scope!=='day'&&exam&&exam.day<=end?shift(exam.day,-1):end;
+ for(let d=begin,i=0;d<=cutoff&&i<32;d=shift(d,1),i++){
+  const wd=date(d).getDay(),rule=a.days||'daily';if(scope!=='day'&&((rule==='weekdays'&&(wd===0||wd===6))||(rule==='weekends'&&wd!==0&&wd!==6)||(rule==='alternate'&&i%2)))continue;
+  const existing=record('day',d),titles=names[focus].map((n,j)=>topic+' · '+n+' '+(j?rest:main)+'분'),dur=[main,rest];
+  // Respect manual and generated events. An event without duration reserves one hour.
+  const busy=array(existing.events).map(x=>{const start=timeMins(x.time);return [start,start+Math.max(5,Number(x.duration)||60)]}).filter(x=>Number.isFinite(x[0]));
+  let cursor=timeMins(a.start),adjusted=false;const tasks=[];
+  for(let j=0;j<2;j++){
+   const title=titles[j],prior=array(existing.tasks).find(t=>t.title===title),priorEvent=array(existing.events).find(t=>t.title===title);
+   if(prior||priorEvent){tasks.push({title,duration:dur[j],time:priorEvent?.time||'',existing:true});continue;}
+   let t=cursor;
+   if(Number.isFinite(t)){
+    for(let attempt=0;attempt<100;attempt++){const collision=busy.filter(x=>t<x[1]&&t+dur[j]>x[0]);if(!collision.length)break;t=Math.ceil(Math.max(...collision.map(x=>x[1]))/5)*5;}
+    if(t+dur[j]>23*60){t=NaN;adjusted=true;}else{if(t!==cursor)adjusted=true;busy.push([t,t+dur[j]]);cursor=t+dur[j]+(a.pace==='light'?10:5);}
+   }
+   tasks.push({title,duration:dur[j],time:Number.isFinite(t)?clock(t):''});
+  }
+  days.push({day:d,mins,tasks,adjusted,goal:topic+' · '+focusNames[focus]});
+ }
+ return {topic,focus,mins,days,total:days.length*mins,exam,adjusted:days.some(d=>d.adjusted)};
+}
+function planChange(k,fn){const d=draftFor(k);const before=JSON.stringify(d.value);fn(d.value);if(before===JSON.stringify(d.value))return;d.dirty=true;dirty=true;unsavedBooks.add(owner);status='저장 대기 중';}
+function pushTask(v,title){if(!array(v.tasks).some(t=>t.title===title))v.tasks=[...array(v.tasks),{id:uid(),title,done:false}];}
+function applyPlan(plan){
+ for(const d of plan.days)planChange(key('day',d.day),v=>{
+  const old=Number(v.minutes)||0;let added=0;
+  for(const t of d.tasks){if(!array(v.tasks).some(x=>x.title===t.title)){pushTask(v,t.title);added+=t.duration;}
+   if(t.time&&!array(v.events).some(x=>x.title===t.title))v.events=[...array(v.events),{id:uid(),title:t.title,time:t.time,duration:t.duration,guided:true}];}
+  if(added)v.minutes=Math.min(1440,old+added);
+  if(!String(v.goal||'').includes(d.goal))v.goal=[v.goal,d.goal].filter(Boolean).join('\n').slice(0,2000);
+ });
+ for(const scope of ['week','month']){
+  const groups=new Map();for(const d of plan.days){const k=key(scope,d.day);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(d);}
+  for(const [k,ds] of groups)planChange(k,v=>{pushTask(v,plan.topic+' · '+focusNames[plan.focus]+' ('+ds.length+'일, '+ds.reduce((a,d)=>a+d.mins,0)+'분)');});
+ }
+ if(plan.exam)planChange(key('month',plan.exam.day),v=>{if(!array(v.events).some(x=>x.day===plan.exam.day&&x.title===plan.exam.title))v.events=[...array(v.events),{id:uid(),day:plan.exam.day,title:plan.exam.title,guided:true}];});
+}
 function decorateHtml(v){return !decorate?'':'<section class="sd-custom"><h3>꾸미기</h3><label>테이프 무늬 <select data-custom="pattern">'+Object.entries(patterns).map(([k,n])=>'<option value="'+k+'" '+((v.pattern||'gingham')===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="sd-swatches">'+Object.entries(colors).map(([k,c])=>btn('color','', 'sd-swatch', 'data-id="'+k+'" style="--swatch:'+c+'" aria-label="'+k+' 색상" aria-pressed="'+((v.color||'sage')===k)+'"')).join('')+'</div><div class="sd-sticker-palette">'+Object.entries(stamps).map(([k,s])=>btn('sticker',s.join(' '),'','data-id="'+k+'"')).join('')+'</div><small>붙인 스티커는 ↕로 위·아래를 이동하고 ×로 지울 수 있어요.</small></section>'}
 function render(){
  if(!host||!host.isConnected)return;
@@ -147,11 +224,11 @@ function click(e){const b=e.target.closest('[data-sd]');if(!b||saving)return;con
  if(a==='layout'){layoutPicker=!layoutPicker;}
  else if(a==='layout-select'){setLayout(id);layoutPicker=false;}
  else if(a==='decor'){decorate=!decorate;}
- else if(a==='wizard'){wizard={step:0,answers:[]};}
+ else if(a==='wizard'){wizard={step:0,answers:{},scope:mode,day:selected};}
  else if(a==='wizard-close'){wizard=null;}
  else if(a==='wizard-back'){wizard.step=Math.max(0,wizard.step-1);}
- else if(a==='wizard-answer'){wizard.answers[wizard.step++]=id;}
- else if(a==='wizard-apply'){const p=makePlan(wizard.answers);change(v=>{v.tasks=[...array(v.tasks),...p.tasks.map(title=>({id:uid(),title,done:false}))];if(mode==='day')v.minutes=Number(v.minutes||0)+p.mins;});wizard=null;}
+ else if(a==='wizard-answer'){const q=wizardQuestions(wizard)[wizard.step];if(q.id==='scope')wizard.scope=id;wizard.answers[q.id]=q.id==='topic'&&id!=='all'?q.topics[Number(id.slice(1))]:q.id==='exam'?null:id;wizard.step++;}
+ else if(a==='wizard-apply'){const p=makePlan(wizard);if(!p.days.length)return;applyPlan(p);mode=wizard.scope;selected=p.days[0].day;wizard=null;render();void save();return;}
  else if(a==='today'){selected=todayStr();}
  else if(a==='date'){selected=b.dataset.date;setMode('day');return;}
  else if(a==='prev'||a==='next'){const n=a==='prev'?-1:1;if(mode==='month'){const d=date(month(selected));d.setMonth(d.getMonth()+n);selected=dstr(d);}else selected=shift(selected,n*(mode==='week'?7:1));}
@@ -166,7 +243,7 @@ function click(e){const b=e.target.closest('[data-sd]');if(!b||saving)return;con
 }
 function input(e){if(saving)return;const el=e.target;if(el.dataset.field){const k=el.dataset.field;change(v=>v[k]=k==='minutes'?Math.min(1440,Math.max(0,Number(el.value)||0)):el.value);}}
 function changed(e){if(saving)return;const el=e.target;if(el.dataset.dateSelect!==undefined){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value)){selected=el.value;render();}}else if(el.dataset.custom){change(v=>v[el.dataset.custom]=el.value);render();}else if(el.dataset.task){change(v=>v.tasks=array(v.tasks).map(x=>x.id===el.dataset.task?{...x,done:el.checked}:x));render();}}
-function submit(e){const f=e.target;if(!f.dataset.form)return;e.preventDefault();if(saving)return;const fd=new FormData(f),title=text(fd.get('title'),180).trim();if(!title)return;
+function submit(e){const f=e.target;if(!f.dataset.form)return;e.preventDefault();if(saving)return;const fd=new FormData(f);if(f.dataset.form==='wizard-topic'){const topic=text(fd.get('topic'),80).trim();if(topic&&wizard){wizard.answers.topic=topic;wizard.step++;render();}return;}if(f.dataset.form==='wizard-exam'){const title=text(fd.get('title'),80).trim(),day=text(fd.get('day'),10);if(title&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=todayStr()&&wizard){wizard.answers.exam={title,day};wizard.step++;render();}return;}const title=text(fd.get('title'),180).trim();if(!title)return;
  if(f.dataset.form==='task')change(v=>v.tasks=[...array(v.tasks),{id:uid(),title,done:false}]);
  else {const when=text(fd.get('when'),20);if(!when)return;change(v=>v.events=[...array(v.events),{id:uid(),title,...(mode==='day'?{time:when}:{day:when})}]);}render();
 }

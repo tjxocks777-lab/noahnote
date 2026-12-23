@@ -95,11 +95,18 @@ try:
                             diary.locator('[data-sd=layout-select][data-id='+variant+']').click()
                             assert diary.locator('.sd-paper.'+mode+'.layout-'+variant).is_visible()
                             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+                    diary.locator('[data-field=goal]').fill('직접 적은 우선순위')
+                    diary.locator('form[data-form=event] input[name=when]').fill('08:00')
+                    diary.locator('form[data-form=event] input[name=title]').fill('기존 일정')
+                    diary.locator('form[data-form=event] button').click()
                     diary.locator('[data-sd=wizard]').click()
-                    for answer in ('vocab','60','balanced'):
+                    for answer in ('day','vocab','all','60','08:00','balanced','none'):
                         diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
                     diary.locator('[data-sd=wizard-apply]').click()
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     assert diary.locator('.sd-task').count()==2
+                    assert page.evaluate("data.studyDiary['day:'+todayStr()].events.length===3 && data.studyDiary['day:'+todayStr()].events[0].title==='기존 일정' && data.studyDiary['day:'+todayStr()].events[1].time==='09:00' && data.studyDiary['day:'+todayStr()].goal.includes('직접 적은 우선순위')")
+                    assert page.evaluate("Object.keys(data.studyDiary).some(k=>k.startsWith('week:')) && Object.keys(data.studyDiary).some(k=>k.startsWith('month:'))")
                     diary.locator('input[data-task]').first.check()
                     diary.locator('[data-field=memo]').fill('플래너 기록')
                     diary.locator('[data-sd=decor]').click()
@@ -115,6 +122,25 @@ try:
                     assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
                     assert page.evaluate("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].stickers.length===1")
+                    # A second identical wizard response is idempotent and keeps completion state.
+                    diary.locator('[data-sd=wizard]').click()
+                    for answer in ('day','vocab','all','60','08:00','balanced','none'):
+                        diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
+                    diary.locator('[data-sd=wizard-apply]').click()
+                    assert diary.locator('.sd-task').count()==2
+                    assert page.evaluate("data.studyDiary['day:'+todayStr()].tasks[0].done")
+                    # Weekly generation fills future days, weekly & monthly overview, and persists them automatically.
+                    diary.locator('[data-sd=mode][data-id=week]').click()
+                    diary.locator('[data-sd=next]').click()
+                    diary.locator('[data-sd=wizard]').click()
+                    for answer in ('week','questions','all','30','18:00','daily','light','none'):
+                        diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
+                    diary.locator('[data-sd=wizard-apply]').click()
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    assert page.evaluate("Object.entries(data.studyDiary).filter(([k,v])=>k.startsWith('day:')&&v.tasks?.some(t=>t.title.includes('문제 풀이'))).length===7")
+                    assert page.evaluate('JSON.stringify(data.questions)')==snapshot
+                    assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
+                    assert page.evaluate('JSON.stringify(data.journal)')==original_journal
                     diary.locator('[data-sd=mode][data-id=journal]').click()
                     assert page.locator('.jr-box').inner_text()=='기존 일지 보존'
                     assert 'repeating-linear-gradient' in page.locator('.jr-cal').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
