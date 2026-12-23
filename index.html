@@ -2612,7 +2612,7 @@ html[data-theme=dark] .ni-idea{background:#e9d693}
 #ni-topic input{width:100%;box-sizing:border-box;height:46px;margin:0 0 4px;padding:0 2px;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--ink) 28%,var(--line));border-radius:0;background:none;box-shadow:none;color:var(--ink);font:700 18px var(--font-body)}#ni-topic input::placeholder{font-weight:400}
 #ni-topic .ni-row{margin-top:14px}#ni-topic .ni-row>span{width:40px;font:500 14px var(--font-body)}
 #ni-topic-e{margin:14px 0 0;font:600 14px/1.5 var(--font-body);color:#b4483a}#ni-topic-e:empty{display:none}html[data-theme=dark] #ni-topic-e{color:#f3a08f}
-.ni-topic-go{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:24px}
+.ni-topic-go{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:22px}.ni-topic-go>span{display:flex;flex-direction:column;align-items:center;gap:5px}.ni-topic-go .ni-flag{margin:4px 0}.ni-topic-go small{font:500 12px/1.4 var(--font-body);color:var(--ink-soft)}
 .ni-ai{display:inline-block;padding:1px 8px;border-radius:4px;background:color-mix(in srgb,#e6b98f 48%,#fff);color:#5a3a18;font:700 12px/1.6 var(--font-body);white-space:nowrap}
 #nn-original:not([src]){display:none}#read-progress .nn-doc:has(#nn-original:not([src])){background:repeating-linear-gradient(180deg,transparent 0 21px,#b4cadb80 21px 22px) 0 12px,#fffdf8}
 #ni-pasted-e{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font:400 13px/1.7 var(--font-body);color:var(--ink-soft);text-align:left;white-space:pre-line;overflow-wrap:anywhere}#ni-pasted-e:empty{display:none}
@@ -3009,7 +3009,7 @@ body:has(#panel-scaninput.active .ni-strip) .toast{bottom:calc(84px + env(safe-a
     <div class="ni-row" data-group="kind"><span>종류</span><button type="button" class="ni-flag" data-v="quiz" aria-pressed="true">문제</button><button type="button" class="ni-flag" style="--f:#edcf9c" data-v="memo" aria-pressed="false">암기</button></div>
     <div class="ni-row" data-group="n"><span>개수</span><button type="button" class="ni-flag" data-v="5" aria-pressed="false">5</button><button type="button" class="ni-flag" data-v="10" aria-pressed="true">10</button><button type="button" class="ni-flag" data-v="20" aria-pressed="false">20</button></div>
     <p id="ni-topic-e" role="alert"></p>
-    <div class="ni-topic-go"><button type="button" class="ni-flag" id="ni-topic-copy">주문서 복사</button><button class="ni-tape">바로 만들기</button></div>
+    <div class="ni-topic-go"><span><button type="button" class="ni-flag" id="ni-topic-copy">주문서 복사</button><small>크레딧 안 써요</small></span><span><button class="ni-tape">바로 만들기</button><small>크레딧 써요</small></span></div>
   </form></dialog>
 
   <!-- OVERVIEW PANEL -->
