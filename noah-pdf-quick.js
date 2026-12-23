@@ -181,7 +181,7 @@
  async function capturePages(doc,n,{current=()=>true,canvas,encode,timeout,progress=()=>{}}){
    if(!Array.isArray(n)&&(!Number.isFinite(n)||n<0))throw Error('PDF 페이지 수가 올바르지 않아요.');
    const pages=Array.isArray(n)?n:Array.from({length:Math.min(doc.numPages,Math.max(0,Math.min(40,Math.floor(n)||0)))},(_,i)=>i+1);
-   if(pages.length>40||pages.some(i=>!Number.isSafeInteger(i)||i<1||i>doc.numPages))throw Error('PDF 페이지 수가 올바르지 않아요.');
+   if(pages.some(i=>!Number.isSafeInteger(i)||i<1||i>doc.numPages))throw Error('PDF 페이지 수가 올바르지 않아요.');
    const out=[];
    for(const i of pages){
      ensure(current);const page=await getPage(doc,i,timeout);let cv;
