@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const src=readFileSync(new URL('../noah-atelier.js',import.meta.url),'utf8');
+const head=src.slice(src.indexOf('const modes='),src.indexOf('function draftFor'));
+const rt=src.slice(src.indexOf('const routineKinds='),src.indexOf('function routineStyle('));
+const utils=src.slice(src.indexOf('const focusNames='),src.indexOf('function wizardQuestions('));
+const plan=src.slice(src.indexOf('function makePlan('),src.indexOf('function planChange('));
+const api=new Function('data','todayStr',head+rt+utils+plan+';book="TEST";return {effectiveEvents,makePlan,instance,routineOccurs};');
+const r={id:'work',title:'출근',time:'09:00',duration:480,repeat:'weekdays',since:'2026-12-23',locked:true};
+const day='2026-12-23';
+const fixture=(events=[],routines=[r])=>({studyDiary:{'pref:routines':{events:routines},['day:'+day]:{events}}});
+test('repeat only on selected days after creation, not historical dates',()=>{const a=api(fixture(),()=>day);assert.equal(a.effectiveEvents(day)[0].title,'출근');assert.equal(a.effectiveEvents('2026-12-26').length,0);assert.equal(a.effectiveEvents('2026-12-22').length,0);assert.equal(a.effectiveEvents('2026-12-25')[0].locked,true);});
+test('single-day overrides and removal preserve other dates and manual records',()=>{const manual={id:'other',title:'직접 기록',time:'18:00'};const marker={id:'routine:work:'+day,routineId:'work',routineSkip:true};const a=api(fixture([manual,marker]),()=>day);assert.deepEqual(a.effectiveEvents(day),[manual]);assert.equal(a.effectiveEvents('2026-12-24').length,1);const b=api(fixture([{...marker,routineSkip:false,time:'10:00',duration:30}]),()=>day);assert.equal(b.effectiveEvents(day).length,1);assert.equal(b.effectiveEvents(day)[0].time,'10:00');});
+test('guided planning reserves fixed routine plus pre-existing manual events without mutating either',()=>{const data=fixture([{id:'other',title:'약속',time:'17:00',duration:60}]);const before=JSON.stringify(data);const a=api(data,()=>day);const plan=a.makePlan({scope:'day',day,answers:{topic:'단어',focus:'vocab',mins:'60',start:'09:00',pace:'balanced'}});assert.equal(plan.days[0].tasks[0].time,'18:00');assert.equal(plan.days[0].tasks[1].time,'18:45');assert.equal(JSON.stringify(data),before);});
+test('custom weekday selection and direct placement are distinct',()=>{const a=api(fixture([],[{...r,repeat:'none'},{...r,id:'custom',repeat:'custom',days:[3]}]),()=>day);assert.equal(a.effectiveEvents(day).length,1);assert.equal(a.effectiveEvents('2026-12-24').length,0);});
