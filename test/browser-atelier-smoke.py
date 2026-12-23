@@ -85,13 +85,18 @@ try:
                 if tab=='journal':
                     diary=page.locator('#study-diary')
                     assert diary.locator('.sd-calendar').is_visible()
+                    assert diary.locator('.sd-nav button').all_inner_texts()==['월간','주간','일간']
+                    assert diary.locator('.sd-icon-tools button').count()==2
+                    assert diary.locator('.sd-icon-tools button').all_inner_texts()==['','']
+                    assert diary.locator('.sd-customizer').count()==0
+                    assert diary.locator('.sd-wizard').count()==0
                     # Preserve existing notes, questions and legacy journal while switching all nine layouts.
                     page.evaluate("data.journal={[todayStr()]:{text:'기존 일지 보존',at:123}}; renderJournal()")
                     original_journal=page.evaluate('JSON.stringify(data.journal)')
                     for mode in ('month','week','day'):
                         diary.locator('[data-sd=mode][data-id='+mode+']').click()
                         for variant in ('A','B','C'):
-                            diary.locator('[data-sd=layout]').click()
+                            diary.locator('.sd-icon-tools [data-sd=layout]').click()
                             diary.locator('[data-sd=layout-select][data-id='+variant+']').click()
                             assert diary.locator('.sd-paper.'+mode+'.layout-'+variant).is_visible()
                             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -109,7 +114,9 @@ try:
                     assert page.evaluate("Object.keys(data.studyDiary).some(k=>k.startsWith('week:')) && Object.keys(data.studyDiary).some(k=>k.startsWith('month:'))")
                     diary.locator('input[data-task]').first.check()
                     diary.locator('[data-field=memo]').fill('플래너 기록')
-                    diary.locator('[data-sd=decor]').click()
+                    diary.locator('.sd-icon-tools [data-sd=layout]').click()
+                    assert diary.locator('.sd-customizer .sd-layouts').is_visible()
+                    assert diary.locator('.sd-customizer .sd-custom').is_visible()
                     diary.locator('select[data-custom=pattern]').select_option('dots')
                     diary.locator('[data-sd=color][data-id=peach]').click()
                     diary.locator('[data-sd=sticker][data-id=star]').click()
