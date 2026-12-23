@@ -168,6 +168,17 @@ try:
                     form.locator('button[type=submit]').click()
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     assert page.evaluate("data.studyDiary['day:'+todayStr()].events.some(e=>e.title==='운동'&&e.time==='16:30'&&e.duration===90)")
+                    if width==1280:
+                        event=diary.locator('.sd-rt-event-title').filter(has_text='운동')
+                        event.scroll_into_view_if_needed()
+                        rect=event.bounding_box()
+                        track=diary.locator('[data-rt-track]').bounding_box()
+                        page.mouse.move(rect['x']+rect['width']/2,rect['y']+rect['height']/2)
+                        page.mouse.down()
+                        page.mouse.move(track['x']+track['width']/2,track['y']+track['height']*17/24,steps=12)
+                        page.mouse.up()
+                        page.wait_for_function("data.studyDiary['day:'+todayStr()].events.some(e=>e.title==='운동'&&e.time==='17:00')",timeout=90000)
+                        page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     # Planner cannot intersect a routine, including derived repeating instances.
                     plan=page.evaluate("NoahDiary.makePlan({scope:'day',day:todayStr(),answers:{topic:'새 단원',focus:'notes',mins:'60',start:'13:00',pace:'balanced'}})")
                     assert plan['days'][0]['tasks'][0]['time']=='14:00'
