@@ -33,7 +33,7 @@ jobs:
         run: CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-priority-bundle-smoke.py
       - name: Verify second-priority study tools
         run: |
-          node --test test/noah-phase2.test.mjs
+          node --test test/noah-phase2.test.mjs test/noah-routines.test.mjs
           CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" python test/browser-phase2-smoke.py
       - name: Verify grouped vocabulary units
         run: |
