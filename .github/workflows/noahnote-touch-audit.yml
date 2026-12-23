@@ -1,0 +1,22 @@
+name: INT130 isolated iPhone-profile touch audit
+on:
+  push:
+    branches: ['audit/int130-iphone-touch']
+permissions:
+  contents: read
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install playwright
+      - if: matrix.engine == 'webkit'
+        run: python -m playwright install --with-deps webkit
+      - name: Test isolated mobile diary interactions
+        env:
+          NOAH_BROWSER_ENGINE: ${{ matrix.engine }}
+        run: python test/browser-diary-touch.py
