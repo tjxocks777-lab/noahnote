@@ -1,11 +1,11 @@
 /* NOAH NOTE 서비스워커 — 앱 껍데기를 저장해 두어 오프라인에서도 열리게 함 */
-const BUILD = '20261222-INT126-BULKPDF';
+const BUILD = '20261223-INT127-DIARY';
 // Every release must use its own cache: never stage new files into the active release.
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png','noah-tools.css','ark.css','ark-core.js','ark.js','ark-harbor.css','ark-harbor-core.js','ark-harbor.js','noah-pro-core.js','noah-exam-safe.js','noah-pdf-quick.js','noah-ocr-review.js','noah-variant-core.js','noah-planner-core.js','noah-tutor-evidence.js','noah-review-priority.js','noah-pro.js','noah-pro.css','noah-white.css','noah-studio.css','noah-studio-core.js','noah-studio.js','noah-studio-backup.js','noah-pdf-session.js','noah-learning-records.js','noah-xlsx.js','noah-viewport.css','noah-viewport.js','ark-chart.webp','ark-ocean.webp','noah-atelier.css','noah-atelier.js','pdf-engine-5.6.205.mjs','pdf-resources-5.6.205-0.mjs','pdf-resources-5.6.205-1.mjs','pdf-resources-5.6.205-2.mjs','pdf-resources-5.6.205-3.mjs','pdf-resources-5.6.205-4.mjs','pdf-resources-5.6.205.mjs','pdf-worker-5.6.205.mjs','openjpeg_nowasm_fallback.js','CGATS001Compat-v2-micro.icc'];
 // RELEASE_HASHES_BEGIN
 const RELEASE_HASHES = Object.freeze({
-  "./": "0d9b7ccf246073b7d3a575f65d8d4bb11d77388a82be0c2610ebd6b87c8baaac",
-  "index.html": "0d9b7ccf246073b7d3a575f65d8d4bb11d77388a82be0c2610ebd6b87c8baaac",
+  "./": "ec516bb4749ebf4a80393e6f5e62f7bc71cc58496fede214c4ab674f993e2093",
+  "index.html": "ec516bb4749ebf4a80393e6f5e62f7bc71cc58496fede214c4ab674f993e2093",
   "manifest.webmanifest": "6f2ecc3aa69960741cd7cb0bd27d29a74d5647ae7447f20c8256fb17216c9ade",
   "icon-192.png": "657c83037a6770161ff208d8be9a791c061bc8c9a5448c8e3a99cf81fe141191",
   "icon-512.png": "c40053df69fc4456e66969197bc69a7817e3f46ab6e4335e2f9c898cd50a01dd",
@@ -15,7 +15,7 @@ const RELEASE_HASHES = Object.freeze({
   "ark-core.js": "b97d54d686264a41cb6eca92181db31acbaf5ed351d9caa6e05cb23b4d1bc8e3",
   "ark.js": "77c8758fe75ce59ee81e6e81fc430282171e40beab2a69c3ebaa13d08a754b43",
   "ark-harbor.css": "1edc7b6ef6ce786d661d6788542826836239645ac3216effff5a5dde516a9967",
-  "ark-harbor-core.js": "55955adb98bd50a79319d8623f0f247349e1cd418f962e7ee3b5283ac7afb31e",
+  "ark-harbor-core.js": "fc3842c314db0993af3f1b30d239013683d2cebd0dd4e857525750ba8fc784b5",
   "ark-harbor.js": "54142007942cae17941178715bce37d9150b401877c8b47f93acbc4967da77bc",
   "noah-pro-core.js": "b3ad930b1a1be20c9833f76a5b8cb7e67e4b53320685974c776d1209ef166f64",
   "noah-exam-safe.js": "d305839c5bcf675da50e8595ba2d10c6329392c8672e5a292950ee35fc7b0231",
@@ -39,8 +39,8 @@ const RELEASE_HASHES = Object.freeze({
   "noah-viewport.js": "5aa05ef8c292b3a38eedd6538e63778aadcd470568aa9f2b82fef5953c13647f",
   "ark-chart.webp": "9bfd5a498a6add2e12f59d1d8efaac2c153d45e9e2067b410bfaa6af6e64960f",
   "ark-ocean.webp": "f320c2fbd374dfb9c13c3dc3dcc643e78b68987670728c498d6724fbc2aca486",
-  "noah-atelier.css": "9f26895729586da7702d7675f4f08d3aab90b5fed756bb9b335c0b9002c5ef09",
-  "noah-atelier.js": "6b64147cc68844879addf934c799a4547b6a7362ed64888ec952dc45ab8a0bc3",
+  "noah-atelier.css": "e13ac16937c34e7e973ae6e7763cbb33ee3d045fb9b0377c21ebc63303aefde7",
+  "noah-atelier.js": "dc3d94e8a4687e30eabad5f59ec79bae58df92857ce6fa95e8ba215440c2988a",
   "pdf-engine-5.6.205.mjs": "0d29c4871eff0b72f3896825f2673ddf7dfbccf815a7095a5d14f5aa68fab0e5",
   "pdf-resources-5.6.205-0.mjs": "256d3e2268ce7cea398ee749637cd986c413f2d128ceef2d612524e90b33e010",
   "pdf-resources-5.6.205-1.mjs": "03d2eddaaa22c25ba5ba3c5c05beaaad7ff2e8c68f19acfdac2cf4a3c6939a77",
@@ -52,7 +52,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "0ad982091fc0b4fe"
+const RELEASE_ID = "a794ee9b96bcb656"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.

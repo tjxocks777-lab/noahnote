@@ -227,7 +227,7 @@
      if(!name||invalidKey(name)||!isObject(b)){errors.push('잘못된 공책 이름 또는 자료 구조');continue;}
      let count={name,questions:0,notes:0,drafts:0,focus:0,concepts:0};
      for(const k of ['trash','exams'])if(b[k]!=null&&(!Array.isArray(b[k])||b[k].some(v=>!isObject(v))))errors.push(name+' · '+k+' 자료 구조 오류');
-     for(const k of ['settings','goal','history','journal','arkFocus','arkConcepts','todayProgress'])if(b[k]!=null&&!isObject(b[k]))errors.push(name+' · '+k+' 자료 구조 오류');
+     for(const k of ['settings','goal','history','journal','arkFocus','arkConcepts','studyDiary','todayProgress'])if(b[k]!=null&&!isObject(b[k]))errors.push(name+' · '+k+' 자료 구조 오류');
      for(const k of ['questions','notes','drafts']){
        const items=b[k];if(items==null)continue;
        if(!Array.isArray(items)||items.some(x=>!isObject(x))){errors.push(name+' · '+k+' 자료 구조 오류');continue;}

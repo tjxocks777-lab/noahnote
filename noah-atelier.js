@@ -41,3 +41,144 @@ apply();
 }
 init();
 })();
+
+/* Study diary — independent planner fields in the existing notebook graph. */
+(()=>{
+'use strict';
+const modes={month:['월간','클래식','스크랩북','보태니컬'],week:['주간','체크리스트','시간표','주간 일기'],day:['일간','스터디 플래너','불렛 저널','감성 기록']};
+const dayNames=['월','화','수','목','금','토','일'];
+const patterns={gingham:'체크',stripe:'스트라이프',dots:'도트',solid:'무지'};
+const colors={sage:'#a8b89a',lilac:'#c5b5d7',peach:'#e5b99f',blue:'#adc4d4',butter:'#e8d29a',rose:'#d8a7a9'};
+const stamps={star:['✦','잘했어요'],check:['✓','완료'],heart:['♡','기억하기'],exam:['✎','시험'],book:['▤','공부'],focus:['◎','집중'],rest:['☕','휴식']};
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dstr=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const date=s=>new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10),12);
+const shift=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return dstr(d)};
+const week=s=>shift(s,-((date(s).getDay()+6)%7));
+const month=s=>s.slice(0,7)+'-01';
+const key=(m,d)=>m+':'+(m==='month'?month(d):m==='week'?week(d):d);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>crypto.randomUUID();
+const array=x=>Array.isArray(x)?x:[];
+const text=(x,n=1000)=>typeof x==='string'?x.slice(0,n):'';
+const record=(m,d)=>data?.studyDiary?.[key(m,d)]||{};
+const row=(label,value,attrs='')=>'<label class="sd-field"><span>'+E(label)+'</span><input '+attrs+' value="'+E(value)+'" maxlength="240"></label>';
+const textarea=(label,value,attrs='')=>'<label class="sd-field"><span>'+E(label)+'</span><textarea '+attrs+' maxlength="2000" rows="3">'+E(value)+'</textarea></label>';
+const btn=(action,label,cls='',extra='')=>'<button type="button" class="'+cls+'" data-sd="'+action+'" '+extra+'>'+E(label)+'</button>';
+let mode='month',selected=null,owner=null,book=null,host=null,legacy=null,layoutPicker=false,decorate=false,wizard=null,saving=false,status='',dirty=false;
+let drafts=new Map();const bookDrafts=new WeakMap();let unsavedBooks=new Set();
+function page(){const k=key(mode,selected);if(!drafts.has(k)){const r=record(mode,selected);drafts.set(k,{base:JSON.stringify(r),value:clone(r),dirty:false});}return drafts.get(k);}
+function change(fn){if(saving)return;const v=page();fn(v.value);v.dirty=true;dirty=true;status='저장 대기 중';unsavedBooks.add(owner);updateStatus();}
+function updateStatus(){if(!host)return;const s=host.querySelector('#sd-status');if(s)s.textContent=status||(dirty?'저장 대기 중':'');const b=host.querySelector('[data-sd=save]');if(b)b.disabled=saving||!dirty;}
+function layout(){const val=page().value.layout||drafts.get('pref:'+mode)?.value.layout||data.studyDiary?.['pref:'+mode]?.layout;return ['A','B','C'].includes(val)?val:'A';}
+function tape(v){const p=patterns[v.pattern]?v.pattern:'gingham',c=colors[v.color]||colors.sage;return '<i aria-hidden="true" class="sd-tape '+p+'" style="--tape:'+c+'"></i>'}
+function cards(label,content,v,extra=''){return '<section class="sd-card '+extra+'">'+tape(v)+'<h3>'+label+'</h3>'+content+'</section>';}
+function tasks(v,label='할 일',filter=null){const all=array(v.tasks);const list=filter?all.filter(filter):all;return '<section class="sd-tasks"><h3>'+E(label)+'</h3>'+list.map(t=>'<div class="sd-task"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span class="'+(t.done?'done':'')+'">'+E(t.title)+'</span></label>'+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="'+E(label)+' 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
+function eventRows(v){return array(v.events).map(t=>'<div class="sd-event"><span>'+E(t.day||t.time||'')+'</span><span>'+E(t.title)+'</span>'+btn('event-remove','×','sd-remove','aria-label="일정 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')}
+function addEvent(m){return '<form class="sd-add sd-add-event" data-form="event"><input name="when" '+(m==='day'?'type="time" aria-label="시간"':'type="date" aria-label="날짜" value="'+selected+'"')+' required><input name="title" aria-label="일정 내용" placeholder="일정 추가" maxlength="120" required><button type="submit">+</button></form>'}
+function periodEvents(v){return eventRows(v)+addEvent(mode);}
+function linkedEvents(d){return ['month','week'].flatMap(m=>array(record(m,d).events).filter(x=>x.day===d))}
+function stats(d){const counts=Object.values(data.history?.[d]||{}).reduce((a,r)=>({done:a.done+(Number(r?.done)||0),correct:a.correct+(Number(r?.correct)||0)}),{done:0,correct:0});const minutes=Object.values(data.arkFocus||{}).filter(x=>x?.day===d).reduce((a,x)=>a+(Number(x.minutes)||0),0);return {...counts,minutes};}
+function decorations(v,slot){return '<div class="sd-stamps" aria-label="스티커 '+(slot==='top'?'위':'아래')+'">'+array(v.stickers).filter(s=>s.slot===slot&&stamps[s.kind]).map(s=>'<span class="sd-stamp" style="--stamp:'+ (colors[s.color]||colors.sage)+'"><span>'+stamps[s.kind][0]+'</span><small>'+stamps[s.kind][1]+'</small>'+(decorate?btn('sticker-move','↕','sd-stamp-action','data-id="'+E(s.id)+'" aria-label="스티커 위치 이동"')+btn('sticker-remove','×','sd-stamp-action','data-id="'+E(s.id)+'" aria-label="스티커 제거"'):'')+'</span>').join('')+'</div>';}
+function monthView(v,l){
+ const first=month(selected),dt=date(first),offset=(dt.getDay()+6)%7,days=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();
+ let html='<div class="sd-calendar">'+dayNames.map(x=>'<b>'+x+'</b>').join('');for(let i=0;i<offset;i++)html+='<span class="sd-blank"></span>';
+ for(let i=1;i<=days;i++){const d=shift(first,i-1),r=record('day',d),events=[...array(v.events).filter(x=>x.day===d),...array(record('week',d).events).filter(x=>x.day===d),...array(r.events)],cnt=array(r.tasks).length;html+=btn('date',i,'sd-cell'+(d===selected?' selected':'')+(d===todayStr()?' today':''),'data-date="'+d+'" aria-label="'+d+' '+(events.length?'일정 '+events.length+'개':'')+'"').replace('</button>',events.slice(0,2).map(x=>'<small>'+E(x.title)+'</small>').join('')+(cnt?'<i>'+array(r.tasks).filter(x=>x.done).length+'/'+cnt+'</i>':'')+'</button>');}
+ html+='</div>';
+ const goal=cards('월간 목표',tasks(v,'목표')+textarea('이달의 메모',v.memo,'data-field="memo"'),v,'sd-goals');
+ const events=cards('시험 · 일정',periodEvents(v),v,'sd-events');
+ const habit=cards('학습 습관',habitView(v,first,days),v,'sd-habits');
+ return html+(l==='A'?goal+events:l==='B'?'<div class="sd-pair">'+goal+events+'</div>':habit+'<div class="sd-pair">'+goal+events+'</div>');
+}
+function habitView(v,start,count){const done=Array.from({length:count},(_,i)=>shift(start,i)).filter(d=>stats(d).done>0||stats(d).minutes>0).length;return '<div class="sd-habit-grid">'+Array.from({length:count},(_,i)=>{const d=shift(start,i),s=stats(d);return '<span class="'+(s.done||s.minutes?'marked':'')+'" title="'+d+'">'+(count>7?i+1:dayNames[i])+'</span>'}).join('')+'</div><small>학습 기록이 있는 날 '+done+'/'+count+'일</small>'}
+function weekView(v,l){
+ const first=week(selected),ds=Array.from({length:7},(_,i)=>shift(first,i));
+ const rows=ds.map((d,i)=>{const r=record('day',d),ts=array(r.tasks),events=[...array(r.events),...linkedEvents(d)];return '<div class="sd-week-row">'+btn('date',dayNames[i]+' '+date(d).getDate(),'sd-week-day','data-date="'+d+'"')+'<div>'+ (ts.length?ts.slice(0,5).map(t=>'<div class="sd-week-task">'+(t.done?'✓':'□')+' '+E(t.title)+'</div>').join(''):'<small>계획 추가</small>')+(l==='C'&&r.memo?'<p>'+E(r.memo)+'</p>':'')+events.slice(0,2).map(x=>'<small>'+E(x.time||'')+' '+E(x.title)+'</small>').join('')+'</div></div>'}).join('');
+ const blocks='<div class="sd-week-times"><div></div>'+ds.map((d,i)=>btn('date',dayNames[i]+' '+date(d).getDate(),'sd-time-day','data-date="'+d+'"')).join('')+Array.from({length:15},(_,i)=>{const h=String(i+8).padStart(2,'0');return '<span class="sd-hour">'+h+':00</span>'+ds.map(d=>'<button type="button" class="sd-time-cell" data-sd="date" data-date="'+d+'" aria-label="'+d+' '+h+'시">'+array(record('day',d).events).filter(t=>String(t.time||'').slice(0,2)===h).map(t=>'<small>'+E(t.title)+'</small>').join('')+'</button>').join('')}).join('')+'</div>';
+ const goal=cards('이번 주 목표',tasks(v,'목표')+periodEvents(v),v);
+ const memo=cards('주간 회고',textarea('기록',v.memo,'data-field="memo"')+habitView(v,first,7),v);
+ return l==='A'?goal+'<div class="sd-week-list">'+rows+'</div>'+memo:l==='B'?goal+blocks+memo:'<div class="sd-week-list diary">'+rows+'</div><div class="sd-pair">'+goal+memo+'</div>';
+}
+function dayView(v,l){
+ const s=stats(selected),planned=Math.max(0,Number(v.minutes)||0);const time='<section class="sd-timeline"><h3>시간표</h3>'+Array.from({length:15},(_,i)=>{const h=String(i+8).padStart(2,'0');return '<div class="sd-time-row"><span>'+h+':00</span><span>'+array(v.events).filter(e=>String(e.time||'').slice(0,2)===h).map(e=>E(e.title)).join(' · ')+'</span></div>'}).join('')+periodEvents(v)+'</section>';
+ const goals=textarea('오늘의 우선순위',v.goal,'data-field="goal"');
+ const study='<section class="sd-study"><h3>공부 시간</h3>'+row('목표 (분)',v.minutes??'','type="number" min="0" max="1440" data-field="minutes"')+'<strong>'+s.minutes+'분</strong><small>집중 타이머 기록 · '+s.done+'문제 복습</small>'+(planned?'<progress value="'+Math.min(s.minutes,planned)+'" max="'+planned+'"></progress>':'')+'</section>';
+ const memo=cards(l==='C'?'오늘의 메모':'메모',textarea('하루 회고',v.memo,'data-field="memo"'),v,'sd-memo');
+ const mood='<div class="sd-mood"><h3>오늘의 만족도</h3>'+Array.from({length:5},(_,i)=>btn('mood',i<Number(v.mood)?'★':'☆','', 'data-id="'+(i+1)+'" aria-label="'+(i+1)+'점" aria-pressed="'+(i+1===Number(v.mood))+'"')).join('')+'</div>';
+ const linked=linkedEvents(selected).length?'<div class="sd-linked"><h3>월간 · 주간 일정</h3>'+linkedEvents(selected).map(x=>'<p>'+E(x.title)+'</p>').join('')+'</div>':'';
+ if(l==='A')return linked+goals+'<div class="sd-pair"><div>'+tasks(v)+study+'</div>'+time+'</div>'+memo+mood;
+ if(l==='B')return linked+tasks(v)+ '<div class="sd-pair">'+cards('학습 집중 영역',goals+study,v)+cards('오늘의 일정',periodEvents(v),v)+'</div>'+mood+memo;
+ return linked+'<div class="sd-pair">'+cards('오늘의 우선순위',goals,v)+memo+'</div><div class="sd-pair">'+time+'<div>'+tasks(v,'오늘의 학습 성과')+study+mood+'</div></div>';
+}
+function wizardHtml(){if(!wizard)return '';const w=wizard;const qs=[[(mode==='day'?'오늘':mode==='week'?'이번 주':'이번 달')+' 어떤 공부를 하고 싶어요?',[['review','복습 중심'],['vocab','단어 암기'],['questions','문제 풀이'],['notes','개념 정리'],['mixed','골고루']]],['얼마나 공부할 수 있어요?',[['30','30분'],['60','1시간'],['120','2시간'],['180','3시간']]],['어떤 방식으로 계획할까요?',[['light','여유롭게'],['balanced','균형 있게'],['focus','집중해서']]]];if(w.step<3){const [q,choices]=qs[w.step];return '<section class="sd-wizard"><div class="sd-wiz-head"><b>계획 함께 만들기</b>'+btn('wizard-close','닫기')+'</div><progress max="3" value="'+(w.step+1)+'"></progress><h3>'+q+'</h3><div class="sd-wiz-options">'+choices.map(([id,l])=>btn('wizard-answer',l,'','data-id="'+id+'"')).join('')+'</div>'+(w.step?btn('wizard-back','이전'):'')+'</section>';}const plan=makePlan(w.answers);return '<section class="sd-wizard"><div class="sd-wiz-head"><b>이렇게 공부해 볼까요?</b>'+btn('wizard-close','닫기')+'</div><ul>'+plan.tasks.map(t=>'<li>'+E(t)+'</li>').join('')+'</ul><small>기존 계획에 추가돼요. AI 이용권은 사용하지 않아요.</small><div class="sd-controls">'+btn('wizard-back','이전')+btn('wizard-apply','계획에 추가','sd-primary')+'</div></section>';}
+function makePlan(a){const mins=Number(a[1])||60,focus=a[0],style=a[2],name=book||'이 과목';const names={review:['밀린 복습','틀린 항목 다시 풀기'],vocab:['단어 암기','뜻 가리고 확인'],questions:['문제 풀이','오답 원인 정리'],notes:['핵심 개념 정리','개념 예제 확인'],mixed:['단어 · 개념 복습','문제 풀이 · 오답 정리']};const arr=names[focus]||names.mixed;const split=style==='light'?.55:style==='focus'?.75:.65;const main=Math.max(5,Math.round(mins*split/5)*5),rest=mins-main;return {mins,tasks:[name+' · '+arr[0]+' '+main+'분',name+' · '+arr[1]+' '+rest+'분']};}
+function decorateHtml(v){return !decorate?'':'<section class="sd-custom"><h3>꾸미기</h3><label>테이프 무늬 <select data-custom="pattern">'+Object.entries(patterns).map(([k,n])=>'<option value="'+k+'" '+((v.pattern||'gingham')===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="sd-swatches">'+Object.entries(colors).map(([k,c])=>btn('color','', 'sd-swatch', 'data-id="'+k+'" style="--swatch:'+c+'" aria-label="'+k+' 색상" aria-pressed="'+((v.color||'sage')===k)+'"')).join('')+'</div><div class="sd-sticker-palette">'+Object.entries(stamps).map(([k,s])=>btn('sticker',s.join(' '),'','data-id="'+k+'"')).join('')+'</div><small>붙인 스티커는 ↕로 위·아래를 이동하고 ×로 지울 수 있어요.</small></section>'}
+function render(){
+ if(!host||!host.isConnected)return;
+ const wrap=host.parentElement;const isLegacy=mode==='journal';legacy.hidden=!isLegacy;legacy.style.display=isLegacy?'':'none';
+ let header='<div class="sd-nav" role="group" aria-label="일지 속지">'+Object.entries(modes).map(([k,n])=>btn('mode',n[0],mode===k?'active':'','data-id="'+k+'" aria-pressed="'+(mode===k)+'"')).join('')+btn('mode','학습 일기',isLegacy?'active':'','data-id="journal" aria-pressed="'+isLegacy+'"')+'</div>';
+ if(isLegacy){host.innerHTML=header+(dirty?'<div class="sd-controls">'+btn('save','플래너 저장','sd-primary')+'<span id="sd-status"></span></div>':'');updateStatus();return;}
+ const v=page().value,l=layout(),title=mode==='month'?date(selected).getFullYear()+'년 '+(date(selected).getMonth()+1)+'월':mode==='week'?week(selected).slice(5).replace('-','.')+' – '+shift(week(selected),6).slice(5).replace('-','.'):selected.replaceAll('-','.')+' '+dayNames[(date(selected).getDay()+6)%7];
+ host.innerHTML=header+'<div class="sd-controls">'+btn('layout','속지 선택')+btn('decor','꾸미기')+btn('wizard','계획 함께 만들기','sd-guide')+'</div>'+
+ (layoutPicker?'<div class="sd-layouts">'+['A','B','C'].map((x,i)=>btn('layout-select',modes[mode][i+1],'sd-layout-card '+x,'data-id="'+x+'" aria-pressed="'+(l===x)+'"')).join('')+'</div>':'')+
+ decorateHtml(v)+wizardHtml()+
+ '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'"><div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+'<strong>'+title+'</strong>'+btn('next','›','','aria-label="다음 기간"')+'</div><div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></div>'+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>';
+ updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
+}
+function setMode(next){mode=next;layoutPicker=decorate=false;wizard=null;render();}
+async function save(){
+ if(saving||!dirty)return;const ow=owner,b=book,workingDrafts=drafts;const fresh=()=>data===ow&&currentSubject===b&&dataReady&&!loadFailed&&!storageBlocked&&!syncApplying&&!Rescue.lock();
+ if(!fresh()){status='저장 상태를 확인해 주세요.';updateStatus();return;}
+ // Keep detached drafts and refuse to replace a page changed by another source.
+ const edits=[...workingDrafts].filter(([,x])=>x.dirty);
+ if(edits.some(([k,x])=>JSON.stringify(ow.studyDiary?.[k]||{})!==x.base)){status='다른 화면에서 변경된 계획이 있어 저장을 멈췄어요.';updateStatus();return;}
+ saving=true;status='저장 중…';render();
+ // Build from the exact live graph. Only the new diary namespace is modified.
+ try{const expected=livePersistState(),candidate=JSON.parse(expected);const next={...(candidate.subjects[b].studyDiary||{})};for(const [k,x] of edits)next[k]=clone(x.value);candidate.subjects[b].studyDiary=next;
+ const ok=await persistCandidate(candidate,expected,()=>{ow.studyDiary=next;},fresh,'bulk-append');
+ if(!ok){status='저장하지 못했어요. 입력 내용은 이 화면에 유지됩니다.';return;}
+ for(const [k,x] of edits){x.base=JSON.stringify(next[k]);x.dirty=false;}if(![...workingDrafts.values()].some(x=>x.dirty))unsavedBooks.delete(ow);if(owner===ow){dirty=[...workingDrafts.values()].some(x=>x.dirty);status='저장했어요';}try{Voyage.saved(true);Voyage.onSave(true);syncMarkDirty();}catch(_){}
+ }catch(_){status='저장하지 못했어요. 다시 시도해 주세요.';}finally{saving=false;render();}
+}
+function setLayout(l){change(v=>v.layout=l);const k='pref:'+mode;if(!drafts.has(k)){const r=data.studyDiary?.[k]||{};drafts.set(k,{base:JSON.stringify(r),value:clone(r),dirty:false});}const p=drafts.get(k);p.value.layout=l;p.dirty=true;}
+function click(e){const b=e.target.closest('[data-sd]');if(!b||saving)return;const a=b.dataset.sd,id=b.dataset.id;
+ if(a==='mode'){setMode(id);return;}
+ if(a==='save'){void save();return;}
+ if(a==='layout'){layoutPicker=!layoutPicker;}
+ else if(a==='layout-select'){setLayout(id);layoutPicker=false;}
+ else if(a==='decor'){decorate=!decorate;}
+ else if(a==='wizard'){wizard={step:0,answers:[]};}
+ else if(a==='wizard-close'){wizard=null;}
+ else if(a==='wizard-back'){wizard.step=Math.max(0,wizard.step-1);}
+ else if(a==='wizard-answer'){wizard.answers[wizard.step++]=id;}
+ else if(a==='wizard-apply'){const p=makePlan(wizard.answers);change(v=>{v.tasks=[...array(v.tasks),...p.tasks.map(title=>({id:uid(),title,done:false}))];if(mode==='day')v.minutes=Number(v.minutes||0)+p.mins;});wizard=null;}
+ else if(a==='today'){selected=todayStr();}
+ else if(a==='date'){selected=b.dataset.date;setMode('day');return;}
+ else if(a==='prev'||a==='next'){const n=a==='prev'?-1:1;if(mode==='month'){const d=date(month(selected));d.setMonth(d.getMonth()+n);selected=dstr(d);}else selected=shift(selected,n*(mode==='week'?7:1));}
+ else if(a==='color'){change(v=>v.color=id);}
+ else if(a==='sticker'){if(array(page().value.stickers).length>=16){status='한 페이지에 스티커는 최대 16개예요.';updateStatus();return;}change(v=>{v.stickers=[...array(v.stickers),{id:uid(),kind:id,slot:'top',color:v.color||'sage'}]});}
+ else if(a==='sticker-remove'){change(v=>v.stickers=array(v.stickers).filter(x=>x.id!==id));}
+ else if(a==='sticker-move'){change(v=>v.stickers=array(v.stickers).map(x=>x.id===id?{...x,slot:x.slot==='top'?'bottom':'top'}:x));}
+ else if(a==='task-remove'){change(v=>v.tasks=array(v.tasks).filter(x=>x.id!==id));}
+ else if(a==='event-remove'){change(v=>v.events=array(v.events).filter(x=>x.id!==id));}
+ else if(a==='mood'){change(v=>v.mood=Number(id));}
+ render();
+}
+function input(e){if(saving)return;const el=e.target;if(el.dataset.field){const k=el.dataset.field;change(v=>v[k]=k==='minutes'?Math.min(1440,Math.max(0,Number(el.value)||0)):el.value);}}
+function changed(e){if(saving)return;const el=e.target;if(el.dataset.dateSelect!==undefined){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value)){selected=el.value;render();}}else if(el.dataset.custom){change(v=>v[el.dataset.custom]=el.value);render();}else if(el.dataset.task){change(v=>v.tasks=array(v.tasks).map(x=>x.id===el.dataset.task?{...x,done:el.checked}:x));render();}}
+function submit(e){const f=e.target;if(!f.dataset.form)return;e.preventDefault();if(saving)return;const fd=new FormData(f),title=text(fd.get('title'),180).trim();if(!title)return;
+ if(f.dataset.form==='task')change(v=>v.tasks=[...array(v.tasks),{id:uid(),title,done:false}]);
+ else {const when=text(fd.get('when'),20);if(!when)return;change(v=>v.events=[...array(v.events),{id:uid(),title,...(mode==='day'?{time:when}:{day:when})}]);}render();
+}
+function mount(box){
+ if(!box||!currentSubject)return;
+ if(owner!==data||book!==currentSubject){owner=data;book=currentSubject;selected=todayStr();mode='month';layoutPicker=decorate=false;wizard=null;drafts=bookDrafts.get(owner)||new Map();bookDrafts.set(owner,drafts);dirty=[...drafts.values()].some(x=>x.dirty);status=dirty?'저장 대기 중':'';}
+ legacy=document.createElement('div');legacy.className='sd-legacy';while(box.firstChild)legacy.append(box.firstChild);
+ host=document.createElement('div');host.id='study-diary';box.append(host,legacy);
+ host.addEventListener('click',click);host.addEventListener('input',input);host.addEventListener('change',changed);host.addEventListener('submit',submit);render();
+}
+const original=renderJournal;
+renderJournal=function(){original();mount(document.getElementById('journal-area'));};
+window.addEventListener('beforeunload',e=>{if(unsavedBooks.size){e.preventDefault();e.returnValue='';}});
+window.NoahDiary={key,week,month,makePlan,render:()=>renderJournal()};
+})();
