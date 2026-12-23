@@ -2597,6 +2597,11 @@ html[data-theme=dark] #panel-scaninput :is(#ni-write,#note-preview-area) .field>
 .ni-memo p{margin:10px 0 6px;font:700 20px/1.4 var(--font-body)}.ni-memo>small{font:400 14px var(--font-body);color:var(--ink-soft)}
 .ni-memo mark{padding:0 3px;color:inherit;background:linear-gradient(transparent 55%,color-mix(in srgb,var(--ni-c) 75%,transparent) 55% 94%,transparent 94%)}
 html[data-theme=dark] .ni-memo mark{background:linear-gradient(transparent 55%,color-mix(in srgb,var(--ni-c) 33%,transparent) 55% 94%,transparent 94%)}
+#ni-ask{position:relative;box-sizing:border-box;max-width:420px;margin:0 6px 22px;padding:16px 18px 14px;border-radius:2px 3px 14px 3px;background:color-mix(in srgb,var(--ni-y) 62%,#fff);color:#3a2f14;transform:rotate(-.5deg);box-shadow:1px 4px 7px #0000001f}
+html[data-theme=dark] #ni-ask{background:#e9d693}
+#ni-ask>b{display:block;margin-bottom:8px;font:700 16px/1.4 var(--font-body)}
+#ni-ask ol{margin:0;padding:0 0 0 20px;font:500 14px/1.55 var(--font-body)}#ni-ask li{padding:3px 0 3px 2px}#ni-ask li::marker{font-weight:700}
+#ni-ask .ni-row{margin:7px 0 6px}#ni-ask .ni-flag{--ni-body:#fffdf6;--ni-ink:#2b2722;--ni-edge:#d9d0be}
 #ni-pasted-e{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font:400 13px/1.7 var(--font-body);color:var(--ink-soft);text-align:left;white-space:pre-line;overflow-wrap:anywhere}#ni-pasted-e:empty{display:none}
 .ni-stamp{display:grid;place-content:center;box-sizing:border-box;width:168px;height:168px;margin:26px auto 22px;border:5px double #c4594b;border-radius:50%;color:#c4594b;font:800 26px/1.25 var(--font-body);transform:rotate(-11deg);opacity:.88;box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 5.5px #c4594b;animation:ni-stamp .28s ease-out}
 #ni-saved-t{font-size:16px}#ni-saved-t:empty{display:none}#ni-head small{margin-left:auto}#scan-next{margin-left:12px}
@@ -2963,11 +2968,16 @@ body:has(#panel-scaninput.active .ni-strip) .toast{bottom:calc(84px + env(safe-a
     <!-- 붙여넣기: 문제인지 암기인지는 첫 항목을 보고 정한다 -->
     <div id="ni-paste" hidden>
     <div class="form-block" id="bulk-block">
-      <textarea id="bulk-text" aria-label="붙여넣을 내용" placeholder="문제: 2 + 2 = ?&#10;정답: 4&#10;---&#10;용어: apple&#10;뜻: 사과"></textarea>
+      <textarea id="bulk-text" aria-label="붙여넣을 내용" placeholder="문제: 2 + 2 = ?&#10;정답: 4&#10;---&#10;문제: 3 × 3 = ?&#10;정답: 9"></textarea>
       <progress id="bulk-progress" hidden value="0" max="1"></progress>
       <div id="bulk-result" role="status"></div>
       <button type="button" id="bulk-cancel" class="ni-flag" hidden>중단</button>
       <button type="button" class="ni-tape" id="bulk-add-btn">넣기</button>
+    </div>
+    <div id="ni-ask">
+      <b>내 AI로 만들면 크레딧을 안 써요</b>
+      <ol><li>부탁 글 복사<span class="ni-row"><button type="button" class="ni-flag" data-ask="quiz">문제용</button><button type="button" class="ni-flag" style="--f:#edcf9c" data-ask="memo">암기용</button></span></li>
+      <li>ChatGPT 같은 AI에 사진·파일과 같이 보내기</li><li>받은 답을 복사해 위에 붙여넣기</li></ol>
     </div>
     <div id="ni-pasted" hidden>
       <div class="ni-paper ni-hold ni-memo"><p id="ni-pasted-t"></p><small id="ni-pasted-s"></small><div id="ni-pasted-e"></div><button type="button" class="ni-tape" id="ni-paste-more">더 붙여넣기</button></div>
@@ -3036,7 +3046,7 @@ body:has(#panel-scaninput.active .ni-strip) .toast{bottom:calc(84px + env(safe-a
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261223-INT131-INPUT-STATIONERY</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261223-INT132-PASTE-GUIDE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -4207,7 +4217,58 @@ function niPasted(type,added,duplicates,skipped,errors){
   $id('ni-paste-more').textContent = $id('bulk-text').value.trim() ? '다시 고치기' : '더 붙여넣기';
   niPasteDone(true);
 }
-function niPasteDone(on){ $id('bulk-block').hidden = on; $id('ni-pasted').hidden = !on; }
+function niPasteDone(on){ $id('bulk-block').hidden = $id('ni-ask').hidden = on; $id('ni-pasted').hidden = !on; }
+/* 다른 AI에게 그대로 보낼 부탁 글. 아래 형식은 parseAndAddBulk · parseAndAddMemoBulk 가 읽는 형식과 같아야 한다 */
+function niAskText(kind){
+  const memo = kind==='memo', names = [...new Set(data.questions.filter(q=>(q.type==='memo')===memo).map(q=>String(q.part||'').trim()).filter(p=>p && p!=='기타'))].slice(0,20);
+  const label = memo ? '분류' : '파트';
+  return (memo ?
+`같이 보낸 자료에서 외울 단어·용어를 뽑아 아래 형식으로 정리해 주세요. 공부 앱에 그대로 붙여넣을 글이라 형식이 꼭 맞아야 해요.
+
+분류: 단원이나 주제
+용어: 외울 단어나 용어
+뜻: 짧은 뜻
+설명: 예문이나 덧붙일 말
+---
+분류: 단원이나 주제
+용어: 다음 단어
+뜻: 짧은 뜻
+설명: 예문이나 덧붙일 말
+
+지켜 주세요
+- 용어와 뜻은 꼭 채우고, 설명은 없으면 그 줄을 빼 주세요.` :
+`같이 보낸 자료의 문제를 아래 형식으로 옮겨 주세요. 공부 앱에 그대로 붙여넣을 글이라 형식이 꼭 맞아야 해요.
+
+파트: 단원이나 유형
+문제: 문제 글 전체
+A: 보기
+B: 보기
+C: 보기
+D: 보기
+정답: B
+해설: 짧은 풀이
+---
+파트: 단원이나 유형
+문제: 보기가 없는 문제
+정답: 정답 글
+해설: 짧은 풀이
+
+지켜 주세요
+- 보기가 딱 4개일 때만 A~D 줄을 쓰고, 정답은 알파벳 하나만 적어 주세요.
+- 보기가 4개가 아니면 A~D 줄을 쓰지 말고, 보기를 문제 글 안에 ① ② ③ 으로 적고 정답도 번호와 내용을 같이 적어 주세요.
+- 지문이 있으면 그 지문을 쓰는 문제마다 문제 글에 넣어 주세요.
+- 자료에 정답이 없으면 직접 풀어서 적고, 해설 맨 앞에 [AI 풀이]라고 써 주세요.`)+`
+- 항목 사이에는 --- 만 있는 줄을 넣어 주세요.
+- 답 전체를 코드 블록 하나에 담고, 인사말·번호·굵은 글씨는 넣지 마세요.
+- 자료에 있는 내용만 빠짐없이 옮기고, 안 보이는 글자는 [?]로 적어 주세요.
+- 너무 길면 항목 중간에서 자르지 말고, 제가 "계속"이라고 하면 이어서 적어 주세요.`+(names.length ? `\n- ${label}는 되도록 이 중에서 골라 주세요: ${names.join(', ')}` : '');
+}
+$id('ni-ask').addEventListener('click', async e=>{
+  const kind = e.target.closest('[data-ask]')?.dataset.ask; if(!kind) return;
+  const text = niAskText(kind);
+  try{ await navigator.clipboard.writeText(text); showToast('복사했어요. AI에 붙여넣으세요'); }
+  catch(_){ window.prompt('복사할 내용', text); }
+});
 $id('ni-back').addEventListener('click', ()=>niGo('home'));
 $id('ni-more').addEventListener('click', ()=>niGo('home'));
 $id('ni-resume').addEventListener('click', ()=>niGo('work'));
@@ -4294,6 +4355,17 @@ async function* bulkReadBlocks(file,progress=()=>{},valid=()=>true){
   if(carry){const b=line(carry);if(b)yield b;}
   const last=lines.join('\n').trim();if(last)yield last;
 }
+// AI 답을 통째로 복사해도 읽히게: 굵은 글씨·목록 표시를 벗기고, 코드 블록이 끝난 뒤의 인사말은 버린다
+const BULK_KEY=/^\s*(번호|정답|파트|문제|A|B|C|D|해설|어휘|분류|용어|뜻|설명)\s*[:：]/;
+function bulkClean(block){
+  const lines=block.split('\n').map(l=>{
+    const t=l.replace(/^\s*(?:[-*•]\s+)?\*\*\s*([^*:：]{1,3}?)\s*(?:\*\*\s*[:：]|[:：]\s*\*\*)\s*/,'$1: ');
+    return BULK_KEY.test(t)?t:l;
+  });
+  const at=lines.findIndex(l=>BULK_KEY.test(l));if(at<0)return block;
+  const fences=lines.flatMap((l,i)=>i>at&&/^\s*```/.test(l)?[i]:[]);
+  return (fences.length%2?lines.slice(0,fences[fences.length-1]):lines).join('\n');
+}
 const bulkQuizKey=q=>JSON.stringify([q.part||'기타',q.question,q.answer,q.choices||null,q.explanation||'']);
 let bulkBusy=false,bulkCancelled=false;
 async function runBulkImport(file,fromFile=false){
@@ -4326,9 +4398,10 @@ async function runBulkImport(file,fromFile=false){
   };
   try{
     say();
-    for await(const block of bulkReadBlocks(file,(done)=>{read=done;bar.value=done;say();},valid)){
+    for await(const rawBlock of bulkReadBlocks(file,(done)=>{read=done;bar.value=done;say();},valid)){
       if(!valid())throw Error('가져오기가 중단됐어요.');
-      if(first){first=false;type=/^\s*용어\s*[:：]/m.test(block)?'memo':'quiz';}
+      const block=bulkClean(rawBlock);
+      if(first&&BULK_KEY.test(block.split('\n').find(l=>BULK_KEY.test(l))||'')){first=false;type=/^\s*용어\s*[:：]/m.test(block)?'memo':'quiz';}
       blocks++;
       const target={questions:[]};
       const parsed=type==='memo'?parseAndAddMemoBulk(block,target,memoKeys):parseAndAddBulk(block,target);
