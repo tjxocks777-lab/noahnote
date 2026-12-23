@@ -97,7 +97,7 @@ try:
                             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     diary.locator('[data-sd=wizard]').click()
                     for answer in ('vocab','60','balanced'):
-                        diary.locator('[data-sd=wizard-answer][data-id='+answer+']').click()
+                        diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
                     diary.locator('[data-sd=wizard-apply]').click()
                     assert diary.locator('.sd-task').count()==2
                     diary.locator('input[data-task]').first.check()
