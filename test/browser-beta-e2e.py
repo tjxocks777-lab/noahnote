@@ -34,7 +34,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261223-INT136-PDF-ALL'
+            assert page.locator('#app-ver').text_content()=='20261223-INT138-NEW-BOOK'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
@@ -42,8 +42,7 @@ try:
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')") == token
             page.locator('#na-create').click()
             page.locator('[data-na-design="7"]').click()
-            page.locator('#na-dialog [name=name]').fill('Tester Notebook')
-            page.locator('#na-dialog [name=subject]').fill('Math')
+            page.locator('#na-dialog [name=name]').fill('Math')
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='Math'")
             page.locator('[data-na-tab=scaninput]').click()

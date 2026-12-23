@@ -26,15 +26,15 @@ try:
             if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
             assert not page.locator('#rescue').evaluate('(el)=>el.open')
             assert page.locator('#nn-tools-picker').is_hidden()
-            assert page.locator('#na-create').inner_text()=='첫 공책 만들기'
+            assert page.locator('#na-create').inner_text()=='만들기'
             page.locator('#rescue summary').click()
             assert page.locator('#na-create').is_visible()
             page.locator('#na-create').click()
             assert page.locator('[data-na-design]').count()==9
             page.locator('[data-na-design="7"]').click()
             assert page.locator('[data-na-color]').count()==24
-            page.locator('#na-dialog [name=name]').fill('Study Note')
-            page.locator('#na-dialog [name=subject]').fill('TEST')
+            page.locator('#na-dialog [name=name]').fill('TEST')
+            page.locator('[data-na-more]').click()
             page.locator('#na-dialog [name=paper]').select_option('grid')
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='TEST'")
@@ -355,8 +355,7 @@ try:
                 page.locator('#f-start-notebook').click()
             assert page.locator('#na-dialog').is_visible()
             page.locator('[data-na-design="7"]').click()
-            page.locator('#na-dialog [name=name]').fill('Tester Note')
-            page.locator('#na-dialog [name=subject]').fill('NEW')
+            page.locator('#na-dialog [name=name]').fill('NEW')
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='NEW'")
             assert page.locator('#app-shell').is_visible()

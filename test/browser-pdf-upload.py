@@ -64,7 +64,7 @@ try:
                 else:external.append(r.request.url);r.abort()
             page.route('**/*',route)
             page.goto(invite['link']);page.wait_for_function('dataReady===true');page.locator('#na-create').click()
-            page.locator('[data-na-design="7"]').click();page.locator('#na-dialog [name=name]').fill('PDF QA');page.locator('#na-dialog [name=subject]').fill('PDF QA');page.locator('.na-submit').click()
+            page.locator('[data-na-design="7"]').click();page.locator('#na-dialog [name=name]').fill('PDF QA');page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='PDF QA'")
             page.locator('[data-na-tab=scaninput]').click()
             sample=pdf_fixture()
