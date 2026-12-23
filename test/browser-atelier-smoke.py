@@ -83,6 +83,40 @@ try:
                     assert page.locator('#note-list .sn-folder:visible').count()==2
                     assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
                 if tab=='journal':
+                    diary=page.locator('#study-diary')
+                    assert diary.locator('.sd-calendar').is_visible()
+                    # Preserve existing notes, questions and legacy journal while switching all nine layouts.
+                    page.evaluate("data.journal={[todayStr()]:{text:'기존 일지 보존',at:123}}; renderJournal()")
+                    original_journal=page.evaluate('JSON.stringify(data.journal)')
+                    for mode in ('month','week','day'):
+                        diary.locator('[data-sd=mode][data-id='+mode+']').click()
+                        for variant in ('A','B','C'):
+                            diary.locator('[data-sd=layout]').click()
+                            diary.locator('[data-sd=layout-select][data-id='+variant+']').click()
+                            assert diary.locator('.sd-paper.'+mode+'.layout-'+variant).is_visible()
+                            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+                    diary.locator('[data-sd=wizard]').click()
+                    for answer in ('vocab','60','balanced'):
+                        diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
+                    diary.locator('[data-sd=wizard-apply]').click()
+                    assert diary.locator('.sd-task').count()==2
+                    diary.locator('input[data-task]').first.check()
+                    diary.locator('[data-field=memo]').fill('플래너 기록')
+                    diary.locator('[data-sd=decor]').click()
+                    diary.locator('select[data-custom=pattern]').select_option('dots')
+                    diary.locator('[data-sd=color][data-id=peach]').click()
+                    diary.locator('[data-sd=sticker][data-id=star]').click()
+                    diary.locator('[data-sd=sticker-move]').click()
+                    assert diary.locator('.sd-stamps').last.locator('.sd-stamp').count()==1
+                    diary.locator('[data-sd=save]').click()
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    assert page.evaluate("data.studyDiary['day:'+todayStr()].tasks.length===2 && data.studyDiary['day:'+todayStr()].tasks[0].done && data.studyDiary['day:'+todayStr()].pattern==='dots' && data.studyDiary['day:'+todayStr()].memo==='플래너 기록'")
+                    assert page.evaluate('JSON.stringify(data.questions)')==snapshot
+                    assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
+                    assert page.evaluate('JSON.stringify(data.journal)')==original_journal
+                    assert page.evaluate("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].stickers.length===1")
+                    diary.locator('[data-sd=mode][data-id=journal]').click()
+                    assert page.locator('.jr-box').inner_text()=='기존 일지 보존'
                     assert 'repeating-linear-gradient' in page.locator('.jr-cal').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                     assert page.locator('.jr-d.sel').get_attribute('aria-pressed')=='true'
                     page.locator('#jr-prev').click()
