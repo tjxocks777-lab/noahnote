@@ -34,7 +34,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261223-INT130-DIARY-TOOLS'
+            assert page.locator('#app-ver').text_content()=='20261223-INT131-INPUT-STATIONERY'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
@@ -49,7 +49,7 @@ try:
             page.locator('[data-na-tab=scaninput]').click()
             page.wait_for_timeout(700) # specifically observe delayed first-visit tutorial
             assert page.locator('#tut').count()==0, 'invite must not be blocked by tutorial'
-            page.locator('.bulk-acc summary').click()
+            page.locator('#ni-go-paste').click()
             page.locator('#bulk-text').fill('번호: 1\n문제: 2 + 2 = ?\n정답: 4\n해설: 두 수의 합')
             page.locator('#bulk-add-btn').click()
             page.wait_for_function("data.questions.some(q=>q.question.includes('2 + 2'))")
@@ -64,9 +64,10 @@ try:
                     pad=b' '*(256*1024-5)+b'\n---\n'
                     for _ in range(132):out.write(pad)
                     out.write(block)
-                page.locator('#bulk-file-input').set_input_files(str(path))
-                page.wait_for_function("document.querySelector('#bulk-result').textContent.includes('가져오기 완료') && !document.querySelector('#bulk-file-btn').disabled",timeout=90000)
-                assert '중복 2개' in page.locator('#bulk-result').inner_text()
+                page.locator('#scan-file').set_input_files(str(path))
+                page.wait_for_function("document.querySelector('#bulk-result').textContent.includes('가져오기 완료') && !document.querySelector('#bulk-add-btn').disabled",timeout=90000)
+                assert '중복 2개' in page.locator('#bulk-result').text_content()
+                assert '중복 2' in page.locator('#ni-pasted').inner_text()
                 assert page.evaluate("data.questions.length===1 && document.querySelector('#bulk-text').value===''")
             page.locator('[data-na-tab=review]').click()
             assert page.locator('#rv-modes').evaluate("(e)=>getComputedStyle(e).display==='grid'")

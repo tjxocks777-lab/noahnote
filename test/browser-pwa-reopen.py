@@ -35,7 +35,7 @@ try:
         page.locator('.na-submit').click()
         page.wait_for_function("currentSubject==='OfflineMath'")
         page.locator('[data-na-tab=scaninput]').click()
-        page.locator('.bulk-acc summary').click()
+        page.locator('#ni-go-paste').click()
         page.locator('#bulk-text').fill('번호: 1\n문제: 2 + 2 = ?\n정답: 4\n해설: 두 수의 합')
         page.locator('#bulk-add-btn').click()
         page.wait_for_function("data.questions.some(q=>q.question.includes('2 + 2'))")

@@ -215,9 +215,9 @@ try:
                     assert 'radial-gradient' in page.locator('#rv-modes .rv-mode').first.evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                     assert 'repeating-linear-gradient' in page.locator('#rv-modes .rv-mode').nth(1).evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                 if tab=='scaninput':
-                    assert page.locator('#nn-scan-title,.scan-drop h2').count()==0
+                    assert page.locator('#nn-scan-title,.type-toggle:visible').count()==0
                     assert page.locator('#tut-help').is_visible()
-                    assert page.locator('.scan-btns .file-label').evaluate_all("els=>els.length===2&&['borderWidth','borderColor','backgroundColor','borderRadius'].every(k=>getComputedStyle(els[0])[k]===getComputedStyle(els[1])[k])")
+                    assert page.locator('#ni-home .ni-tile:visible').count()==4
                     page.locator('#tut .tut-skip').wait_for(state='visible')
                     page.locator('#tut .tut-skip').click()
                     assert page.locator('#tut').count()==0

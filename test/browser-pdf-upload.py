@@ -69,15 +69,14 @@ try:
             page.locator('[data-na-tab=scaninput]').click()
             sample=pdf_fixture()
             # iOS Files may deliver a generic MIME. Extension and bytes must suffice.
-            page.locator('.bulk-acc summary').click()
-            assert '.pdf' in page.locator('#bulk-file-input').get_attribute('accept')
-            assert 'application/pdf' in page.locator('#bulk-file-input').get_attribute('accept')
-            page.locator('#bulk-file-input').set_input_files({'name':'sample.pdf','mimeType':'application/octet-stream','buffer':sample})
+            assert '.pdf' in page.locator('#scan-file').get_attribute('accept')
+            assert 'application/pdf' in page.locator('#scan-file').get_attribute('accept')
+            page.locator('#scan-file').set_input_files({'name':'sample.pdf','mimeType':'application/octet-stream','buffer':sample})
             page.locator('#pp-grid .pp').first.wait_for(timeout=60000)
             assert page.locator('#pp-grid .pp').count()==2
             page.locator('#pp-go').click()
             page.wait_for_function("scanFiles.length===2 && scanFiles.every(f=>f.type==='image/jpeg'&&f.size>100)",timeout=60000)
-            assert page.locator('#scan-thumbs .scan-thumb').count()==2
+            assert page.locator('#scan-thumbs .ni-view').count()==2
             # Verify actual text extraction and nonblank raster-only page, not only mocked PDF APIs.
             check=page.evaluate("""async (b64)=>{
                 const f=new File([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],'test.pdf',{type:'application/pdf'});
@@ -101,11 +100,11 @@ try:
             with tempfile.TemporaryDirectory() as tmp:
                 path=Path(tmp)/'large.pdf'
                 large_pdf(path,199 if engine=='chromium' and width==1280 else 33)
-                page.locator('#bulk-file-input').set_input_files(str(path))
+                page.locator('#scan-file').set_input_files(str(path))
                 page.locator('#pp-grid .pp').first.wait_for(timeout=120000)
                 assert page.locator('#pp-grid .pp').count()==12
                 page.locator('#pp-range').fill('74,75')
-                page.locator('#pp-range-go').click()
+                page.locator('#pp-range').press('Enter')
                 assert page.locator('#pp-grid .pp').count()==3
                 assert page.locator('#pp-window').inner_text()=='73–75 / 75쪽'
                 page.wait_for_function("document.querySelector('#pp-preview-bar').value===3",timeout=90000)
