@@ -141,6 +141,39 @@ try:
                     assert page.evaluate('JSON.stringify(data.questions)')==snapshot
                     assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
+                    # Create a repeating locked routine and a reusable manual tape.
+                    diary.locator('[data-sd=mode][data-id=day]').click()
+                    diary.locator('[data-sd=today]').click()
+                    for title,when,repeat,locked in [('출근','13:00','daily',True),('운동','16:00','none',False)]:
+                        diary.locator('[data-sd=routine-new]').click()
+                        form=diary.locator('form[data-form=routine]')
+                        form.locator('[name=title]').fill(title)
+                        form.locator('[name=time]').fill(when)
+                        form.locator('[name=duration]').fill('60')
+                        form.locator('[name=repeat]').select_option(repeat)
+                        if locked: form.locator('[name=locked]').check()
+                        form.locator('button[type=submit]').click()
+                        page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    assert page.evaluate("NoahDiary.effectiveEvents(todayStr()).some(e=>e.title==='출근'&&e.locked)")
+                    assert page.evaluate("NoahDiary.effectiveEvents(NoahDiary.week(todayStr()) < todayStr()?new Date(Date.now()+86400000).toLocaleDateString('sv-SE'):todayStr()).some(e=>e.title==='출근')")
+                    diary.locator('[data-sd=routine-select]').filter(has_text='운동').click()
+                    diary.locator('form[data-form=routine-place] input').fill('16:00')
+                    diary.locator('form[data-form=routine-place] button[type=submit]').click()
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    assert page.evaluate("data.studyDiary['day:'+todayStr()].events.some(e=>e.title==='운동'&&e.time==='16:00')")
+                    diary.locator('.sd-rt-placed button').filter(has_text='운동').click()
+                    form=diary.locator('form[data-form=routine-instance]')
+                    form.locator('[name=time]').fill('16:30')
+                    form.locator('[name=duration]').fill('90')
+                    form.locator('button[type=submit]').click()
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    assert page.evaluate("data.studyDiary['day:'+todayStr()].events.some(e=>e.title==='운동'&&e.time==='16:30'&&e.duration===90)")
+                    # Planner cannot intersect a routine, including derived repeating instances.
+                    plan=page.evaluate("NoahDiary.makePlan({scope:'day',day:todayStr(),answers:{topic:'새 단원',focus:'notes',mins:'60',start:'13:00',pace:'balanced'}})")
+                    assert plan['days'][0]['tasks'][0]['time']=='14:00'
+                    assert page.evaluate('JSON.stringify(data.questions)')==snapshot
+                    assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
+                    assert page.evaluate('JSON.stringify(data.journal)')==original_journal
                     diary.locator('[data-sd=mode][data-id=journal]').click()
                     assert page.locator('.jr-box').inner_text()=='기존 일지 보존'
                     assert 'repeating-linear-gradient' in page.locator('.jr-cal').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
