@@ -2005,6 +2005,7 @@ html[data-theme=dark] .v-boat{stroke:#626977}
 #subject-picker[data-empty="true"] .picker-title{text-align:center;margin-top:24px}#subject-picker[data-empty="true"] .picker-sub:empty{display:none}
 #subject-picker[data-empty="true"] #na-create{display:block;width:auto;min-width:140px;height:48px;min-height:48px;margin:36px auto 44px;padding:0 28px;border:0;border-radius:0;background:none;box-shadow:none;color:#33230f;font-size:16px;font-weight:700}
 #subject-picker[data-empty="true"] #rescue summary{list-style:none;text-align:center;text-decoration:underline;text-underline-offset:4px}#subject-picker[data-empty="true"] #rescue summary::-webkit-details-marker{display:none}
+#subject-picker[data-empty="false"] #na-create{display:block;width:auto;height:46px;min-height:46px;margin:22px auto 18px;padding:0 28px;border:0;border-radius:0;background:none;box-shadow:none;color:#33230f;font-size:15px;font-weight:700}
 #subject-picker #na-create:disabled{opacity:.55;cursor:not-allowed}
 #subject-picker .picker-account{display:flex;justify-content:center;margin-top:12px}
 #subject-picker .picker-account button{min-height:44px}
@@ -3141,7 +3142,7 @@ html[data-tone=black] #study-diary .sd-primary{background:#EDEDED;border-color:#
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261223-INT138-NEW-BOOK</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261223-INT139-NEW-BOOK</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -11633,7 +11634,7 @@ function renderSubjectList(){
   const title=$id('subject-picker').querySelector('.picker-title');
   title.textContent=names.length?'어느 공책을 펼칠까요':'첫 공책을 만들어요';
   const createBtn=$id('na-create');
-  if(createBtn){createBtn.disabled=storageBlocked||loadFailed;createBtn.textContent=names.length?'공책 새로 만들기':'만들기';createBtn.classList.toggle('ni-tape',!names.length);}
+  if(createBtn){createBtn.disabled=storageBlocked||loadFailed;createBtn.textContent=names.length?'공책 새로 만들기':'만들기';createBtn.classList.add('ni-tape');}
   $id('rescue').querySelector('summary').textContent=names.length?'이전 공책 찾기 · 복구':'쓰던 공책 불러오기';
 
   const addRow = document.getElementById('picker-add-row');
