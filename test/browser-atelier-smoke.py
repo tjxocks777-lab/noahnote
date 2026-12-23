@@ -185,13 +185,11 @@ try:
                     assert page.evaluate('JSON.stringify(data.questions)')==snapshot
                     assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
-                    diary.locator('[data-sd=mode][data-id=journal]').click()
-                    assert page.locator('.jr-box').inner_text()=='기존 일지 보존'
-                    assert 'repeating-linear-gradient' in page.locator('.jr-cal').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
-                    assert page.locator('.jr-d.sel').get_attribute('aria-pressed')=='true'
-                    page.locator('#jr-prev').click()
-                    page.locator('#jr-next').click()
-                    assert page.locator('.jr-d.today').is_visible()
+                    assert diary.locator('[data-sd=mode][data-id=journal]').count()==0
+                    assert diary.locator('.sd-old-journal .sd-old-text').inner_text()=='기존 일지 보존'
+                    assert diary.locator('[data-field=memo]').input_value()=='플래너 기록'
+                    assert diary.locator('[data-sd=legacy-edit]').is_visible()
+                    assert page.evaluate('JSON.stringify(data.journal)')==original_journal
                 if tab=='memo':
                     assert page.locator('.mn-head h2:visible,.mn-root-head .mn-summary').count()==0
                     assert page.locator('[data-unit-manage]:visible').count()==1
