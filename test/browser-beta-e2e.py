@@ -34,7 +34,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261225-INT177-BLOCK-PLAN'
+            assert page.locator('#app-ver').text_content()=='20261225-INT178-STUDY-TAB'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
@@ -68,6 +68,7 @@ try:
                 assert '중복 2개' in page.locator('#bulk-result').text_content()
                 assert '중복 2' in page.locator('#ni-pasted').inner_text()
                 assert page.evaluate("data.questions.length===1 && document.querySelector('#bulk-text').value===''")
+            page.locator('[data-na-tab=study]').click()
             page.locator('[data-na-tab=review]').click()
             assert page.locator('#rv-modes').evaluate("(e)=>getComputedStyle(e).display==='grid'")
             assert page.locator('#rv-modes .rv-mode').first.evaluate("(e)=>e.getBoundingClientRect().height>=100")

@@ -28,7 +28,7 @@ html.nn-ios-standalone #app-shell {
 html.nn-ios-standalone #nn-app-scroll {
   position:absolute; inset:0; overflow-x:hidden; overflow-y:auto;
   overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch;
-  scroll-padding-top:8px; scroll-padding-bottom:12px;
+  scroll-padding-bottom:12px;
 }
 html.nn-ios-standalone #nn-app-scroll>.wrap { padding-bottom:20px; }
 /* Opaque, theme-aware safety strip. It also covers rubber-band overscroll. */
