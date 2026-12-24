@@ -1783,7 +1783,7 @@ html[data-theme=dark] .nn-mark{background-image:linear-gradient(transparent 58%,
 #fl-stage>*{flex-shrink:0}
 #cs-body>.cs-card .cs-meta span{overflow-wrap:anywhere}
 #cs-body>.cs-card .cs-meta b{flex:none}
-#cs-body .cs-opt{white-space:pre-wrap}
+#cs-body .cs-opt{white-space:pre-wrap}#cs-solution .expl{white-space:pre-wrap}
 
 </style>
 <style>
@@ -3255,7 +3255,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT154-FIRST-PAGE</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT155-FIRST-PAGE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -7608,6 +7608,20 @@ function csPlayMiss(q){
   if(!q.nextReviewDate||q.nextReviewDate>addDays(CS.date,1))q.nextReviewDate=addDays(CS.date,1);
   csSave();saveData();
 }
+// 문제 글 끝에 ①②③… 로 적힌 보기(5지선다·O/X)를 눌러 고르게 한다. 저장된 문제는 바꾸지 않고 화면에서만 나눈다.
+// 정답이 보기 하나로 분명할 때만. 지문 속 밑줄 ①②는 보기가 아니다
+function csInline(q){
+  if(q.choices||q.type==='memo')return null;
+  const N='①②③④⑤',lines=String(q.question||'').split('\n').map(l=>l.trim()),from=lines.map(l=>l[0]).lastIndexOf('①');
+  if(from<1)return null;
+  let tail=lines.slice(from).filter(Boolean);
+  if(tail.length===1)tail=tail[0].split(/\s+(?=[②③④⑤])/);
+  if(tail.length<2||tail.length>5||tail.some((l,i)=>l[0]!==N[i]||!l.slice(1).trim()||/[①②③④⑤]/.test(l.slice(1))))return null;
+  const same=x=>x.trim().replace(/\s+/g,' ').toLowerCase(),texts=tail.map(l=>l.slice(1).trim());
+  const m=String(q.answer||'').trim().match(/^([①②③④⑤])\s*번?\s*([^]*)$/),at=m?N.indexOf(m[1]):-1;
+  if(at<0||at>=texts.length||m[2]&&same(m[2])!==same(texts[at]))return null;
+  return {title:lines.slice(0,from).join('\n').trim(),options:texts.map((text,i)=>({label:String(i+1),text,ok:i===at}))};
+}
 function csRender(){
   if(csWriting||!csCurrent())return;
   const c=CS,body=$id('cs-body'),foot=$id('cs-foot'),skip=$id('cs-skip');
@@ -7659,10 +7673,13 @@ function csRender(){
   const mc=q.choices&&['A','B','C','D'].includes(String(q.answer).trim().toUpperCase());
   const right=mc?String(q.answer).trim().toUpperCase():q.answer;
   let title=q.question,options=[],reverse=false;
+  const inline=mc?null:csInline(q);
   if(mc){
     options=Object.entries(q.choices).filter(([k,v])=>v&&['A','B','C','D'].includes(k)).map(([k,v])=>({label:k,text:v,ok:k===right}));
     if(!options.some(o=>o.ok))options=[];
     if(!learn&&c.round)options=shuffleArray(options);
+  }else if(inline){
+    title=inline.title;options=inline.options;
   }else if(!learn&&flOk(q)){
     if(c.round%2===1){
       const text=wtMeaning(q),key=wordKey(text);
@@ -7723,7 +7740,7 @@ function csRender(){
         let other='';
         if(!good&&picked){
           if(mc)other=picked.label;
-          else if(!reverse){
+          else if(!reverse&&!inline){
             const hits=data.questions.filter(x=>flOk(x)&&wordKey(wtMeaning(x))===wordKey(picked.text));
             if(hits.length===1)other=hits[0].id;
           }
@@ -7793,7 +7810,7 @@ function csRender(){
       reveal(q.type==='memo'?'뜻':'정답');
       fill.style.width=(100*(n-c.todo.length+1)/n)+'%';
       $id('nn-fraction').textContent=(n-c.todo.length+1)+' / '+n;
-      if(mc)choices.querySelectorAll('button').forEach((b,i)=>{if(options[i].ok)b.classList.add('good');});
+      if(options.length)choices.querySelectorAll('button').forEach((b,i)=>{if(options[i].ok)b.classList.add('good');});
       foot.innerHTML='';
       csButton(c.todo.length>1?'다음 카드':'암기 완료',()=>{c.todo.shift();csRender();});
     });
