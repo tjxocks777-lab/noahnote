@@ -84,12 +84,16 @@ try:
                     assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
                 if tab=='journal':
                     diary=page.locator('#study-diary')
-                    assert diary.locator('.sd-calendar').is_visible()
-                    assert diary.locator('.sd-nav button').all_inner_texts()==['월간','주간','일간']
+                    # An untouched day is one note, never an empty form.
+                    assert diary.locator('.dp-ask').is_visible()
+                    assert diary.locator('.sd-paper.day textarea,.dp-grid').count()==0
+                    assert diary.locator('.sd-nav button').all_inner_texts()==['일','주','월']
                     assert diary.locator('.sd-icon-tools button').count()==2
                     assert diary.locator('.sd-icon-tools button').all_inner_texts()==['','']
                     assert diary.locator('.sd-customizer').count()==0
                     assert diary.locator('.sd-wizard').count()==0
+                    diary.locator('[data-sd=mode][data-id=month]').click()
+                    assert diary.locator('.sd-calendar').is_visible()
                     # Preserve existing notes, questions and legacy journal while switching all nine layouts.
                     page.evaluate("data.journal={[todayStr()]:{text:'기존 일지 보존',at:123}}; renderJournal()")
                     original_journal=page.evaluate('JSON.stringify(data.journal)')
@@ -197,6 +201,39 @@ try:
                     assert diary.locator('.sd-old-journal .sd-old-text').inner_text()=='기존 일지 보존'
                     assert diary.locator('[data-field=memo]').input_value()=='플래너 기록'
                     assert diary.locator('[data-sd=legacy-edit]').is_visible()
+                    assert page.evaluate('JSON.stringify(data.journal)')==original_journal
+                    # Study planner: the same records redrawn. Hatched = planned, solid = timer spans only.
+                    diary.locator('.sd-icon-tools [data-sd=layout]').click()
+                    diary.locator('[data-sd=layout-select][data-id=A]').click()
+                    before=page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")
+                    assert diary.locator('.dp-list .sd-task').count()==2
+                    assert diary.locator('.dp-grid i.plan').count()>=4
+                    assert diary.locator('.dp-hour i.real').count()==0
+                    assert diary.locator('.dp-now').count()==1
+                    assert diary.locator('[data-field=memo]').input_value()=='플래너 기록'
+                    assert diary.locator('.sd-old-journal .sd-old-text').inner_text()=='기존 일지 보존'
+                    assert diary.locator('.dp-film').count()==0
+                    diary.locator('[data-fold=more]>summary').click()
+                    assert '직접 적은 우선순위' in diary.locator('[data-field=goal]').input_value()
+                    page.evaluate("(()=>{const d=new Date();d.setHours(8,0,0,0);data.arkFocus={old:{day:todayStr(),minutes:15,complete:false,plannedMinutes:25},timed:{day:todayStr(),minutes:25,complete:true,plannedMinutes:25,spans:[[+d,+d+1500000]]}};NoahDiary.render()})()")
+                    assert diary.locator('.dp-hour i.real').count()==1
+                    assert '40분' in diary.locator('.dp-total').inner_text()
+                    assert '15분' in diary.locator('.dp-grid>small').inner_text()
+                    # The timer button opens a timer that really starts, and leaves no record when discarded.
+                    diary.locator('[data-sd=planner-timer]').click()
+                    page.locator('#ark-focus-toggle').click()
+                    page.locator('#ark-focus-finish').wait_for()
+                    assert page.evaluate("JSON.parse(localStorage.getItem('noah-ark-focus-v1')).running")
+                    page.evaluate("localStorage.removeItem('noah-ark-focus-v1');dispatchEvent(new StorageEvent('storage',{key:'noah-ark-focus-v1'}))")
+                    page.keyboard.press('Escape')
+                    page.wait_for_function("!document.querySelector('#ark-focus-scene')?.getClientRects().length")
+                    assert page.evaluate('Object.keys(data.arkFocus).length')==2
+                    diary.locator('[data-sd=planner-done]').click()
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    assert diary.locator('.dp-stamp').is_visible() and diary.locator('.dp-now').count()==0
+                    assert page.evaluate("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].tasks.every(t=>t.done)")
+                    assert page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")==before
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
                 if tab=='memo':
                     assert page.locator('.mn-head h2:visible,.mn-root-head .mn-summary').count()==0
