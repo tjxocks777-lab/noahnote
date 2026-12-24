@@ -171,7 +171,7 @@ function plannerGrid(v,s){
  const names=plans.map(x=>{let at=-1,w=0;for(let h=from;h<to;h++){const n=Math.min(x.b,h*60+60)-Math.max(x.a,h*60);if(n>w){w=n;at=h;}}return {...x,at,w};});
  const name=(x,h)=>{const a=Math.max(x.a,h*60)-h*60;return x.at===h&&x.w>=20?'<em style="left:'+(a/60*100).toFixed(2)+'%;width:'+(x.w/60*100).toFixed(2)+'%">'+E(x.title.split(' · ').slice(-1)[0])+'</em>':'';};
  const goal=Math.max(0,Number(v.minutes)||0),busy=h=>all.some(x=>x.a<h*60+60&&x.b>h*60);
- return '<section class="dp-grid"><div class="dp-head"><h3>시간표</h3><span class="dp-total"><b>'+spanText(s.minutes)+'</b> 공부'+(goal?' / 목표 '+spanText(goal):'')+(s.done?' · 복습 '+s.done+'문제':'')+'</span></div><div role="img" aria-label="'+E(label)+'">'+Array.from({length:to-from},(_,i)=>{const h=from+i;return '<div class="dp-hour'+(busy(h)?'':' free')+'"><span>'+h+'</span><div>'+plans.map(x=>cut(x,h,'plan')).join('')+spans.map(x=>cut(x,h,'real')).join('')+names.map(x=>name(x,h)).join('')+'</div></div>';}).join('')+'</div><p class="dp-key"><span><i class="plan"></i>계획</span><span><i class="real"></i>공부한 시간</span></p>'+(s.minutes-known>1?'<small>시각을 모르는 '+spanText(s.minutes-known)+'은 합계에만 있어요.</small>':'')+'</section>';
+ return '<section class="dp-grid"><div class="dp-head"><h3>시간표</h3><span class="dp-total"><b>'+spanText(s.minutes)+'</b> 공부'+(goal?' / 목표 '+spanText(goal):'')+(s.done?' · 복습 '+s.done+'문제':'')+'</span></div><div role="img" aria-label="'+E(label)+'">'+Array.from({length:to-from},(_,i)=>{const h=from+i;return '<div class="dp-hour'+(busy(h)?'':' free')+'"><span>'+h+'</span><div>'+plans.map(x=>cut(x,h,'plan')).join('')+spans.map(x=>cut(x,h,'real')).join('')+names.map(x=>name(x,h)).join('')+'</div></div>';}).join('')+'</div><p class="dp-key"><span><i class="plan" style="--pen:#ffdf85"></i>계획</span><span><i class="real" style="--pen:#ffdf85"></i>공부한 시간</span></p>'+(s.minutes-known>1?'<small>시각을 모르는 '+spanText(s.minutes-known)+'은 합계에만 있어요.</small>':'')+'</section>';
 }
 function plannerList(v){const list=plannerTasks(v);return '<section class="dp-list"><div class="dp-head"><h3>할 일</h3>'+(list.length?'<span>'+list.length+'개 중 '+list.filter(t=>t.done).length+'개 끝</span>':'')+'</div>'+list.map(t=>'<div class="sd-task" style="--pen:'+t.pen+'"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span><span class="'+(t.done?'done':'')+(t.id===justDone?.id&&Date.now()-justDone.at<600?' fresh" style="animation-delay:-'+(Date.now()-justDone.at)+'ms':'')+'">'+(t.title.includes(' · ')?'<b>'+E(subjectOf(t.title))+'</b>'+E(t.title.split(' · ').slice(1).join(' · ')):E(t.title))+'</span></span></label>'+'<label class="dp-time'+(Number.isFinite(t.start)?'':' none')+'"><span>'+(Number.isFinite(t.start)?clock(t.start):'시각')+'</span><input type="time" data-task-time="'+E(t.id)+'" aria-label="'+E(t.title)+' 시작 시각" value="'+(Number.isFinite(t.start)?clock(t.start):'')+'"></label>'+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="할 일 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
 /* 필름에는 이날 일지에 이미 넣어 둔 사진·손글씨만 건다. 없으면 필름도 없다. */
@@ -429,8 +429,8 @@ function mount(box){
  landing=false;host.addEventListener('pointerdown',routinePointer);host.addEventListener('click',click);host.addEventListener('input',input);host.addEventListener('change',changed);host.addEventListener('submit',submit);host.addEventListener('focusout',e=>{if(e.target.dataset?.taskTime&&dirty)timeLater(250);});host.addEventListener('toggle',e=>{const id=e.target.dataset?.fold;if(id&&e.target.isConnected)plannerOpen[e.target.open?'add':'delete'](id);},true);render();void alarmSync();
 }
 /* 작은 물음 종이. 누른 버튼의 이름을 done 에 넘기고, 참이 돌아오면 닫는다. */
-function sheet(html,label,done){
- plannerFonts();document.getElementById('dp-sheet')?.remove();const d=document.createElement('dialog');d.id='dp-sheet';d.setAttribute('aria-label',label);d.innerHTML='<div>'+html+'</div>';document.body.append(d);
+function sheet(html,label,done,cls=''){
+ plannerFonts();document.getElementById('dp-sheet')?.remove();const d=document.createElement('dialog');d.id='dp-sheet';d.className=cls;d.setAttribute('aria-label',label);d.innerHTML=cls==='late'?html:'<div>'+html+'</div>';document.body.append(d);
  d.addEventListener('click',e=>{const b=e.target.closest('[data-sd]');if(e.target===d||(b&&done(b.dataset.sd,b.dataset.id,d)))d.close();});d.addEventListener('close',()=>d.remove());d.tabIndex=-1;d.showModal();d.focus();return d;
 }
 /* 미룬 계획 묻기 (v20261224-T): 계획한 시각보다 늦게 들어오면, 지금 할지 언제로 미룰지 한 번 묻는다. */
@@ -449,14 +449,32 @@ function lateCheck(){
  lateSheet(list[0],list.length-1);
 }
 const upTo5=n=>Math.ceil(n/5)*5;
+/* 늦은 계획: 타이머와 같은 탁상시계를 쓴다. 여기서는 진짜 시각을 가리키는 12시간 시계라서,
+   바늘을 뒤로 돌린 만큼 미뤄진다. 왼쪽 귀는 내일, 오른쪽 귀는 지금 또는 돌려 둔 시각이다. */
 function lateSheet(t,more){
- const now=upTo5(nowMins()),last=1440-(t.end-t.start),slots=[[30,'30분 뒤'],[60,'1시간 뒤'],[120,'2시간 뒤']].map(([n,l])=>[now+n,l]).filter(x=>x[0]<=last);
- sheet('<section class="dp-now" style="--pen:'+t.pen+'">'+dpSign(clock(t.start)+'에 하려던 것',goalText(t.title))+'<h3>지금 할까요?</h3>'+dpBtn('now','지금 할게요','play','main')+'<p>아니면 미뤄도 괜찮아요.</p><div class="dp-slots">'+slots.map(([m,l])=>'<button type="button" class="dp-btn" data-sd="move" data-id="'+m+'">'+l+'<small>'+clock(m)+'</small></button>').join('')+'<button type="button" class="dp-btn" data-sd="tomorrow">내일<small>'+clock(t.start)+'</small></button><label class="dp-btn">직접<small>시각 정하기</small><input type="time" aria-label="옮길 시각"></label></div>'+(more?'<p>시간이 지난 계획이 '+more+'개 더 있어요.</p>':'')+'<button type="button" class="dp-quiet" data-sd="keep">그대로 둘게요</button></section>','시간이 지난 계획',(k,id)=>{
-  if(k==='now'){window.Ark?.focus(taskOf(t.id));return true;}
-  if(k==='move'){postpone(t,Number(id));return true;}
-  if(k==='tomorrow'){postpone(t,null);return true;}
+ const len=t.end-t.start,now=upTo5(nowMins()),last=1440-len-(1440-len)%5,can=last>=now+10,ago=nowMins()-t.start;let at=now,raw=now,prev=0,held=false;
+ const d=sheet('<section class="dp-late" data-s="set" style="--pen:'+t.pen+'">'+dpBtn('keep','','back','tm-back','aria-label="그대로 두고 닫기"')+dpSign(clock(t.start)+'에 하려던 것',goalText(t.title))+tmFace(m=>m/5||12,'언제 할지')+'<div class="tm-read">'+dpBtn('sooner','−10','later','tm-step','aria-label="10분 당기기"')+'<div><span>언제 할까요?</span><b></b></div>'+dpBtn('later','+10','later','tm-step','aria-label="10분 미루기"')+'</div><p class="tm-sub"></p><p class="tm-note" role="status"></p><button type="button" class="dp-quiet" data-sd="keep">그대로 둘게요</button></section>','시간이 지난 계획',k=>{
+  if(k==='sooner'||k==='later'){turn(at+(k==='later'?10:-10));return false;}
   return k==='keep';
- }).querySelector('input').addEventListener('change',e=>{const m=timeMins(e.target.value);if(!Number.isFinite(m)||m>last)return;postpone(t,m);e.target.closest('dialog').close();});
+ },'late');
+ const $=q=>d.querySelector(q),dial=$('.tm-dial'),face=$('.tm-dial .face'),later=()=>at>now;
+ const turn=m=>{at=can?Math.max(now,Math.min(last,m)):now;if(!held)raw=at;draw();};
+ const draw=()=>{
+  const p=held?Math.max(now,Math.min(last,raw)):at,clash=later()&&plannerTasks(record('day',todayStr()),todayStr()).some(x=>x.id!==t.id&&!x.done&&Number.isFinite(x.start)&&x.start>=t.start&&x.start<at+len&&x.end>at);
+  $('.tm-hand').setAttribute('transform','rotate('+(p/2%360)+' 180 235)');const w=$('.tm-plan');w.setAttribute('d',tmWedge((p-now)/12));w.setAttribute('transform','rotate('+(now/2%360)+' 180 235)');
+  $('.tm-read b').textContent=later()?clock(at):'지금';$('.tm-sub').textContent=later()?spanText(at-now)+' 뒤에 시작해요':'정한 시각에서 '+spanText(ago)+' 지났어요';
+  $('.tm-note').textContent=clash?'겹치는 다음 계획은 뒤로 밀어 둘게요.':!later()&&can?'시계를 돌리면 오늘 안에서 미룰 수 있어요.':more?'시간이 지난 계획이 '+more+'개 더 있어요.':'';
+  [['next','내일 하기'],later()?['check',clock(at)+'에 하기']:['play','지금 하기']].forEach(([i,l],k)=>{const g=$('.e'+k);g.querySelector('.ic').setAttribute('d',tmIcons[i]);g.querySelector('text').textContent=l;g.setAttribute('aria-label',l);});
+  dial.setAttribute('aria-valuemin',now);dial.setAttribute('aria-valuemax',Math.max(now,last));dial.setAttribute('aria-valuenow',at);dial.setAttribute('aria-valuetext',later()?clock(at):'지금');
+  $('[data-sd=sooner]').disabled=!later();$('[data-sd=later]').disabled=!can||at>=last;
+ };
+ presses(d,g=>{if(g.dataset.ear===undefined)return;d.close();if(g.dataset.ear==='0')postpone(t,null);else if(later())postpone(t,at);else window.Ark?.focus(taskOf(t.id));});
+ const where=dialAt(face),drop=()=>{if(held){held=false;raw=at;draw();}};
+ dial.addEventListener('pointerdown',e=>{if(!can)return;held=true;dial.setPointerCapture(e.pointerId);prev=where(e);const k=(prev-at/12%60+60)%60;if(k>2.5&&k<57.5&&now<=at+k*12&&at+k*12<=last){raw=at+k*12;turn(Math.round(raw/10)*10);}else raw=at;draw();});
+ dial.addEventListener('pointermove',e=>{if(!held)return;const a=where(e);let k=a-prev;if(k>30)k-=60;if(k<-30)k+=60;prev=a;raw=Math.max(now-20,Math.min(last+20,raw+k*12));turn(Math.round(raw/10)*10);});
+ dial.addEventListener('pointerup',drop);dial.addEventListener('pointercancel',drop);
+ dial.addEventListener('keydown',e=>{const n={ArrowRight:10,ArrowUp:10,ArrowLeft:-10,ArrowDown:-10,PageUp:60,PageDown:-60}[e.key];if(n){e.preventDefault();turn(at+n);}});
+ draw();signFit(d);
 }
 /* 계획 옮기기. 뒤에 겹치게 된 할 일은 같은 순서로 조금씩 밀고, 자정을 넘기면 그대로 둔다. at 이 없으면 내일 같은 시각. */
 function moveTask(t,at){
@@ -474,7 +492,7 @@ function moveTask(t,at){
 }
 function postpone(t,at){
  own();const moved=moveTask(t,at);render();void save();
- showToast(at===null?'내일 할 일로 옮겼어요.':clock(at)+'로 옮겼어요.'+(moved.length?' 겹치는 '+moved.length+'개도 뒤로 밀었어요.':''));
+ showToast(at===null?'내일 할 일로 옮겼어요.':clock(at)+'에 하기로 옮겼어요.'+(moved.length?' 겹치는 '+moved.length+'개도 뒤로 밀었어요.':''));
 }
 /* ── 탁상시계 타이머 (v20261224-T) ──
    일지 한 쪽에 걸린 시계다. 다이얼을 돌려 목표 시간을 정하고(한 바퀴 1시간), 양쪽 귀로 시작하고 끝낸다.
@@ -494,27 +512,28 @@ function openTimer(task){
  window.scrollTo(0,0);
 }
 function timerLeave(){timing=false;bell(false);clearInterval(TM.tick);render();window.scrollTo(0,0);}
-const tmIcons={play:'M7 4.5v15l12-7.5z',pause:'M8 5v14M16 5v14',check:'m4.5 12.5 5 5 10-11',cam:'M4 8h3.5l1.7-2.5h5.6L16.500 8H20v11H4zM12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600z'};
+const tmIcons={next:'M4.5 12h14M13 6.500l5.500 5.500-5.500 5.500',play:'M7 4.5v15l12-7.5z',pause:'M8 5v14M16 5v14',check:'m4.5 12.5 5 5 10-11',cam:'M4 8h3.5l1.7-2.5h5.6L16.500 8H20v11H4zM12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600z'};
 const tmAt=(m,r)=>{const a=m*6*Math.PI/180;return (180+r*Math.sin(a)).toFixed(2)+' '+(235-r*Math.cos(a)).toFixed(2);};
 const tmWedge=(m,r=113)=>m<=0?'':m>=60?'M'+tmAt(0,r)+'A'+r+' '+r+' 0 1 1 '+tmAt(30,r)+'A'+r+' '+r+' 0 1 1 '+tmAt(0,r)+'Z':'M180 235L'+tmAt(0,r)+'A'+r+' '+r+' 0 '+(m>30?1:0)+' 1 '+tmAt(m,r)+'Z';
-const tmClock='<svg class="tm-clock" viewBox="0 14 360 384" role="group" aria-label="종 두 개 달린 탁상시계"><g class="tm-wave l"><path d="M36 74Q22 90 21 110M324 74Q338 90 339 110"/><path d="M20 62Q4 84 3 112M340 62Q356 84 357 112"/></g><g class="tm-all"><g class="tm-body">'+
+const tmFace=(num,label)=>'<svg class="tm-clock" viewBox="0 14 360 384" role="group" aria-label="종 두 개 달린 탁상시계"><g class="tm-wave l"><path d="M36 74Q22 90 21 110M324 74Q338 90 339 110"/><path d="M20 62Q4 84 3 112M340 62Q356 84 357 112"/></g><g class="tm-all"><g class="tm-body">'+
  [-40,40].map(a=>'<g transform="rotate('+a+' 180 235)"><path class="l" d="M173 360L176 384M187 360L184 384"/><circle class="l gold" cx="180" cy="387" r="9"/></g>').join('')+
  '<text class="tm-mid-text" x="180" y="0"></text><g class="tm-ham"><path class="l" d="M180 110V70"/><rect class="gold" x="169" y="59" width="30" height="16" rx="5"/><rect class="l" x="165" y="56" width="30" height="16" rx="5"/><g class="tm-mid press" role="button" tabindex="0"><circle cx="180" cy="66" r="38" fill="transparent"/><g class="mv"><circle class="gold" cx="183" cy="75" r="22"/><circle class="l" cx="180" cy="72" r="22"/><path class="l ic" d="M12 5v14M5 12h14" transform="translate(168 60)"/></g></g></g>'+
  [-35,35].map((a,k)=>'<g class="tm-ear e'+k+' press" role="button" tabindex="0" data-ear="'+k+'"><g transform="rotate('+a+' 180 235)"><path d="M118 100V14H242V100Z" fill="transparent"/><g class="mv"><path class="bell" d="M137 97A47 47 0 0 1 231 97Q184 104 137 97Z"/><path class="l" d="M133 94A47 47 0 0 1 227 94Q180 101 133 94Z"/><g transform="rotate('+-a+' 180 77)"><path class="l ic" transform="translate(167 64) scale(1.080)"/></g></g></g><text x="'+(k?358:2)+'" y="36"></text></g>').join('')+
- '<circle class="gold" cx="184" cy="239" r="129"/><circle class="l" cx="180" cy="235" r="129"/><g class="tm-dial" role="slider" tabindex="0" aria-label="목표 시간" aria-valuemin="5" aria-valuemax="480"><circle cx="180" cy="235" r="146" fill="transparent"/><circle class="face" cx="180" cy="235" r="113"/><path class="tm-plan"/><path class="tm-real"/><circle class="l" cx="180" cy="235" r="113"/>'+
- Array.from({length:60},(_,m)=>{const [x,y]=tmAt(m,81).split(' ');return m%5?'<path class="l thin" d="M'+tmAt(m,107)+'L'+tmAt(m,104)+'"/>':'<path class="l" d="M'+tmAt(m,107)+'L'+tmAt(m,98)+'"/><text x="'+x+'" y="'+y+'">'+m+'</text>';}).join('')+
+ '<circle class="gold" cx="184" cy="239" r="129"/><circle class="l" cx="180" cy="235" r="129"/><g class="tm-dial" role="slider" tabindex="0" aria-label="'+label+'"><circle cx="180" cy="235" r="146" fill="transparent"/><circle class="face" cx="180" cy="235" r="113"/><path class="tm-plan"/><path class="tm-real"/><circle class="l" cx="180" cy="235" r="113"/>'+
+ Array.from({length:60},(_,m)=>{const [x,y]=tmAt(m,81).split(' ');return m%5?'<path class="l thin" d="M'+tmAt(m,107)+'L'+tmAt(m,104)+'"/>':'<path class="l" d="M'+tmAt(m,107)+'L'+tmAt(m,98)+'"/><text x="'+x+'" y="'+y+'">'+num(m)+'</text>';}).join('')+
  '<path class="l tm-edge"/><g class="tm-hand"><path class="l" d="M180 253V174" style="stroke-width:5"/><circle class="dot" cx="180" cy="235" r="8"/><circle class="l tm-grip" cx="180" cy="114" r="18"/><path class="l thin" d="M175 109v10M180 109v10M185 109v10"/></g></g>'+
  '<g class="tm-hub press" role="button" tabindex="0"><circle cx="180" cy="235" r="44" fill="transparent"/><g class="mv"><circle class="l face" cx="180" cy="235" r="27"/><path class="l ic" transform="translate(165 220) scale(1.250)"/></g></g></g></g></svg>';
 const tmState=()=>{const t=window.Ark.timer.get();return !t?'set':window.Ark.timer.left()<=0?'done':t.running?'run':'pause';};
 function timerView(){
  plannerFonts();legacy.hidden=true;legacy.style.display='none';
  const run=window.Ark.timer.get(),task=run?run.task:TM.task,title=task?goalText(task.title):currentSubject+' 공부';
- host.innerHTML='<article id="dp-timer" class="sd-paper timer" style="--pen:'+penOf(task?.title||currentSubject)+'">'+dpBtn('tm-back','','back','tm-back','aria-label="일지로 돌아가기"')+dpSign('오늘의 목표',title)+tmClock+'<div class="tm-hours" aria-hidden="true" hidden></div><div class="tm-read">'+dpBtn('tm-less','−5','later','tm-step','aria-label="5분 줄이기"')+'<figure hidden></figure><div><span></span><b></b></div>'+dpBtn('tm-more','+5','later','tm-step','aria-label="5분 늘리기"')+'</div><p class="tm-sub"></p><p class="tm-note" role="status"></p><button type="button" class="dp-quiet" data-sd="tm-drop">기록 없이 끝내기</button><input type="file" accept="image/*" capture="environment" hidden></article>';
+ host.innerHTML='<article id="dp-timer" class="sd-paper timer" style="--pen:'+penOf(task?.title||currentSubject)+'">'+dpBtn('tm-back','','back','tm-back','aria-label="일지로 돌아가기"')+dpSign('오늘의 목표',title)+tmFace(m=>m,'목표 시간')+'<div class="tm-hours" aria-hidden="true" hidden></div><div class="tm-read">'+dpBtn('tm-less','−5','later','tm-step','aria-label="5분 줄이기"')+'<figure hidden></figure><div><span></span><b></b></div>'+dpBtn('tm-more','+5','later','tm-step','aria-label="5분 늘리기"')+'</div><p class="tm-sub"></p><p class="tm-note" role="status"></p><button type="button" class="dp-quiet" data-sd="tm-drop">기록 없이 끝내기</button><input type="file" accept="image/*" capture="environment" hidden></article>';
  const M=host.querySelector('#dp-timer'),cam=M.querySelector('input[type=file]');timerBind(M,cam);timerFit();timerDraw(true);
  clearInterval(TM.tick);TM.tick=setInterval(()=>{if(!timing||!M.isConnected)clearInterval(TM.tick);else timerDraw();},250);
 }
 /* 목표 글씨: 팻말에 꽉 차게, 길면 줄이고 그래도 길면 두 줄로 */
-function timerFit(){const h=host?.querySelector('#dp-timer .dp-sign strong');if(!h)return;h.style.whiteSpace='nowrap';for(let z=innerHeight<=640||innerWidth<360?50:innerWidth>=700?72:64;z>=34;z-=2){h.style.setProperty('font-size',z+'px','important');if(h.scrollWidth<=h.clientWidth)return;}h.style.whiteSpace='normal';}
+const timerFit=()=>signFit(host?.querySelector('#dp-timer'));
+function signFit(box){const h=box?.querySelector('.dp-sign strong');if(!h)return;h.style.whiteSpace='nowrap';for(let z=innerHeight<=640||innerWidth<360?50:innerWidth>=700?72:64;z>=34;z-=2){h.style.setProperty('font-size',z+'px','important');if(h.scrollWidth<=h.clientWidth)return;}h.style.whiteSpace='normal';}
 /* 이어서 할 시간. 다 합쳐 8시간을 넘지 않게 하고, 더할 수 없으면 0 */
 const moreMins=()=>{const t=window.Ark.timer.get(),room=t?Math.floor((window.Ark.timer.max-t.duration/60000)/5)*5:0;return Math.max(0,Math.min(TM.more,room));};
 function timerDraw(all=false){
@@ -542,27 +561,33 @@ function timerDraw(all=false){
 }
 let bellTimer=0;
 function bell(on){const M=host?.querySelector('#dp-timer');TM.ring=!!on;M?.classList.toggle('ring',!!on);clearInterval(bellTimer);const buzz=p=>{try{navigator.vibrate?.(p);}catch(_){}};if(!on)return;const b=()=>{if(!M?.isConnected||!timing){clearInterval(bellTimer);return;}buzz([90,50,90,50,90,50,90]);};b();bellTimer=setInterval(b,1700);setTimeout(()=>{if(TM.ring)bell(false);},60000);}
+const tick=n=>{try{navigator.vibrate?.(n);}catch(_){}};
+/* 시계의 귀와 종: 눌리는 느낌을 주고, 키보드로도 눌린다 */
+function presses(box,act){
+ for(const g of box.querySelectorAll('.press')){let since=0;
+  const down=()=>{since=performance.now();g.classList.add('down');tick(12);},up=()=>setTimeout(()=>g.classList.remove('down'),Math.max(0,110-(performance.now()-since)));
+  g.addEventListener('pointerdown',down);for(const n of ['pointerup','pointerleave','pointercancel'])g.addEventListener(n,up);g.addEventListener('click',e=>{e.stopPropagation();act(g);});
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();down();up();act(g);}});
+ }
+}
+/* 손가락이 문자판의 어디에 있는지, 한 바퀴를 60으로 */
+const dialAt=face=>e=>{const r=face.getBoundingClientRect();return ((Math.atan2(e.clientX-r.left-r.width/2,r.top+r.height/2-e.clientY)*180/Math.PI+360)%360)/6;};
 function timerBind(M,cam){
- const buzz=n=>{try{navigator.vibrate?.(n);}catch(_){}};let want='start',strike=0;
- for(const g of M.querySelectorAll('.press')){let since=0;
-  const down=()=>{since=performance.now();g.classList.add('down');buzz(12);},up=()=>setTimeout(()=>g.classList.remove('down'),Math.max(0,110-(performance.now()-since)));
-  const press=()=>{if(TM.busy)return;
+ let want='start',strike=0;
+ presses(M,g=>{if(TM.busy)return;
    if(g.classList.contains('tm-mid')){if(!window.Ark.timer.more(moreMins()))return;TM.rung=null;TM.more=10;bell(false);timerDraw(true);void alarmSync();return;}
    if(g.dataset.ear===undefined){const A=window.Ark.timer;tmState()==='run'?A.pause():A.resume();timerDraw();void alarmSync();return;}
    M.classList.remove('d0','d1');void M.offsetWidth;M.classList.add('d'+g.dataset.ear);clearTimeout(strike);strike=setTimeout(()=>M.classList.remove('d0','d1'),520);bell(false);
    const set=tmState()==='set',photo=g.dataset.ear==='1';
    if(!set&&tooShort())return;
    if(photo){want=set?'start':'end';cam.value='';cam.click();}else if(set)timerBegin();else void timerEndNow(null);
-  };
-  g.addEventListener('pointerdown',down);for(const n of ['pointerup','pointerleave','pointercancel'])g.addEventListener(n,up);g.addEventListener('click',e=>{e.stopPropagation();press();});
-  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();down();up();press();}});
- }
+ });
  M.querySelector('.tm-clock').addEventListener('click',()=>{if(TM.ring)bell(false);});
  cam.addEventListener('change',()=>{const f=cam.files?.[0];if(!f||TM.busy)return;if(want==='start')timerBegin(f);else void timerEndNow(f);});
  /* 다이얼: 움직인 만큼만 더해서 바퀴를 넘겨도 튀지 않는다 */
  const dial=M.querySelector('.tm-dial'),face=M.querySelector('.tm-dial .face'),max=window.Ark.timer.max;let prev=0,raw=0,held=false;
- const at=e=>{const r=face.getBoundingClientRect();return ((Math.atan2(e.clientX-r.left-r.width/2,r.top+r.height/2-e.clientY)*180/Math.PI+360)%360)/6;};
- const to=m=>{const g=Math.max(5,Math.min(max,Math.round(m/5)*5));if(g!==TM.goal){TM.goal=g;buzz(6);}};
+ const at=dialAt(face);dial.setAttribute('aria-valuemin',5);dial.setAttribute('aria-valuemax',max);
+ const to=m=>{const g=Math.max(5,Math.min(max,Math.round(m/5)*5));if(g!==TM.goal){TM.goal=g;tick(6);}};
  M.step=n=>{if(tmState()==='done'){TM.more=Math.max(5,Math.min(120,moreMins()+n));bell(false);timerDraw(true);return;}if(tmState()!=='set')return;to(TM.goal+n);TM.pos=TM.goal;timerDraw();};
  dial.addEventListener('pointerdown',e=>{if(tmState()!=='set')return;held=true;dial.setPointerCapture(e.pointerId);prev=at(e);const b=Math.max(0,Math.ceil(TM.pos/60)-1)*60,d=Math.abs(prev-(TM.pos-b));if(Math.min(d,60-d)>5){TM.pos=Math.max(5,b+prev);to(TM.pos);}raw=TM.pos;timerDraw();});
  dial.addEventListener('pointermove',e=>{if(!held)return;const a=at(e);let d=a-prev;if(d>30)d-=60;if(d<-30)d+=60;prev=a;raw=Math.max(0,Math.min(max+5,raw+d));TM.pos=Math.max(5,Math.min(max,raw));to(TM.pos);timerDraw();});
@@ -612,7 +637,7 @@ async function land(r,M,endUrl){
   const c=box(M.querySelector('.tm-dial .face')),D={x:c.x,y:c.y,width:c.width,height:c.height},sign=M.querySelector('.dp-sign strong'),S=box(sign),zoom=S.width/(sign.offsetWidth||S.width),size=parseFloat(getComputedStyle(sign).fontSize)*zoom,mini=M.querySelector('.tm-read figure img'),mb=mini&&box(mini),deg=parseFloat(M.dataset.deg)||0;
   let snap=null;
   if(endUrl){const w=Math.min(230,vw*.6);snap=fly('<img alt="" src="'+endUrl+'">',{x:(vw-w)/2,y:vh*.28,width:w,height:w},'z-index:2147483001');const flash=fly('',{x:0,y:0,width:vw,height:vh},'background:#fff;z-index:2147483002');fx(flash,[{opacity:.9},{opacity:0}],380).then(()=>gone(flash));await fx(snap,[{transform:'scale(1.25) rotate(-5deg)',opacity:0},{transform:'rotate(-2deg)',opacity:1}],420);await wait(380);}
-  const blob=fly('<i style="background:conic-gradient(var(--dp-real) '+deg+'deg,#0000 0)"></i><i class="dot"></i>',D),name=fly('',S,'font:400 '+size+'px/1.05 var(--dp-title);display:grid;place-items:center;text-align:center;white-space:'+sign.style.whiteSpace);name.textContent=sign.textContent;
+  const blob=fly('<i style="background:conic-gradient(var(--dp-deep) '+deg+'deg,#0000 0)"></i><i class="dot"></i>',D),name=fly('',S,'font:400 '+size+'px/1.05 var(--dp-title);display:grid;place-items:center;text-align:center;white-space:'+sign.style.whiteSpace);name.textContent=sign.textContent;
   const first=mb?fly('<img alt="" src="'+mini.src+'">',mb):null;
   M.classList.add('leave');await wait(330);
   timing=false;landing=false;selected=todayStr();mode='day';render();landing=true;
