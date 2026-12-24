@@ -1,0 +1,30 @@
+name: iPhone simulator check (temporary)
+on:
+  push:
+    branches: ['claude/iphone-sim-check']
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot
+        run: |
+          xcrun simctl list runtimes
+          U=$(xcrun simctl list devices available | grep -E "iPhone 1[67]( Pro)? \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          echo "UDID=$U" >> $GITHUB_ENV
+          xcrun simctl boot $U
+          xcrun simctl bootstatus $U -b | tail -1
+          xcrun simctl listapps $U | grep -E "CFBundleIdentifier" | grep -iE "shortcut|safari" || true
+      - name: Drive Safari
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install selenium pillow
+          sudo safaridriver --enable
+          /tmp/v/bin/python simcheck/run.py
+      - name: Images
+        if: always()
+        run: |
+          for f in /tmp/shots/*.png; do sips -Z 1000 -s format jpeg -s formatOptions 60 "$f" --out "${f%.png}.jpg" >/dev/null; echo "IMG $(basename ${f%.png}) $(base64 -i ${f%.png}.jpg | tr -d '\n')"; done
