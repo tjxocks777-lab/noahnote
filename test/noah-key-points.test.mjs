@@ -5,8 +5,8 @@ import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>0&&j>i,a);return src.slice(i,j);};
 const line=h=>cut(h,'\n}\n')+'\n}\n';
-const code="const escapeHtml=v=>String(v??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]),escapeAttr=v=>escapeHtml(v).replace(/\"/g,'&quot;');\n"+line('function addDays(')+line('function scanNorm(').split('\n')[0]+'\n'+cut('/* ---------- 요점 카드 · 순수 함수 (','/* ---------- 요점 카드 · 순수 함수 끝')+cut('function groupScanResults(','function scanNorm(')+cut('function kpPartOf(','async function kpCommit(');
-const K=new Function(code+';return {kpFromScan,kpParse,kpCore,kpHtml,kpGrade,kpWeak,kpQueue,groupScanResults,kpPartOf};')();
+const code="const escapeHtml=v=>String(v??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]),escapeAttr=v=>escapeHtml(v).replace(/\"/g,'&quot;');\n"+line('function addDays(')+line('function scanNorm(').split('\n')[0]+'\n'+cut('/* ---------- 요점 카드 · 순수 함수 (','/* ---------- 요점 카드 · 순수 함수 끝')+cut('function groupScanResults(','function scanNorm(')+cut('function kpPartOf(','async function kpCommit(')+line('function kpPractice(')+"const todayStr=()=>'2026-12-30';";
+const K=new Function(code+';return {kpFromScan,kpParse,kpCore,kpHtml,kpGrade,kpWeak,kpQueue,groupScanResults,kpPartOf,kpFirst,kpNeeds,kpMemoEx,kpMemoNeeds,kpAddMade,kpPractice};')();
 
 test('네 가지 모양이 글로 담기고 같은 내용의 카드로 다시 읽힌다',()=>{
   const f=K.kpFromScan({title:'가정법 과거',core:'지금 사실과 반대로 말할 때 써요.',shape:'formula',body:['If + 주어 + 과거동사,','주어 + would + 동사원형'],example:'If I were you, I would go.',gloss:'내가 너라면 갈 텐데.',tip:'',trap:['뜻은 지금이에요.']});
@@ -46,4 +46,29 @@ test('잊으면 내일, 기억하면 점점 멀리. 두 번 이어 기억하면 
   const content='■ 한 줄 핵심\nx',notes=[{id:'new',content},{id:'weak',content,kp:{m:3,s:0,d:t,t}},{id:'later',content,kp:{m:0,s:1,d:'2027-02-01',t}},{id:'old',content:'옛 요점'}];
   assert.deepEqual(K.kpQueue(notes,t).map(n=>n.id),['weak','new']);
   assert.deepEqual(K.kpQueue([notes[2]],t).map(n=>n.id),['later']);
+});
+test('책에 예문이 없을 때만 AI 예문 칸이 생기고, 문제는 그 요점에 딸려 간다',()=>{
+  const made=[{en:'The **annual** report is ready.',ko:'연례 보고서가 준비됐어요.'},{en:'She is **late**.',ko:''},{en:'세 번째'}],quiz={question:'The _____ report is ready.',A:'annual',B:'annually',C:'annuals',D:'annualize',answer:'a',explanation:'명사 앞이에요.'};
+  const base={kind:'note',title:'형용사 자리',category:'문법',core:'명사 앞은 형용사예요.',shape:'formula',body:['_____ + 명사']};
+  const n=K.kpFromScan({...base,trap:['부사는 안 돼요.'],made,quiz});
+  assert.deepEqual(K.kpParse(n.content).map(x=>x.head),['한 줄 핵심','공식','AI 예문','자주 틀려요']);
+  assert.deepEqual(K.kpParse(n.content)[2].lines,['The **annual** report is ready.','→ 연례 보고서가 준비됐어요.','She is **late**.']);
+  assert.equal(K.kpFirst(n.content),'The annual report is ready.');assert.match(K.kpHtml(n.content),/<strong class="kp-key">annual<\/strong>/);
+  assert.equal(new Map(K.groupScanResults([[{...base,made,quiz}]])).get('note')[0].quiz.answer,'a');
+  const q=K.kpPractice([n.quiz],'문법')[0];assert.equal(q.answer,'A');assert.equal(q.src,'ai');
+  assert.equal(K.kpPractice([{...quiz,B:'annual'}],'문법').length,0);
+  assert.doesNotMatch(K.kpFromScan({...base,example:'an annual report',made}).content,/AI 예문/);
+  assert.doesNotMatch(K.kpFromScan({...base,shape:'compare',body:[{name:'a',rule:'b',example:'c'},{name:'d',rule:'e'}],made}).content,/AI 예문/);
+  for(const bad of [undefined,null,'글',{},[null,{en:5},{}]])assert.doesNotMatch(K.kpFromScan({...base,made:bad,quiz:bad}).content,/AI 예문/);
+  assert.equal(K.kpParse(K.kpFromScan({...base,made:[{en:'■ 순서\n나쁜 줄',ko:'x'}]}).content).length,3);
+});
+test('예문을 채울 대상만 고르고, 암기에 저장된 문법은 원래 칸을 건드리지 않는다',()=>{
+  const content='■ 한 줄 핵심\n명사 앞은 형용사예요.';
+  assert.equal(K.kpNeeds({content}),true);assert.equal(K.kpNeeds({content,kx:1}),false);assert.equal(K.kpNeeds({content:'옛 요점'}),false);
+  assert.equal(K.kpNeeds({content:content+'\n■ 이렇게 구별해요\n빈칸을 봐요.'}),true);
+  assert.equal(K.kpNeeds({content:K.kpAddMade(content,[{en:'an **annual** report'}])}),false);
+  assert.equal(K.kpMemoNeeds({type:'memo',question:'명사 자리',answer:'[관사 _____ 전치사]는 명사'}),true);
+  assert.equal(K.kpMemoNeeds({type:'memo',question:'명사 자리',answer:'명사',explanation:'The delivery of goods was late.'}),false);
+  assert.equal(K.kpMemoNeeds({type:'memo',question:'명사 자리',answer:'명사',kpx:'x'}),false);
+  assert.equal(K.kpMemoEx({question:'x'}),'');assert.doesNotMatch(K.kpMemoEx({kpx:'<img src=x> **<b>**\n→ <i>'}),/<img|<i>|<b>(?!AI)|<b><\/b>/);
 });
