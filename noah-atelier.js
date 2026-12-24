@@ -607,7 +607,7 @@ async function timerPhoto(file,k){
 }
 /* 아이폰 방해금지 (v20261224-V). 웹앱은 방해금지를 직접 켤 수 없어서, 사용자가 한 번 만들어 둔 단축어 두 개를 이름으로 불러 준다.
    켜 둔 기기에서만 타이머를 시작하고 끝낼 때 단축어 앱이 잠깐 열린다. */
-const HUSH_KEY='noah-note-hush',hushNames={on:'노아 집중 켜기',off:'노아 집중 끄기'};
+const HUSH_KEY='noah-note-hush',hushNames={on:'노아노트 집중 켜기',off:'노아노트 집중 끄기'};
 const hushCan=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 const hushOn=()=>{try{return hushCan()&&localStorage.getItem(HUSH_KEY)==='1';}catch(_){return false;}};
 const openLink=url=>{const a=document.createElement('a');a.href=url;document.body.append(a);a.click();a.remove();};
