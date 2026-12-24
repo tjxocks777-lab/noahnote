@@ -69,6 +69,12 @@ html[data-theme=dark] #app-shell .panel.active{background-color:var(--card,#2026
 .nw-name{display:block;margin:12px 26px 0;padding:9px 18px 13px;background:#fffdf6;border:1.5px solid #c8553d;outline:4px solid #fffdf6;border-radius:6px;box-shadow:0 5px 12px #0003}
 .nw-name input{box-sizing:border-box;width:100%;height:44px;padding:0 2px;border:0;border-bottom:1.5px solid #cfc6b2;border-radius:0;background:none;color:#2c2a25;font-size:20px;font-weight:700;text-align:center}.nw .nw-name input:focus{outline:0!important;box-shadow:none!important;border-color:#b85a1e}.nw-name input::placeholder{color:#857c6a;font-weight:500;opacity:1}
 .nw .na-error{scroll-margin-bottom:84px;min-height:20px;margin:8px 24px 0;font-size:14px;color:#a5321c}
+/* 이름 아래 한 줄: 시험 보는 날(선택) (v20261225-M) */
+.nw-exam{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;color:#2c2a25;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}.nw-exam small{margin-left:3px;color:#857c6a;font-size:12px;font-weight:500}
+.nw .nw-exam input{flex:0 1 160px;width:160px;min-width:0;height:36px;border:0;color-scheme:light;font-size:16px;font-weight:500;text-align:right}
+/* 비었을 때 아이폰은 빈칸, 컴퓨터는 mm/dd/yyyy로 보여서 우리말 안내로 덮는다 */
+.nw-exam:not(.on):not(:focus-within) input{opacity:0}.nw-exam:not(.on):not(:focus-within)::after{content:"날짜 고르기 ›";position:absolute;right:2px;color:#857c6a;font-weight:500;pointer-events:none}
+@media(max-width:350px){.nw-exam small{display:none}}@media(max-height:620px){.nw-name{margin-top:4px;padding-block:4px 6px}.nw-exam{margin-top:2px}.nw .nw-exam input{height:32px}}
 .nw-more{display:grid;gap:18px;margin:6px 26px 12px}.nw-more[hidden]{display:none}.nw-papers{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.nw-papers label{position:relative;display:grid;gap:7px;justify-items:center;font-size:13px;font-weight:700;cursor:pointer}
 .nw-papers input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .nw-papers i{box-sizing:border-box;width:100%;height:58px;border:1px solid #cfc6b2;border-radius:2px;background-color:#fffdf6;box-shadow:1px 3px 0 #0001}
