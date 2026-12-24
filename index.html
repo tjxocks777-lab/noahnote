@@ -3255,7 +3255,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT151-FIRST-PAGE</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT152-FIRST-PAGE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -4674,16 +4674,70 @@ async function* bulkReadBlocks(file,progress=()=>{},valid=()=>true){
   if(carry){const b=line(carry);if(b)yield b;}
   const last=lines.join('\n').trim();if(last)yield last;
 }
-// AI 답을 통째로 복사해도 읽히게: 굵은 글씨·목록 표시를 벗기고, 코드 블록이 끝난 뒤의 인사말은 버린다
+// AI 답을 통째로 복사해도 읽히게: 굵은 글씨·목록 표시를 벗기고, 보기와 정답 표기를 맞추고, 코드 블록 밖의 인사말은 버린다.
+// 확실할 때만 고친다. 애매하면 그대로 두어 형식 오류로 알린다.
 const BULK_KEY=/^\s*(번호|정답|파트|문제|A|B|C|D|해설|어휘|분류|용어|뜻|설명)\s*[:：]/;
+const BULK_START=/^\s*(번호|파트|문제|분류|용어)\s*[:：]/;
 function bulkClean(block){
-  const lines=block.split('\n').map(l=>{
-    const t=l.replace(/^\s*(?:[-*•]\s+)?\*\*\s*([^*:：]{1,3}?)\s*(?:\*\*\s*[:：]|[:：]\s*\*\*)\s*/,'$1: ');
-    return BULK_KEY.test(t)?t.replace(/^(\s*정답\s*[:：]\s*)[(（]?([A-Da-d])[)）.]?\s*$/,'$1$2'):l;   // 정답: (B) → B
+  let lines=block.split('\n').map(l=>{
+    const t=l.replace(/^\s*(?:[-*•]\s+)?\*\*\s*([^*:：]{1,6}?)\s*(?:\*\*\s*[:：]|[:：]\s*\*\*)\s*/,'$1: ')
+      .replace(/^\s*(?:[-*•>]\s+|#{1,4}\s+)(?=(?:번호|정답|파트|문제|해설|어휘|분류|용어|뜻|설명)(?:\s*\d+)?\s*[:：])/,'')
+      .replace(/^(\s*(?:문제|용어))\s*\d{1,4}\s*번?\s*(?=[:：])/,'$1');
+    return BULK_KEY.test(t)?t:l;
   });
   const at=lines.findIndex(l=>BULK_KEY.test(l));if(at<0)return block;
+  const next=i=>{while(i<lines.length&&!lines[i].trim())i++;return i<lines.length&&BULK_START.test(lines[i]);};
+  // 코드 블록을 나눠 줬거나 "계속"으로 이어 받았을 때: 닫고 다시 연 사이의 짧은 말은 문제가 아니다
+  for(let i=at+1;i<lines.length;i++){
+    if(!/^\s*```\s*$/.test(lines[i]))continue;
+    let k=i+1;while(k<lines.length&&k-i<8&&!/^\s*```/.test(lines[k])&&!BULK_KEY.test(lines[k]))k++;
+    if(/^\s*```/.test(lines[k]||'')&&next(k+1)){for(let n=i;n<=k;n++)lines[n]='';}
+    i=k;
+  }
+  // 다른 모양의 구분선과 "문제 2" 같은 제목 줄
+  lines=lines.map((l,i)=>i>at&&(/^\s*(?:\*{3,}|_{3,}|={3,}|[—–─━]{2,})\s*$/.test(l)||/^\s*(?:#{1,4}\s*|\*\*\s*)(?:문제|문항|용어|단어)\s*\d{1,4}\s*번?\s*(?:\*\*)?\s*$/.test(l))&&next(i+1)?'':l);
   const fences=lines.flatMap((l,i)=>i>at&&/^\s*```/.test(l)?[i]:[]);
   return (fences.length%2?lines.slice(0,fences[fences.length-1]):lines).join('\n');
+}
+// --- 를 빼먹은 답: 문제와 정답이 다 나온 뒤 새 문제가 시작되면 나눈다
+function bulkSplit(block){
+  const out=[];let cur=[],keys=new Set();
+  const whole=k=>k.has('문제')&&k.has('정답')||k.has('용어')&&k.has('뜻');
+  const cut=()=>{if(cur.length)out.push({text:cur.join('\n'),ok:whole(keys)});};
+  for(const l of block.split('\n')){
+    const k=(l.match(BULK_KEY)||[])[1];
+    if(k&&BULK_START.test(l)&&keys.has(k)&&whole(keys)){
+      const carry=[];while(cur.length&&(!cur[cur.length-1].trim()||BULK_START.test(cur[cur.length-1])))carry.unshift(cur.pop());
+      cut();cur=carry;keys=new Set(carry.map(x=>(x.match(BULK_KEY)||[])[1]).filter(Boolean));
+    }
+    cur.push(l);if(k)keys.add(k);
+  }
+  cut();
+  // 나눴더니 온전하지 않은 조각은 원래 문제에 되돌린다 (해설 속 "문제:" 같은 글)
+  return out.reduce((a,x)=>{if(!x.ok&&a.length)a[a.length-1]+='\n'+x.text;else a.push(x.text);return a;},[]).map(bulkChoices);
+}
+// 보기 "A. go" "(A) go" "① go" → "A: go", 정답 "②" "2번" "B. goes" → "B"
+function bulkChoices(block){
+  const lines=block.split('\n'),abcd='ABCD',circle='①②③④',plain=x=>x.replace(/\*\*/g,'').trim().replace(/\s+/g,' ').toLowerCase();
+  const ai=lines.findIndex(l=>/^\s*정답\s*[:：]/.test(l));if(ai<0)return block;
+  let opts=abcd.split('').map(c=>lines.findIndex(l=>new RegExp('^\\s*'+c+'\\s*[:：]').test(l))),conv=null;
+  let texts=opts.map(i=>i<0?'':lines[i].replace(/^\s*[A-D]\s*[:：]\s*/,''));
+  if(opts.every(i=>i<0)){
+    const m=lines.map((l,i)=>[i,l.match(/^\s*(?:[-*•]\s+)?(?:\*\*)?\(?([A-D])\s*[).:：](?:\*\*)?\s*(\S.*)$/)||l.match(/^\s*(?:[-*•]\s+)?([①②③④⑤])\s*(\S.*)$/)]).filter(x=>x[1]);
+    const order=m.map(x=>x[1][1]).join('');
+    if(order!==abcd&&order!==circle)return block;
+    conv=m;texts=m.map(x=>x[1][2]);
+  }else if(opts.some(i=>i<0))return block;
+  const raw=lines[ai].replace(/^\s*정답\s*[:：]\s*/,'').replace(/\*\*/g,'').trim(),same=x=>{const t=plain(x).replace(/^\((.*)\)$/,'$1');return texts.findIndex(o=>plain(o)===t);};
+  let at=-1,m;
+  if((m=raw.match(/^[(（]?([A-Da-d])[)）]?(?:번)?(?:[.:：]?\s*(.*))?$/))&&(!m[2]||same(m[2])===abcd.indexOf(m[1].toUpperCase())))at=abcd.indexOf(m[1].toUpperCase());
+  else if((m=raw.match(/^([①②③④])\s*(.*)$/))&&(!m[2]||same(m[2])===circle.indexOf(m[1])))at=circle.indexOf(m[1]);
+  else if((m=raw.match(/^([1-4])\s*번$/)))at=m[1]-1;
+  else{ at=same(raw); if(/^[1-4]$/.test(raw))at=at<0||at===raw-1?raw-1:-1; }   // 보기가 숫자면 번호인지 값인지 알 수 없다
+  if(at<0)return block;
+  if(conv)conv.forEach((x,k)=>{lines[x[0]]=abcd[k]+': '+x[1][2];});
+  lines[ai]='정답: '+abcd[at];
+  return lines.join('\n');
 }
 const bulkQuizKey=q=>JSON.stringify([q.part||'기타',q.question,q.answer,q.choices||null,q.explanation||'']);
 let bulkBusy=false,bulkCancelled=false;
@@ -4719,7 +4773,7 @@ async function runBulkImport(file,fromFile=false){
     say();
     for await(const rawBlock of bulkReadBlocks(file,(done)=>{read=done;bar.value=done;say();},valid)){
       if(!valid())throw Error('가져오기가 중단됐어요.');
-      const block=bulkClean(rawBlock);
+      for(const block of bulkSplit(bulkClean(rawBlock))){
       if(first&&BULK_KEY.test(block.split('\n').find(l=>BULK_KEY.test(l))||'')){first=false;type=/^\s*용어\s*[:：]/m.test(block)?'memo':'quiz';}
       blocks++;
       const target={questions:[]};
@@ -4731,6 +4785,7 @@ async function runBulkImport(file,fromFile=false){
         if(quizKeys&&type==='quiz'){const key=bulkQuizKey(row);if(quizKeys.has(key)){duplicates++;continue;}quizKeys.add(key);}
         row.id=(type==='memo'?'m_':'q_')+crypto.randomUUID();
         batch.push(row);batchChars+=block.length;
+      }
       }
       if(batch.length>=2000||batchChars>=2*1024*1024)await commit();
     }
