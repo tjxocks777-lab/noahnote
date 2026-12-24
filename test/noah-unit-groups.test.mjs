@@ -98,3 +98,15 @@ test('최근 공부한 단원: 어제 공부한 단원이 섞어 푼 단원보�
  assert.deepEqual(recentUnits(rows,{'2026-12-25':{'Day 2':{done:1}}},{},{},'2026-12-25','2026-12-12').map(u=>u.label),['Day 2']);
  assert.deepEqual(recentUnits(rows,undefined,{'2026-12-25':null,'엉뚱한 값':3},{},'2026-12-25','2026-12-12'),[]);
 });
+const {unitSide}=new Function(code+';return {unitSide};')();
+test('단어와 문법·개념을 나눈다: 직접 정한 쪽, 이름, 담긴 내용 순서 (v20261225-H)',()=>{
+ const en=[{question:'invoice',answer:'송장'},{question:'be subject to',answer:'~의 대상이다'}],ko=[{question:'주어 자리에 오는 것',answer:'명사, 대명사, 동명사'}];
+ for(const name of ['동사','준동사','명사','형용사','전치사','관사·한정사','구문·문법','토익 문법'])assert.equal(unitSide(name,en),'rule',name);
+ for(const name of ['단어장','숙어·표현','오답 단어','명사 단어장','TOEIC vocabulary'])assert.equal(unitSide(name,ko),'word',name);
+ assert.equal(unitSide('토익',en),'word');assert.equal(unitSide('토익',ko),'rule');assert.equal(unitSide('과일',[{question:'사과',answer:'apple'}]),'word');
+ assert.equal(unitSide('한국사',[{question:'위화도 회군',answer:'이성계가 군대를 돌린 일'}]),'rule');assert.equal(unitSide('빈 곳',[]),'');
+ const raw={'f:토익':true,'u:명사':{folder:'토익',label:''}},before=JSON.stringify(raw),set=unitOrgChange(raw,'word',[],'명사','',new Set());
+ assert.equal(JSON.stringify(raw),before);assert.equal(unitSide('명사',ko,set),'word');assert.equal(set['f:토익'],true);assert.deepEqual(set['u:명사'],raw['u:명사']);
+ assert.equal(unitSide('명사',ko,unitOrgChange(set,'rule',[],'명사','',new Set())),'rule');
+ assert.equal(unitOrgRead({'s:명사':'x'})['s:명사'],undefined);assert.equal(unitOrgChange(set,'create',[],'새 칸','',new Set())['s:명사'],'word');
+});
