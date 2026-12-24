@@ -200,11 +200,11 @@ function alarmItems(now=Date.now()){
 }
 /* 시작 시각에서 15분이 지나도 그대로면 한 번 더 알린다. 이미 시작했거나 끝낸 것은 뺀다. (v20261224-T) */
 function lateItems(now=Date.now()){
- const out=[],busy=timerEnd()[0]?.at||0;
+ const out=[],run=globalThis.Ark?.timer?.get(),busy=run?.running?now+window.Ark.timer.left():0;
  for(let i=0;i<7;i++){const d=shift(todayStr(),i),v=record('day',d);for(const t of plannerTasks(v,d)){if(t.done||!Number.isFinite(t.start)||begun(t,d))continue;const at=date(d).setHours(0,t.start+15,0,0);if(at>now&&at>busy)out.push({at,text:clock(t.start)+' '+text(goalText(t.title),60)});}}
  return out.sort((a,b)=>a.at-b.at).slice(0,20);
 }
-function timerEnd(){const t=globalThis.Ark?.timer?.get();return t?.running?[{at:Date.now()+window.Ark.timer.left(),text:t.task?.title?text(goalText(t.task.title),60)+', 이제 끝내고 기록해요':'이제 끝내고 기록해요',kind:'end'}]:[];}
+function timerEnd(){const t=globalThis.Ark?.timer?.get();return t?.running&&!t.open?[{at:Date.now()+window.Ark.timer.left(),text:t.task?.title?text(goalText(t.task.title),60)+', 이제 끝내고 기록해요':'이제 끝내고 기록해요',kind:'end'}]:[];}
 /* 오늘 이 일을 이미 타이머로 시작했는지 */
 function begun(t,d=todayStr()){const run=globalThis.Ark?.timer?.get();return (run?.subject===currentSubject&&run.task?.id===t.id)||Object.values(data.arkFocus||{}).some(r=>r?.day===d&&(r.title===t.title||(r.app&&Number.isFinite(t.start)&&studyRuns(d).some(x=>x.app&&Math.min(x.b,t.end)-Math.max(x.a,t.start)>=5))));}
 async function alarmSync(){
@@ -499,7 +499,7 @@ function postpone(t,at){
    일지 한 쪽에 걸린 시계다. 다이얼을 돌려 목표 시간을 정하고(한 바퀴 1시간), 양쪽 귀로 시작하고 끝낸다.
    시간은 ark.js 의 Ark.timer 가 재고, 여기서는 그리기만 한다. */
 const taskOf=id=>{const t=array(record('day',todayStr()).tasks).find(x=>x.id===id);return t?{id:t.id,title:String(t.title??''),day:todayStr()}:null;};
-const TM={goal:25,pos:25,task:null,ring:false,rung:null,more:10,tick:0,busy:false};
+const TM={goal:25,pos:25,task:null,ring:false,rung:null,tick:0,busy:false};
 function openTimer(task){
  own();const run=window.Ark.timer.get(),day=todayStr();
  if(!run){
@@ -518,7 +518,7 @@ const tmAt=(m,r)=>{const a=m*6*Math.PI/180;return (180+r*Math.sin(a)).toFixed(2)
 const tmWedge=(m,r=113)=>m<=0?'':m>=60?'M'+tmAt(0,r)+'A'+r+' '+r+' 0 1 1 '+tmAt(30,r)+'A'+r+' '+r+' 0 1 1 '+tmAt(0,r)+'Z':'M180 235L'+tmAt(0,r)+'A'+r+' '+r+' 0 '+(m>30?1:0)+' 1 '+tmAt(m,r)+'Z';
 const tmFace=(num,label)=>'<svg class="tm-clock" viewBox="0 14 360 384" role="group" aria-label="종 두 개 달린 탁상시계"><g class="tm-wave l"><path d="M36 74Q22 90 21 110M324 74Q338 90 339 110"/><path d="M20 62Q4 84 3 112M340 62Q356 84 357 112"/></g><g class="tm-all"><g class="tm-body">'+
  [-40,40].map(a=>'<g transform="rotate('+a+' 180 235)"><path class="l" d="M173 360L176 384M187 360L184 384"/><circle class="l gold" cx="180" cy="387" r="9"/></g>').join('')+
- '<text class="tm-mid-text" x="180" y="0"></text><g class="tm-ham"><path class="l" d="M180 110V70"/><rect class="gold" x="169" y="59" width="30" height="16" rx="5"/><rect class="l" x="165" y="56" width="30" height="16" rx="5"/><g class="tm-mid press" role="button" tabindex="0"><circle cx="180" cy="66" r="38" fill="transparent"/><g class="mv"><circle class="gold" cx="183" cy="75" r="22"/><circle class="l" cx="180" cy="72" r="22"/><path class="l ic" d="M12 5v14M5 12h14" transform="translate(168 60)"/></g></g></g>'+
+ '<text class="tm-mid-text" x="180" y="0"></text><g class="tm-ham"><path class="l" d="M180 110V70"/><rect class="gold" x="169" y="59" width="30" height="16" rx="5"/><rect class="l" x="165" y="56" width="30" height="16" rx="5"/><g class="tm-mid press" role="button" tabindex="0"><circle cx="180" cy="66" r="38" fill="transparent"/><g class="mv"><circle class="gold" cx="183" cy="75" r="22"/><circle class="l" cx="180" cy="72" r="22"/><path class="l ic" d="M8.500 6v12l9-6z" transform="translate(168 60)"/></g></g></g>'+
  [-35,35].map((a,k)=>'<g class="tm-ear e'+k+' press" role="button" tabindex="0" data-ear="'+k+'"><g transform="rotate('+a+' 180 235)"><path d="M118 100V14H242V100Z" fill="transparent"/><g class="mv"><path class="bell" d="M137 97A47 47 0 0 1 231 97Q184 104 137 97Z"/><path class="l" d="M133 94A47 47 0 0 1 227 94Q180 101 133 94Z"/><g transform="rotate('+-a+' 180 77)"><path class="l ic" transform="translate(167 64) scale(1.080)"/></g></g></g><text x="'+(k?358:2)+'" y="36"></text></g>').join('')+
  '<circle class="gold" cx="184" cy="239" r="129"/><circle class="l" cx="180" cy="235" r="129"/><g class="tm-dial" role="slider" tabindex="0" aria-label="'+label+'"><circle cx="180" cy="235" r="146" fill="transparent"/><circle class="face" cx="180" cy="235" r="113"/><path class="tm-plan"/><path class="tm-real"/><circle class="l" cx="180" cy="235" r="113"/>'+
  Array.from({length:60},(_,m)=>{const [x,y]=tmAt(m,81).split(' ');return m%5?'<path class="l thin" d="M'+tmAt(m,107)+'L'+tmAt(m,104)+'"/>':'<path class="l" d="M'+tmAt(m,107)+'L'+tmAt(m,98)+'"/><text x="'+x+'" y="'+y+'">'+num(m)+'</text>';}).join('')+
@@ -535,28 +535,25 @@ function timerView(){
 /* 목표 글씨: 팻말에 꽉 차게, 길면 줄이고 그래도 길면 두 줄로 */
 const timerFit=()=>signFit(host?.querySelector('#dp-timer'));
 function signFit(box){const h=box?.querySelector('.dp-sign strong');if(!h)return;h.style.whiteSpace='nowrap';for(let z=innerHeight<=640||innerWidth<360?50:innerWidth>=700?72:64;z>=34;z-=2){h.style.setProperty('font-size',z+'px','important');if(h.scrollWidth<=h.clientWidth)return;}h.style.whiteSpace='normal';}
-/* 이어서 할 시간. 다 합쳐 8시간을 넘지 않게 하고, 더할 수 없으면 0 */
-const moreMins=()=>{const t=window.Ark.timer.get(),room=t?Math.floor((window.Ark.timer.max-t.duration/60000)/5)*5:0;return Math.max(0,Math.min(TM.more,room));};
 function timerDraw(all=false){
  const M=host?.querySelector('#dp-timer');if(!M||TM.busy)return;
- const $=q=>M.querySelector(q),A=window.Ark.timer,run=A.get(),s=tmState(),goal=run?Math.round(run.duration/60000):TM.goal,done=run?(run.duration-A.left())/60000:0,set=s==='set';
- const span=set?TM.pos:goal,lap=set?Math.max(0,Math.ceil(TM.pos/60)-1):Math.min(Math.floor(done/60),Math.ceil(goal/60)-1),face=Math.min(60,span-lap*60),real=done-lap*60;
- $('.tm-plan').setAttribute('d',tmWedge(face));$('.tm-real').setAttribute('d',tmWedge(real));$('.tm-edge').setAttribute('d',done>0?'M180 235L'+tmAt(real,60):'');$('.tm-hand').setAttribute('transform','rotate('+face*6+' 180 235)');
+ const $=q=>M.querySelector(q),A=window.Ark.timer,run=A.get(),s=tmState(),open=!!run?.open,goal=run?Math.round((run.open||run.duration)/60000):TM.goal,done=run?(run.duration-A.left())/60000:0,set=s==='set';
+ const span=set?TM.pos:open?Math.max(goal,done):goal,lap=set?Math.max(0,Math.ceil(TM.pos/60)-1):open?Math.floor(done/60):Math.min(Math.floor(done/60),Math.ceil(goal/60)-1),face=Math.max(0,Math.min(60,(open?goal:span)-lap*60)),real=done-lap*60;
+ $('.tm-plan').setAttribute('d',tmWedge(face));$('.tm-real').setAttribute('d',tmWedge(real));$('.tm-edge').setAttribute('d',done>0?'M180 235L'+tmAt(real,60):'');$('.tm-hand').setAttribute('transform','rotate('+(open?real:face)*6+' 180 235)');
  M.dataset.deg=Math.min(360,real*6);
  const n=Math.ceil(span/60),hours=$('.tm-hours');hours.hidden=span<=60;hours.innerHTML=span<=60?'':Array.from({length:n},(_,k)=>{const w=Math.min(60,span-k*60);return '<i style="width:'+(w/60*100/Math.max(4,n)).toFixed(2)+'%"><b style="width:'+(Math.max(0,Math.min(1,(done-k*60)/w))*100).toFixed(1)+'%"></b></i>';}).join('');
- const whole=Math.floor(done),big=$('.tm-read b'),value=set?spanText(goal):s==='done'?spanText(goal):A.text(A.left()).replace(/^0(\d)/,'$1');
+ const whole=Math.floor(done),big=$('.tm-read b'),value=set?spanText(goal):s==='done'?spanText(open?whole:goal):A.text(open?run.duration-A.left():A.left()).replace(/^0(\d)/,'$1');
  if(big.textContent!==value)big.textContent=value;big.classList.toggle('long',value.length>5);
- $('.tm-read span').textContent=set?'목표 시간':s==='done'?'공부한 시간':'남은 시간';
- $('.tm-sub').textContent=set?'지금 시작하면 '+hm(Date.now()+goal*60000)+'에 끝나요':s==='done'?'따르릉, 목표를 채웠어요':s==='pause'?(whole?spanText(whole)+' 공부하고 ':'')+'쉬는 중':'목표 '+spanText(goal)+' 중 '+(whole?spanText(whole)+'째':'막 시작했어요');
+ $('.tm-read span').textContent=set?'목표 시간':s==='done'||open?'공부한 시간':'남은 시간';
+ $('.tm-sub').textContent=set?'지금 시작하면 '+hm(Date.now()+goal*60000)+'에 끝나요':s==='done'?'따르릉, 목표를 채웠어요':s==='pause'?(whole?spanText(whole)+' 공부하고 ':'')+'쉬는 중':open?'목표 '+spanText(goal)+' 채우고 이어서 하는 중':'목표 '+spanText(goal)+' 중 '+(whole?spanText(whole)+'째':'막 시작했어요');
  const dial=$('.tm-dial');dial.setAttribute('aria-valuenow',goal);dial.setAttribute('aria-valuetext',spanText(goal));
  if(M.dataset.s===s&&!all)return;
  M.dataset.s=s;dial.setAttribute('aria-disabled',String(!set));dial.setAttribute('tabindex',set?'0':'-1');
- const note={set:'오른쪽 귀를 누르면 사진을 찍고 시작해요.',run:'가운데를 누르면 잠깐 멈춰요. 화면을 꺼도 시간은 가요.',pause:'가운데를 누르면 이어서 해요.',done:moreMins()?'가운데 종을 누르면 계속 이어서 해요.':'시계를 누르면 종이 멈춰요.'}[s];$('.tm-note').textContent=note;
+ const note={set:'오른쪽 귀를 누르면 사진을 찍고 시작해요.',run:'가운데를 누르면 잠깐 멈춰요. 화면을 꺼도 시간은 가요.',pause:'가운데를 누르면 이어서 해요.',done:!open?'가운데 종을 누르면 끝낼 때까지 이어서 재요.':'시계를 누르면 종이 멈춰요.'}[s];$('.tm-note').textContent=note;
  (set?[['play','그냥 시작'],['cam','사진찍고 시작']]:[['check','그냥 끝내기'],['cam','사진찍고 끝내기']]).forEach(([i,t],k)=>{const g=$('.e'+k);g.querySelector('.ic').setAttribute('d',tmIcons[i]);g.querySelector('text').textContent=t;g.setAttribute('aria-label',t);});
  const hub=$('.tm-hub'),on=s==='run'||s==='pause';hub.style.display=on?'':'none';hub.querySelector('.ic').setAttribute('d',tmIcons[s==='run'?'pause':'play']);hub.setAttribute('aria-label',s==='run'?'잠깐 멈추기':'이어서 하기');
- const more=s==='done'?moreMins():0;M.classList.toggle('can-more',more>0);$('.tm-clock').setAttribute('viewBox',more?'0 -20 360 418':'0 14 360 384');$('.tm-mid-text').textContent=spanText(more)+' 더 이어서 하기';$('.tm-mid').setAttribute('aria-label','계속 이어서 '+spanText(more)+' 더 하기');
- for(const [k,l] of [['less','줄이기'],['more','늘리기']])$('[data-sd=tm-'+k+']').setAttribute('aria-label',(more?'이어서 할 시간 ':'')+'5분 '+l);
- $('[data-sd=tm-drop]').hidden=set;const hb=$('[data-sd=tm-hush]');hb.hidden=!set||!hushCan();hb.textContent=hushOn()?'방해금지도 같이 켜져요':'방해금지도 같이 켜기';const shot=run?.shots?.find(x=>x.k==='start'),fig=$('.tm-read figure');fig.hidden=!shot;fig.innerHTML=shot?'<img alt="시작 인증샷" data-shot="'+E(shot.id)+'"><figcaption>'+hm(shot.at)+' 시작</figcaption>':'';if(shot)hydrateShots(fig);
+ const more=s==='done'&&!open;M.classList.toggle('can-more',more);$('.tm-clock').setAttribute('viewBox',more?'0 -20 360 418':'0 14 360 384');$('.tm-mid-text').textContent='이어서 하기';$('.tm-mid').setAttribute('aria-label','이어서 하기');
+ $('[data-sd=tm-drop]').hidden=set;const hb=$('[data-sd=tm-hush]');hb.hidden=!set||!(hushCan()||hushDroid());hb.textContent=hushOn()?'방해금지도 같이 켜져요':'방해금지도 같이 켜기';const shot=run?.shots?.find(x=>x.k==='start'),fig=$('.tm-read figure');fig.hidden=!shot;fig.innerHTML=shot?'<img alt="시작 인증샷" data-shot="'+E(shot.id)+'"><figcaption>'+hm(shot.at)+' 시작</figcaption>':'';if(shot)hydrateShots(fig);
  // 시간이 다 된 지 10분 안에 보고 있으면 종을 울린다. 한 번 끈 종은 다시 울리지 않는다.
  if(s==='done'&&TM.rung!==run.id&&(!run.running||Date.now()-run.startedAt-(run.duration-run.elapsed)<600000)){TM.rung=run.id;bell(true);}else if(s!=='done')bell(false);
 }
@@ -576,7 +573,7 @@ const dialAt=face=>e=>{const r=face.getBoundingClientRect();return ((Math.atan2(
 function timerBind(M,cam){
  let want='start',strike=0;
  presses(M,g=>{if(TM.busy)return;
-   if(g.classList.contains('tm-mid')){if(!window.Ark.timer.more(moreMins()))return;TM.rung=null;TM.more=10;bell(false);timerDraw(true);void alarmSync();return;}
+   if(g.classList.contains('tm-mid')){if(!window.Ark.timer.more())return;TM.rung=null;bell(false);timerDraw(true);void alarmSync();return;}
    if(g.dataset.ear===undefined){const A=window.Ark.timer;tmState()==='run'?A.pause():A.resume();timerDraw();void alarmSync();return;}
    M.classList.remove('d0','d1');void M.offsetWidth;M.classList.add('d'+g.dataset.ear);clearTimeout(strike);strike=setTimeout(()=>M.classList.remove('d0','d1'),520);bell(false);
    const set=tmState()==='set',photo=g.dataset.ear==='1';
@@ -589,7 +586,7 @@ function timerBind(M,cam){
  const dial=M.querySelector('.tm-dial'),face=M.querySelector('.tm-dial .face'),max=window.Ark.timer.max;let prev=0,raw=0,held=false;
  const at=dialAt(face);dial.setAttribute('aria-valuemin',5);dial.setAttribute('aria-valuemax',max);
  const to=m=>{const g=Math.max(5,Math.min(max,Math.round(m/5)*5));if(g!==TM.goal){TM.goal=g;tick(6);}};
- M.step=n=>{if(tmState()==='done'){TM.more=Math.max(5,Math.min(120,moreMins()+n));bell(false);timerDraw(true);return;}if(tmState()!=='set')return;to(TM.goal+n);TM.pos=TM.goal;timerDraw();};
+ M.step=n=>{if(tmState()!=='set')return;to(TM.goal+n);TM.pos=TM.goal;timerDraw();};
  dial.addEventListener('pointerdown',e=>{if(tmState()!=='set')return;held=true;dial.setPointerCapture(e.pointerId);prev=at(e);const b=Math.max(0,Math.ceil(TM.pos/60)-1)*60,d=Math.abs(prev-(TM.pos-b));if(Math.min(d,60-d)>5){TM.pos=Math.max(5,b+prev);to(TM.pos);}raw=TM.pos;timerDraw();});
  dial.addEventListener('pointermove',e=>{if(!held)return;const a=at(e);let d=a-prev;if(d>30)d-=60;if(d<-30)d+=60;prev=a;raw=Math.max(0,Math.min(max+5,raw+d));TM.pos=Math.max(5,Math.min(max,raw));to(TM.pos);timerDraw();});
  const drop=()=>{if(held){held=false;TM.pos=TM.goal;timerDraw();}};dial.addEventListener('pointerup',drop);dial.addEventListener('pointercancel',drop);
@@ -611,12 +608,30 @@ async function timerPhoto(file,k){
 /* 아이폰 방해금지 (v20261224-V). 웹앱은 방해금지를 직접 켤 수 없어서, 사용자가 한 번 만들어 둔 단축어 두 개를 이름으로 불러 준다.
    켜 둔 기기에서만 타이머를 시작하고 끝낼 때 단축어 앱이 잠깐 열린다. */
 const HUSH_KEY='noah-note-hush',hushNames={on:'노아 집중 켜기',off:'노아 집중 끄기'};
+const hushDroid=()=>/Android/i.test(navigator.userAgent);
 const hushCan=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 const hushOn=()=>{try{return hushCan()&&localStorage.getItem(HUSH_KEY)==='1';}catch(_){return false;}};
 const openLink=url=>{const a=document.createElement('a');a.href=url;document.body.append(a);a.click();a.remove();};
 const hushRun=k=>openLink('shortcuts://run-shortcut?name='+encodeURIComponent(hushNames[k]));
-function hush(k){if(hushOn())hushRun(k);}
+/* 사진을 찍은 뒤나 일지로 넘어간 뒤에는 손가락이 막 누른 것이 아니라서 아이폰이 단축어를 열지 않을 수 있다.
+   잠깐 기다려도 화면이 그대로면 누를 버튼을 띄운다. */
+let hushWait=0;
+function hush(k){
+ if(!hushOn())return;clearTimeout(hushWait);document.getElementById('dp-hush-go')?.remove();let left=false;const gone=()=>{if(document.hidden)left=true;};document.addEventListener('visibilitychange',gone);hushRun(k);
+ hushWait=setTimeout(()=>{document.removeEventListener('visibilitychange',gone);if(left||document.hidden)return;
+  const b=document.createElement('button');b.type='button';b.id='dp-hush-go';b.className='dp-fly';b.textContent='방해금지 '+(k==='on'?'켜기':'끄기');b.onclick=()=>{b.remove();hushRun(k);};document.body.append(b);hushWait=setTimeout(()=>b.remove(),15000);},1500);
+}
+/* 갤럭시는 '모드 및 루틴'이 앱을 여닫는 것에 맞춰 방해 금지를 켜고 끈다. 웹에서 부를 수는 없어서 만드는 법만 알려 준다. */
+function hushDroidSheet(){
+ const row=(n,t,d)=>'<li><b>'+n+'</b><div><strong>'+t+'</strong><span>'+d+'</span></div></li>';
+ sheet('<section class="dp-hush">'+dpSign('앱을 열면','방해금지도 같이')+'<p>갤럭시에서는 루틴을 한 번만 만들어 두면 돼요.</p><ol>'+
+  row(1,'모드 및 루틴 열기','설정에서 ‘모드 및 루틴’을 열고, 아래 ‘루틴’에서 + 를 눌러요.')+
+  row(2,'이 조건이면','‘앱 실행’을 고르고 NOAH NOTE를 선택해요. 목록에 없으면 브라우저 메뉴에서 이 앱을 먼저 설치해 주세요.')+
+  row(3,'실행','‘방해 금지’를 켜는 것으로 고르고 저장해요.')+
+  '</ol><p class="tip">타이머만이 아니라 NOAH NOTE를 열어 둔 동안 켜지고, 앱에서 나가면 원래대로 돌아가요. 시간이 다 됐다는 알림도 받으려면 방해 금지 설정에서 NOAH NOTE를 예외로 넣어 주세요.</p><div class="dp-acts">'+dpBtn('close','알겠어요','check','main')+'</div></section>','갤럭시 방해금지 같이 켜기',()=>true);document.getElementById('dp-sheet').scrollTop=0;
+}
 function hushSheet(){
+ if(!hushCan()){hushDroidSheet();return;}
  const on=hushOn(),make=(k,n,t)=>'<li><b>'+n+'</b><div><strong>'+hushNames[k]+'</strong><span>‘집중 모드’를 검색해 ‘집중 모드 설정’을 넣고, 방해금지 모드를 '+t+'으로 바꿔요.</span>'+dpBtn('make-'+k,'이름 복사하고 만들기','pen')+'</div></li>';
  sheet('<section class="dp-hush">'+dpSign('타이머를 켜면','방해금지도 같이')+'<p>아이폰에서는 단축어 두 개를 한 번만 만들어 두면 돼요.</p><ol>'+make('on',1,'켬')+make('off',2,'끔')+'<li><b>3</b><div><strong>잘 되는지 보기</strong><span>단축어 앱이 잠깐 열려요. 왼쪽 위 ◀ 를 누르면 돌아와요.</span>'+dpBtn('try','한번 켜 보기','play')+'</div></li></ol><p class="tip">시간이 다 됐다는 알림도 받으려면, 설정의 방해금지 모드에서 NOAH NOTE를 허용해 주세요.</p><div class="dp-acts">'+dpBtn('flip',on?'이제 같이 켜지 않기':'타이머와 같이 켜기','check',on?'':'main')+'</div>'+'<button type="button" class="dp-quiet" data-sd="close">닫기</button></section>','방해금지 같이 켜기',a=>{
   if(a==='try'){hushRun('on');return false;}

@@ -70,3 +70,9 @@ test('app study paints over the plan of that hour in its colour, or carries its 
  const on=api({...book,studyDiary:{}}).plannerView(v);assert.equal(pen(on)[0],pen(on)[1]);assert.doesNotMatch(on,/>암기<\/em>/);
  const off=api({...book,studyDiary:{}}).plannerView({tasks:v.tasks});assert.match(off,/>암기<\/em>/);
 });
+test('목표를 채우고 이어서 한 시간은 제한 없이 쌓이고, 8시간을 넘어도 합계에 들어간다',()=>{
+ const start=1e12,t={duration:24*3600000,open:50*60000,elapsed:50*60000,running:true,startedAt:start};
+ assert.deepEqual({...C.focusReward(t,start+9*3600000)},{minutes:590,complete:true});
+ const H=createRequire(import.meta.url)('../ark-harbor-core.js'),day='2026-12-24',book={arkFocus:{x:{day,minutes:590}}};
+ assert.equal(C.focusStats(book).minutes,590);assert.equal(H.calendar({T:book},day).at(-1).focus,590);
+});

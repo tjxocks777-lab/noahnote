@@ -362,21 +362,22 @@
  }
  /* 공부 타이머 (v20261224-T): 잰 시간과 기록만 맡는다. 화면은 일지의 탁상시계(noah-atelier.js)가 그린다.
     timer = {id, subject, duration, elapsed, running, startedAt, spans, task?:{id,title,day}, shots?:[{id,ar,at,k}]} */
- const TIMER_KEY='noah-ark-focus-v1',MAX_FOCUS=8*3600000;
- const validTimer=t=>!!t&&typeof t.id==='string'&&typeof t.subject==='string'&&Number.isFinite(t.duration)&&t.duration>=60000&&t.duration<=MAX_FOCUS;
+ const TIMER_KEY='noah-ark-focus-v1',MAX_FOCUS=8*3600000,MAX_OPEN=24*3600000;
+ const validTimer=t=>!!t&&typeof t.id==='string'&&typeof t.subject==='string'&&Number.isFinite(t.duration)&&t.duration>=60000&&t.duration<=(t.open?MAX_OPEN:MAX_FOCUS);
  let activeTimer=safeStorage.get(TIMER_KEY),timerSaving=false;
  if(!validTimer(activeTimer))activeTimer=null;
  function timerPut(value){if(value){if(!safeStorage.set(TIMER_KEY,value)){showToast('타이머를 이 기기에 저장하지 못했어요. 화면을 유지해 주세요.');}activeTimer=value;}else{safeStorage.del(TIMER_KEY);activeTimer=null;}updateChip();}
  function clock(ms){const s=Math.ceil(ms/1000),h=Math.floor(s/3600),two=n=>String(n).padStart(2,'0');return (h?h+':':'')+two(Math.floor(s/60)%60)+':'+two(s%60);}
- function updateChip(){const chip=D('ark-focus-chip');if(!chip)return;const on=activeTimer&&D('app-shell')?.style.display!=='none'&&!D('dp-timer')?.getClientRects().length;chip.classList.toggle('on',!!on);if(on){const left=C.remaining(activeTimer,Date.now());chip.textContent=left?'◷ '+clock(left)+(activeTimer.running?' · 공부 중':' · 쉬는 중'):'◷ 시간을 다 채웠어요';}}
+ function updateChip(){const chip=D('ark-focus-chip');if(!chip)return;const on=activeTimer&&D('app-shell')?.style.display!=='none'&&!D('dp-timer')?.getClientRects().length;chip.classList.toggle('on',!!on);if(on){const left=C.remaining(activeTimer,Date.now());chip.textContent=left?'◷ '+clock(activeTimer.open?C.elapsed(activeTimer,Date.now()):left)+(activeTimer.running?' · 공부 중':' · 쉬는 중'):'◷ 시간을 다 채웠어요';}}
  function timerStart(minutes,task){
    const duration=Math.round(minutes)*60000;if(activeTimer||!selected()||!Number.isFinite(duration)||duration<60000||duration>MAX_FOCUS)return null;
    timerPut({id:uuid(),subject:currentSubject,duration,elapsed:0,running:true,startedAt:Date.now(),spans:[],...(task?{task}:{})});return activeTimer;
  }
  function timerPause(){const t=activeTimer,now=Date.now();if(t?.running)timerPut({...t,elapsed:C.elapsed(t,now),running:false,spans:focusSpans(t,now)});}
  function timerResume(){const t=activeTimer;if(t&&!t.running&&C.remaining(t,Date.now())>0)timerPut({...t,startedAt:Date.now(),running:true});}
- /* 시간이 다 된 뒤 이어서 하기: 끝난 때까지를 한 토막으로 접고, 지금부터 minutes 만큼 더 잰다 */
- function timerMore(minutes){const ms=Math.round(minutes)*60000;if(!activeTimer||C.remaining(activeTimer,Date.now())>0||!(ms>=60000)||activeTimer.duration+ms>MAX_FOCUS)return false;timerPause();timerPut({...activeTimer,duration:activeTimer.duration+ms,startedAt:Date.now(),running:true});return true;}
+ /* 시간이 다 된 뒤 이어서 하기: 끝난 때까지를 한 토막으로 접고, 지금부터는 끝낼 때까지 잰다. (v20261224-V)
+    open 에는 처음 정한 목표를 남긴다. 켜 둔 채 잊어버려도 기록이 하루를 넘지는 않는다 */
+ function timerMore(){const t=activeTimer;if(!t||t.open||C.remaining(t,Date.now())>0)return false;timerPause();timerPut({...activeTimer,open:t.duration,duration:MAX_OPEN,startedAt:Date.now(),running:true});return true;}
  /* 사진은 재는 동안 타이머에 달아 두었다가, 끝낼 때 기록과 함께 저장한다 */
  function timerShot(id,shot){if(activeTimer?.id!==id)return false;timerPut({...activeTimer,shots:[...(activeTimer.shots||[]).filter(x=>x.k!==shot.k),shot]});return true;}
  function timerDiscard(){const shots=activeTimer?.shots||[];timerPut(null);for(const x of shots)void AttDB.del(x.id);}
@@ -386,7 +387,7 @@
    timerSaving=true;timerPause();
    const p=activeTimer,r=C.focusReward(p,Date.now()),old=target.arkFocus,had=!!old&&Object.hasOwn(old,t.id);
    if(r.minutes<1){timerSaving=false;return null;}
-   if(!had)target.arkFocus={...old,[t.id]:{day:day(),minutes:r.minutes,complete:r.complete,plannedMinutes:t.duration/60000,spans:p.spans||[],...(p.task?{title:p.task.title}:{}),...(p.shots?.length?{att:p.shots}:{})}};
+   if(!had)target.arkFocus={...old,[t.id]:{day:day(),minutes:r.minutes,complete:r.complete,plannedMinutes:(t.open||t.duration)/60000,spans:p.spans||[],...(p.task?{title:p.task.title}:{}),...(p.shots?.length?{att:p.shots}:{})}};
    try{if(!await persistBlob())throw Error('save');timerPut(null);queueRefresh();return {id:t.id,minutes:target.arkFocus[t.id].minutes,task:t.task||null};}
    catch(_){if(!had&&target.arkFocus)delete target.arkFocus[t.id];return null;}finally{timerSaving=false;}
  }

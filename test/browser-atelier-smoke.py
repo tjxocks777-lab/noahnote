@@ -235,7 +235,7 @@ try:
                     page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='set'")
                     assert page.evaluate("localStorage.getItem('noah-ark-focus-v1')") is None
                     assert page.evaluate('Object.keys(data.arkFocus).length')==2
-                    # Start with a photo, let the time run out, go on for ten more minutes, finish with a photo.
+                    # Start with a photo, let the time run out, go on without a limit, finish with a photo.
                     photo={'name':'a.png','mimeType':'image/png','buffer':base64.b64decode(page.evaluate("(()=>{const c=document.createElement('canvas');c.width=c.height=40;c.getContext('2d').fillRect(5,5,20,20);return c.toDataURL().split(',')[1]})()"))}
                     with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
                     # WebKit cannot keep a Blob in the throw-away storage of a test window (a real Safari can: see the end).
@@ -252,7 +252,7 @@ try:
                     planned=page.evaluate('Ark.timer.get().duration/60000')
                     timer.locator('.tm-mid').dispatch_event('click')
                     page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='run'")
-                    assert page.evaluate('Ark.timer.get().duration/60000')==planned+10
+                    assert page.evaluate('[Ark.timer.get().open/60000,Ark.timer.left()>12*3600000]')==[planned,True]
                     with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
                     chooser.value.set_files(photo)
                     page.wait_for_function("!document.querySelector('.dp-shield,.dp-fly,#dp-timer')&&document.querySelectorAll('.dp-shots img[src]').length==="+('2' if kept else '0'),timeout=30000)

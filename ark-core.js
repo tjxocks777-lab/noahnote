@@ -6,7 +6,7 @@
  const finite=n=>Number.isFinite(+n)?Math.max(0,+n):0;
  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
  function focusStats(book,day){
-   const list=Object.values(obj(book?.arkFocus)).filter(x=>x&&typeof x==='object'&&Number.isFinite(x.minutes)&&x.minutes>=1&&x.minutes<=480&&typeof x.day==='string');
+   const list=Object.values(obj(book?.arkFocus)).filter(x=>x&&typeof x==='object'&&Number.isFinite(x.minutes)&&x.minutes>=1&&x.minutes<=1440&&typeof x.day==='string');
    const selected=day?list.filter(x=>x.day===day):list,minutes=selected.reduce((n,x)=>n+x.minutes,0);
    return {minutes,sessions:selected.length,nm:Math.round(minutes*2)/10,xp:Math.floor(minutes*2)};
  }
@@ -91,7 +91,7 @@
  }
  function elapsed(timer,now){if(!timer)return 0;return clamp(finite(timer.elapsed)+(timer.running?Math.max(0,now-finite(timer.startedAt)):0),0,finite(timer.duration));}
  function remaining(timer,now){return Math.max(0,finite(timer?.duration)-elapsed(timer,now));}
- function focusReward(timer,now){const ms=elapsed(timer,now);return {minutes:Math.floor(ms/60000),complete:ms>=timer.duration};}
+ function focusReward(timer,now){const ms=elapsed(timer,now);return {minutes:Math.floor(ms/60000),complete:ms>=(timer.open||timer.duration)};}
  function voyage(book){const m=metrics(book,''),focus=focusStats(book);let streak=0,best=0,prev=0,bonus=0;for(const d of Object.keys(obj(book?.history)).sort()){const count=Object.values(obj(book.history[d])).reduce((n,v)=>n+finite(v?.done),0);if(!count)continue;const n=Date.parse(d);streak=n-prev===86400000?streak+1:1;prev=n;best=Math.max(best,streak);if(streak%3===0)bonus+=25;}
  const xp=m.allDone*5+m.allCorrect*5+bonus+focus.xp,level=Math.min(100,1+Math.floor(xp/200));return {xp,level,best,focus,done:m.allDone,correct:m.allCorrect};}
  function rooms(level){return [{id:'deck',name:'갑판',level:1,items:['고전 목재','흰 돛','청록 돛']},{id:'library',name:'선상 서재',level:5,items:['참나무 책장','지도 책상','황동 램프']},{id:'cabin',name:'선장실',level:10,items:['남색 침구','별빛 창문','앤티크 나침반']},{id:'observation',name:'전망대',level:20,items:['망원경','별자리 차트','등대 모형']},{id:'garden',name:'온실',level:30,items:['작은 올리브','허브 정원','꽃바구니']}].map(x=>({...x,unlocked:level>=x.level}));}
