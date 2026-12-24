@@ -40,7 +40,7 @@ const RELEASE_HASHES = Object.freeze({
   "ark-chart.webp": "9bfd5a498a6add2e12f59d1d8efaac2c153d45e9e2067b410bfaa6af6e64960f",
   "ark-ocean.webp": "f320c2fbd374dfb9c13c3dc3dcc643e78b68987670728c498d6724fbc2aca486",
   "noah-atelier.css": "a86718f474be292a322109035cf9fd55350ecf3e4402f00c4683f0dc381a5b72",
-  "noah-atelier.js": "2905d11599fbb7ecbbea5ea30da47ad07c4e61803c96ae2bb8f51af1320fc720",
+  "noah-atelier.js": "0e27213b82c669b739a0b4429d54eb6bce84a2a2ee0f7701d82bc0ec24af3d00",
   "pdf-engine-5.6.205.mjs": "0d29c4871eff0b72f3896825f2673ddf7dfbccf815a7095a5d14f5aa68fab0e5",
   "pdf-resources-5.6.205-0.mjs": "256d3e2268ce7cea398ee749637cd986c413f2d128ceef2d612524e90b33e010",
   "pdf-resources-5.6.205-1.mjs": "03d2eddaaa22c25ba5ba3c5c05beaaad7ff2e8c68f19acfdac2cf4a3c6939a77",
@@ -52,7 +52,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "486e53703123d504"
+const RELEASE_ID = "131862ba9313df50"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.
