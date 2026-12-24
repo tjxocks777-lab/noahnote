@@ -131,19 +131,10 @@ function routinePointer(e){const b=e.target.closest('[data-rt-drag]');if(!b||sav
 
 function oldJournal(){const entry=data.journal?.[selected],has=jrHas(entry);if(!has&&selected>todayStr())return '';return '<section class="sd-card sd-old-journal">'+(has?'<h3>기록</h3><div class="sd-old-text">'+E(entry.text||'')+'</div>'+(noteHasVisual(entry)?'<div class="nv" data-jd="'+selected+'"></div>':''):'')+(selected<=todayStr()?btn('legacy-edit',has?'기록 편집':'사진·손글씨 기록'):'')+'</section>'; }
 /* 일간 · 공부 플래너 (v20261224-O)
-   비어 있으면 쪽지 한 장, 공부 중이면 지금 할 것 하나와 10분 표, 다 끝내면 도장.
+   비어 있으면 물음 하나, 공부 중이면 지금 할 것 하나와 10분 표, 다 끝내면 도장.
    화면만 새로 그린다. 할 일·일정·기록은 전과 같은 자리(studyDiary · arkFocus · journal)에서 읽고 쓴다. */
-const pens=['#ff7d66','#3fb56d','#4a9cec','#f2ab1d','#9a78e4','#1fb5ab','#f2699f','#f58a3c'];
-/* 손으로 그린 스티커 (v20261224-P). 장식이라 화면 읽기에서는 뺀다. */
-const doodles={
- star:'<path fill="#ffd23f" d="M20 3c1 0 4 10 5 11s11 1 12 2-8 7-8 9 4 11 3 12-10-6-12-6-10 7-12 6 3-10 3-12-9-8-8-9 10-1 12-2 4-11 5-11z"/><path fill="none" d="M15 21v2m9-2v2m-7 4c2 2 4 2 6 0"/>',
- flower:'<g fill="#ff9ec4"><circle cx="20" cy="10" r="7"/><circle cx="30" cy="17" r="7"/><circle cx="26" cy="29" r="7"/><circle cx="14" cy="29" r="7"/><circle cx="10" cy="17" r="7"/></g><circle cx="20" cy="20" r="6" fill="#ffd23f"/>',
- heart:'<path fill="#ff7d8c" d="M20 35C8 27 3 20 5 12 8 4 17 5 20 13c3-8 12-9 15-1 2 8-3 15-15 23z"/><path fill="none" d="M10 13c0-2 2-4 4-3"/>',
- pencil:'<path fill="#ffc93c" d="m9 26 17-20 8 7-17 20z"/><path fill="#ff8f77" d="m26 6 3-3c2-1 8 4 7 6l-2 4z"/><path fill="#fff1d6" d="M9 26 6 36l11-3z"/><path fill="none" d="m13 29 17-20"/>',
- cloud:'<path fill="#a8dcff" d="M11 31c-9 0-10-11-2-12 0-9 12-12 15-4 7-3 12 3 9 8 5 3 2 8-3 8z"/><path fill="none" d="M15 22v2m8-2v2m-6 3c1 1 3 1 4 0"/>',
- clover:'<g fill="#7fd694"><circle cx="14" cy="13" r="7"/><circle cx="26" cy="13" r="7"/><circle cx="14" cy="24" r="7"/><circle cx="26" cy="24" r="7"/></g><path fill="none" d="M20 19c0 8 1 13 5 18"/>'
-};
-const doodle=(k,cls='')=>'<svg class="dp-doodle '+cls+'" viewBox="0 0 40 40" aria-hidden="true" stroke="#4a4038" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+doodles[k]+'</svg>';
+/* 과목마다 형광펜 한 자루 (v20261224-Q) */
+const pens=['#ffb09e','#9fdcb6','#a6cff5','#ffd957','#cbbaf2','#8fd8d6','#f8b4cf','#ffc88c'];
 let plannerWrite=null;const plannerOpen=new Set();
 const subjectOf=title=>String(title||'').split(' · ')[0].trim();
 /* 과목 색: 공책에 처음 나온 순서대로 하나씩. 공책에 없는 이름은 글자로 정해서 어느 날에 봐도 같다. */
@@ -160,7 +151,7 @@ function plannerNow(v){
  const on=timed.find(t=>t.start<=n&&n<t.end),next=timed.find(t=>t.start>n),t=on||next||left.find(t=>!Number.isFinite(t.start))||timed[0];
  const past=selected<todayStr(),label=past?'못 끝낸 것':!today?'처음 할 것':on||!Number.isFinite(t.start)?'지금 할 것':next?'다음 할 것':'아직 남은 것';
  const [subject,...rest]=String(t.title).split(' · ');
- return '<section class="dp-now" style="--pen:'+t.pen+'">'+doodle('pencil')+'<small>'+label+'</small><strong>'+E(rest.length?rest.join(' · '):subject)+'</strong><p>'+(rest.length?'<b>'+E(subject)+'</b>':'')+(Number.isFinite(t.start)?'<span>'+clock(t.start)+' – '+clock(Math.min(1439,t.end))+'</span>':'')+'</p><div>'+(today?btn('planner-timer','타이머 열기','dp-go'):'')+btn('planner-done','다 했어요','dp-did','data-id="'+E(t.id)+'"')+'</div></section>';
+ return '<section class="dp-now" style="--pen:'+t.pen+'">'+'<small>'+label+'</small><strong>'+E(rest.length?rest.join(' · '):subject)+'</strong><p>'+(rest.length?'<b>'+E(subject)+'</b>':'')+(Number.isFinite(t.start)?'<span>'+clock(t.start)+' – '+clock(Math.min(1439,t.end))+'</span>':'')+'</p><div>'+(today?btn('planner-timer','타이머 열기','dp-go'):'')+btn('planner-done','다 했어요','dp-did','data-id="'+E(t.id)+'"')+'</div></section>';
 }
 function plannerGrid(v,s){
  const map=subjectPens(),plans=effectiveEvents(selected,v).filter(e=>Number.isFinite(timeMins(e.time))).map(e=>({title:e.title,a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+Math.max(10,Number(e.duration)||60)),pen:e.routineId&&/^#[0-9a-f]{6}$/i.test(e.color||'')?'color-mix(in srgb,'+e.color+' 65%,#6b675c)':penOf(e.title,map)})).sort((a,b)=>a.a-b.a);
@@ -171,18 +162,18 @@ function plannerGrid(v,s){
  const known=Math.round(spans.reduce((n,x)=>n+x.b-x.a,0)),label='10분 표. 계획 '+(plans.map(p=>clock(p.a)+' '+p.title).join(', ')||'없음')+'. 공부한 시간 '+spanText(s.minutes)+'.';
  return '<section class="dp-grid"><div role="img" aria-label="'+E(label)+'">'+Array.from({length:to-from},(_,i)=>{const h=from+i;return '<div class="dp-hour"><span>'+h+'</span><div>'+plans.map(x=>cut(x,h,'plan')).join('')+spans.map(x=>cut(x,h,'real')).join('')+'</div></div>';}).join('')+'</div><p class="dp-key"><span><i class="plan"></i>계획</span><span><i class="real"></i>공부한 시간</span></p>'+(s.minutes-known>1?'<small>시각을 모르는 '+spanText(s.minutes-known)+'은 합계에만 있어요.</small>':'')+'</section>';
 }
-function plannerList(v){const list=plannerTasks(v);return '<section class="dp-list"><h3>할 일'+(list.length?' <small>'+list.filter(t=>t.done).length+' / '+list.length+'</small>':'')+'</h3>'+list.map(t=>'<div class="sd-task" style="--pen:'+t.pen+'"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span class="'+(t.done?'done':'')+'">'+(t.title.includes(' · ')?'<b>'+E(subjectOf(t.title))+'</b>'+E(t.title.split(' · ').slice(1).join(' · ')):E(t.title))+'</span></label>'+(Number.isFinite(t.start)?'<small>'+clock(t.start)+'</small>':'')+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="할 일 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
+function plannerList(v){const list=plannerTasks(v);return '<section class="dp-list"><h3>할 일'+(list.length?' <small>'+list.filter(t=>t.done).length+' / '+list.length+'</small>':'')+'</h3>'+list.map(t=>'<div class="sd-task" style="--pen:'+t.pen+'"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span><span class="'+(t.done?'done':'')+'">'+(t.title.includes(' · ')?'<b>'+E(subjectOf(t.title))+'</b>'+E(t.title.split(' · ').slice(1).join(' · ')):E(t.title))+'</span></span></label>'+(Number.isFinite(t.start)?'<small>'+clock(t.start)+'</small>':'')+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="할 일 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
 /* 필름에는 이날 일지에 이미 넣어 둔 사진·손글씨만 건다. 없으면 필름도 없다. */
 function plannerFilm(){const j=data.journal?.[selected],visual=!!j&&noteHasVisual(j),words=String(j?.text||'').trim(),can=selected<=todayStr();if(!visual&&!words)return can?'<div class="dp-photo">'+btn('legacy-edit','사진·손글씨 남기기')+'</div>':'';return '<section class="sd-old-journal dp-keep">'+(visual?'<h3>'+(selected===todayStr()?'오늘의 필름':'이날의 필름')+'</h3><div class="dp-film"><div class="nv" data-jd="'+selected+'"></div></div>':'<h3>기록</h3>')+(words?'<div class="sd-old-text">'+E(j.text)+'</div>':'')+(can?btn('legacy-edit','기록 편집'):'')+'</section>';}
 const plannerFold=(id,label,html)=>'<details class="dp-fold" data-fold="'+id+'" '+(plannerOpen.has(id)?'open':'')+'><summary>'+label+'</summary>'+html+'</details>';
 function plannerView(v,s,time,extra){
  const today=selected===todayStr(),past=selected<todayStr();
- if(plannerEmpty(v,s)&&plannerWrite!==selected&&!routineEdit)return wizard?'':'<div class="dp-desk">'+doodle('flower','a')+doodle('cloud','b')+doodle('star','c')+doodle('clover','d')+'<section class="dp-ask"><strong>'+(past?'이날은 적어 둔 게 없어요':(today?'오늘':'이날')+' 뭐 할지<br>제가 짜 볼까요?')+'</strong><p>'+(past?'그날 한 것을 지금 적어 둘 수도 있어요.':'몇 가지만 고르면 할 일과 시간을 채워 드려요.')+'</p><div>'+(past?'':btn('wizard','좋아요, 짜 주세요','dp-go'))+btn('planner-write',past?'적어 두기':'직접 적을게요','dp-did')+'</div></section></div>';
+ if(plannerEmpty(v,s)&&plannerWrite!==selected&&!routineEdit)return wizard?'':'<section class="dp-ask"><strong>'+(past?'이날은 적어 둔 게 없어요':(today?'오늘':'이날')+' 뭐 할지<br>제가 짜 볼까요?')+'</strong><p>'+(past?'그날 한 것을 지금 적어 둘 수도 있어요.':'몇 가지만 고르면 할 일과 시간을 채워 드려요.')+'</p><div>'+(past?'':btn('wizard','좋아요, 짜 주세요','dp-go'))+btn('planner-write',past?'적어 두기':'직접 적을게요','dp-did')+'</div></section>';
  const list=array(v.tasks),finished=list.length>0&&list.every(t=>t.done),planned=Math.max(0,Number(v.minutes)||0),memo=String(v.memo||'');
- const head=finished?'<section class="dp-stamp">'+doodle('star','a')+doodle('heart','b')+doodle('clover','c')+'<div class="dp-seal" aria-hidden="true"><b>참<br>잘했어요</b><span>'+Number(selected.slice(5,7))+'.'+Number(selected.slice(8))+'</span></div><div><strong>'+(today?'오늘 할 일 끝!':'이날 할 일 끝!')+'</strong><p>할 일 '+list.length+'개'+(s.minutes?' · 공부 '+spanText(s.minutes):'')+(s.done?' · 복습 '+s.done+'문제':'')+'</p></div></section>':plannerNow(v);
+ const head=finished?'<section class="dp-stamp"><div class="dp-seal" aria-hidden="true"><b>참<br>잘했어요</b><span>'+Number(selected.slice(5,7))+'.'+Number(selected.slice(8))+'</span></div><div><strong>'+(today?'오늘 할 일 끝!':'이날 할 일 끝!')+'</strong><p><span>할 일 '+list.length+'개</span>'+(s.minutes?'<span>공부 '+spanText(s.minutes)+'</span>':'')+(s.done?'<span>복습 '+s.done+'문제</span>':'')+'</p></div></section>':plannerNow(v);
  const links=linkedEvents(selected),total=finished?'':'<p class="dp-total"><b>'+spanText(s.minutes)+'</b> 공부했어요'+(planned?' <span>목표 '+spanText(planned)+'</span>':'')+(s.done?' <span>복습 '+s.done+'문제</span>':'')+'</p>'+(planned?'<progress aria-label="목표 공부 시간" value="'+Math.min(s.minutes,planned)+'" max="'+planned+'"></progress>':'');
  return (links.length?'<p class="dp-links">'+links.map(x=>'<span>'+E(x.title)+'</span>').join('')+'</p>':'')+'<div class="dp-spread">'+(head?'<div>'+head+'</div>':'')+'<div>'+plannerGrid(v,s)+total+'</div></div>'+plannerList(v)+plannerFilm()+
- '<label class="dp-line"><span>'+(today?'오늘':'이날')+' 한 줄 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea>'+doodle('heart')+'</label>'+
+ '<label class="dp-line"><span>'+(today?'오늘':'이날')+' 한 줄 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea></label>'+
  plannerFold('time','시간표 · 루틴 고치기',time)+plannerFold('more','우선순위 · 목표 시간 · 만족도',extra);
 }
 /* 화면을 열어 둔 채 시간이 지나면 '지금 할 것'만 바꾼다. 쓰던 글은 건드리지 않는다. */
@@ -282,8 +273,8 @@ function diaryTools(){
  return '<div class="sd-icon-tools" role="group" aria-label="일지 도구">'+icon('layout','속지 선택 · 꾸미기',layoutPicker,'<path d="M4 4h11a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2zM7 4v16M10 9h4M10 13h3"/><path d="m20 3 .7 2.3L23 6l-2.3.7L20 9l-.7-2.3L17 6l2.3-.7z"/>')+icon('wizard','계획 함께 만들기',!!wizard,'<rect x="4" y="5" width="15" height="16" rx="2"/><path d="M8 3v4m7-4v4M4 10h15m-11 5 2 2 4-4m4-10 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>')+'</div>';
 }
 function diaryCustomizer(v,l){return !layoutPicker?'':'<section class="sd-customizer" aria-label="속지 선택 및 꾸미기"><div class="sd-wiz-head"><b>속지 선택 · 꾸미기</b>'+btn('layout','닫기')+'</div><h3>속지 선택</h3><div class="sd-layouts">'+['A','B','C'].map((x,i)=>btn('layout-select',modes[mode][i+1],'sd-layout-card '+x,'data-id="'+x+'" aria-pressed="'+(l===x)+'"')).join('')+'</div>'+decorateHtml(v)+'</section>';}
-/* 손글씨체는 일간 플래너를 처음 열 때만 받는다. 못 받으면 원래 글씨로 보인다. */
-function plannerFonts(){if(document.getElementById('dp-fonts'))return;const l=document.createElement('link');l.id='dp-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Gamja+Flower&family=Poor+Story&display=swap';document.head.append(l);}
+/* 제목은 펜글씨(나눔손글씨 펜), 본문은 고운돋움. 일간 플래너를 처음 열 때만 받는다. 못 받으면 원래 글씨로 보인다. */
+function plannerFonts(){if(document.getElementById('dp-fonts'))return;const l=document.createElement('link');l.id='dp-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap';document.head.append(l);}
 function render(){
  if(!host||!host.isConnected)return;
  if(planner())plannerFonts();

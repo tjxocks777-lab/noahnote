@@ -1730,154 +1730,125 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #study-diary .sd-customizer .sd-custom{background:transparent;border:none;border-top:1px dashed #c8bea6;padding:12px 0 0;margin:0}
 #study-diary .sd-customizer .sd-layouts{margin-bottom:12px}
 @media(max-width:360px){#study-diary .sd-date-tools{gap:3px}#study-diary .sd-icon-tools{gap:1px}#study-diary .sd-date-tools>input{font-size:12px;padding-inline:3px}}
-/* 일지 · 작은 일·주·월과 일간 공부 플래너 (v20261224-O) · 손글씨와 색지 (v20261224-P)
-   색지는 모두 '색 + 바탕(--dp-base)'으로 섞어서 어두운 테마에서도 같은 색이 옅게 비친다. */
-#study-diary{--dp-base:#fffefa;--dp-mix:26%;--dp-memo:58%;--dp-cell:#cfe0ee;--dp-hand:'Poor Story',var(--na-body,var(--font-body,system-ui));--dp-marker:'Gamja Flower','Poor Story',var(--na-body,var(--font-body,system-ui))}
-html[data-theme=dark] #study-diary{--dp-base:#18223a;--dp-mix:30%;--dp-memo:34%;--dp-cell:#3a4d72}
-html[data-tone=black] #study-diary{--dp-base:#161616;--dp-memo:32%;--dp-cell:#3c3c3c}
-#study-diary .sd-nav{justify-content:flex-end;gap:5px;margin:0 4px 8px}
-#study-diary .sd-nav button,#study-diary .sd-nav button:nth-child(n){--c:#ff9c86;flex:0 0 42px;height:42px;min-height:42px;padding:0;border:0;border-radius:52% 48% 55% 45%/48% 54% 46% 52%;background:color-mix(in srgb,var(--c) 34%,var(--dp-base))!important;box-shadow:none!important;transform:none;color:var(--sd-ink)!important;font:400 21px/1 var(--dp-marker)!important}
-#study-diary .sd-nav button:nth-child(2){--c:#ffcb3d}
-#study-diary .sd-nav button:nth-child(3){--c:#62b6f5}
-#study-diary .sd-nav button.active:nth-child(n){background:var(--c)!important;color:#33291f!important;transform:rotate(-5deg)}
-#study-diary .dp-top{display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px}
+/* 일지 · 작은 일·주·월과 일간 공부 플래너 (v20261224-O) · 흰 종이와 형광펜 (v20261224-Q)
+   색은 형광펜에만 쓴다: 날짜, 실제로 공부한 시간, 끝낸 일. 나머지는 글자와 가는 선. */
+#study-diary{--dp-base:#fffefb;--dp-hl:82%;--dp-line:#dedbd3;--dp-ink:#22211f;--dp-text:'Gowun Dodum',var(--font-body,system-ui);--dp-title:'Nanum Pen Script','Gowun Dodum',var(--font-body,system-ui);--dp-yellow:#ffd957}
+html[data-theme=dark] #study-diary{--dp-base:#18223a;--dp-hl:46%;--dp-line:#34415f;--dp-ink:#f1eee6}
+html[data-tone=black] #study-diary{--dp-base:#141414;--dp-hl:46%;--dp-line:#363636;--dp-ink:#f1eee6}
+#study-diary .sd-nav{justify-content:flex-end;gap:0;margin:0 4px 8px}
+#study-diary .sd-nav button,#study-diary .sd-nav button:nth-child(n){flex:0 0 44px;height:44px;min-height:44px;padding:0;border:0;border-radius:0;background:var(--page-bg,var(--dp-base))!important;box-shadow:none!important;transform:none;color:var(--sd-muted)!important;font:400 16px/1 var(--dp-text)!important}
+#study-diary .sd-nav button.active:nth-child(n){background:linear-gradient(transparent 54%,color-mix(in srgb,var(--dp-yellow) var(--dp-hl),transparent) 54% 70%,transparent 70%) center/24px 100% no-repeat,var(--page-bg,var(--dp-base))!important;color:var(--dp-ink)!important;font-weight:700!important}
+#study-diary .dp-top{display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px;background:var(--page-bg,var(--dp-base))}
 #study-diary .dp-top .sd-nav{margin:0}
-#study-diary .dp-top .sd-icon-tools{margin:0;gap:3px}
-#study-diary .dp-top .sd-icon-tools .sd-icon-tool{width:42px;height:42px;min-height:42px;border:0;border-radius:46% 54% 48% 52%;background:color-mix(in srgb,#9a78e4 24%,var(--dp-base))!important;color:var(--sd-ink)}
-#study-diary .dp-top .sd-icon-tools .sd-icon-tool+.sd-icon-tool{background:color-mix(in srgb,#3fb56d 26%,var(--dp-base))!important}
-#study-diary .sd-paper.day.layout-A{--na-body:var(--dp-hand);--na-head:var(--dp-marker);padding:16px 13px 20px;border:0;border-radius:18px 14px 20px 12px;font-family:var(--dp-hand);font-size:16px;line-height:1.4;background:radial-gradient(circle,var(--dp-cell) 1.1px,transparent 1.5px) 5px 5px/17px 17px,var(--dp-base)}
-#study-diary .sd-paper.day.layout-A :is(h3,strong,summary,.dp-go,.dp-did){font-family:var(--dp-marker)!important;font-weight:400;letter-spacing:0}
-#study-diary .sd-paper.day.layout-A .sd-pagehead{border:0;margin:0 0 10px;padding:0}
-#study-diary .sd-paper.day.layout-A .sd-pagehead>button{color:var(--sd-ink)}
-#study-diary .dp-date{position:relative;padding:0 8px;background:linear-gradient(transparent 58%,color-mix(in srgb,#ffd23f 62%,transparent) 58% 88%,transparent 88%)}
-#study-diary .sd-paper.day.layout-A .dp-date strong{display:block;font-size:30px;line-height:1.25;white-space:nowrap}
+#study-diary .dp-top .sd-icon-tools{margin:0;gap:0}
+#study-diary .dp-top .sd-icon-tools .sd-icon-tool{width:44px;height:44px;min-height:44px;border:0;border-radius:0;background:var(--page-bg,var(--dp-base))!important;color:var(--sd-muted)}
+#study-diary .sd-paper.day.layout-A{--na-body:var(--dp-text);--na-head:var(--dp-title);padding:26px 18px 26px;border:0;border-radius:3px;box-shadow:0 1px 2px #2b28200f,0 10px 30px #2b28200d;font-family:var(--dp-text);font-size:15px;line-height:1.55;color:var(--dp-ink);background:var(--dp-base)}
+#study-diary .sd-paper.day.layout-A :is(h3,strong){font-family:var(--dp-title)!important;font-weight:400;letter-spacing:0}
+#study-diary .sd-paper.day.layout-A .sd-pagehead{border:0;margin:0 0 30px;padding:0}
+#study-diary .sd-paper.day.layout-A .sd-pagehead>button{color:var(--sd-muted);font-size:24px}
+#study-diary .dp-date{position:relative;flex:none;padding:0 9px;background:linear-gradient(transparent 56%,color-mix(in srgb,var(--dp-yellow) var(--dp-hl),transparent) 56% 88%,transparent 88%)}
+#study-diary .sd-paper.day.layout-A .dp-date strong{display:block;font-size:38px;line-height:1.05;white-space:nowrap}
 #study-diary .dp-date input[type=date]{position:absolute;inset:-6px 0;width:100%;max-width:none;height:auto;padding:0;opacity:0;cursor:pointer}
-#study-diary .dp-date:focus-within{outline:2px solid #4a9cec;outline-offset:3px;border-radius:6px}
-#study-diary .dp-back{margin:-4px 0 10px;text-align:center}
-#study-diary .dp-back button{min-height:44px;border:0;background:none!important;text-decoration:underline;text-underline-offset:4px}
+#study-diary .dp-date:focus-within{outline:2px solid var(--dp-ink);outline-offset:4px}
+#study-diary .dp-back{margin:-24px 0 18px;text-align:center}
+#study-diary .dp-back button{min-height:44px;border:0;background:none!important;color:var(--sd-muted);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
 #study-diary .sd-paper.day.layout-A~.sd-savebar .sd-primary:disabled{visibility:hidden}
-#study-diary .dp-doodle{position:absolute;width:38px;height:38px;pointer-events:none;overflow:visible}
-/* 큰 버튼 두 가지 */
-#study-diary button.dp-go{min-height:50px;border:0;border-radius:24px 20px 26px 18px;background:var(--pen,#ff7d66)!important;color:#2f2119!important;font-size:22px;word-break:keep-all;box-shadow:0 3px 0 color-mix(in srgb,var(--pen,#ff7d66) 72%,#4a2f22)}
-#study-diary button.dp-go:active{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--pen,#ff7d66) 72%,#4a2f22)}
-#study-diary button.dp-did{min-height:44px;border:0;background:none!important;color:var(--sd-ink);font-size:18px;text-decoration:underline wavy 1.5px color-mix(in srgb,var(--pen,#4a9cec) 85%,transparent);text-underline-offset:5px}
-/* 빈 날: 겹쳐 붙인 색지 */
-#study-diary .dp-desk{position:relative;max-width:350px;margin:22px auto 26px;padding:30px 20px 44px}
-#study-diary .dp-ask{position:relative;padding:38px 14px 22px;border-radius:3px 3px 24px 3px;background:color-mix(in srgb,#ffd83d var(--dp-memo),var(--dp-base));box-shadow:0 5px 12px #5a402020;transform:rotate(-1.5deg);text-align:center}
-#study-diary .dp-desk:before,#study-diary .dp-desk:after{content:'';position:absolute;inset:36px 18px 46px;border-radius:4px;background:color-mix(in srgb,#f2699f 45%,var(--dp-base));transform:rotate(5deg)}
-#study-diary .dp-desk:after{z-index:0;background:color-mix(in srgb,#4a9cec 45%,var(--dp-base));transform:rotate(-6deg)}
-#study-diary .dp-desk .dp-ask{z-index:1}
-#study-diary .dp-ask:before,#study-diary .dp-now:before,#study-diary .dp-grid:before,#study-diary .dp-line:before{content:'';position:absolute;z-index:2;top:-11px;left:calc(50% - 42px);width:84px;height:22px;background:repeating-linear-gradient(90deg,#fff8 0 6px,transparent 6px 12px),repeating-linear-gradient(0deg,#fff8 0 5px,transparent 5px 11px),#ff8fb5;opacity:.92;transform:rotate(-3deg)}
-#study-diary .dp-ask strong{display:block;font-size:31px;line-height:1.25;word-break:keep-all}
-#study-diary .dp-ask p{margin:10px 0 18px;line-height:1.45;word-break:keep-all;text-wrap:balance}
-#study-diary .dp-ask>div{display:grid;gap:6px}
-#study-diary .dp-desk>.dp-doodle{z-index:3}
-#study-diary .dp-desk>.a{top:4px;left:0;width:54px;height:54px;transform:rotate(-12deg)}
-#study-diary .dp-desk>.b{top:6px;right:0;width:58px;height:58px;transform:rotate(8deg)}
-#study-diary .dp-desk>.c{bottom:14px;right:2px;width:56px;height:56px;transform:rotate(14deg)}
-#study-diary .dp-desk>.d{bottom:16px;left:4px;width:44px;height:44px;transform:rotate(-14deg)}
-#study-diary .dp-links{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
-#study-diary .dp-links span{padding:5px 11px;border-radius:12px 9px 13px 8px;background:color-mix(in srgb,#9a78e4 30%,var(--dp-base));overflow-wrap:anywhere}
-#study-diary .dp-links span:nth-child(even){background:color-mix(in srgb,#f58a3c 32%,var(--dp-base))}
+/* 버튼은 먹색 하나와 밑줄 하나 */
+#study-diary button.dp-go{min-height:50px;border:0;border-radius:4px;background:var(--dp-ink)!important;color:var(--dp-base)!important;font:400 16px/1.3 var(--dp-text)!important;word-break:keep-all;box-shadow:none}
+#study-diary button.dp-go:active{opacity:.82}
+#study-diary button.dp-did{min-height:44px;border:0;background:none!important;color:var(--dp-ink);font:400 15px/1.3 var(--dp-text)!important;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:var(--sd-muted);text-underline-offset:6px}
+/* 빈 날 */
+#study-diary .dp-ask{max-width:330px;margin:0 auto;padding:44px 0 58px;text-align:center}
+#study-diary .dp-ask strong{display:block;font-size:41px;line-height:1.12;word-break:keep-all}
+#study-diary .dp-ask p{margin:14px 0 40px;color:var(--sd-muted);word-break:keep-all;text-wrap:balance}
+#study-diary .dp-ask>div{display:grid;gap:8px}
+#study-diary .dp-links{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-12px 0 22px;color:var(--sd-muted)}
+#study-diary .dp-links span{overflow-wrap:anywhere}
 /* 공부하는 중 */
-#study-diary .dp-spread{display:flex;flex-wrap:wrap;gap:24px 13px;align-items:flex-start;margin-top:18px}
-#study-diary .dp-spread>div{flex:1 1 150px}
-#study-diary .dp-now{position:relative;padding:20px 13px 9px;border-radius:4px 4px 24px 4px;background:color-mix(in srgb,var(--pen) 36%,var(--dp-base));box-shadow:0 4px 10px #5a40201f;transform:rotate(-1.2deg)}
-#study-diary .dp-now:before{background:repeating-linear-gradient(135deg,#fff9 0 5px,transparent 5px 12px),#ffc93c}
-#study-diary .dp-now .dp-doodle{top:11px;right:8px;width:34px;height:34px}
-#study-diary .dp-now>small{display:block;font-size:16px;color:var(--sd-ink)}
-#study-diary .dp-now>strong{display:block;margin:9px 0 5px;font-size:29px;line-height:1.16;word-break:keep-all;overflow-wrap:anywhere}
-#study-diary .dp-now p{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center;margin:0 0 13px;overflow-wrap:anywhere}
-#study-diary .dp-now p b{padding:1px 9px;border-radius:10px 12px 9px 13px;background:var(--dp-base);font-weight:400}
-#study-diary .dp-now>div{display:grid;gap:3px}
-#study-diary .dp-grid{position:relative;padding:19px 9px 9px 5px;border-radius:4px 16px 5px 14px;background:color-mix(in srgb,#62b6f5 var(--dp-mix),var(--dp-base));box-shadow:0 4px 10px #5a402014}
-#study-diary .dp-grid:before{background:radial-gradient(circle,#fff 1.6px,transparent 2px) 0 0/9px 9px,#5fc58a;transform:rotate(2deg)}
-#study-diary .dp-hour{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px;align-items:center;font-size:15px}
+#study-diary .dp-spread{display:flex;flex-wrap:wrap;gap:30px 20px;align-items:flex-start}
+#study-diary .dp-spread>div{flex:1 1 140px;min-width:0}
+#study-diary .dp-now>small{display:block;font-size:14px;color:var(--sd-muted)}
+#study-diary .dp-now>strong{display:block;margin:5px 0 8px;font-size:40px;line-height:1.02;word-break:keep-all;overflow-wrap:anywhere}
+#study-diary .dp-now p{display:flex;flex-wrap:wrap;gap:4px 9px;align-items:center;margin:0 0 24px;overflow-wrap:anywhere}
+#study-diary .dp-now p span{color:var(--sd-muted);font-variant-numeric:tabular-nums}
+#study-diary :is(.dp-now p b,.dp-list .sd-task b){padding:0 4px;font-weight:400;background:linear-gradient(transparent 52%,color-mix(in srgb,var(--pen) var(--dp-hl),transparent) 52% 92%,transparent 92%)}
+#study-diary .dp-now>div{display:grid;gap:4px}
+#study-diary .dp-hour{display:grid;grid-template-columns:20px minmax(0,1fr);gap:7px;align-items:center;font-size:13px;color:var(--sd-muted);font-variant-numeric:tabular-nums}
 #study-diary .dp-hour>span{text-align:right}
-#study-diary .dp-hour>div{position:relative;height:25px;overflow:hidden;border:solid var(--dp-cell);border-width:0 1px 1px 0;background:repeating-linear-gradient(90deg,var(--dp-cell) 0 1px,transparent 1px calc(100%/6)),var(--dp-base)}
-#study-diary .dp-hour:first-child>div{border-top-width:1px;border-radius:5px 5px 0 0}
-#study-diary .dp-hour:last-child>div{border-radius:0 0 5px 5px}
-#study-diary .dp-hour i,#study-diary .dp-key i{position:absolute;top:2px;bottom:2px;border-radius:5px 4px 6px 4px}
-#study-diary i.plan{background:repeating-linear-gradient(135deg,var(--pen) 0 2px,transparent 2px 6px),color-mix(in srgb,var(--pen) 18%,transparent)}
-#study-diary i.real{background:var(--pen)}
-#study-diary .dp-key{--pen:#8d7f72;display:flex;flex-wrap:wrap;gap:2px 11px;margin:8px 0 0 26px;font-size:15px}
-#study-diary .dp-key span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-#study-diary .dp-key i{position:static;width:18px;height:12px}
-#study-diary .dp-grid>small{display:block;margin:6px 0 0 26px;font-size:14px;color:var(--sd-ink);word-break:keep-all}
-#study-diary .dp-total{margin:15px 4px 7px;word-break:keep-all;line-height:1.45}
-#study-diary .dp-total b{font:400 26px/1 var(--dp-marker)}
-#study-diary .dp-total span{display:inline-block;margin-right:6px;color:var(--sd-muted)}
-#study-diary .dp-total+progress{display:block;appearance:none;width:calc(100% - 8px);height:13px;margin:0 4px;border:0;border-radius:8px;overflow:hidden;background:color-mix(in srgb,#f2699f 24%,var(--dp-base))}
-#study-diary .dp-total+progress::-webkit-progress-bar{background:color-mix(in srgb,#f2699f 24%,var(--dp-base))}
-#study-diary .dp-total+progress::-webkit-progress-value{border-radius:8px;background:repeating-linear-gradient(135deg,#fff5 0 5px,transparent 5px 11px),#f2699f}
-#study-diary .dp-total+progress::-moz-progress-bar{border-radius:8px;background:#f2699f}
-#study-diary .dp-list{margin-top:24px}
-#study-diary .dp-list h3{background:none!important;padding:0;margin:0 0 8px;font-size:25px;line-height:1.2}
-#study-diary .dp-list h3 small{font:400 17px var(--dp-hand);color:var(--sd-muted)}
-#study-diary .dp-list .sd-task{gap:4px;min-height:48px;margin:0 0 7px;padding:2px 2px 2px 11px;border:0;border-radius:15px 11px 17px 9px;background:color-mix(in srgb,var(--pen) 25%,var(--dp-base))}
-#study-diary .dp-list .sd-task:nth-of-type(even){border-radius:10px 16px 11px 18px}
-#study-diary .dp-list .sd-task label{gap:10px;overflow-wrap:break-word;line-height:1.45;padding:6px 0;font-size:17px;word-break:keep-all;cursor:pointer}
-#study-diary .dp-list .sd-task input{appearance:none;display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;margin:0;border:2.5px solid var(--pen);border-radius:46% 54% 50% 50%/54% 47% 53% 46%;background:var(--dp-base)}
-#study-diary .dp-list .sd-task input:checked{background:var(--pen)}
-#study-diary .dp-list .sd-task input:checked:after{content:'';width:6px;height:12px;margin-top:-3px;border:solid #2f2119;border-width:0 3px 3px 0;border-radius:2px;transform:rotate(42deg)}
-#study-diary .dp-list .sd-task input:focus-visible{outline:2px solid #4a9cec;outline-offset:2px}
-#study-diary .dp-list .sd-task b{display:inline-block;margin-right:6px;line-height:1.3;padding:1px 8px;border-radius:9px 12px 8px 13px;background:color-mix(in srgb,var(--pen) 42%,var(--dp-base));font-weight:400}
-#study-diary .dp-list .sd-task .done{color:var(--sd-ink);opacity:.72;text-decoration:line-through 2px var(--pen)}
-#study-diary .dp-list .sd-task>small{font-size:15px;color:var(--sd-ink)}
-#study-diary .dp-list button.sd-remove{width:36px;min-height:44px;background:none!important;color:var(--sd-ink);opacity:.6}
-#study-diary .dp-list .sd-add{margin:10px 0 0}
-#study-diary .dp-list .sd-add input{min-height:46px;padding:8px 13px;border:2px dashed color-mix(in srgb,#9a78e4 65%,var(--dp-base));border-radius:15px 11px 17px 9px;background:none!important;font-size:17px}
-#study-diary .dp-list .sd-add button{flex-basis:46px;min-height:46px;border:0;border-radius:50% 46% 52% 48%;background:#9a78e4!important;color:#fff!important;font-size:23px;line-height:1}
+#study-diary .dp-hour>div{position:relative;height:27px;overflow:hidden;border-bottom:1px solid var(--dp-line);background:repeating-linear-gradient(90deg,var(--dp-line) 0 1px,transparent 1px calc(100%/6)) 0 100%/100% 6px no-repeat}
+#study-diary .dp-hour:first-child>div{border-top:1px solid var(--dp-line)}
+#study-diary .dp-hour i,#study-diary .dp-key i{position:absolute}
+#study-diary i.plan{z-index:1;bottom:0;height:3px;background:color-mix(in srgb,var(--pen) 72%,var(--dp-ink))}
+#study-diary i.real{top:5px;bottom:5px;background:color-mix(in srgb,var(--pen) calc(var(--dp-hl) + 12%),transparent)}
+#study-diary .dp-key{--pen:#ffd957;display:flex;flex-wrap:wrap;gap:0 14px;margin:9px 0 0 27px;font-size:13px;color:var(--sd-muted)}
+#study-diary .dp-key span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#study-diary .dp-key i{position:static;width:18px}
+#study-diary .dp-key i.real{height:11px}
+#study-diary .dp-grid>small{display:block;margin:6px 0 0 27px;font-size:13px;color:var(--sd-muted);word-break:keep-all}
+#study-diary .dp-total{margin:18px 0 8px 27px;word-break:keep-all;color:var(--sd-muted);line-height:1.5}
+#study-diary .dp-total b{font:400 35px/1 var(--dp-title);color:var(--dp-ink)}
+#study-diary .dp-total span{display:inline-block;margin-right:6px}
+#study-diary .layout-A.day progress{display:block;appearance:none;width:100%;height:3px;border:0;border-radius:0;background:var(--dp-line)}
+#study-diary .layout-A.day progress::-webkit-progress-bar{background:var(--dp-line)}
+#study-diary .layout-A.day progress::-webkit-progress-value{border-radius:0;background:var(--dp-ink)}
+#study-diary .layout-A.day progress::-moz-progress-bar{border-radius:0;background:var(--dp-ink)}
+#study-diary .layout-A.day .dp-total+progress{width:calc(100% - 27px);margin-left:27px}
+/* 할 일: 끝내면 형광펜이 그어진다 */
+#study-diary .dp-list{margin-top:44px}
+#study-diary .sd-paper.day.layout-A :is(.dp-list h3,.dp-keep h3,.dp-line>span){margin:0 0 8px;padding:0;background:none!important;font:400 29px/1.2 var(--dp-title)!important}
+#study-diary .dp-list h3 small{margin-left:3px;font:400 14px var(--dp-text);color:var(--sd-muted);font-variant-numeric:tabular-nums}
+#study-diary .dp-list .sd-task{gap:4px;min-height:54px;margin:0;padding:0;border:0;border-top:1px solid var(--dp-line);border-radius:0;background:none}
+#study-diary .dp-list .sd-task label{gap:13px;padding:9px 0;font-size:16px;line-height:1.6;word-break:keep-all;overflow-wrap:break-word;cursor:pointer}
+#study-diary .dp-list .sd-task input{appearance:none;display:grid;place-items:center;width:20px;height:20px;flex:0 0 20px;margin:0;border:1px solid var(--dp-ink);border-radius:2px;background:none}
+#study-diary .dp-list .sd-task input:checked:after{content:'';width:6px;height:12px;margin-top:-4px;border:solid var(--dp-ink);border-width:0 2px 2px 0;transform:rotate(40deg)}
+#study-diary .dp-list .sd-task input:focus-visible{outline:2px solid var(--dp-ink);outline-offset:3px}
+#study-diary .dp-list .sd-task b{margin-right:7px}
+#study-diary .dp-list .sd-task .done{padding:0 4px;color:var(--dp-ink);opacity:1;text-decoration:none;background:linear-gradient(transparent 52%,color-mix(in srgb,var(--pen) var(--dp-hl),transparent) 52% 92%,transparent 92%);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#study-diary .dp-list .sd-task .done b{padding:0;background:none}
+#study-diary .dp-list .sd-task>small{font-size:14px;color:var(--sd-muted);font-variant-numeric:tabular-nums}
+#study-diary .dp-list button.sd-remove{width:36px;min-height:44px;background:none!important;color:var(--sd-muted);font-weight:400}
+#study-diary .dp-list .sd-add{margin:0;gap:0;border:solid var(--dp-line);border-width:1px 0}
+#study-diary .dp-list .sd-add input{min-height:54px;padding:8px 0 8px 33px;border:0;border-radius:0;background:none!important;font-size:16px}
+#study-diary .dp-list .sd-add button{flex:0 0 44px;min-height:54px;border:0;background:none!important;color:var(--dp-ink)!important;font-size:22px;font-weight:400;line-height:1}
 /* 다 끝낸 날 */
-#study-diary .dp-stamp{position:relative;display:flex;flex-direction:column;align-items:center;gap:15px;padding:12px 2px 0;text-align:center}
-#study-diary .dp-stamp strong{font-size:27px;line-height:1.2;word-break:keep-all}
-#study-diary .dp-stamp p{margin:5px 0 0;line-height:1.4;word-break:keep-all;text-wrap:balance}
-#study-diary .dp-seal{--s:#e8543f;position:relative;display:grid;place-content:center;justify-items:center;gap:3px;width:112px;height:112px;border:3.5px solid var(--s);border-radius:50%;outline:1.5px solid var(--s);outline-offset:-10px;background:color-mix(in srgb,#ffd23f 26%,transparent);color:color-mix(in srgb,var(--s) 85%,var(--sd-ink));transform:rotate(-11deg)}
-#study-diary .dp-seal b{font:400 22px/1.02 var(--dp-marker)}
-#study-diary .dp-seal span{font-size:15px;line-height:1}
-#study-diary .dp-stamp>.a{top:0;left:calc(50% - 84px);transform:rotate(-14deg)}
-#study-diary .dp-stamp>.b{top:14px;left:calc(50% + 48px);width:32px;height:32px;transform:rotate(14deg)}
-#study-diary .dp-stamp>.c{top:94px;left:calc(50% + 46px);width:32px;height:32px}
-#study-diary .dp-keep{margin-top:24px;background:none!important;border:0}
-#study-diary .dp-keep h3{padding:0 5px;font-size:25px;line-height:1.2;background:linear-gradient(transparent 58%,color-mix(in srgb,#62d0b8 60%,transparent) 58% 90%,transparent 90%)!important}
-#study-diary .dp-keep>button{margin-top:12px;border:0;border-radius:14px 11px 16px 10px;background:color-mix(in srgb,#1fb5ab 28%,var(--dp-base))!important}
-#study-diary .dp-film{padding:20px 11px;border-radius:9px;background:repeating-linear-gradient(90deg,#ff8fb5 0 9px,transparent 9px 20px,#ffd23f 20px 29px,transparent 29px 40px,#7fd694 40px 49px,transparent 49px 60px,#7cc4ff 60px 69px,transparent 69px 80px) 6px 6px/80px 8px repeat-x,repeating-linear-gradient(90deg,#7cc4ff 0 9px,transparent 9px 20px,#7fd694 20px 29px,transparent 29px 40px,#ffd23f 40px 49px,transparent 49px 60px,#ff8fb5 60px 69px,transparent 69px 80px) 6px calc(100% - 6px)/80px 8px repeat-x,#3a3340;transform:rotate(-.7deg);overflow:hidden}
-#study-diary .dp-film .nv{border-radius:5px;background:#fffdf7;overflow:hidden}
-#study-diary .dp-photo{margin-top:18px}
-#study-diary .dp-photo button{min-height:46px;padding:7px 15px;border:0;border-radius:15px 11px 17px 9px;background:color-mix(in srgb,#1fb5ab 28%,var(--dp-base))!important}
-#study-diary .dp-line{position:relative;display:block;margin:30px 0 20px;padding:18px 14px 12px;border-radius:4px 4px 22px 4px;background:color-mix(in srgb,#ff9cc0 34%,var(--dp-base));transform:rotate(.5deg)}
-#study-diary .dp-line:before{left:20px;background:repeating-linear-gradient(135deg,#fff9 0 4px,transparent 4px 10px),#7cc4ff}
-#study-diary .dp-line>span{font:400 23px/1.2 var(--dp-marker)}
-#study-diary .dp-line small{margin-left:4px;font:400 15px var(--dp-hand);color:var(--sd-ink)}
-#study-diary .dp-line .dp-doodle{top:10px;right:12px;width:30px;height:30px}
-#study-diary .dp-line textarea{min-height:36px;margin-top:5px;padding:0 2px;border:0;border-bottom:2px dotted color-mix(in srgb,#f2699f 70%,var(--dp-base));border-radius:0;background:none!important;resize:none;line-height:28px;font-size:18px;field-sizing:content}
-#study-diary .dp-fold{margin:0 0 8px!important;border:0!important;border-radius:15px 11px 17px 9px;background:color-mix(in srgb,#f58a3c 24%,var(--dp-base))!important;overflow:hidden}
-#study-diary .dp-fold+.dp-fold{border-radius:11px 17px 10px 16px;background:color-mix(in srgb,#9a78e4 24%,var(--dp-base))!important}
-#study-diary .dp-fold>summary{display:flex;align-items:center;min-height:48px;padding:0 8px 0 14px;cursor:pointer;font-size:19px;list-style:none}
+#study-diary .dp-stamp{display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
+#study-diary .dp-stamp strong{font-size:34px;line-height:1.1;word-break:keep-all}
+#study-diary .dp-stamp p{margin:6px 0 0;color:var(--sd-muted);word-break:keep-all}
+#study-diary .dp-stamp p span{display:inline-block;margin:0 4px}
+#study-diary .dp-seal{--s:#c23f2c;display:grid;place-content:center;justify-items:center;gap:4px;width:116px;height:116px;border:2px solid var(--s);border-radius:50%;outline:1px solid var(--s);outline-offset:-8px;color:var(--s);transform:rotate(-9deg)}
+html:is([data-theme=dark],[data-tone=black]) #study-diary .dp-seal{--s:#f0897a}
+#study-diary .dp-seal b{font:400 29px/.92 var(--dp-title)}
+#study-diary .dp-seal span{font-size:13px;line-height:1;letter-spacing:.04em}
+#study-diary .dp-keep{margin-top:44px;background:none!important;border:0}
+#study-diary .dp-film{padding:17px 8px;border-radius:2px;background:repeating-linear-gradient(90deg,#f3f0e8 0 7px,transparent 7px 16px) 5px 6px/calc(100% - 10px) 5px no-repeat,repeating-linear-gradient(90deg,#f3f0e8 0 7px,transparent 7px 16px) 5px calc(100% - 6px)/calc(100% - 10px) 5px no-repeat,#201f1d;overflow:hidden}
+#study-diary .dp-film .nv{border-radius:1px;background:#fffefb;overflow:hidden}
+#study-diary :is(.dp-photo,.dp-keep)>button{min-height:46px;padding:7px 0;border:0;background:none!important;color:var(--dp-ink);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:var(--sd-muted);text-underline-offset:6px}
+#study-diary .dp-photo{margin-top:12px}
+#study-diary .dp-keep>button{margin-top:4px}
+#study-diary .dp-line{display:block;margin:34px 0 44px}
+#study-diary .dp-line small{margin-left:4px;font:400 14px var(--dp-text);letter-spacing:0;color:var(--sd-muted)}
+#study-diary .dp-line textarea{min-height:42px;margin-top:4px;padding:6px 0;border:0;border-bottom:1px solid var(--dp-ink);border-radius:0;background:none!important;resize:none;line-height:28px;font-size:16px;field-sizing:content}
+#study-diary .dp-line textarea:focus-visible{outline:0;border-bottom-width:2px}
+#study-diary .dp-fold{margin:0!important;padding:0;border:0!important;border-top:1px solid var(--dp-line)!important;border-radius:0;background:none!important}
+#study-diary .dp-fold:last-of-type{border-bottom:1px solid var(--dp-line)!important}
+#study-diary .dp-fold>summary{display:flex;align-items:center;min-height:54px;padding:0;cursor:pointer;font:400 15px var(--dp-text);list-style:none}
 #study-diary .dp-fold>summary::-webkit-details-marker{display:none}
-#study-diary .dp-fold>summary:after{content:'+';margin-left:auto;padding:0 8px;font-size:24px}
+#study-diary .dp-fold>summary:after{content:'+';width:44px;margin-left:auto;text-align:center;font-size:20px;color:var(--sd-muted)}
 #study-diary .dp-fold[open]>summary:after{content:'−'}
-#study-diary .dp-fold>:not(summary){margin-inline:12px}
-#study-diary .dp-fold h3{font-size:19px;background:none!important;padding:0}
-#study-diary .dp-fold :is(small,.sd-field span,.sd-event>span:first-child,.sd-rt-clock span){font-size:14px;color:var(--sd-ink)}
-#study-diary .dp-fold .sd-rt-clock span{font-size:13px}
-#study-diary .dp-fold .sd-routine-shelf{border:0;border-radius:15px 11px 17px 9px;background:color-mix(in srgb,#ffd83d 36%,var(--dp-base))!important;box-shadow:none}
-#study-diary .dp-fold :is(input:not([type=checkbox]):not([type=color]),textarea,select,.sd-add button,.sd-rt-heading button){border:0;border-radius:12px 9px 13px 8px;background-color:var(--dp-base)!important}
-#study-diary .dp-fold .sd-rt-event.manual{border:0;border-left:4px solid #4a9cec;border-radius:7px;background:#d7ebfd}
-#study-diary .dp-fold .sd-mood button{color:#e79a10;font-size:29px;background:none!important}
-/* 질문으로 계획 짜기도 같은 색지로 */
-#study-diary .layout-A.day .sd-wizard{padding:16px 13px;border:0;border-radius:6px 6px 24px 6px;background:color-mix(in srgb,#62d0b8 28%,var(--dp-base))!important}
-#study-diary .layout-A.day .sd-wizard .sd-wiz-head b{font:400 20px var(--dp-marker)}
-#study-diary .layout-A.day .sd-wizard .sd-wiz-head button{border:0;border-radius:14px 11px 16px 10px;background:var(--dp-base)!important}
-#study-diary .layout-A.day :is(.sd-wizard,.dp-fold) progress{appearance:none;width:100%;height:12px;border:0;border-radius:8px;overflow:hidden;background:var(--dp-base)}
-#study-diary .layout-A.day :is(.sd-wizard,.dp-fold) progress::-webkit-progress-bar{background:var(--dp-base)}
-#study-diary .layout-A.day :is(.sd-wizard,.dp-fold) progress::-webkit-progress-value{border-radius:8px;background:#f2699f}
-#study-diary .layout-A.day :is(.sd-wizard,.dp-fold) progress::-moz-progress-bar{background:#f2699f}
-#study-diary .layout-A.day .sd-wizard h3{word-break:keep-all;font-size:25px;line-height:1.25;background:none!important}
-#study-diary .layout-A.day .sd-wizard :is(small,label,.sd-plan-preview span,.sd-plan-notice){font-size:15px;color:var(--sd-ink)}
-#study-diary .layout-A.day .sd-wiz-options button{--c:#ff9c86;min-height:52px;border:0;border-radius:15px 11px 17px 9px;background:color-mix(in srgb,var(--c) 46%,var(--dp-base))!important;font-size:17px}
-#study-diary .layout-A.day .sd-wiz-options button:nth-child(4n+2){--c:#ffcb3d}
-#study-diary .layout-A.day .sd-wiz-options button:nth-child(4n+3){--c:#62b6f5}
-#study-diary .layout-A.day .sd-wiz-options button:nth-child(4n){--c:#b49af0}
-@media(max-width:430px){html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary .sd-paper.day.layout-A{padding-inline:9px}html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary .sd-paper.day.layout-A .dp-date strong{font-size:22px}html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary .dp-desk{padding-inline:9px}html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary .dp-ask strong{font-size:24px}html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary button.dp-go{padding-inline:4px;font-size:20px}}
-@media(max-width:360px){html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task>small{position:absolute;right:42px;bottom:3px}html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task:has(>small){position:relative;padding-bottom:17px}html[style*="--fs: 1.25"] #study-diary .dp-top :is(.sd-nav button:nth-child(n),.sd-icon-tools .sd-icon-tool){width:38px;flex-basis:38px;height:42px}}
+#study-diary .sd-paper.day.layout-A .dp-fold h3{padding:0;background:none!important;font-size:25px}
+#study-diary .dp-fold :is(small,.sd-field span,.sd-event>span:first-child){font-size:14px;color:var(--sd-muted)}
+#study-diary .dp-fold .sd-rt-clock span{font-size:13px;color:var(--sd-muted)}
+#study-diary .dp-fold .sd-routine-shelf{padding-inline:0;border:0;border-radius:0;background:none!important;box-shadow:none}
+#study-diary .dp-fold :is(input:not([type=checkbox]):not([type=color]),textarea,select,.sd-add button,.sd-rt-heading button){border:1px solid var(--dp-line);border-radius:3px;background-color:var(--dp-base)!important}
+#study-diary .dp-fold .sd-rt-event.manual{border:0;border-left:3px solid #e0b52f;border-radius:0;background:color-mix(in srgb,var(--dp-yellow) 26%,var(--dp-base));color:var(--dp-ink);box-shadow:none}
+#study-diary .dp-fold .sd-mood button{background:none!important;color:var(--dp-ink);font-size:25px}
+/* 질문으로 계획 짜기 */
+#study-diary .layout-A.day .sd-wizard{padding:0 0 10px;border:0;background:none!important}
+#study-diary .layout-A.day .sd-wizard .sd-wiz-head b{font:400 15px var(--dp-text);color:var(--sd-muted)}
+#study-diary .layout-A.day .sd-wizard .sd-wiz-head button{border:0;background:none!important;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+#study-diary .layout-A.day .sd-wizard h3{margin:22px 0 18px;padding:0;background:none!important;font-size:34px;line-height:1.12;word-break:keep-all}
+#study-diary .layout-A.day .sd-wizard :is(small,label,.sd-plan-preview span,.sd-plan-notice){font-size:14px;color:var(--sd-muted)}
+#study-diary .layout-A.day .sd-wiz-options button{min-height:54px;border:1px solid var(--dp-line);border-radius:4px;background:none!important;color:var(--dp-ink);font-size:16px}
+#study-diary .layout-A.day .sd-wiz-options button:is(:active,[aria-pressed=true],.active){border-color:var(--dp-ink);background:color-mix(in srgb,var(--dp-yellow) var(--dp-hl),transparent)!important}
+@media(max-width:430px){html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary .sd-paper.day.layout-A{padding-inline:12px}html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary .sd-paper.day.layout-A .dp-date strong{font-size:31px}html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary .dp-ask strong{font-size:35px}}
+@media(max-width:360px){html[style*="--fs: 1.25"] #study-diary .dp-date{padding:0 4px}html[style*="--fs: 1.25"] #study-diary .sd-paper.day.layout-A .dp-date strong{font-size:27px}html[style*="--fs: 1.25"] #study-diary .dp-top :is(.sd-nav button:nth-child(n),.sd-icon-tools .sd-icon-tool){width:38px;flex-basis:38px}html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task{position:relative}html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task:has(>small) label{padding-bottom:30px}html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task>small{position:absolute;left:37px;bottom:7px}}
