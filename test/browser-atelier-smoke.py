@@ -606,6 +606,57 @@ try:
             assert page.locator('#nn-tools-picker').is_visible()
             assert page.locator('#subject-list .na-book').count()==1
             page.close()
+        # 공책 꾸미기 (v20261225-R): 내 그림을 넣어 만든 표지가 새로 열어도 남고, 학습 기록은 그대로여야 한다.
+        page=b.new_page(viewport={'width':390,'height':780},service_workers='block',reduced_motion='reduce')
+        errors=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        # 웹킷은 넣은 그림의 blob: 주소도 이 가로채기를 거친다. 막으면 그림을 열 수 없다.
+        page.route('**/*',lambda r:r.continue_() if r.request.url.startswith((base,'blob:'+base)) else r.abort())
+        page.goto(base)
+        page.wait_for_function('dataReady===true')
+        page.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
+        if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+        page.locator('#rescue summary').click()
+        page.locator('#na-create').click()
+        page.locator('.nc-entry').click()
+        page.wait_for_function("document.querySelectorAll('.nc [data-art]').length===14")
+        picture=base64.b64decode(page.evaluate("()=>{const c=document.createElement('canvas');c.width=300;c.height=400;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,300,400);x.fillStyle='#2a9d6f';x.fillRect(100,100,100,150);return c.toDataURL('image/png').split(',')[1]}"))
+        page.locator('.nc input[type=file]').set_input_files({'name':'mine.png','mimeType':'image/png','buffer':picture})
+        page.locator('.nc [data-cut]').wait_for()
+        # 흰 배경은 지워지고 그림만 남는다: 300x400 이던 그림이 100x150 비율이 된다.
+        assert page.locator('.nc-stage .nc-ar img').evaluate('async e=>{await e.decode();return Math.abs(e.naturalHeight/e.naturalWidth-1.5)<.05}')
+        page.locator('[data-next]').click()
+        page.locator('.nc [data-auto]').first.wait_for()
+        page.locator('.nc [data-pal="7"]').click()
+        page.locator('[data-next]').click()
+        page.locator('.nc [data-paper=corn]').click()
+        page.locator('.nc [data-font=book]').click()
+        page.locator('[data-next]').click()
+        page.locator('[data-next]').click()
+        assert page.locator('.nc-msg').inner_text()=='공책 이름을 적어 주세요.'
+        page.locator('#nc-name').fill('<b>꾸민 공책')
+        page.locator('#nc-exam').fill(page.evaluate("addDays(todayStr(),30)"))
+        page.locator('[data-next]').click()
+        page.locator('.nc [data-open]').click()
+        page.wait_for_function("!document.querySelector('#nc-dialog').open && currentSubject==='<b>꾸민 공책'")
+        shell=page.locator('#app-shell')
+        assert shell.get_attribute('data-na-paper')=='corn' and shell.get_attribute('data-na-interior')=='batang' and shell.get_attribute('data-nc')=='1'
+        assert page.locator('#switch-subject-btn .nc-mark').count()==1
+        assert 'D-30' in page.locator('.top').inner_text().replace(' ','')
+        # 설정에서 과목 이름을 바꿔도 꾸민 표지가 따라온다.
+        page.evaluate("document.getElementById('pf-subj').value='새 이름';document.getElementById('pf-subj-save').click()")
+        page.wait_for_function("currentSubject==='새 이름'")
+        assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem('noah-atelier-v7-appearance'))).join()")=='새 이름'
+        page.wait_for_function("new Promise(ok=>{const r=indexedDB.open('noah-note-cover',1);r.onsuccess=()=>{const g=r.result.transaction('pic').objectStore('pic').getAllKeys();g.onsuccess=()=>{r.result.close();ok(g.result.join()==='새 이름')}}})")
+        page.reload()
+        page.wait_for_function('dataReady===true')
+        if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+        page.locator('#subject-list .nc-bk .nc-ar img').wait_for()
+        assert page.locator('#subject-list .nc-nm').count()==1 and page.locator('#subject-list .nc-nm b').count()==0
+        assert page.evaluate("!JSON.stringify(JSON.parse(localStorage.getItem('noah-note-srs-data')||'{}')).includes('data:image')")
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        assert errors==[],errors
+        page.close()
         b.close()
         if engine=='webkit':
             # The installed app has lasting storage: there a timer photo must be compressed, kept and read back.
