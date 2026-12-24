@@ -622,18 +622,20 @@ function hush(k){
   const b=document.createElement('button');b.type='button';b.id='dp-hush-go';b.className='dp-fly';b.textContent='방해금지 '+(k==='on'?'켜기':'끄기');b.onclick=()=>{b.remove();hushRun(k);};document.body.append(b);hushWait=setTimeout(()=>b.remove(),15000);},1500);
 }
 /* 갤럭시는 '모드 및 루틴'이 앱을 여닫는 것에 맞춰 방해 금지를 켜고 끈다. 웹에서 부를 수는 없어서 만드는 법만 알려 준다. */
+const hushRow=(n,t,d,b='')=>'<li><b>'+n+'</b><div><strong>'+t+'</strong><span>'+d+'</span>'+b+'</div></li>',hushTip=(...a)=>'<ul class="tip">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+/* 안내 머리: 타이머의 팻말과 겹쳐 보이지 않게, 끈 없이 잠든 탁상시계를 그린다 (v20261224-X) */
+const hushHead=(when,sub)=>'<header><svg viewBox="0 0 170 104" aria-hidden="true"><path class="gold" d="M143 13a20 20 0 1 0 16 31a17 17 0 0 1-16-31z" transform="translate(3 3)"/><path class="l" d="M143 13a20 20 0 1 0 16 31a17 17 0 0 1-16-31z"/><path class="l" d="M61 90l-6 8M101 90l6 8"/><g transform="rotate(-35 81 60)"><path class="gold" d="M66 23a16 16 0 0 1 32 0z"/><path class="l" d="M65 21a16 16 0 0 1 32 0z"/></g><g transform="rotate(35 81 60)"><path class="gold" d="M66 23a16 16 0 0 1 32 0z"/><path class="l" d="M65 21a16 16 0 0 1 32 0z"/></g><circle class="gold" cx="84" cy="63" r="35"/><circle class="l face" cx="81" cy="60" r="35"/><circle class="l thin" cx="81" cy="60" r="28"/><path class="l" d="M64 58q5 5 10 0M88 58q5 5 10 0M77 70q4 3 8 0"/><path class="l thin" d="M24 47h11l-11 13h11M8 26h8l-8 9h8"/></svg><h2>'+when+' <mark>방해금지</mark>도 같이</h2><p>'+sub+'</p></header>';
 function hushDroidSheet(){
- const row=(n,t,d)=>'<li><b>'+n+'</b><div><strong>'+t+'</strong><span>'+d+'</span></div></li>';
- sheet('<section class="dp-hush">'+dpSign('앱을 열면','방해금지도 같이')+'<p>갤럭시에서는 루틴을 한 번만 만들어 두면 돼요.</p><ol>'+
-  row(1,'모드 및 루틴 열기','설정에서 ‘모드 및 루틴’을 열고, 아래 ‘루틴’에서 + 를 눌러요.')+
-  row(2,'이 조건이면','‘앱 실행’을 고르고 NOAH NOTE를 선택해요. 목록에 없으면 브라우저 메뉴에서 이 앱을 먼저 설치해 주세요.')+
-  row(3,'실행','‘방해 금지’를 켜는 것으로 고르고 저장해요.')+
-  '</ol><p class="tip">타이머만이 아니라 NOAH NOTE를 열어 둔 동안 켜지고, 앱에서 나가면 원래대로 돌아가요. 시간이 다 됐다는 알림도 받으려면 방해 금지 설정에서 NOAH NOTE를 예외로 넣어 주세요.</p><div class="dp-acts">'+dpBtn('close','알겠어요','check','main')+'</div></section>','갤럭시 방해금지 같이 켜기',()=>true);document.getElementById('dp-sheet').scrollTop=0;
+ sheet('<section class="dp-hush">'+hushHead('앱을 열면','갤럭시에서 루틴을 한 번만 만들어 두면 돼요.')+'<ol>'+
+  hushRow(1,'설정에서 <mark>모드 및 루틴</mark> 열기','아래쪽 ‘루틴’에서 + 를 눌러요.')+
+  hushRow(2,'조건은 <mark>앱 실행</mark>','NOAH NOTE를 골라요. 목록에 없으면 브라우저 메뉴에서 이 앱을 먼저 설치해 주세요.')+
+  hushRow(3,'실행은 <mark>방해 금지</mark> 켜기','저장하면 끝이에요.')+
+  '</ol>'+hushTip('NOAH NOTE를 열어 둔 동안 켜지고, 나가면 원래대로 돌아가요.','종료 알림도 받으려면 방해 금지 예외에 NOAH NOTE를 넣어 주세요.')+'<div class="dp-acts">'+dpBtn('close','알겠어요','check','main')+'</div></section>','갤럭시 방해금지 같이 켜기',()=>true);document.getElementById('dp-sheet').scrollTop=0;
 }
 function hushSheet(){
  if(!hushCan()){hushDroidSheet();return;}
- const on=hushOn(),make=(k,n,t)=>'<li><b>'+n+'</b><div><strong>'+hushNames[k]+'</strong><span>‘집중 모드’를 검색해 ‘집중 모드 설정’을 넣고, 방해금지 모드를 '+t+'으로 바꿔요.</span>'+dpBtn('make-'+k,'이름 복사하고 만들기','pen')+'</div></li>';
- sheet('<section class="dp-hush">'+dpSign('타이머를 켜면','방해금지도 같이')+'<p>아이폰에서는 단축어 두 개를 한 번만 만들어 두면 돼요.</p><ol>'+make('on',1,'켬')+make('off',2,'끔')+'<li><b>3</b><div><strong>잘 되는지 보기</strong><span>단축어 앱이 잠깐 열려요. 왼쪽 위 ◀ 를 누르면 돌아와요.</span>'+dpBtn('try','한번 켜 보기','play')+'</div></li></ol><p class="tip">시간이 다 됐다는 알림도 받으려면, 설정의 방해금지 모드에서 NOAH NOTE를 허용해 주세요.</p><div class="dp-acts">'+dpBtn('flip',on?'이제 같이 켜지 않기':'타이머와 같이 켜기','check',on?'':'main')+'</div>'+'<button type="button" class="dp-quiet" data-sd="close">닫기</button></section>','방해금지 같이 켜기',a=>{
+ const on=hushOn(),make=(k,n,t)=>hushRow(n,'<mark>'+hushNames[k]+'</mark> 만들기','‘집중 모드’를 검색해 ‘집중 모드 설정’을 넣고, 방해금지 모드를 '+t+'으로 바꿔요.',dpBtn('make-'+k,'이름 복사하고 만들기','pen'));
+ sheet('<section class="dp-hush">'+hushHead('타이머를 켜면','아이폰에서 단축어를 한 번만 만들어 두면 돼요.')+'<ol>'+make('on',1,'켬')+make('off',2,'끔')+hushRow(3,'잘 되는지 보기','단축어 앱이 잠깐 열려요. 왼쪽 위 ◀ 를 누르면 돌아와요.',dpBtn('try','한번 켜 보기','play'))+'</ol>'+hushTip('종료 알림도 받으려면 설정의 방해금지 모드에서 NOAH NOTE를 허용해 주세요.')+'<div class="dp-acts">'+dpBtn('flip',on?'이제 같이 켜지 않기':'타이머와 같이 켜기','check',on?'':'main')+'</div>'+'<button type="button" class="dp-quiet" data-sd="close">닫기</button></section>','방해금지 같이 켜기',a=>{
   if(a==='try'){hushRun('on');return false;}
   if(a.startsWith('make-')){void navigator.clipboard?.writeText(hushNames[a.slice(5)]).catch(()=>{});openLink('shortcuts://create-shortcut');return false;}
   if(a==='flip'){try{localStorage.setItem(HUSH_KEY,on?'0':'1');}catch(_){}showToast(on?'타이머만 켤게요.':'이제 타이머를 시작하면 방해금지도 같이 켜요.');if(timing)timerDraw(true);}
