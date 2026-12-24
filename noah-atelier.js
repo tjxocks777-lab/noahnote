@@ -131,11 +131,11 @@ function routinePointer(e){const b=e.target.closest('[data-rt-drag]');if(!b||sav
 
 function oldJournal(){const entry=data.journal?.[selected],has=jrHas(entry);if(!has&&selected>todayStr())return '';return '<section class="sd-card sd-old-journal">'+(has?'<h3>기록</h3><div class="sd-old-text">'+E(entry.text||'')+'</div>'+(noteHasVisual(entry)?'<div class="nv" data-jd="'+selected+'"></div>':''):'')+(selected<=todayStr()?btn('legacy-edit',has?'기록 편집':'사진·손글씨 기록'):'')+'</section>'; }
 /* 일간 · 공부 플래너 (v20261224-O)
-   비어 있으면 물음 하나, 공부 중이면 지금 할 것 하나와 10분 표, 다 끝내면 도장.
+   비어 있으면 물음 하나, 공부 중이면 지금 할 것 하나와 10분 표, 다 끝내면 한마디.
    화면만 새로 그린다. 할 일·일정·기록은 전과 같은 자리(studyDiary · arkFocus · journal)에서 읽고 쓴다. */
 /* 과목마다 형광펜 한 자루 (v20261224-Q) */
-const pens=['#ffb09e','#9fdcb6','#a6cff5','#ffd957','#cbbaf2','#8fd8d6','#f8b4cf','#ffc88c'];
-let plannerWrite=null;const plannerOpen=new Set();
+const pens=['#ffd0c6','#c6ebd3','#cbe2fa','#ffeaa3','#ddd2f7','#c0e9e7','#fbd0e0','#ffdcb5'];
+let plannerWrite=null,justDone=null;const plannerOpen=new Set();
 const subjectOf=title=>String(title||'').split(' · ')[0].trim();
 /* 과목 색: 공책에 처음 나온 순서대로 하나씩. 공책에 없는 이름은 글자로 정해서 어느 날에 봐도 같다. */
 function subjectPens(){const names=[...new Set([...array(data.questions),...array(data.notes)].map(x=>x?.part).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()))];return new Map(names.map((n,i)=>[n,pens[i%pens.length]]));}
@@ -162,17 +162,69 @@ function plannerGrid(v,s){
  const known=Math.round(spans.reduce((n,x)=>n+x.b-x.a,0)),label='10분 표. 계획 '+(plans.map(p=>clock(p.a)+' '+p.title).join(', ')||'없음')+'. 공부한 시간 '+spanText(s.minutes)+'.';
  return '<section class="dp-grid"><div role="img" aria-label="'+E(label)+'">'+Array.from({length:to-from},(_,i)=>{const h=from+i;return '<div class="dp-hour"><span>'+h+'</span><div>'+plans.map(x=>cut(x,h,'plan')).join('')+spans.map(x=>cut(x,h,'real')).join('')+'</div></div>';}).join('')+'</div><p class="dp-key"><span><i class="plan"></i>계획</span><span><i class="real"></i>공부한 시간</span></p>'+(s.minutes-known>1?'<small>시각을 모르는 '+spanText(s.minutes-known)+'은 합계에만 있어요.</small>':'')+'</section>';
 }
-function plannerList(v){const list=plannerTasks(v);return '<section class="dp-list"><h3>할 일'+(list.length?' <small>'+list.filter(t=>t.done).length+' / '+list.length+'</small>':'')+'</h3>'+list.map(t=>'<div class="sd-task" style="--pen:'+t.pen+'"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span><span class="'+(t.done?'done':'')+'">'+(t.title.includes(' · ')?'<b>'+E(subjectOf(t.title))+'</b>'+E(t.title.split(' · ').slice(1).join(' · ')):E(t.title))+'</span></span></label>'+(Number.isFinite(t.start)?'<small>'+clock(t.start)+'</small>':'')+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="할 일 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
+function plannerList(v){const list=plannerTasks(v);return '<section class="dp-list"><h3>할 일'+(list.length?' <small>'+list.filter(t=>t.done).length+' / '+list.length+'</small>':'')+'</h3>'+list.map(t=>'<div class="sd-task" style="--pen:'+t.pen+'"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span><span class="'+(t.done?'done':'')+(t.id===justDone?.id&&Date.now()-justDone.at<600?' fresh" style="animation-delay:-'+(Date.now()-justDone.at)+'ms':'')+'">'+(t.title.includes(' · ')?'<b>'+E(subjectOf(t.title))+'</b>'+E(t.title.split(' · ').slice(1).join(' · ')):E(t.title))+'</span></span></label>'+'<label class="dp-time'+(Number.isFinite(t.start)?'':' none')+'"><span>'+(Number.isFinite(t.start)?clock(t.start):'시각')+'</span><input type="time" data-task-time="'+E(t.id)+'" aria-label="'+E(t.title)+' 시작 시각" value="'+(Number.isFinite(t.start)?clock(t.start):'')+'"></label>'+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="할 일 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
 /* 필름에는 이날 일지에 이미 넣어 둔 사진·손글씨만 건다. 없으면 필름도 없다. */
 function plannerFilm(){const j=data.journal?.[selected],visual=!!j&&noteHasVisual(j),words=String(j?.text||'').trim(),can=selected<=todayStr();if(!visual&&!words)return can?'<div class="dp-photo">'+btn('legacy-edit','사진·손글씨 남기기')+'</div>':'';return '<section class="sd-old-journal dp-keep">'+(visual?'<h3>'+(selected===todayStr()?'오늘의 필름':'이날의 필름')+'</h3><div class="dp-film"><div class="nv" data-jd="'+selected+'"></div></div>':'<h3>기록</h3>')+(words?'<div class="sd-old-text">'+E(j.text)+'</div>':'')+(can?btn('legacy-edit','기록 편집'):'')+'</section>';}
 const plannerFold=(id,label,html)=>'<details class="dp-fold" data-fold="'+id+'" '+(plannerOpen.has(id)?'open':'')+'><summary>'+label+'</summary>'+html+'</details>';
+/* 공부 시작 알람 (v20261224-R). 이 기기에만 켜진다. 앞으로 7일의 시작 시각을 서버에 맡기고, 서버가 그 시각에 푸시로 알린다.
+   공책마다 따로 모아 두었다가 합쳐 보내서, 다른 공책을 열어도 먼저 정한 알람이 사라지지 않는다. */
+const ALARM_KEY='noah-note-alarm',alarmLeads={0:'정각에',5:'5분 전',10:'10분 전',30:'30분 전'};
+let alarmNote='',alarmBusy=false,alarmAgain=false;
+function alarmState(){try{const s=JSON.parse(localStorage.getItem(ALARM_KEY)||'null');return s&&typeof s==='object'?{lead:0,books:{},...s}:{on:false,lead:0,books:{}};}catch(_){return {on:false,lead:0,books:{}};}}
+function alarmStore(s){try{localStorage.setItem(ALARM_KEY,JSON.stringify(s));}catch(_){}}
+function alarmItems(now=Date.now()){
+ const out=new Map();
+ for(let i=0;i<7;i++){const d=shift(todayStr(),i),v=record('day',d),done=new Set(array(v.tasks).filter(t=>t.done).map(t=>t.title));
+  for(const e of effectiveEvents(d,v)){const m=timeMins(e.time);if(!Number.isFinite(m)||done.has(e.title)||(e.routineId&&e.kind!=='study'))continue;
+   const at=date(d).setHours(0,m,0,0);if(at<=now)continue;const x=out.get(at)||{start:at,titles:[]};x.titles.push(text(String(e.title??''),40));out.set(at,x);}}
+ return [...out.values()].sort((a,b)=>a.start-b.start).slice(0,40);
+}
+async function alarmSync(){
+ const s=alarmState();if(!s.on||!currentSubject)return;if(alarmBusy){alarmAgain=true;return;}
+ alarmBusy=true;
+ try{
+  const known=typeof allSubjects==='object'&&allSubjects?new Set([...Object.keys(allSubjects),currentSubject]):null;
+  s.books[currentSubject]=alarmItems();for(const k of Object.keys(s.books))if(known&&!known.has(k))delete s.books[k];
+  const now=Date.now(),lead=Number(s.lead)||0,items=Object.values(s.books).flat().map(x=>({at:x.start-lead*60000,text:clock(new Date(x.start).getHours()*60+new Date(x.start).getMinutes())+' '+x.titles.join(', ')})).filter(x=>x.at>now).sort((a,b)=>a.at-b.at).slice(0,60);
+  const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+  if(!sub||Notification.permission!=='granted'){alarmStore({...s,on:false,sent:''});alarmNote='폰에서 알림이 꺼져 있어서 알람도 꺼졌어요.';return;}
+  const sent=JSON.stringify([sub.endpoint,items]);if(sent===s.sent)return;
+  const r=await fetch('/api/alarm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'set',id:pushId(),sub:sub.toJSON(),items})});
+  if(!r.ok)throw new Error();
+  if(alarmState().on)alarmStore({...s,lead:alarmState().lead,sent});alarmNote='';
+ }catch(_){alarmNote='알람을 아직 맡기지 못했어요. 인터넷에 연결되면 다시 시도해요.';}
+ finally{alarmBusy=false;const el=host?.querySelector('.dp-alarm small');if(el)el.textContent=alarmText();const sw=host?.querySelector('[data-sd=alarm]');if(sw)sw.setAttribute('aria-checked',String(!!alarmState().on));if(alarmAgain){alarmAgain=false;void alarmSync();}}
+}
+async function alarmToggle(){
+ const s=alarmState();alarmNote='';
+ if(s.on){alarmStore({...s,on:false,books:{},sent:''});render();try{const r=await fetch('/api/alarm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'off',id:pushId()})});if(!r.ok)throw new Error();}catch(_){alarmStore({...alarmState(),on:true});alarmNote='알람을 끄지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';render();}return;}
+ try{await pushSubscribe();alarmStore({...s,on:true,sent:''});render();await alarmSync();}
+ catch(e){alarmNote=e?.message||'알람을 켜지 못했어요.';render();}
+}
+function alarmText(){
+ if(alarmNote)return alarmNote;const s=alarmState();if(!s.on)return '정한 시각이 되면 폰으로 알려 드려요.';
+ const lead=(Number(s.lead)||0)*60000,next=alarmItems().find(x=>x.start-lead>Date.now());if(!next)return '할 일에 시각을 정하면 알려 드려요.';
+ const at=new Date(next.start-lead),d=dstr(at);return '다음 알람 '+(d===todayStr()?'오늘':d===shift(todayStr(),1)?'내일':(at.getMonth()+1)+'월 '+at.getDate()+'일')+' '+clock(at.getHours()*60+at.getMinutes());
+}
+function alarmRow(v){
+ if(!array(v.tasks).length)return '';const s=alarmState();
+ return '<section class="dp-alarm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><div><b>공부 시작 알람</b><small role="status">'+E(alarmText())+'</small>'+(s.on?'<select data-alarm-lead aria-label="언제 알릴까요">'+Object.entries(alarmLeads).map(([k,n])=>'<option value="'+k+'"'+(Number(k)===Number(s.lead)?' selected':'')+'>'+n+'</option>').join('')+'</select>':'')+'</div><button type="button" role="switch" class="dp-switch" data-sd="alarm" aria-checked="'+!!s.on+'" aria-label="공부 시작 알람"></button></section>';
+}
+/* 할 일에 시작 시각을 정하면 같은 이름의 일정으로 적는다. 시간표·10분 표·알람이 모두 그 일정을 본다. */
+function setTaskTime(id,time){change(v=>{
+ const t=array(v.tasks).find(x=>x.id===id);if(!t)return;const e=effectiveEvents(selected,v).find(x=>x.title===t.title&&Number.isFinite(timeMins(x.time)));
+ if(!time){if(e&&!e.routineId)v.events=array(v.events).filter(x=>x.id!==e.id);return;}
+ if(e){v.events=[...array(v.events).filter(x=>x.id!==e.id),{...e,time}];return;}
+ const m=/(\d+)\s*분/.exec(t.title);v.events=[...array(v.events),{id:uid(),title:t.title,time,duration:Math.max(10,Math.min(1440-timeMins(time),m?Number(m[1]):60))}];
+});}
+let timeSave=0;const timeLater=ms=>{clearTimeout(timeSave);timeSave=setTimeout(()=>{if(!dirty||!host?.isConnected)return;if(saving){timeLater(400);return;}void save();},ms);};
 function plannerView(v,s,time,extra){
  const today=selected===todayStr(),past=selected<todayStr();
  if(plannerEmpty(v,s)&&plannerWrite!==selected&&!routineEdit)return wizard?'':'<section class="dp-ask"><strong>'+(past?'이날은 적어 둔 게 없어요':(today?'오늘':'이날')+' 뭐 할지<br>제가 짜 볼까요?')+'</strong><p>'+(past?'그날 한 것을 지금 적어 둘 수도 있어요.':'몇 가지만 고르면 할 일과 시간을 채워 드려요.')+'</p><div>'+(past?'':btn('wizard','좋아요, 짜 주세요','dp-go'))+btn('planner-write',past?'적어 두기':'직접 적을게요','dp-did')+'</div></section>';
  const list=array(v.tasks),finished=list.length>0&&list.every(t=>t.done),planned=Math.max(0,Number(v.minutes)||0),memo=String(v.memo||'');
- const head=finished?'<section class="dp-stamp"><div class="dp-seal" aria-hidden="true"><b>참<br>잘했어요</b><span>'+Number(selected.slice(5,7))+'.'+Number(selected.slice(8))+'</span></div><div><strong>'+(today?'오늘 할 일 끝!':'이날 할 일 끝!')+'</strong><p><span>할 일 '+list.length+'개</span>'+(s.minutes?'<span>공부 '+spanText(s.minutes)+'</span>':'')+(s.done?'<span>복습 '+s.done+'문제</span>':'')+'</p></div></section>':plannerNow(v);
+ const head=finished?'<section class="dp-finish"><strong>'+(today?'오늘':'이날')+' 할 일<br><mark>다 했어요</mark></strong><p><span>할 일 '+list.length+'개</span>'+(s.minutes?'<span>공부 '+spanText(s.minutes)+'</span>':'')+(s.done?'<span>복습 '+s.done+'문제</span>':'')+'</p></section>':plannerNow(v);
  const links=linkedEvents(selected),total=finished?'':'<p class="dp-total"><b>'+spanText(s.minutes)+'</b> 공부했어요'+(planned?' <span>목표 '+spanText(planned)+'</span>':'')+(s.done?' <span>복습 '+s.done+'문제</span>':'')+'</p>'+(planned?'<progress aria-label="목표 공부 시간" value="'+Math.min(s.minutes,planned)+'" max="'+planned+'"></progress>':'');
- return (links.length?'<p class="dp-links">'+links.map(x=>'<span>'+E(x.title)+'</span>').join('')+'</p>':'')+'<div class="dp-spread">'+(head?'<div>'+head+'</div>':'')+'<div>'+plannerGrid(v,s)+total+'</div></div>'+plannerList(v)+plannerFilm()+
+ return (links.length?'<p class="dp-links">'+links.map(x=>'<span>'+E(x.title)+'</span>').join('')+'</p>':'')+'<div class="dp-spread">'+(head?'<div>'+head+'</div>':'')+'<div>'+plannerGrid(v,s)+total+'</div></div>'+plannerList(v)+(past?'':alarmRow(v))+plannerFilm()+
  '<label class="dp-line"><span>'+(today?'오늘':'이날')+' 한 줄 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea></label>'+
  plannerFold('time','시간표 · 루틴 고치기',time)+plannerFold('more','우선순위 · 목표 시간 · 만족도',extra);
 }
@@ -298,16 +350,17 @@ async function save(){
  try{const expected=livePersistState(),candidate=JSON.parse(expected);const next={...(candidate.subjects[b].studyDiary||{})};for(const [k,x] of edits)next[k]=clone(x.value);candidate.subjects[b].studyDiary=next;
  const ok=await persistCandidate(candidate,expected,()=>{ow.studyDiary=next;},fresh,'bulk-append');
  if(!ok){status='저장하지 못했어요. 입력 내용은 이 화면에 유지됩니다.';return;}
- for(const [k,x] of edits){x.base=JSON.stringify(next[k]);x.dirty=false;}if(![...workingDrafts.values()].some(x=>x.dirty))unsavedBooks.delete(ow);if(owner===ow){dirty=[...workingDrafts.values()].some(x=>x.dirty);status='저장했어요';}try{Voyage.saved(true);Voyage.onSave(true);syncMarkDirty();}catch(_){}
+ for(const [k,x] of edits){x.base=JSON.stringify(next[k]);x.dirty=false;}if(![...workingDrafts.values()].some(x=>x.dirty))unsavedBooks.delete(ow);if(owner===ow){dirty=[...workingDrafts.values()].some(x=>x.dirty);status='저장했어요';void alarmSync();}try{Voyage.saved(true);Voyage.onSave(true);syncMarkDirty();}catch(_){}
  }catch(_){status='저장하지 못했어요. 다시 시도해 주세요.';}finally{saving=false;render();}
 }
 function setLayout(l){change(v=>v.layout=l);const k='pref:'+mode;if(!drafts.has(k)){const r=data.studyDiary?.[k]||{};drafts.set(k,{base:JSON.stringify(r),value:clone(r),dirty:false});}const p=drafts.get(k);p.value.layout=l;p.dirty=true;}
-function click(e){const pick=e.target.closest('.dp-date input');if(pick){try{pick.showPicker();}catch(_){}return;}const b=e.target.closest('[data-sd]');if(!b||saving)return;const a=b.dataset.sd,id=b.dataset.id;
+function click(e){const pick=e.target.closest('.dp-date input,.dp-time input');if(pick){try{pick.showPicker();}catch(_){}return;}const b=e.target.closest('[data-sd]');if(!b||saving)return;const a=b.dataset.sd,id=b.dataset.id;
  if(a==='legacy-edit'){if(selected<=todayStr()&&!NEJ.on){jrDate=selected;jrMonth=selected.slice(0,7);jrOpenEditor();}return;}
  if(a.startsWith('routine-')){routineClick(a,id);return;}
  if(a==='mode'){setMode(id);return;}
  if(a==='save'){void save();return;}
  if(a==='planner-timer'){window.Ark?.focus();return;}
+ if(a==='alarm'){void alarmToggle();return;}
  if(a==='planner-write'){plannerWrite=selected;render();host.querySelector('.dp-list input[name=title]')?.focus();return;}
  if(a==='planner-done'){change(v=>v.tasks=array(v.tasks).map(x=>x.id===id?{...x,done:true}:x));render();void save();return;}
  if(a==='layout'){layoutPicker=!layoutPicker;decorate=layoutPicker;if(layoutPicker)wizard=null;}
@@ -330,7 +383,7 @@ function click(e){const pick=e.target.closest('.dp-date input');if(pick){try{pic
  render();
 }
 function input(e){if(saving)return;const el=e.target;if(el.dataset.field){const k=el.dataset.field;change(v=>v[k]=k==='minutes'?Math.min(1440,Math.max(0,Number(el.value)||0)):el.value);}}
-function changed(e){if(saving)return;const el=e.target;if(el.dataset.dateSelect!==undefined){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value)){selected=el.value;render();}}else if(el.dataset.custom){change(v=>v[el.dataset.custom]=el.value);render();}else if(el.dataset.task){change(v=>v.tasks=array(v.tasks).map(x=>x.id===el.dataset.task?{...x,done:el.checked}:x));render();if(planner())void save();}}
+function changed(e){if(saving)return;const el=e.target;if(el.dataset.dateSelect!==undefined){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value)){selected=el.value;render();}}else if(el.dataset.taskTime){if(el.value&&!Number.isFinite(timeMins(el.value)))return;setTaskTime(el.dataset.taskTime,el.value);const s=el.parentElement.querySelector('span');s.textContent=el.value||'시각';s.parentElement.classList.toggle('none',!el.value);timeLater(2500);}else if(el.dataset.alarmLead!==undefined){alarmNote='';alarmStore({...alarmState(),lead:Number(el.value)||0});render();void alarmSync();}else if(el.dataset.custom){change(v=>v[el.dataset.custom]=el.value);render();}else if(el.dataset.task){change(v=>v.tasks=array(v.tasks).map(x=>x.id===el.dataset.task?{...x,done:el.checked}:x));justDone=el.checked?{id:el.dataset.task,at:Date.now()}:null;render();if(planner())void save();}}
 function submit(e){const f=e.target;if(!f.dataset.form)return;e.preventDefault();if(saving)return;const fd=new FormData(f);if(f.dataset.form.startsWith('routine')){routineSubmit(f,fd);return;}if(f.dataset.form==='wizard-topic'){const topic=text(fd.get('topic'),80).trim();if(topic&&wizard){wizard.answers.topic=topic;wizard.step++;render();}return;}if(f.dataset.form==='wizard-exam'){const title=text(fd.get('title'),80).trim(),day=text(fd.get('day'),10);if(title&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=todayStr()&&wizard){wizard.answers.exam={title,day};wizard.step++;render();}return;}const title=text(fd.get('title'),180).trim();if(!title)return;
  if(f.dataset.form==='task')change(v=>v.tasks=[...array(v.tasks),{id:uid(),title,done:false}]);
  else {const when=text(fd.get('when'),20);if(!when)return;change(v=>v.events=[...array(v.events),{id:uid(),title,...(mode==='day'?{time:when}:{day:when})}]);}render();if(planner())void save();
@@ -340,11 +393,12 @@ function mount(box){
  if(owner!==data||book!==currentSubject){owner=data;book=currentSubject;selected=todayStr();routineEdit=routineSelected=null;mode='day';plannerWrite=null;layoutPicker=decorate=false;wizard=null;drafts=bookDrafts.get(owner)||new Map();bookDrafts.set(owner,drafts);dirty=[...drafts.values()].some(x=>x.dirty);status=dirty?'저장 대기 중':'';}
  legacy=document.createElement('div');legacy.className='sd-legacy';while(box.firstChild)legacy.append(box.firstChild);
  host=document.createElement('div');host.id='study-diary';box.append(host,legacy);
- host.addEventListener('pointerdown',routinePointer);host.addEventListener('click',click);host.addEventListener('input',input);host.addEventListener('change',changed);host.addEventListener('submit',submit);host.addEventListener('toggle',e=>{const id=e.target.dataset?.fold;if(id&&e.target.isConnected)plannerOpen[e.target.open?'add':'delete'](id);},true);render();
+ host.addEventListener('pointerdown',routinePointer);host.addEventListener('click',click);host.addEventListener('input',input);host.addEventListener('change',changed);host.addEventListener('submit',submit);host.addEventListener('focusout',e=>{if(e.target.dataset?.taskTime&&dirty)timeLater(250);});host.addEventListener('toggle',e=>{const id=e.target.dataset?.fold;if(id&&e.target.isConnected)plannerOpen[e.target.open?'add':'delete'](id);},true);render();void alarmSync();
 }
 const original=renderJournal;
 renderJournal=function(){original();mount(document.getElementById('journal-area'));};
 window.addEventListener('beforeunload',e=>{if(unsavedBooks.size){e.preventDefault();e.returnValue='';}});
 setInterval(plannerTick,60000);
-window.NoahDiary={refresh:()=>{if(host?.isConnected&&!saving&&!host.contains(document.activeElement))render();},key,week,month,makePlan,effectiveEvents,render:()=>renderJournal()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dataReady&&host?.isConnected)void alarmSync();});
+window.NoahDiary={alarmOn:()=>!!alarmState().on,refresh:()=>{if(host?.isConnected&&!saving&&!host.contains(document.activeElement))render();},key,week,month,makePlan,effectiveEvents,render:()=>renderJournal()};
 })();

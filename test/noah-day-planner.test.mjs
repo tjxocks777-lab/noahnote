@@ -34,5 +34,5 @@ test('each subject keeps one pen, and drawing never edits the record',()=>{
  const v={tasks:[{id:'1',title:'동사 · <b>정리</b>',done:false}],events:[{id:'e',title:'동사 · <b>정리</b>',time:'09:00',duration:30}],goal:'g',memo:'m'},before=JSON.stringify([v,data]);
  const html=a.plannerView(v);assert.ok(!html.includes('<b>정리'));assert.match(html,/class="plan"/);assert.equal(JSON.stringify([v,data]),before);
  assert.match(a.plannerView({}),/dp-ask/);assert.doesNotMatch(a.plannerView({memo:'예전 회고'}),/dp-ask/);
- assert.match(a.plannerView({tasks:[{id:'1',title:'끝',done:true}]}),/dp-stamp/);
+ assert.match(a.plannerView({tasks:[{id:'1',title:'끝',done:true}]}),/dp-finish/);
 });

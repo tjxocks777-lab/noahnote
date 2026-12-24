@@ -54,6 +54,12 @@ assert.equal((await sync('&att=img1','PUT',attachment)).status,200);
 assert.equal((await sync('&att=img1','PUT','data:image/png;base64,BBBB')).status,409);
 assert.equal(await (await sync('&att=img1')).text(),attachment);
 assert.equal(await (await sync()).text(),second);
+// 공부 시작 알람: 진짜 Durable Object 에 맡기고 지운다. 받는 주소는 허용 목록에 있지만 시각이 멀어 아무것도 보내지 않는다.
+const alarm=body=>request('/api/alarm',{method:'POST',body:JSON.stringify({id:'isolated-'+key.slice(0,12),...body})});
+const alarmSub={endpoint:'https://fcm.googleapis.com/fcm/send/isolated',keys:{p256dh:'x',auth:'y'}};
+assert.deepEqual(await (await alarm({action:'set',sub:alarmSub,items:[{at:Date.now()+3600000,text:'10:00 단어'},{at:1,text:'지난 일'}]})).json(),{ok:true,count:1});
+assert.equal((await alarm({action:'set',sub:{...alarmSub,endpoint:'https://example.com/x'},items:[]})).status,400);
+assert.equal((await alarm({action:'off'})).status,200);
 const id=randomBytes(12).toString('hex'),proof=randomBytes(32).toString('hex');
 const call=(op,body,p=proof)=>request('/api/vault?op='+op,{method:'POST',headers:{Origin:base,'X-Notebook':id,Authorization:'Bearer '+p},body});
 assert.equal((await call('register')).status,200);

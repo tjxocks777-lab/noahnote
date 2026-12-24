@@ -9980,7 +9980,8 @@ async function pushApi(body){
   return r.json();
 }
 function pushId(){ let id = lsGet(PUSH_ID_KEY); if(!id){ id = 'u'+Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join(''); lsSet(PUSH_ID_KEY, id); } return id; }
-async function pushEnable(){
+/* 알림 허용과 구독. 복습 알림과 공부 시작 알람(noah-atelier.js)이 같이 쓴다. */
+async function pushSubscribe(){
   if(!pushSupported()) throw new Error('이 기기·브라우저에서는 알림을 쓸 수 없어요 (아이폰은 홈 화면에 추가한 앱에서만 가능)');
   const perm = await Notification.requestPermission();
   if(perm !== 'granted') throw new Error('알림이 허용되지 않았어요. 브라우저·기기 설정에서 허용해주세요');
@@ -9990,6 +9991,10 @@ async function pushEnable(){
     const k = (await (await fetch('/api/push?key=1')).json()).key;
     sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64ToU8(k) });
   }
+  return sub;
+}
+async function pushEnable(){
+  const sub = await pushSubscribe();
   const hour = +document.getElementById('push-hour').value;
   lsSet(PUSH_HOUR_KEY, String(hour));
   await pushApi({ action:'sub', id:pushId(), sub:sub.toJSON(), hour, tz:-new Date().getTimezoneOffset() });
@@ -10021,7 +10026,7 @@ function pushUiInit(){
     try{ if(!lsGet(PUSH_ID_KEY)){ showToast('먼저 알림을 켜주세요'); return; } await pushApi({ action:'test', id:lsGet(PUSH_ID_KEY) }); showToast('테스트 알림을 보냈어요'); }catch(e){ showToast('보내지 못했어요. 알림을 다시 켜보세요'); }
   });
   document.getElementById('push-off-btn').addEventListener('click', async ()=>{
-    try{ const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); if(lsGet(PUSH_ID_KEY)) await pushApi({ action:'off', id:lsGet(PUSH_ID_KEY) }); }catch(_){}
+    try{ const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if(sub && !window.NoahDiary?.alarmOn()) await sub.unsubscribe(); if(lsGet(PUSH_ID_KEY)) await pushApi({ action:'off', id:lsGet(PUSH_ID_KEY) }); }catch(_){}
     lsSet(PUSH_HOUR_KEY, null); txt.textContent = '정한 시각에 오늘 복습을 아직 안 했을 때만 알려줘요. 이미 복습했거나 할 문제가 없으면 보내지 않아요.'; showToast('알림을 껐어요');
   });
 }

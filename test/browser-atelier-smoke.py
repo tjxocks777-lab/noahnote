@@ -202,7 +202,7 @@ try:
                     assert diary.locator('[data-field=memo]').input_value()=='플래너 기록'
                     assert diary.locator('[data-sd=legacy-edit]').is_visible()
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
-                    # Study planner: the same records redrawn. Hatched = planned, solid = timer spans only.
+                    # Study planner: the same records redrawn. Thin line = planned, highlighter = timer spans only.
                     diary.locator('.sd-icon-tools [data-sd=layout]').click()
                     diary.locator('[data-sd=layout-select][data-id=A]').click()
                     before=page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")
@@ -228,9 +228,20 @@ try:
                     page.keyboard.press('Escape')
                     page.wait_for_function("!document.querySelector('#ark-focus-scene')?.getClientRects().length")
                     assert page.evaluate('Object.keys(data.arkFocus).length')==2
+                    # A start time chosen on a task becomes a diary event; the alarm stays off until the user turns it on.
+                    sent=[]
+                    page.on('request',lambda r:sent.append(r.url) if '/api/alarm' in r.url else None)
+                    assert diary.locator('[data-sd=alarm]').get_attribute('aria-checked')=='false'
+                    diary.locator('.dp-time input').first.fill('23:10')
+                    diary.locator('.dp-time input').first.blur()
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    assert diary.locator('.dp-time span').first.inner_text()=='23:10'
+                    assert page.evaluate("(()=>{const v=data.studyDiary['day:'+todayStr()];return v.events.filter(e=>e.title===v.tasks[0].title&&e.time==='23:10').length})()")==1
+                    assert not sent
+                    before=page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")
                     diary.locator('[data-sd=planner-done]').click()
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
-                    assert diary.locator('.dp-stamp').is_visible() and diary.locator('.dp-now').count()==0
+                    assert diary.locator('.dp-finish').is_visible() and diary.locator('.dp-now').count()==0
                     assert page.evaluate("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].tasks.every(t=>t.done)")
                     assert page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")==before
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
