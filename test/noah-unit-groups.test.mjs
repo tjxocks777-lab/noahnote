@@ -98,15 +98,23 @@ test('최근 공부한 단원: 어제 공부한 단원이 섞어 푼 단원보�
  assert.deepEqual(recentUnits(rows,{'2026-12-25':{'Day 2':{done:1}}},{},{},'2026-12-25','2026-12-12').map(u=>u.label),['Day 2']);
  assert.deepEqual(recentUnits(rows,undefined,{'2026-12-25':null,'엉뚱한 값':3},{},'2026-12-25','2026-12-12'),[]);
 });
-const {unitSide}=new Function(code+';return {unitSide};')();
-test('단어와 문법·개념을 나눈다: 직접 정한 쪽, 이름, 담긴 내용 순서 (v20261225-H)',()=>{
+const {unitSide,unitSplit}=new Function(code+';return {unitSide,unitSplit};')();
+test('확실한 문법만 요점으로 보낸다: 직접 정한 곳, 이름, 담긴 내용 순서 (v20261225-L)',()=>{
  const en=[{question:'invoice',answer:'송장'},{question:'be subject to',answer:'~의 대상이다'}],ko=[{question:'주어 자리에 오는 것',answer:'명사, 대명사, 동명사'}];
  for(const name of ['동사','준동사','명사','형용사','전치사','관사·한정사','구문·문법','토익 문법'])assert.equal(unitSide(name,en),'rule',name);
  for(const name of ['단어장','숙어·표현','오답 단어','명사 단어장','TOEIC vocabulary'])assert.equal(unitSide(name,ko),'word',name);
- assert.equal(unitSide('토익',en),'word');assert.equal(unitSide('토익',ko),'rule');assert.equal(unitSide('과일',[{question:'사과',answer:'apple'}]),'word');
- assert.equal(unitSide('한국사',[{question:'위화도 회군',answer:'이성계가 군대를 돌린 일'}]),'rule');assert.equal(unitSide('빈 곳',[]),'');
+ assert.equal(unitSide('토익',en),'word');assert.equal(unitSide('토익',ko),'rule');assert.equal(unitSide('빈 곳',[]),'word');
+ // 영어가 아닌 공책의 암기와 품사 표시가 붙은 단어는 암기에 남는다
+ assert.equal(unitSide('한국사',[{question:'위화도 회군',answer:'이성계가 군대를 돌린 일'}]),'word');
+ assert.equal(unitSide('독일어',[{question:'der Tisch',answer:'[명사] 책상'}]),'word');assert.equal(unitSide('한자',[{question:'집 가',answer:'[명사] 家'}]),'word');
  const raw={'f:토익':true,'u:명사':{folder:'토익',label:''}},before=JSON.stringify(raw),set=unitOrgChange(raw,'word',[],'명사','',new Set());
  assert.equal(JSON.stringify(raw),before);assert.equal(unitSide('명사',ko,set),'word');assert.equal(set['f:토익'],true);assert.deepEqual(set['u:명사'],raw['u:명사']);
  assert.equal(unitSide('명사',ko,unitOrgChange(set,'rule',[],'명사','',new Set())),'rule');
  assert.equal(unitOrgRead({'s:명사':'x'})['s:명사'],undefined);assert.equal(unitOrgChange(set,'create',[],'새 칸','',new Set())['s:명사'],'word');
+});
+test('나누어 보여도 모든 암기 항목이 암기나 요점 한 곳에 꼭 한 번 나온다 (v20261225-L)',()=>{
+ const qs=['명사','복합명사','단어장 Day 1','토익 RC','토익 LC',undefined,'한국사','constructor','__proto__'].flatMap((part,i)=>[0,1].map(j=>({id:i+'-'+j,type:'memo',part,question:'w'+i+j,answer:'뜻',correctCount:3,favorite:true})));
+ const before=JSON.stringify(qs),{groups,parents,rules}=unitSplit([...qs,{id:'q',type:'quiz',part:'명사'}],{});
+ assert.deepEqual(parents.flatMap(g=>g.rows.flatMap(([c])=>groups[c].map(q=>q.id))).sort(),qs.map(q=>q.id).sort());
+ assert.equal(JSON.stringify(qs),before);assert.deepEqual(rules.map(g=>g.name),['명사']);assert.equal(rules[0].total,4);
 });
