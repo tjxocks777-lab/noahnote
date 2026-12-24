@@ -265,7 +265,7 @@ try:
                     # Put the page back for the checks below.
                     page.evaluate("([id,title])=>{delete data.arkFocus[id];data.studyDiary['day:'+todayStr()].tasks.find(x=>x.title===title).done=false;data={...data};allSubjects[currentSubject]=data;return saveData().then(()=>NoahDiary.render())}",[made[0],made[1]['title']])
                     page.wait_for_timeout(1500)
-                    if page.locator('#dp-sheet').count():page.locator('#dp-sheet [data-sd=keep]').click()
+                    if page.locator('#dp-sheet').count():page.locator('#dp-sheet .dp-quiet').click()
                     # A plan that is already late is asked about once, on the same clock: turning it puts the plan off.
                     page.evaluate("(()=>{const n=new Date(),v=data.studyDiary['day:'+todayStr()];window.lateKept=JSON.stringify(v);const m=n.getHours()*60+n.getMinutes();window.lateRoom=m>=20&&m<1200;if(!lateRoom)return;const a=m-20,t=String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0');v.tasks.push({id:'late-t',title:'늦은 일',done:false});v.events=[...(v.events||[]),{id:'late-e',title:'늦은 일',time:t,duration:30}];data={...data};allSubjects[currentSubject]=data;NoahDiary.render()})()")
                     if page.evaluate('lateRoom'):
