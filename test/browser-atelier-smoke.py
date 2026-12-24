@@ -235,7 +235,7 @@ try:
                     page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='set'")
                     assert page.evaluate("localStorage.getItem('noah-ark-focus-v1')") is None
                     assert page.evaluate('Object.keys(data.arkFocus).length')==2
-                    # Start with a photo, let the time run out, go on for ten more minutes, finish with a photo.
+                    # Start with a photo, let the time run out, go on without a limit, finish with a photo.
                     photo={'name':'a.png','mimeType':'image/png','buffer':base64.b64decode(page.evaluate("(()=>{const c=document.createElement('canvas');c.width=c.height=40;c.getContext('2d').fillRect(5,5,20,20);return c.toDataURL().split(',')[1]})()"))}
                     with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
                     # WebKit cannot keep a Blob in the throw-away storage of a test window (a real Safari can: see the end).
@@ -252,7 +252,7 @@ try:
                     planned=page.evaluate('Ark.timer.get().duration/60000')
                     timer.locator('.tm-mid').dispatch_event('click')
                     page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='run'")
-                    assert page.evaluate('Ark.timer.get().duration/60000')==planned+10
+                    assert page.evaluate('[Ark.timer.get().open/60000,Ark.timer.left()>12*3600000]')==[planned,True]
                     with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
                     chooser.value.set_files(photo)
                     page.wait_for_function("!document.querySelector('.dp-shield,.dp-fly,#dp-timer')&&document.querySelectorAll('.dp-shots img[src]').length==="+('2' if kept else '0'),timeout=30000)
@@ -462,10 +462,14 @@ try:
             assert page.locator('#app-shell').is_visible()
             assert page.evaluate("Object.keys(allSubjects).join(',')")=='NEW'
             page.wait_for_function("!!JSON.parse(localStorage.getItem('noah-note-srs-data')||'{}').subjects?.NEW")
+            # Study time that was still adding up when the app was closed is written once after the next start.
+            page.evaluate("(()=>{const n=Date.now()-1200000;localStorage.setItem('noah-ark-study-v1',JSON.stringify({run:null,done:[{id:'closed-app',subject:'NEW',day:todayStr(),kind:'memo',spans:[[n-420000,n]],last:n}]}))})()")
             page.reload()
             page.wait_for_function('dataReady===true')
             if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
             assert page.evaluate("Object.hasOwn(allSubjects,'NEW')")
+            page.wait_for_function("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.NEW.arkFocus?.['closed-app']?.minutes===7",timeout=20000)
+            assert page.evaluate("[allSubjects.NEW.arkFocus['closed-app'].app,JSON.parse(localStorage.getItem('noah-ark-study-v1')).done.length].join()")=='memo,0'
             assert page.locator('#nn-tools-picker').is_visible()
             assert page.locator('#subject-list .na-book').count()==1
             page.close()

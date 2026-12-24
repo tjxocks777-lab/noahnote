@@ -153,7 +153,7 @@
        if(!Number.isSafeInteger(total+r.done))continue;
        x.done+=r.done;x.correct+=r.correct;total+=r.done;
      }
-     for(const s of Object.values(obj(b?.arkFocus))){if(!s||!Number.isFinite(s.minutes)||s.minutes<1||s.minutes>480)continue;const x=map.get(s.day);if(x)x.focus+=s.minutes;}
+     for(const s of Object.values(obj(b?.arkFocus))){if(!s||!Number.isFinite(s.minutes)||s.minutes<1||s.minutes>1440)continue;const x=map.get(s.day);if(x)x.focus+=s.minutes;}
    }
    return days;
  }

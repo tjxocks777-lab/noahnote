@@ -362,21 +362,22 @@
  }
  /* 공부 타이머 (v20261224-T): 잰 시간과 기록만 맡는다. 화면은 일지의 탁상시계(noah-atelier.js)가 그린다.
     timer = {id, subject, duration, elapsed, running, startedAt, spans, task?:{id,title,day}, shots?:[{id,ar,at,k}]} */
- const TIMER_KEY='noah-ark-focus-v1',MAX_FOCUS=8*3600000;
- const validTimer=t=>!!t&&typeof t.id==='string'&&typeof t.subject==='string'&&Number.isFinite(t.duration)&&t.duration>=60000&&t.duration<=MAX_FOCUS;
+ const TIMER_KEY='noah-ark-focus-v1',MAX_FOCUS=8*3600000,MAX_OPEN=24*3600000;
+ const validTimer=t=>!!t&&typeof t.id==='string'&&typeof t.subject==='string'&&Number.isFinite(t.duration)&&t.duration>=60000&&t.duration<=(t.open?MAX_OPEN:MAX_FOCUS);
  let activeTimer=safeStorage.get(TIMER_KEY),timerSaving=false;
  if(!validTimer(activeTimer))activeTimer=null;
  function timerPut(value){if(value){if(!safeStorage.set(TIMER_KEY,value)){showToast('타이머를 이 기기에 저장하지 못했어요. 화면을 유지해 주세요.');}activeTimer=value;}else{safeStorage.del(TIMER_KEY);activeTimer=null;}updateChip();}
  function clock(ms){const s=Math.ceil(ms/1000),h=Math.floor(s/3600),two=n=>String(n).padStart(2,'0');return (h?h+':':'')+two(Math.floor(s/60)%60)+':'+two(s%60);}
- function updateChip(){const chip=D('ark-focus-chip');if(!chip)return;const on=activeTimer&&D('app-shell')?.style.display!=='none'&&!D('dp-timer')?.getClientRects().length;chip.classList.toggle('on',!!on);if(on){const left=C.remaining(activeTimer,Date.now());chip.textContent=left?'◷ '+clock(left)+(activeTimer.running?' · 공부 중':' · 쉬는 중'):'◷ 시간을 다 채웠어요';}}
+ function updateChip(){const chip=D('ark-focus-chip');if(!chip)return;const on=activeTimer&&D('app-shell')?.style.display!=='none'&&!D('dp-timer')?.getClientRects().length;chip.classList.toggle('on',!!on);if(on){const left=C.remaining(activeTimer,Date.now());chip.textContent=left?'◷ '+clock(activeTimer.open?C.elapsed(activeTimer,Date.now()):left)+(activeTimer.running?' · 공부 중':' · 쉬는 중'):'◷ 시간을 다 채웠어요';}}
  function timerStart(minutes,task){
    const duration=Math.round(minutes)*60000;if(activeTimer||!selected()||!Number.isFinite(duration)||duration<60000||duration>MAX_FOCUS)return null;
    timerPut({id:uuid(),subject:currentSubject,duration,elapsed:0,running:true,startedAt:Date.now(),spans:[],...(task?{task}:{})});return activeTimer;
  }
  function timerPause(){const t=activeTimer,now=Date.now();if(t?.running)timerPut({...t,elapsed:C.elapsed(t,now),running:false,spans:focusSpans(t,now)});}
  function timerResume(){const t=activeTimer;if(t&&!t.running&&C.remaining(t,Date.now())>0)timerPut({...t,startedAt:Date.now(),running:true});}
- /* 시간이 다 된 뒤 이어서 하기: 끝난 때까지를 한 토막으로 접고, 지금부터 minutes 만큼 더 잰다 */
- function timerMore(minutes){const ms=Math.round(minutes)*60000;if(!activeTimer||C.remaining(activeTimer,Date.now())>0||!(ms>=60000)||activeTimer.duration+ms>MAX_FOCUS)return false;timerPause();timerPut({...activeTimer,duration:activeTimer.duration+ms,startedAt:Date.now(),running:true});return true;}
+ /* 시간이 다 된 뒤 이어서 하기: 끝난 때까지를 한 토막으로 접고, 지금부터는 끝낼 때까지 잰다. (v20261224-V)
+    open 에는 처음 정한 목표를 남긴다. 켜 둔 채 잊어버려도 기록이 하루를 넘지는 않는다 */
+ function timerMore(){const t=activeTimer;if(!t||t.open||C.remaining(t,Date.now())>0)return false;timerPause();timerPut({...activeTimer,open:t.duration,duration:MAX_OPEN,startedAt:Date.now(),running:true});return true;}
  /* 사진은 재는 동안 타이머에 달아 두었다가, 끝낼 때 기록과 함께 저장한다 */
  function timerShot(id,shot){if(activeTimer?.id!==id)return false;timerPut({...activeTimer,shots:[...(activeTimer.shots||[]).filter(x=>x.k!==shot.k),shot]});return true;}
  function timerDiscard(){const shots=activeTimer?.shots||[];timerPut(null);for(const x of shots)void AttDB.del(x.id);}
@@ -386,12 +387,49 @@
    timerSaving=true;timerPause();
    const p=activeTimer,r=C.focusReward(p,Date.now()),old=target.arkFocus,had=!!old&&Object.hasOwn(old,t.id);
    if(r.minutes<1){timerSaving=false;return null;}
-   if(!had)target.arkFocus={...old,[t.id]:{day:day(),minutes:r.minutes,complete:r.complete,plannedMinutes:t.duration/60000,spans:p.spans||[],...(p.task?{title:p.task.title}:{}),...(p.shots?.length?{att:p.shots}:{})}};
+   if(!had)target.arkFocus={...old,[t.id]:{day:day(),minutes:r.minutes,complete:r.complete,plannedMinutes:(t.open||t.duration)/60000,spans:p.spans||[],...(p.task?{title:p.task.title}:{}),...(p.shots?.length?{att:p.shots}:{})}};
    try{if(!await persistBlob())throw Error('save');timerPut(null);queueRefresh();return {id:t.id,minutes:target.arkFocus[t.id].minutes,task:t.task||null};}
    catch(_){if(!had&&target.arkFocus)delete target.arkFocus[t.id];return null;}finally{timerSaving=false;}
  }
  /* 일간 플래너의 10분 표에 칠할 실제 시각 [시작, 끝] (v20261224-O). 멈춘 동안과 정한 시간을 넘긴 뒤는 빼고, 분 기록은 그대로 둔다. */
  function focusSpans(t,now){const old=Array.isArray(t.spans)?t.spans:[];if(!t.running)return old;const end=t.startedAt+C.elapsed(t,now)-(t.elapsed||0);return end>t.startedAt?[...old,[t.startedAt,end]]:old;}
+ /* ── 앱에서 공부한 시간 (v20261224-V) ──
+    복습·암기·문제·요점 화면을 보며 공부하는 동안 저절로 잰다. 2분 넘게 손을 떼면 멈추고, 타이머를 켜 둔 동안은 타이머만 센다.
+    1분이 넘으면 타이머 기록과 같은 자리(arkFocus)에 app 표시를 달아 한 번만 적는다. 적기 전까지는 이 기기에만 둔다. */
+ const STUDY_KEY='noah-ark-study-v1',studyNames={review:'복습',memo:'암기',wrong:'문제 풀기',note:'요점 읽기'};
+ const validStudy=x=>!!x&&typeof x.id==='string'&&typeof x.subject==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.day)&&Object.hasOwn(studyNames,x.kind)&&Number.isFinite(x.last)&&Array.isArray(x.spans)&&x.spans.length>0&&x.spans.every(s=>Array.isArray(s)&&Number.isFinite(s[0])&&s[1]>=s[0]);
+ let study=null,studyDone=[],studyTouched=Date.now(),studySaving=false;
+ {const x=safeStorage.get(STUDY_KEY);if(validStudy(x?.run))study=x.run;if(Array.isArray(x?.done))studyDone=x.done.filter(validStudy).slice(-20);}
+ for(const n of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(n,()=>{studyTouched=Date.now();},{capture:true,passive:true});
+ function studyKind(){
+   const seen=id=>!!D(id)?.getClientRects().length;
+   if(!selected()||!seen('app-shell')||['aipanel','grp-view','stats-view','cam-view','ds-view','note-editor','mm-editor','dp-timer','dp-sheet','tut','na-dialog'].some(seen)||D('confirm-modal')?.classList.contains('show'))return null;
+   if(seen('course'))return 'review';
+   if(['fl-view','wt-view','mm-study'].some(seen))return 'memo';
+   if(D('panel-review')?.classList.contains('active'))return seen('rv-home')?null:'review';
+   const view=D('panel-memo')?.classList.contains('active')&&D('panel-memo').dataset.view;
+   return view==='favorite'?'memo':Object.hasOwn(studyNames,view||'')?view:null;
+ }
+ function studyStep(now=Date.now()){
+   if(typeof dataReady!=='undefined'&&!dataReady)return;
+   const kind=document.hidden||activeTimer?.running?null:studyKind(),was=study;
+   const r=C.studyTick(study,kind&&{subject:currentSubject,day:day(),kind},now,studyTouched,uuid(),!document.hidden&&!kind);study=r.run;
+   if(r.done&&C.studyMinutes(r.done)>=1)studyDone.push(r.done);
+   if(study!==was||r.done)safeStorage.set(STUDY_KEY,{run:study,done:studyDone});
+   if(studyDone.length&&!document.hidden)void studySave();
+ }
+ async function studySave(){
+   if(studySaving||timerSaving||syncUiBusy())return;studySaving=true;const put=[];
+   try{
+     for(const x of studyDone){const book=books()[x.subject],minutes=C.studyMinutes(x);if(!book||Object.hasOwn(book.arkFocus||{},x.id))continue;book.arkFocus={...book.arkFocus,[x.id]:{day:x.day,minutes,complete:false,plannedMinutes:minutes,spans:x.spans.filter(s=>s[1]>s[0]),title:studyNames[x.kind],app:x.kind}};put.push([x,book,minutes]);}
+     const saved=new Set(studyDone.map(x=>x.id));
+     if(put.length&&!await persistBlob())throw Error('save');
+     studyDone=studyDone.filter(x=>!saved.has(x.id));safeStorage.set(STUDY_KEY,{run:study,done:studyDone});
+     if(put.length){queueRefresh();window.NoahDiary?.refresh();const [x,,m]=put[put.length-1];showToast(studyNames[x.kind]+' '+m+'분을 일지에 적었어요.');}
+   }catch(_){for(const [x,book] of put)if(book.arkFocus)delete book.arkFocus[x.id];}
+   finally{studySaving=false;}
+ }
+ setInterval(studyStep,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)studyTouched=Date.now();studyStep();});
  function focus(task=null){
    if(activeTimer&&!Object.hasOwn(books(),activeTimer.subject))timerDiscard();
    // 다른 공책에서 재고 있으면 그 공책을 펴서 보여 준다
@@ -430,7 +468,7 @@
    content().querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>{const x=cards[+b.dataset.visit];show('친구의 방주','<div class="ark-ship-card">'+Voyage.vessel([1,5,10,20,30,50,75,100].filter(n=>x.level>=n).length-1,x)+'<h2>'+E(x.name)+'</h2><small>Lv.'+x.level+' · 공유 카드</small></div>'+card('<h3>선실 장식</h3>'+x.cabin.map(([k,val])=>'<p>'+E(C.rooms(100).find(r=>r.id===k)?.name||'장식')+' · '+E(val||'기본 장식')+'</p>').join('')+btn('ark-remove-card','방문 목록에서 제거')),port);click('ark-remove-card',()=>{safeStorage.set(CARD_KEY,getCards().filter(v=>v.id!==x.id));port();});});
  }
  // Integrate without replacing the existing tab, recovery, review or sync event listeners.
- window.Ark={timer:{get:()=>activeTimer,left:()=>activeTimer?C.remaining(activeTimer,Date.now()):0,text:clock,start:timerStart,pause:timerPause,resume:timerResume,more:timerMore,shot:timerShot,discard:timerDiscard,finish:timerFinish,max:MAX_FOCUS/60000},refresh:queueRefresh,tools,overview,graph,lab,focus,ship,port,dispatch};
+ window.Ark={timer:{get:()=>activeTimer,left:()=>activeTimer?C.remaining(activeTimer,Date.now()):0,text:clock,start:timerStart,study:studyStep,pause:timerPause,resume:timerResume,more:timerMore,shot:timerShot,discard:timerDiscard,finish:timerFinish,max:MAX_FOCUS/60000},refresh:queueRefresh,tools,overview,graph,lab,focus,ship,port,dispatch};
  for(const id of ['nn-tools-picker','nn-tools-settings'])click(id,tools);
  const chip=document.createElement('button');chip.type='button';chip.id='ark-focus-chip';chip.onclick=()=>focus();document.body.append(chip);
  const ob=new MutationObserver(queueRefresh);

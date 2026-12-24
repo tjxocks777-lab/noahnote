@@ -1738,7 +1738,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 :is(#study-diary,#dp-sheet,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-real:color-mix(in srgb,var(--pen,var(--dp-yellow)) var(--dp-strong),var(--dp-base));--dp-plan:color-mix(in srgb,var(--pen,var(--dp-yellow)) var(--dp-pale),var(--dp-base));--dp-gold:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base))}
 /* 공부한 시간: 계획과 같은 색을 진하게. 색을 풀어 쓰지 못하는 오래된 브라우저에서는 먹을 섞는다 */
 :is(#study-diary,#dp-sheet,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,color-mix(in srgb,var(--pen,var(--dp-yellow)) 82%,#3b2f12) var(--dp-deepen),var(--dp-base))}
-@supports(color:oklch(from red l c h)){:is(#study-diary,#dp-sheet,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,oklch(from var(--pen,var(--dp-yellow)) calc(l*.9) calc(c*1.5) h) var(--dp-deepen),var(--dp-base))}}
+@supports(color:oklch(from red l c h)){:is(#study-diary,#dp-sheet,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,oklch(from var(--pen,var(--dp-yellow)) calc(l*.9) calc(c*1.4) h) var(--dp-deepen),var(--dp-base))}}
 :is(#study-diary,#dp-sheet,.dp-fly){--c:var(--dp-dab);--dp-base:var(--page-bg,#fffefb);--dp-pale:42%;--dp-strong:100%;--dp-deepen:100%;--dp-line:#e6e2d9;--dp-dab:#f1ede3;--dp-ink:#23211e;--dp-soft:#625d54;--dp-text:'Gowun Dodum',var(--font-body,system-ui);--dp-title:'Nanum Pen Script','Gowun Dodum',var(--font-body,system-ui);--dp-yellow:#ffdf85;--dp-shape:polygon(3px 6%,42% 2%,100% 0,calc(100% - 4px) 96%,55% 98%,0 100%)}
 html[data-theme=dark] :is(#study-diary,#dp-sheet,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:74%;--dp-line:#2d3a59;--dp-dab:#26324f;--dp-ink:#f4f1ea;--dp-soft:#b9c0d2}
 html[data-tone=black] :is(#study-diary,#dp-sheet,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:74%;--dp-line:#2c2c2c;--dp-dab:#262626;--dp-ink:#f4f1ea;--dp-soft:#bdbab4}
@@ -1899,7 +1899,10 @@ html #app-shell .panel.active:has(#study-diary .dp-top){background-image:none!im
 .dp-sign svg{position:absolute;z-index:1;left:18px;top:-32px;width:calc(100% - 36px);height:47px;overflow:visible;pointer-events:none}
 .dp-sign svg path{fill:none;stroke:var(--dp-ink);stroke-width:2.6;stroke-linecap:round}
 .dp-sign>i{position:absolute;z-index:1;left:50%;top:-38px;box-sizing:border-box;width:12px;height:12px;margin-left:-6px;border:2.6px solid var(--dp-ink);border-radius:50%;background:var(--dp-gold)}
-:is(#study-diary,#dp-sheet) .dp-sign small{display:block;margin:0;font:400 15px/1.3 var(--dp-text)!important;color:var(--dp-soft)}
+/* 팻말의 이름표: 일지 날짜처럼 펜글씨 위에 형광펜을 긋는다 (v20261224-V) */
+:is(#study-diary,#dp-sheet) .dp-sign small{display:table;position:relative;z-index:0;margin:0 auto 2px;padding:0 12px;font:400 32px/1.05 var(--dp-title)!important;color:#23211e;-webkit-text-stroke:.3px currentColor}
+.dp-sign small:before{content:'';position:absolute;z-index:-1;inset:8% 0 0;background:var(--dp-yellow);clip-path:var(--dp-shape)}
+@media(max-height:640px){#study-diary .timer .dp-sign small{font-size:26px!important}}
 .dp-sign strong,#study-diary .sd-paper.day.layout-A .dp-sign strong{display:block;margin:0;font:400 46px/1.05 var(--dp-title)!important;letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;-webkit-text-stroke:0}
 .dp-sign p{margin:2px 0 0;font:400 16px/1.4 var(--dp-text);color:var(--dp-soft);font-variant-numeric:tabular-nums}
 #study-diary .dp-now>.dp-sign{margin-top:62px}
@@ -1930,7 +1933,7 @@ html:has(.panel.active #dp-timer){overflow:hidden}
 .tm-hours i{background:var(--dp-plan);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%);outline:0}.tm-hours b{display:block;height:100%;background:var(--dp-deep)}
 .tm-read{display:grid;grid-template-columns:clamp(50px,22cqi,76px) minmax(0,1fr) clamp(50px,22cqi,76px);align-items:center;margin-top:8px;text-align:center}
 .tm-read>div{grid-column:2;grid-row:1}.tm-read>.tm-step:last-child{grid-column:3}.tm-read>:is(.tm-step:first-child,figure){grid-column:1;grid-row:1}
-.timer:not([data-s=set],.can-more) .tm-step{visibility:hidden}.can-more .tm-read figure{display:none}
+.timer:not([data-s=set]) .tm-step{visibility:hidden}
 .tm-mid,.tm-mid-text{display:none}.can-more .tm-mid{display:inline}.can-more .tm-clock .tm-mid-text{display:inline;font-size:36px}
 #study-diary .tm-step{min-width:0;padding:0;font-size:18px!important}#study-diary .tm-step svg{display:none}
 .tm-read div span{display:block;font-size:15px;line-height:1.2;color:var(--dp-soft)}
@@ -1985,4 +1988,9 @@ html:has(.panel.active #dp-timer){overflow:hidden}
 #dp-sheet .dp-late .tm-back{position:absolute;z-index:2;left:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;min-height:44px;padding:0}
 .dp-late .tm-hub{display:none}.dp-late .tm-step{min-width:0;padding:0}.dp-late .tm-step svg{display:none}.dp-late .tm-step:disabled{opacity:.4}
 .dp-late[data-s=set] .e1 .mv{animation:tm-nudge 3.6s ease-in-out infinite}
+#dp-hush-go{left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);min-height:52px;padding:0 26px;border:2.6px solid var(--dp-ink);border-radius:10px;background:var(--dp-gold);color:var(--dp-ink);font:400 30px/1 var(--dp-title);box-shadow:4px 4px 0 var(--dp-ink);pointer-events:auto;cursor:pointer}
+/* 방해금지 안내: 번호는 펜글씨, 줄로만 나눈다 */
+.dp-hush ol{margin:6px 0 0;padding:0;list-style:none;text-align:left}.dp-hush li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;padding:14px 0;border-top:1px solid var(--dp-line)}
+.dp-hush li>b{font:400 38px/.9 var(--dp-title)}.dp-hush li strong{display:block;font:400 18px/1.4 var(--dp-text);-webkit-text-stroke:.3px currentColor}.dp-hush li span{display:block;margin:2px 0 8px;font-size:15px;color:var(--dp-soft)}
+#dp-sheet .dp-hush li .dp-btn{min-height:44px;padding:0 16px;font-size:16px}#dp-sheet .dp-hush .tip{margin:0 0 12px;padding-top:14px;border-top:1px solid var(--dp-line);font-size:15px}.dp-hush{--pen:var(--dp-yellow)}
 #dp-sheet.dp-look img{display:block;width:100%;max-height:62dvh;object-fit:contain;background:var(--dp-dab)}#dp-sheet .dp-acts{display:flex;gap:8px;margin-bottom:8px}#dp-sheet .dp-acts .dp-btn{flex:1;width:auto}
