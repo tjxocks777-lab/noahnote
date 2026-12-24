@@ -130,8 +130,50 @@ try:
             assert page.locator('#ai-body [role=alert]').inner_text()
             assert page.evaluate('scanFiles.length')==4 # failed PDF never deletes earlier pages
             assert req('/api/beta?op=status',{}, {'x-beta-token':token})['used']==0
+            # Concept cards: two PDF pages become one key point per concept, with the page image kept, then recalled.
+            answers=[[{'kind':'note','category':'문법 / 가정법','title':'가정법 과거','core':'지금 사실과 반대로 말할 때 써요.','shape':'formula','body':['If + 과거동사, would + 동사원형'],'example':'If I were you, I would go.','gloss':'내가 너라면 갈 텐데.','trap':[]},
+                      {'kind':'note','category':'','title':'during과 while','core':'뒤에 오는 말이 달라요.','shape':'compare','body':[{'name':'during','rule':'+ 명사'},{'name':'while','rule':'+ 주어 + 동사'}]}],
+                     [{'kind':'note','category':'','title':'조선 건국','core':'새 나라를 세웠어요.','shape':'order','body':[{'mark':'1392','name':'조선 건국','desc':'왕위에 올랐어요.'}]},
+                      {'kind':'practice','question':'If I _____ you','A':'am','B':'were','C':'be','D':'is','answer':'B','explanation':'were'}]]
+            asked=[]
+            def scan(r):
+                asked.append(r.request.post_data_json['messages'][0]['content'][1]['text'])
+                i=page.evaluate("async b=>{for(let i=0;i<scanFiles.length;i++){const c=await neCompressImage(scanFiles[i],2000);if(await fileToBase64(c.blob)===b)return i;}return -1;}",r.request.post_data_json['messages'][0]['content'][0]['source']['data'])
+                r.fulfill(json={'content':[{'type':'text','text':json.dumps(answers[i],ensure_ascii=False)}],'stop_reason':'end_turn'})
+            page.route('**/api/scan*',scan)
+            page.locator('#ai-close').click()
+            page.evaluate("scanFiles.length=2;renderScanThumbs();document.getElementById('scan-kind').value='note';refreshScanAction()")
+            page.evaluate('startScan()')
+            page.locator('.kp-paper').nth(2).wait_for(timeout=60000)
+            assert len(asked)==2 and all('practice' in x for x in asked)
+            assert page.locator('.kp-paper h3').all_inner_texts()==['가정법 과거','during과 while','조선 건국']
+            assert page.locator('.kp-part').all_inner_texts()==['문법 › 가정법']*3
+            assert page.locator('.kp-q').is_visible()
+            page.locator('.kp-paper').nth(1).locator('.kp-top input').uncheck()
+            assert page.locator('#kp-save').inner_text()=='요점 2장 저장'
+            page.locator('#kp-save').click();assert page.evaluate('data.notes.length')==0 # must confirm against the source first
+            page.locator('#kp-verified').check()
+            if engine=='webkit':page.locator('#kp-original').uncheck() # ephemeral WebKit cannot store Blobs
+            page.locator('#kp-save').click()
+            page.wait_for_function('data.notes.length===2',timeout=60000)
+            assert page.evaluate("data.questions.length===1&&data.questions[0].answer==='B'")
+            if engine!='webkit':assert page.evaluate('data.notes.every(n=>n.att.length===1)&&data.notes[0].att[0].id!==data.notes[1].att[0].id')
+            page.locator('[data-na-tab=note]').click()
+            page.locator('#kp-start').click()
+            assert page.locator('#kp-recall .kp-body:visible').count()==0
+            page.locator('#kp-recall [data-kp-open]').first.click()
+            assert page.locator('#kp-recall .kp-body:visible').count()==1
+            page.locator('#kp-recall [data-kp-g="0"]').click();page.locator('#kp-recall [data-kp-next]').click()
+            page.locator('#kp-recall [data-kp-g="1"]').click();page.locator('#kp-recall [data-kp-next]').click()
+            page.locator('#kp-recall .kp-end [data-kp-x]').click()
+            page.locator('.kp-row').first.wait_for()
+            assert page.locator('.kp-row').count()==1 and '1번 잊음' in page.locator('.kp-row').inner_text()
+            page.locator('.kp-row').click()
+            assert page.locator('.kp-note.expanded .kp-tag').first.is_visible()
+            page.reload();page.wait_for_function('dataReady===true')
+            assert page.evaluate("Object.values(allSubjects).flatMap(b=>b.notes).filter(n=>n.kp).length")==2
             page.close()
-            print('PDF upload passed',engine,width,'2 pages, text+raster, invalid file, no AI credits')
+            print('PDF upload passed',engine,width,'2 pages, text+raster, invalid file, no AI credits, concept cards')
         browser.close()
 finally:
     server.terminate()
