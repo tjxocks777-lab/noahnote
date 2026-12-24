@@ -136,7 +136,7 @@ function oldJournal(){const entry=data.journal?.[selected],has=jrHas(entry);if(!
 /* 과목마다 형광펜 한 자루 (v20261224-Q) */
 const pens=['#ffb8a9','#a5dfbb','#a9cffa','#ffdf85','#cbbcf4','#9ddedb','#f8b6d0','#ffcd94'];
 /* 플래너 버튼 (v20261224-S): 형광펜 자국 위에 작은 그림과 말. 주된 버튼은 'main'. */
-const dpIcons={play:'<path d="M7 4.5v15l12-7.5z"/>',check:'<path d="m4.5 12.5 5 5 10-11"/>',pen:'<path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19zM14 6.500l3.500 3.500"/>',plan:'<path d="M4 6h10M4 12h7M4 18h5M18.500 9v9m-4.500-4.500h9"/>',photo:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>',later:'<path d="M12 7v5l3.500 2M4.500 12a7.500 7.500 0 1 0 2.500-5.600M4 4v4h4"/>',back:'<path d="m14.500 5-7 7 7 7"/>',share:'<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11H5v9h14v-9h-1"/>',save:'<path d="M12 4v11M8 11.500l4 4 4-4M5 20h14"/>'};
+const dpIcons={play:'<path d="M7 4.5v15l12-7.5z"/>',check:'<path d="m4.5 12.5 5 5 10-11"/>',pen:'<path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19zM14 6.500l3.500 3.500"/>',plan:'<path d="M4 6h10M4 12h7M4 18h5M18.500 9v9m-4.500-4.500h9"/>',photo:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>',later:'<path d="M12 7v5l3.500 2M4.500 12a7.500 7.500 0 1 0 2.500-5.600M4 4v4h4"/>',back:'<path d="m14.500 5-7 7 7 7"/>',share:'<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11H5v9h14v-9h-1"/>',trash:'<path d="M4.500 7h15M9.500 7V4h5v3M6.500 7l1 13h9l1-13M10.500 11v5M13.500 11v5"/>',save:'<path d="M12 4v11M8 11.500l4 4 4-4M5 20h14"/>'};
 const dpBtn=(action,label,icon,cls='',extra='')=>'<button type="button" class="dp-btn '+cls+'" data-sd="'+action+'" '+extra+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+dpIcons[icon]+'</svg>'+E(label)+'</button>';
 let plannerWrite=null,justDone=null,timing=false,landing=false;const plannerOpen=new Set();
 const subjectOf=title=>String(title||'').split(' · ')[0].trim();
@@ -207,8 +207,18 @@ function daySheet(d){
 }
 function monthCards(first,days){const all=Array.from({length:days},(_,i)=>dayCards(shift(first,i))).flat();const sum=Array.from({length:days},(_,i)=>stats(shift(first,i)).minutes).reduce((a,b)=>a+b,0);if(!all.length)return '';
  return '<section class="dp-month">'+(sum?'<p class="sum">'+shortTime(sum)+'</p><p class="cap">이달에 공부한 시간</p>':'')+'<h3>이달의 공부 인증 <small>'+all.length+'장</small></h3><div>'+all.map(c=>'<button type="button" data-sd="card" data-id="'+E(c.run)+'" aria-label="'+date(c.d).getDate()+'일 '+E(goalText(text(data.arkFocus[c.run].title,180)))+' 인증 카드 열기">'+cardImg(c,.7)+'<span>'+date(c.d).getDate()+'일</span></button>').join('')+'</div></section>';}
-/* 카드에 쓴 사진을 그대로 보고, 원하면 일지에서 뺀다 */
-function shotOpen(run){const day=data.arkFocus?.[run]?.day,list=dayShots(day).filter(a=>a.run===run);if(!list.length)return;const d=sheet(list.map((a,i)=>'<figure><img alt="'+E(shotLabel(a))+' 인증샷" data-shot="'+E(a.id)+'"><figcaption><span>'+E(shotLabel(a))+'</span><button type="button" class="dp-quiet" data-sd="drop-'+i+'">일지에서 빼기</button></figcaption></figure>').join('')+'<div class="dp-acts">'+dpBtn('close','닫기','check')+'</div>','카드에 쓴 사진',k=>{if(k.startsWith('drop-')){planChange(key('day',day),v=>v.noShots=[...array(v.noShots),list[k.slice(5)].id]);render();void save();}return true;});d.classList.add('dp-look');hydrateShots(d);}
+/* 카드에 쓴 사진을 그대로 보고 한 장씩 지운다 */
+function shotOpen(run){const day=data.arkFocus?.[run]?.day,list=dayShots(day).filter(a=>a.run===run);if(!list.length)return;const d=sheet(list.map((a,i)=>'<figure><img alt="'+E(shotLabel(a))+' 인증샷" data-shot="'+E(a.id)+'"><figcaption><span>'+E(shotLabel(a))+'</span>'+dpBtn('drop-'+i,'이 사진 지우기','trash')+'</figcaption></figure>').join('')+'<button type="button" class="dp-quiet" data-sd="close">닫기</button>','카드에 쓴 사진',k=>{if(k.startsWith('drop-'))void shotsDrop(day,[list[k.slice(5)].id]);return true;});d.classList.add('dp-look');hydrateShots(d);}
+/* 인증 사진 지우기 (v20261225-E): 묻지 않고 바로 지우고, 잠깐 되돌리기를 띄운다. 공부시간은 남는다.
+   지운 사진은 그날 쪽의 noShots 에 적어 일지·달력·카드에서 모두 빠진다. arkFocus 는 기기끼리 합칠 때 되살아나므로 고치지 않는다. */
+async function shotsDrop(day,ids,back=false){
+ const name=currentSubject,page=key('day',day);for(let i=0;saving&&i<200;i++)await cardLate(25);if(currentSubject!==name)return;own();
+ planChange(page,v=>{const rest=array(v.noShots).filter(x=>!ids.includes(x));v.noShots=back?rest:[...rest,...ids];});render();await save();
+ if(currentSubject!==name)return;if(draftFor(page).dirty){showToast('아직 저장하지 못했어요. 일지를 연 채로 다시 저장해 주세요.');return;}
+ if(back){showToast('사진을 되돌렸어요.');return;}
+ document.querySelector('.dp-undo')?.remove();const e=document.createElement('div');e.className='dp-fly dp-undo';e.setAttribute('role','status');e.innerHTML='<span>인증 사진을 지웠어요.<small>공부시간은 그대로 있어요.</small></span><button type="button">되돌리기</button>';document.body.append(e);
+ const t=setTimeout(()=>e.remove(),8000);e.querySelector('button').onclick=()=>{clearTimeout(t);e.remove();if(currentSubject===name)void shotsDrop(day,ids,true);};
+}
 /* 공부 인증 카드 (v20261224-Z): 시작 사진과 끝 사진 사이에 공부한 시간을 넣어 스토리 크기 그림으로 만든다.
    그림은 이 기기에서만 그리고 어디에도 올리지 않는다. 고정 문구는 영어, 할 일 이름은 적은 그대로 쓴다. */
 const cardLooks=[
@@ -314,9 +324,10 @@ async function cardSheet(run,fresh=false){
  const keep=()=>{const i=d.querySelector('.cards img'),b=i.getBoundingClientRect(),v=draftFor(page).value,look=kind==='clear'?cardPick(run,v):kind;
   if(v.cards?.[run]!==look){planChange(page,v=>v.cards={...v.cards,[run]:look});render();void save();}
   if(kind!=='clear'&&files[kind])void cardPaste(run,i.src,{x:b.x,y:b.y,width:b.width,height:b.height}).then(()=>{if(fresh)return cardToMonth(run,i.src);});};
- const d=sheet('<section class="dp-card" aria-busy="true"><div class="cards"><img alt="공부 인증 카드"></div><p class="look" aria-live="polite"></p><div class="chips" role="group" aria-label="카드 색">'+looks.map(t=>'<button type="button" data-sd="kind-'+t.k+'" aria-label="'+t.n+'" style="--a:'+(t.bg||'#fff')+';--b:'+(t.bg?t.ink:'#aaa59b')+'"></button>').join('')+'</div>'+(fresh?'<div class="dp-acts">'+dpBtn('close','일지에 붙이기','check','main')+'</div>':'')+'<div class="dp-acts">'+dpBtn('share','공유하기','share',fresh?'':'main','hidden')+dpBtn('save','저장하기','save')+'</div><div class="more">'+(info.shots.length?'<button type="button" class="dp-quiet" data-sd="photos">사진 보기</button>':'')+(fresh?'':'<button type="button" class="dp-quiet" data-sd="close">닫기</button>')+'</div></section>','공부 인증 카드',a=>{
+ const d=sheet('<section class="dp-card" aria-busy="true"><div class="cards"><img alt="공부 인증 카드"></div><p class="look" aria-live="polite"></p><div class="chips" role="group" aria-label="카드 색">'+looks.map(t=>'<button type="button" data-sd="kind-'+t.k+'" aria-label="'+t.n+'" style="--a:'+(t.bg||'#fff')+';--b:'+(t.bg?t.ink:'#aaa59b')+'"></button>').join('')+'</div>'+(fresh?'<div class="dp-acts">'+dpBtn('close','일지에 붙이기','check','main')+'</div>':'')+'<div class="dp-acts">'+dpBtn('share','공유하기','share',fresh?'':'main','hidden')+dpBtn('save','저장하기','save')+'</div><div class="more">'+(info.shots.length?'<button type="button" class="dp-quiet" data-sd="photos">사진 보기</button><button type="button" class="dp-quiet" data-sd="erase">인증 지우기</button>':'')+(fresh?'':'<button type="button" class="dp-quiet" data-sd="close">닫기</button>')+'</div></section>','공부 인증 카드',a=>{
   if(a.startsWith('kind-')){void show(a.slice(5));return false;}
   if(a==='photos'){shotOpen(run);return false;}
+  if(a==='erase'){void shotsDrop(data.arkFocus[run].day,info.shots.map(x=>x.id));return true;}
   const f=files[kind];if(a==='close'){keep();return true;}if(!f){showToast('카드를 만드는 중이에요. 잠깐만 기다려 주세요.');return false;}
   if(a==='share')navigator.share({files:[f]}).catch(e=>{if(e?.name!=='AbortError')showToast('공유 창을 열지 못했어요. 저장하기를 눌러 주세요.');});
   if(a==='save'){const l=document.createElement('a');l.href=urls[kind];l.download=f.name;document.body.append(l);l.click();l.remove();}
