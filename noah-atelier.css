@@ -1990,7 +1990,17 @@ html:has(.panel.active #dp-timer){overflow:hidden}
 .dp-late[data-s=set] .e1 .mv{animation:tm-nudge 3.6s ease-in-out infinite}
 #dp-hush-go{left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);min-height:52px;padding:0 26px;border:2.6px solid var(--dp-ink);border-radius:10px;background:var(--dp-gold);color:var(--dp-ink);font:400 30px/1 var(--dp-title);box-shadow:4px 4px 0 var(--dp-ink);pointer-events:auto;cursor:pointer}
 /* 방해금지 안내: 번호는 펜글씨, 줄로만 나눈다 */
-.dp-hush ol{margin:6px 0 0;padding:0;list-style:none;text-align:left}.dp-hush li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;padding:14px 0;border-top:1px solid var(--dp-line)}
-.dp-hush li>b{font:400 38px/.9 var(--dp-title)}.dp-hush li strong{display:block;font:400 18px/1.4 var(--dp-text);-webkit-text-stroke:.3px currentColor}.dp-hush li span{display:block;margin:2px 0 8px;font-size:15px;color:var(--dp-soft)}
-#dp-sheet .dp-hush li .dp-btn{min-height:44px;padding:0 16px;font-size:16px}#dp-sheet .dp-hush .tip{margin:0 0 12px;padding-top:14px;border-top:1px solid var(--dp-line);font-size:15px}.dp-hush{--pen:var(--dp-yellow)}
+/* 안내가 열린 동안 뒤 팻말은 숨긴다: 끈이 창 위로 비죽 나와 두 겹으로 보인다 (v20261224-X) */
+html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
+.dp-hush{--pen:var(--dp-yellow)}.dp-hush header svg{display:block;width:170px;height:104px;margin:4px auto 2px;overflow:visible}
+.dp-hush svg .l{fill:none;stroke:var(--dp-ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.dp-hush svg .thin{stroke-width:1.6}.dp-hush svg .gold{fill:var(--dp-gold)}.dp-hush svg .face{fill:var(--dp-base)}
+#dp-sheet .dp-hush :is(h2,header p){text-wrap:balance}#dp-sheet .dp-hush h2{margin:0;font:400 40px/1.1 var(--dp-title);letter-spacing:0;color:var(--dp-ink)}#dp-sheet .dp-hush header p{margin:4px 0 0;font-size:15px;color:var(--dp-soft)}
+.dp-hush mark{padding:0 .16em;color:#23211e;background:var(--dp-yellow);clip-path:var(--dp-shape);white-space:nowrap}
+.dp-hush ol,.dp-hush ul{margin:0;padding:0;list-style:none;text-align:left}.dp-hush ol{margin-top:18px}
+.dp-hush ol>li{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding-bottom:18px}
+.dp-hush ol>li:not(:last-child):before{content:'';position:absolute;left:17px;top:38px;bottom:-2px;border-left:2.6px dotted var(--dp-ink);opacity:.45}
+.dp-hush ol>li>b{box-sizing:border-box;width:36px;height:36px;border:2.6px solid var(--dp-ink);border-radius:50%;background:var(--dp-base);box-shadow:3px 3px 0 var(--dp-gold);font:400 27px/32px var(--dp-title);text-align:center}
+.dp-hush ol strong{display:block;padding-top:3px;font:400 18px/1.55 var(--dp-text);-webkit-text-stroke:.35px currentColor}.dp-hush ol span{display:block;margin-top:2px;font-size:15px;line-height:1.5;color:var(--dp-soft)}
+#dp-sheet .dp-hush li .dp-btn{min-height:44px;margin-top:8px;padding:0 16px;font-size:16px}
+.dp-hush .tip{margin:0 0 14px;padding:12px 16px;background:var(--dp-dab);clip-path:var(--dp-shape);font-size:15px;line-height:1.5}.dp-hush .tip li{padding-left:14px;text-indent:-14px}.dp-hush .tip li:before{content:'· ';display:inline-block;width:14px;text-indent:0}.dp-hush .tip li+li{margin-top:4px}
 #dp-sheet.dp-look img{display:block;width:100%;max-height:62dvh;object-fit:contain;background:var(--dp-dab)}#dp-sheet .dp-acts{display:flex;gap:8px;margin-bottom:8px}#dp-sheet .dp-acts .dp-btn{flex:1;width:auto}
