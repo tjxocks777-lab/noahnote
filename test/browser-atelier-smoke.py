@@ -41,6 +41,7 @@ try:
             page.locator('[data-na-design="7"]').click()
             assert page.locator('[data-na-color]').count()==24
             page.locator('#na-dialog [name=name]').fill('TEST')
+            page.locator('#na-dialog [name=exam]').fill(page.evaluate("addDays(todayStr(),30)"))
             page.locator('[data-na-more]').click()
             page.locator('#na-dialog [name=paper][value=grid]').check()
             # The first-run tour opens half a second after a blank book is made and blocks the page. A slow runner loses that
@@ -48,6 +49,20 @@ try:
             page.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='TEST'")
+            # 머리글 디데이: 시험일이 없으면 안 보이고, 공책을 만들 때 적은 시험일이 있으면 남은 날이 보인다 (v20261225-M)
+            dday=page.locator('#hdr-dday')
+            assert dday.inner_text().strip()=='D-30'
+            dday.click()
+            page.locator('#g-date').fill(page.evaluate("addDays(todayStr(),7)"))
+            page.locator('#g-save').click()
+            page.wait_for_function("document.getElementById('hdr-dday').innerText.trim()==='D-7'")
+            page.locator('#st-close').click()
+            assert page.evaluate("()=>{data.goal.examDate=todayStr();renderDday();return document.getElementById('hdr-dday').innerText.trim()}")=='D-DAY'
+            page.evaluate("()=>{data.goal.examDate=addDays(todayStr(),-1);renderDday()}")
+            assert dday.is_hidden()
+            assert page.evaluate("takeExam(addDays(todayStr(),20),'토익')") and dday.inner_text().strip()=='D-20'
+            assert not page.evaluate("takeExam(addDays(todayStr(),9),'마감')") and dday.inner_text().strip()=='D-20'
+            page.evaluate("async()=>{data.goal=null;await saveData();renderDday()}")
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='grid'
             page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'단어장',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0}, {id:'q3',type:'quiz',part:'RC5',question:'Second RC5 question',answer:'C',wrongCount:0});")
             page.evaluate("data.notes.push({id:'n1',part:'Grammar',title:'Prepositions',content:'In and on',att:[]},{id:'n2',part:'Vocabulary',title:'Verbs',content:'Make and do',att:[]}); data.questions[0].favorite=true")
@@ -126,6 +141,7 @@ try:
                     diary.locator('form[data-form=event] input[name=when]').fill('08:00')
                     diary.locator('form[data-form=event] input[name=title]').fill('기존 일정')
                     diary.locator('form[data-form=event] button').click()
+                    diary.locator('[data-sd=mode][data-id=week]').click()
                     diary.locator('[data-sd=wizard]').click()
                     for answer in ('day','vocab','all','60','08:00','balanced','none'):
                         diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
@@ -152,6 +168,7 @@ try:
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
                     assert page.evaluate("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].stickers.length===1")
                     # A second identical wizard response is idempotent and keeps completion state.
+                    diary.locator('[data-sd=mode][data-id=week]').click()
                     diary.locator('[data-sd=wizard]').click()
                     for answer in ('day','vocab','all','60','08:00','balanced','none'):
                         diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
@@ -242,6 +259,13 @@ try:
                     timer=page.locator('#dp-timer');timer.wait_for()
                     assert timer.get_attribute('data-s')=='set'
                     assert timer.evaluate("e=>{const r=e.getBoundingClientRect();return Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2&&e.contains(document.elementFromPoint(innerWidth/2,4))}")
+                    # iOS 27 reads the text of a new shortcut as an instruction, so the copied text must be the task; the name is copied separately afterwards.
+                    if width==390:
+                        page.evaluate("""()=>{window.hushSeen=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{hushSeen.push(t)}}});addEventListener('click',e=>{const a=e.target.closest?.('a[href^="shortcuts:"]');if(a){e.preventDefault();hushSeen.push(a.href)}},true)}""")
+                        timer.locator('[data-sd=tm-hush]').click()
+                        for key in ['make-on','name-on','make-off','name-off']: page.locator(f'#dp-sheet [data-sd={key}]').click()
+                        assert page.evaluate('hushSeen')==['방해금지 모드 켜기','shortcuts://create-shortcut','노아노트 집중 켜기','shortcuts://','방해금지 모드 끄기','shortcuts://create-shortcut','노아노트 집중 끄기','shortcuts://']
+                        page.locator('#dp-sheet [data-sd=close]').click()
                     timer.locator('.e0').click()
                     page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='run'")
                     assert page.evaluate("JSON.parse(localStorage.getItem('noah-ark-focus-v1')).running")
@@ -349,6 +373,42 @@ try:
                     assert page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")==before
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
+                    # 하루 계획: 루틴을 먼저 적고, 빈 시간에 할 일 블록을 놓아 채운다. 다음 날은 묻기만 한다 (v20261225-O)
+                    plan_day=page.evaluate("addDays(todayStr(),20)");next_day=page.evaluate("addDays(todayStr(),21)")
+                    diary.locator('.dp-date input').fill(plan_day)
+                    diary.locator('.dp-ask [data-sd=wizard]').click()
+                    plan=page.locator('#dp-plan')
+                    plan.locator('[data-pl=preset]').filter(has_text='저녁').click()
+                    plan.locator('.pl-sheet [data-pl=put]').click()
+                    page.wait_for_function("data.studyDiary['pref:routines'].events.some(r=>r.title==='저녁'&&r.repeat==='daily'&&r.duration===60)",timeout=90000)
+                    plan.locator('.pl-rt').filter(has_text='저녁').wait_for()
+                    plan.locator('.pl-foot [data-pl=go]').click()
+                    # 블록을 끌어다 놓고, 톡 눌러 놓고, 이름을 적어 놓는다. 저녁 자리에 놓으면 옆 빈칸으로 비켜난다 (v20261225-Q)
+                    hour=lambda h:page.evaluate("h=>{const e=[...document.querySelectorAll('#dp-plan .pl-tick span')].find(e=>e.textContent===String(h)).parentElement.getBoundingClientRect();return [e.left+e.width/2,e.top]}",h)
+                    plan.locator('.pl-tick span').first.wait_for()
+                    tile=plan.locator('.pl-tray [data-job="오답 다시 보기"]').bounding_box();x,y=hour(21)
+                    page.mouse.move(tile['x']+40,tile['y']+20);page.mouse.down();page.mouse.move(tile['x']+60,tile['y']-20,steps=3);page.mouse.move(x,y+22,steps=6);page.mouse.up()
+                    block=plan.locator('.pl-board .pl-bk')
+                    assert block.count()==1 and plan.locator('.pl-board .sel').count()==1
+                    block.first.focus();page.keyboard.press('Shift+ArrowDown')
+                    plan.locator('[data-pl=own]').click();plan.locator('.nm').fill('RC 모의고사');plan.locator('[data-pl=make]').click()
+                    plan.locator('.pl-tray [data-job="단어 외우기"]').click()
+                    assert block.count()==3
+                    plan.locator('[data-pl=pull]').click()
+                    assert block.count()==2
+                    assert page.evaluate("document.querySelector('#dp-plan').scrollWidth<=innerWidth")
+                    placed=page.evaluate("[...document.querySelectorAll('#dp-plan .pl-board .pl-bk')].map(e=>[e.firstChild.textContent,e.children[1].textContent.slice(0,5)]).sort((a,b)=>a[1]<b[1]?-1:1)")
+                    plan.locator('[data-pl=fill]').click()
+                    plan.wait_for(state='detached')
+                    bands="d=>(data.studyDiary['day:'+d]?.events||[]).filter(e=>e.band).map(e=>[e.title,e.time,e.duration])"
+                    filled=page.evaluate(bands,plan_day)
+                    assert [x[:2] for x in filled]==placed and dict((x[0],x[2]) for x in filled)=={'오답 다시 보기':50,'RC 모의고사':60}
+                    assert all(int(x[1][:2])*60+int(x[1][3:])+x[2]<=1110 or int(x[1][:2])*60+int(x[1][3:])>=1170 for x in filled)
+                    assert diary.locator('.dp-list .sd-task').count()==2 and diary.locator('.dp-hour i.rt').count()>=2
+                    diary.locator('[data-sd=next]').click()
+                    diary.locator('[data-sd=plan-same]').click()
+                    page.wait_for_function("d=>data.studyDiary['day:'+d]?.tasks?.length===2",arg=next_day,timeout=90000)
+                    assert page.evaluate(bands,next_day)==page.evaluate(bands,plan_day)
                 if tab=='memo':
                     assert page.locator('.mn-head h2:visible,.mn-root-head .mn-summary').count()==0
                     assert page.locator('[data-unit-manage]:visible').count()==1

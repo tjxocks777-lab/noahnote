@@ -14,3 +14,50 @@ test('repeat only on selected days after creation, not historical dates',()=>{co
 test('single-day overrides and removal preserve other dates and manual records',()=>{const manual={id:'other',title:'직접 기록',time:'18:00'};const marker={id:'routine:work:'+day,routineId:'work',routineSkip:true};const a=api(fixture([manual,marker]),()=>day);assert.deepEqual(a.effectiveEvents(day),[manual]);assert.equal(a.effectiveEvents('2026-12-24').length,1);const b=api(fixture([{...marker,routineSkip:false,time:'10:00',duration:30}]),()=>day);assert.equal(b.effectiveEvents(day).length,1);assert.equal(b.effectiveEvents(day)[0].time,'10:00');});
 test('guided planning reserves fixed routine plus pre-existing manual events without mutating either',()=>{const data=fixture([{id:'other',title:'약속',time:'17:00',duration:60}]);const before=JSON.stringify(data);const a=api(data,()=>day);const plan=a.makePlan({scope:'day',day,answers:{topic:'단어',focus:'vocab',mins:'60',start:'09:00',pace:'balanced'}});assert.equal(plan.days[0].tasks[0].time,'18:00');assert.equal(plan.days[0].tasks[1].time,'18:45');assert.equal(JSON.stringify(data),before);});
 test('custom weekday selection and direct placement are distinct',()=>{const a=api(fixture([],[{...r,repeat:'none'},{...r,id:'custom',repeat:'custom',days:[3]}]),()=>day);assert.equal(a.effectiveEvents(day).length,1);assert.equal(a.effectiveEvents('2026-12-24').length,0);});
+
+/* 하루 계획: 루틴을 뺀 빈 시간, 칠한 시간 적기, 다음 날 (v20261225-O) */
+const block=src.split('/* Study diary —')[1],code=block.slice(block.indexOf('const modes='),block.indexOf('function decorateHtml'));
+const planner=(data,today=day,now='00:00')=>{class Now extends Date{constructor(...a){a.length?super(...a):super(today+'T'+now+':00');}}return new Function('data','todayStr','Date','updateStatus',code+';selected="'+today+'";owner=data;return {planSlots,planGaps,planRoom,planStretch,planFit,planApply,planAgain,effectiveEvents,record,flush(){for(const [k,x] of drafts)data.studyDiary[k]=clone(x.value);drafts.clear();}};')(data,()=>today,Now,()=>{});};
+const sleep={id:'z',title:'잠',time:'23:00',duration:450,repeat:'none',sleep:true,since:day};
+test('sleep only trims the day, and routines and past minutes are not free',()=>{
+ const a=planner(fixture([],[r,sleep]),day,'07:25'),s=a.planSlots(day);
+ assert.deepEqual([s.from,s.to],[6,23]);assert.ok(!a.effectiveEvents(day).some(e=>e.title==='잠'));
+ assert.deepEqual(s.cut(360,1080),[{a:450,b:540},{a:1020,b:1080}]);assert.match(s.why(600),/출근/);assert.match(s.why(360),/잠/);assert.match(s.why(440),/지난/);
+ assert.deepEqual(planner(fixture([],[{...sleep,time:'01:00',duration:420}])).planSlots(day).cut(420,1440),[{a:480,b:1440}]);
+});
+test('painted bands become uniquely named tasks and can be edited without touching finished or manual ones',()=>{
+ const data=fixture([{id:'m',title:'약속',time:'08:00',duration:30}],[r]);data.studyDiary['day:'+day].tasks=[{id:'t0',title:'직접 적은 일'}];const a=planner(data);
+ a.planApply(day,[{a:1080,b:1140,title:'단어 외우기'},{a:1200,b:1260,title:'단어 외우기'}]);a.flush();let v=data.studyDiary['day:'+day];
+ assert.deepEqual(v.tasks.map(t=>t.title),['직접 적은 일','단어 외우기','단어 외우기 2']);assert.equal(v.minutes,120);
+ assert.deepEqual(data.studyDiary['pref:bands'].bands.map(b=>b.time),['18:00','20:00']);
+ const [x,y]=v.events.filter(e=>e.band),ids=v.tasks.map(t=>t.id);v.tasks[1].done=true;
+ a.planApply(day,[{a:1210,b:1300,title:'문제 풀기',eid:y.id}],[y.id]);a.flush();v=data.studyDiary['day:'+day];
+ assert.deepEqual(v.tasks.map(t=>[t.id,t.title]),[[ids[0],'직접 적은 일'],[ids[1],'단어 외우기'],[ids[2],'문제 풀기']]);
+ assert.deepEqual(v.events.map(e=>[e.title,e.time]),[['약속','08:00'],['단어 외우기','18:00'],['문제 풀기','20:10']]);assert.equal(v.minutes,150);
+ a.planApply(day,[],[y.id]);a.flush();v=data.studyDiary['day:'+day];assert.deepEqual(v.tasks.map(t=>t.title),['직접 적은 일','단어 외우기']);assert.ok(v.events.some(e=>e.id===x.id));
+});
+test('the next day offers the last bands around that day only, and a shortened day never shrinks the habit',()=>{
+ const data=fixture([],[r,{...r,id:'gym',title:'운동',time:'18:00',duration:30,repeat:'custom',days:[4]}]);let a=planner(data);
+ a.planApply(day,[{a:1080,b:1140,title:'단어 외우기'}]);a.flush();
+ const next='2026-12-24',x=a.planAgain(next);assert.equal(x.last,'어제처럼');assert.deepEqual(x.bands,[{a:1110,b:1140,title:'단어 외우기'}]);
+ a.planApply(next,x.bands,[],null);a.flush();assert.equal(data.studyDiary['pref:bands'].bands[0].duration,60);assert.equal(data.studyDiary['pref:bands'].day,next);
+ assert.equal(a.planAgain('2026-12-22'),null);assert.equal(planner(data,next,'20:00').planAgain(next),null);
+ data.studyDiary['pref:bands'].on=false;assert.equal(a.planAgain('2026-12-25'),null);
+});
+/* 블록 놓기: 자리 만들기, 늘리기, 다시 맞추기 (v20261225-Q) */
+test('dropping a block makes room inside one gap and never enters a routine',()=>{
+ const a=planner(fixture([],[r,sleep]),day,'07:25'),gaps=a.planGaps(a.planSlots(day));assert.deepEqual(gaps,[{a:450,b:540},{a:1020,b:1380}]);
+ const x={k:1,a:1020,b:1080},y={k:2,a:1080,b:1140},at=l=>l.map(b=>[b.k,b.a,b.b]);
+ assert.deepEqual(at(a.planRoom([x,y],{k:3,a:1060,b:1100},gaps[1]).list),[[1,1020,1080],[3,1080,1120],[2,1120,1180]]);
+ assert.deepEqual(at(a.planRoom([],{k:3,a:500,b:560},gaps[0]).list),[[3,480,540]]);
+ assert.deepEqual(at(a.planRoom([{k:4,a:450,b:510}],{k:3,a:500,b:560},gaps[0]).list),[[4,450,510],[3,510,540]]);
+ assert.equal(a.planRoom([{k:4,a:450,b:530}],{k:3,a:500,b:560},gaps[0]),null);assert.deepEqual([x.a,y.a],[1020,1080]);
+});
+test('stretching pushes the blocks below until the gap is full, and a moved routine refits blocks',()=>{
+ const a=planner(fixture([],[])),g={a:1020,b:1200},x={k:1,a:1020,b:1080},y={k:2,a:1090,b:1130},at=l=>l.map(b=>[b.k,b.a,b.b]);
+ assert.deepEqual(at(a.planStretch([x,y],x,1110,g).list),[[1,1020,1110],[2,1110,1150]]);
+ assert.deepEqual(at(a.planStretch([x,y],x,1400,g).list),[[1,1020,1160],[2,1160,1200]]);
+ assert.deepEqual(at(a.planStretch([x,y],x,1000,g).list),[[1,1020,1040],[2,1090,1130]]);
+ assert.deepEqual(at(a.planFit([x,y],[{a:480,b:540},{a:1060,b:1200}])),[[1,1060,1120],[2,1120,1160]]);
+ assert.deepEqual(at(a.planFit([x,y],[{a:480,b:540}])),[[1,480,540]]);
+});
