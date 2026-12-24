@@ -559,7 +559,8 @@ try:
         page=b.new_page(viewport={'width':390,'height':780},service_workers='block',reduced_motion='reduce')
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
-        page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
+        # 웹킷은 넣은 그림의 blob: 주소도 이 가로채기를 거친다. 막으면 그림을 열 수 없다.
+        page.route('**/*',lambda r:r.continue_() if r.request.url.startswith((base,'blob:'+base)) else r.abort())
         page.goto(base)
         page.wait_for_function('dataReady===true')
         page.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
