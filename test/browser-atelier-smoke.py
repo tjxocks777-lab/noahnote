@@ -280,6 +280,21 @@ try:
                         page.locator('#dp-sheet [data-sd=close]').click()
                         page.locator('.dp-month button').click()
                         page.locator('#dp-sheet .dp-card[data-kind=wine]:not([aria-busy]) [data-sd=close]').click()
+                        # Deleting a proof takes its pictures out of the month at once, keeps the study time and can be undone.
+                        gone="(n=>{const s=JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST;return document.querySelectorAll('.dp-month button').length===(n?0:1)&&(s.studyDiary['day:'+todayStr()].noShots||[]).length===n})"
+                        page.locator('.dp-month button').click()
+                        page.locator('#dp-sheet .dp-card:not([aria-busy]) [data-sd=erase]').click()
+                        page.wait_for_function(gone,arg=2)
+                        assert page.evaluate("Number(document.querySelector('.sd-cell.today .sum').dataset.m)")==whole
+                        page.locator('.dp-undo button').click()
+                        page.wait_for_function(gone,arg=0)
+                        # One picture can go alone: the card stays with the other one.
+                        page.locator('.dp-month button').click()
+                        page.locator('#dp-sheet [data-sd=photos]').click()
+                        page.locator('#dp-sheet.dp-look [data-sd=drop-0]').click()
+                        page.wait_for_function("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].noShots?.length===1&&document.querySelectorAll('.dp-month button').length===1")
+                        page.locator('.dp-undo button').click()
+                        page.wait_for_function(gone,arg=0)
                         diary.locator('[data-sd=mode][data-id=day]').click()
                     made=page.evaluate("Object.entries(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.arkFocus).find(([k])=>k!=='old'&&k!=='timed')")
                     assert made[1]['minutes']==planned and [x['k'] for x in made[1].get('att') or []]==(['start','end'] if kept else [])
