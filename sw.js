@@ -4,8 +4,8 @@ const BUILD = '20261225-INT174-HIT-COLORS';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png','noah-tools.css','ark.css','ark-core.js','ark.js','ark-harbor.css','ark-harbor-core.js','ark-harbor.js','noah-pro-core.js','noah-exam-safe.js','noah-pdf-quick.js','noah-ocr-review.js','noah-variant-core.js','noah-planner-core.js','noah-tutor-evidence.js','noah-review-priority.js','noah-pro.js','noah-pro.css','noah-white.css','noah-studio.css','noah-studio-core.js','noah-studio.js','noah-studio-backup.js','noah-pdf-session.js','noah-learning-records.js','noah-xlsx.js','noah-viewport.css','noah-viewport.js','ark-chart.webp','ark-ocean.webp','noah-atelier.css','noah-atelier.js','pdf-engine-5.6.205.mjs','pdf-resources-5.6.205-0.mjs','pdf-resources-5.6.205-1.mjs','pdf-resources-5.6.205-2.mjs','pdf-resources-5.6.205-3.mjs','pdf-resources-5.6.205-4.mjs','pdf-resources-5.6.205.mjs','pdf-worker-5.6.205.mjs','openjpeg_nowasm_fallback.js','CGATS001Compat-v2-micro.icc'];
 // RELEASE_HASHES_BEGIN
 const RELEASE_HASHES = Object.freeze({
-  "./": "ccad361a24cbd23065d2485db566ec568a66aced93e6ab1682d63f5ccf9ca779",
-  "index.html": "ccad361a24cbd23065d2485db566ec568a66aced93e6ab1682d63f5ccf9ca779",
+  "./": "3e3cd14958a6e166a58d82b976244515a4e6b47cfd4d8a41ea5dfad3a52adc50",
+  "index.html": "3e3cd14958a6e166a58d82b976244515a4e6b47cfd4d8a41ea5dfad3a52adc50",
   "manifest.webmanifest": "6f2ecc3aa69960741cd7cb0bd27d29a74d5647ae7447f20c8256fb17216c9ade",
   "icon-192.png": "657c83037a6770161ff208d8be9a791c061bc8c9a5448c8e3a99cf81fe141191",
   "icon-512.png": "c40053df69fc4456e66969197bc69a7817e3f46ab6e4335e2f9c898cd50a01dd",
@@ -13,7 +13,7 @@ const RELEASE_HASHES = Object.freeze({
   "noah-tools.css": "a94fb3fc7dcf75c858fd2162a9b64614ce29523a87c66b1c4aaa95fc3d5043d3",
   "ark.css": "6f449be17f9ec6b78a46d8d5c6c83ccca813141e9fd2023134c3aa7b397449fe",
   "ark-core.js": "f898e7b9d6896f34e7c7b440801d174d3120bf61832f0e42f0ff9eb91db15389",
-  "ark.js": "5b02c9112f1b3298f131672ccd4d4b0bb3ce8135e4a4f19ac135e913cb0fc9f9",
+  "ark.js": "11a722a2f405f770e121b29c3de5eb5501cb7c5b2bf1f4d02dac55173577765f",
   "ark-harbor.css": "1edc7b6ef6ce786d661d6788542826836239645ac3216effff5a5dde516a9967",
   "ark-harbor-core.js": "1df88410074763dcf09812327c2d894998d66c4f2d15f43aea17a1179279d305",
   "ark-harbor.js": "d8ceca4a00ad0c121e632bd305c2abff69412a4c3527b2f769b4f9ac6162bd99",
@@ -52,7 +52,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "1632252fc8183982"
+const RELEASE_ID = "3a29f9182d34c108"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.
