@@ -2090,6 +2090,18 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
 #wrong-note-list .wa-choice{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start;gap:11px;padding:8px 2px;border-bottom:1px solid color-mix(in srgb,var(--wa-rule) 78%,transparent);font:400 15px/1.6 var(--na-body,var(--font-body))}
 #wrong-note-list .wa-choice>span:first-child{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--wa-rule);font:500 12px Georgia,serif;color:var(--wa-muted)}
 #wrong-note-list .wa-choice>span:last-child{white-space:pre-wrap;overflow-wrap:anywhere}
+/* 문제 탭: 보기를 누르면 바로 정답과 해설 (v20261225-I) */
+#wrong-note-list button.wa-choice{width:100%;min-height:44px;margin:0;text-align:left;color:var(--ink);background:transparent;border-width:0 0 1px;border-radius:4px;box-shadow:none;cursor:pointer;touch-action:manipulation}
+#wrong-note-list .wa-choice.wa-right{background:var(--green-soft)}
+#wrong-note-list .wa-choice.wa-right>span:first-child{background:var(--green);border-color:var(--green);color:#fff}
+#wrong-note-list .wa-choice.wa-miss{background:var(--red-soft)}
+#wrong-note-list .wa-choice.wa-miss>span:first-child{background:var(--red);border-color:var(--red);color:#fff}
+#wrong-note-list .wa-choice.wa-picked>span:last-child{font-weight:650}
+#wrong-note-list .wa-verdict{font:700 16px/1.5 var(--font-body);margin:0 0 8px}
+#wrong-note-list .wa-verdict:empty{display:none}
+#wrong-note-list .wa-verdict.good{color:var(--green)}
+#wrong-note-list .wa-verdict.bad{color:var(--red)}
+#wrong-note-list .note-item-body{scroll-margin:16px 0 110px}
 #wrong-note-list .wa-reveal{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;background:color-mix(in srgb,var(--wa-leaf) 65%,#b4c2a7);border:1px solid color-mix(in srgb,var(--wa-rule) 70%,#8da17e);border-radius:3px 5px 5px 3px;border-left:4px solid #849779;padding:9px 12px;color:var(--ink);font:600 13px var(--font-body);text-align:left}
 #wrong-note-list .wa-unit .note-item-body{margin:8px 0 0;padding:12px;border:0;border-left:2px solid #849779;background:color-mix(in srgb,var(--wa-leaf) 90%,#9fb393)}
 #wrong-note-list .wa-answer{margin-top:0}
@@ -3316,7 +3328,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT161-TESTER-APPLY</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT163-TAP-CHOICE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -11346,9 +11358,32 @@ function waAttachSel(container){
   });
   waApplySel(container);
 }
+/* 문제 탭에서 고른 보기 (v20261225-I). 화면에만 두고 저장하지 않는다: 틀린 횟수와 복습 일정은 복습에서만 바뀐다. */
+const waPicks = new Map();
+function waRightKey(q){   // 정답이 가리키는 보기 기호. 어느 보기인지 알 수 없으면 null
+  const norm=v=>String(v??'').trim().toLowerCase(), keys=Object.keys(q.choices||{}), a=norm(q.answer), letter=a.replace(/^\(([^()]+)\)$|^([^().]+)[.)]$/,'$1$2').trim();
+  return keys.find(k=>norm(k)===letter) ?? keys.find(k=>a && norm(q.choices[k])===a) ?? null;
+}
+function waSetOpen(n, open){
+  if(!open) waPicks.delete(n.dataset.id);   // 접으면 고른 표시도 지워 다시 풀 수 있게
+  n.classList.toggle('expanded',open);
+  n.querySelector('.note-item-title').setAttribute('aria-expanded',String(open));
+  const r=n.querySelector('.wa-reveal'), pick=waPicks.get(n.dataset.id), q=data.questions.find(x=>String(x.id)===n.dataset.id);
+  r.setAttribute('aria-expanded',String(open));
+  r.innerHTML=(!open?'정답 · 해설 보기':pick===undefined?'정답 · 해설 접기':'접고 다시 풀기')+' <span aria-hidden="true">'+(open?'⌃':'⌄')+'</span>';
+  const right=q&&q.choices?waRightKey(q):null, judged=pick!==undefined&&right!==null;
+  n.querySelectorAll('.wa-choice').forEach(b=>{
+    const k=b.dataset.k;
+    b.classList.toggle('wa-picked',pick===k);b.setAttribute('aria-pressed',String(pick===k));
+    b.classList.toggle('wa-right',judged&&k===right);b.classList.toggle('wa-miss',judged&&k===pick&&k!==right);
+  });
+  const v=n.querySelector('.wa-verdict');
+  v.textContent=!judged?'':pick===right?'정답':'오답';
+  v.className='wa-verdict'+(!judged?'':pick===right?' good':' bad');
+}
 function renderWrongArchive(){
   const container = document.getElementById('wrong-note-list');
-  if(waOpenSubject!==currentSubject){waOpenSubject=currentSubject;waOpenCat=null;waPageId=null;waSelCat=null;waSel.clear();}
+  if(waOpenSubject!==currentSubject){waPicks.clear();waOpenSubject=currentSubject;waOpenCat=null;waPageId=null;waSelCat=null;waSel.clear();}
   container.classList.add('wa-workbook');
   const prevItems = new Set(Array.from(container.querySelectorAll('.note-item.expanded')).map(n=>n.dataset.id));
   document.getElementById('wrong-f-all').classList.toggle('active', !wrongOnly);
@@ -11393,7 +11428,7 @@ function renderWrongArchive(){
       </div>
       ${rows.map((q,idx)=>{
         const [sc, st] = statusOf(q);
-        const ch = q.choices ? Object.keys(q.choices).map(k=>`<div class="wa-choice"><span>${escapeHtml(k)}</span><span>${escapeHtml(q.choices[k])}</span></div>`).join('') : '';
+        const ch = q.choices ? Object.keys(q.choices).map(k=>`<button type="button" class="wa-choice" data-k="${escapeAttr(k)}" aria-pressed="false"><span>${escapeHtml(k)}</span><span>${escapeHtml(q.choices[k])}</span></button>`).join('') : '';
         return `<article class="note-item wa-leaf" data-id="${escapeAttr(q.id)}">
           <div class="wa-leaf-meta"><span>문제 ${String(idx+1).padStart(2,'0')}</span><span class="wa-status ${q.mastered?'wa-status-done':(q.wrongCount||0)>0?'wa-status-missed':''}">${(q.wrongCount||0)>0?'오답 '+q.wrongCount+'회 · ':''}${escapeHtml(st)}</span></div>
           <div class="note-item-head">
@@ -11403,6 +11438,7 @@ function renderWrongArchive(){
           ${ch?'<div class="wa-choices">'+ch+'</div>':''}
           <button type="button" class="wa-reveal" aria-expanded="false">정답 · 해설 보기 <span aria-hidden="true">⌄</span></button>
           <div class="note-item-body" style="white-space:normal;">
+            <div class="wa-verdict" role="status"></div>
             <div class="wa-answer"><b>정답</b> ${escapeHtml(q.answer)}</div>
             ${(()=>{ const et = expText(q), ev = expOf(q) && noteHasVisual(expOf(q));
               return (et.trim() || ev) ? `<div style="margin-top:6px;white-space:pre-wrap;"><b>해설</b> ${escapeHtml(et)}${ev ? `<div class="nv" data-xq="${escapeAttr(q.id)}"></div>` : ''}</div>` : ''; })()}
@@ -11418,11 +11454,11 @@ function renderWrongArchive(){
   }).join('');
   bindPending();
   const paint=()=>{const isDetail=waOpenCat!==null;container.querySelector('.wa-overview').hidden=isDetail;container.querySelector('.wa-detail').hidden=!isDetail;container.querySelectorAll('.wa-unit').forEach(g=>{const on=g.dataset.cat===waOpenCat;g.hidden=!on;g.classList.toggle('expanded',on);});waPaintPages(container);};
-  const navigate=(cat)=>{waOpenCat=cat;waPageId=null;waSelCat=null;waSel.clear();waApplySel(container);paint();const el=cat===null?container.querySelector('.wa-book-card'):container.querySelector('.wa-back');el?.focus({preventScroll:true});container.scrollIntoView({block:'start',behavior:'instant'});};
+  const navigate=(cat)=>{container.querySelectorAll('.note-item.expanded').forEach(n=>waSetOpen(n,false));waOpenCat=cat;waPageId=null;waSelCat=null;waSel.clear();waApplySel(container);paint();const el=cat===null?container.querySelector('.wa-book-card'):container.querySelector('.wa-back');el?.focus({preventScroll:true});container.scrollIntoView({block:'start',behavior:'instant'});};
   container.querySelectorAll('.wa-book-card').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.waCat)));
   container.querySelector('.wa-back').addEventListener('click',()=>navigate(null));
   const search=container.querySelector('.wa-search');search.addEventListener('input',()=>{const term=search.value.trim().toLocaleLowerCase();let n=0;container.querySelectorAll('.wa-book-card').forEach(b=>{b.hidden=!b.dataset.waCat.toLocaleLowerCase().includes(term);if(!b.hidden)n++;});container.querySelector('.wa-no-results').hidden=n!==0;});
-  container.querySelectorAll('.note-item').forEach(n=>{ if(prevItems.has(n.dataset.id)){n.classList.add('expanded');n.querySelector('.note-item-title').setAttribute('aria-expanded','true');const r=n.querySelector('.wa-reveal');r.setAttribute('aria-expanded','true');r.innerHTML='정답 · 해설 접기 <span aria-hidden="true">⌃</span>';} });
+  container.querySelectorAll('.note-item').forEach(n=>{ if(prevItems.has(n.dataset.id))waSetOpen(n,true); });
   container.querySelectorAll('.wa-unit').forEach(unit=>{
     const pages=Array.from(unit.querySelectorAll('.note-item'));
     const go=(i)=>{if(i<0||i>=pages.length)return;waPageId=pages[i].dataset.id;waPaintPages(container);const b=unit.querySelector('[data-wa-page="'+i+'"]');if(b&&b.offsetParent!==null)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});};
@@ -11432,7 +11468,12 @@ function renderWrongArchive(){
   });
   container.querySelectorAll('.note-item-title,.wa-reveal').forEach(el=>el.addEventListener('click', ()=>{
     if(el.closest('.memo-group.selecting')){ const cb = el.closest('.note-item').querySelector('.memo-sel-cb'); cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); return; }   // 고르는 중에는 누르면 선택/해제
-    const n=el.closest('.note-item'),expanded=n.classList.toggle('expanded');n.querySelector('.note-item-title').setAttribute('aria-expanded',String(expanded));const r=n.querySelector('.wa-reveal');r.setAttribute('aria-expanded',String(expanded));r.innerHTML=(expanded?'정답 · 해설 접기':'정답 · 해설 보기')+' <span aria-hidden="true">'+(expanded?'⌃':'⌄')+'</span>';
+    const n=el.closest('.note-item');waSetOpen(n,!n.classList.contains('expanded'));
+  }));
+  container.querySelectorAll('.wa-choice').forEach(b=>b.addEventListener('click', ()=>{
+    const n=b.closest('.note-item');
+    waPicks.set(n.dataset.id,b.dataset.k);waSetOpen(n,true);
+    n.querySelector('.note-item-body').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }));
   waAttachSel(container);paint();
   Voyage.archiveTools(container);
