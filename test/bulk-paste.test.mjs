@@ -39,3 +39,11 @@ test('안 들어간 까닭을 알려 준다',()=>{
   assert.match(why('문제: 답이 없어요\n정답:\n해설: x'),/정답 줄이/);
   assert.match(why('용어: apple',true),/뜻 줄이/);
 });
+test('보기 네 개가 아니어도, 대화문이나 보기별 해설이 있어도 글을 잃거나 섞지 않는다',()=>{
+  const o='A: go\nB: goes\nC: going\nD: gone';
+  assert.match(read(`문제: x\n${o}\nE: been\n정답: B`)[0],/④ gone\n⑤ been\n정답: ② goes/);
+  assert.match(read('문제: x\nA: O\nB: X\n정답: A')[0],/① O\n② X\n정답: ① O/);
+  assert.match(read(`문제: 빈칸은?\nA: Hi!\nB: ____\n${o}\n정답: B`)[0],/A\) Hi!\nB\) ____\nA: go\n/);
+  assert.match(read(`문제: x\n${o}\n정답: B\n해설: 단수\nA: 틀림\nB: 맞음`)[0],/해설: 단수\nA\) 틀림\nB\) 맞음/);
+  assert.equal(read(q(1))[0],q(1));
+});
