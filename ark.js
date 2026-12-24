@@ -392,6 +392,43 @@
  }
  /* 일간 플래너의 10분 표에 칠할 실제 시각 [시작, 끝] (v20261224-O). 멈춘 동안과 정한 시간을 넘긴 뒤는 빼고, 분 기록은 그대로 둔다. */
  function focusSpans(t,now){const old=Array.isArray(t.spans)?t.spans:[];if(!t.running)return old;const end=t.startedAt+C.elapsed(t,now)-(t.elapsed||0);return end>t.startedAt?[...old,[t.startedAt,end]]:old;}
+ /* ── 앱에서 공부한 시간 (v20261224-V) ──
+    복습·암기·문제·요점 화면을 보며 공부하는 동안 저절로 잰다. 2분 넘게 손을 떼면 멈추고, 타이머를 켜 둔 동안은 타이머만 센다.
+    1분이 넘으면 타이머 기록과 같은 자리(arkFocus)에 app 표시를 달아 한 번만 적는다. 적기 전까지는 이 기기에만 둔다. */
+ const STUDY_KEY='noah-ark-study-v1',studyNames={review:'복습',memo:'암기',wrong:'문제 풀기',note:'요점 읽기'};
+ const validStudy=x=>!!x&&typeof x.id==='string'&&typeof x.subject==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.day)&&Object.hasOwn(studyNames,x.kind)&&Number.isFinite(x.last)&&Array.isArray(x.spans)&&x.spans.length>0&&x.spans.every(s=>Array.isArray(s)&&Number.isFinite(s[0])&&s[1]>=s[0]);
+ let study=null,studyDone=[],studyTouched=Date.now(),studySaving=false;
+ {const x=safeStorage.get(STUDY_KEY);if(validStudy(x?.run))study=x.run;if(Array.isArray(x?.done))studyDone=x.done.filter(validStudy).slice(-20);}
+ for(const n of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(n,()=>{studyTouched=Date.now();},{capture:true,passive:true});
+ function studyKind(){
+   const seen=id=>!!D(id)?.getClientRects().length;
+   if(!selected()||!seen('app-shell')||['aipanel','grp-view','stats-view','cam-view','ds-view','note-editor','mm-editor','dp-timer','dp-sheet','tut','na-dialog'].some(seen)||D('confirm-modal')?.classList.contains('show'))return null;
+   if(seen('course'))return 'review';
+   if(['fl-view','wt-view','mm-study'].some(seen))return 'memo';
+   if(D('panel-review')?.classList.contains('active'))return seen('rv-home')?null:'review';
+   const view=D('panel-memo')?.classList.contains('active')&&D('panel-memo').dataset.view;
+   return view==='favorite'?'memo':Object.hasOwn(studyNames,view||'')?view:null;
+ }
+ function studyStep(now=Date.now()){
+   if(typeof dataReady!=='undefined'&&!dataReady)return;
+   const kind=document.hidden||activeTimer?.running?null:studyKind(),was=study;
+   const r=C.studyTick(study,kind&&{subject:currentSubject,day:day(),kind},now,studyTouched,uuid(),!document.hidden&&!kind);study=r.run;
+   if(r.done&&C.studyMinutes(r.done)>=1)studyDone.push(r.done);
+   if(study!==was||r.done)safeStorage.set(STUDY_KEY,{run:study,done:studyDone});
+   if(studyDone.length&&!document.hidden)void studySave();
+ }
+ async function studySave(){
+   if(studySaving||timerSaving||syncUiBusy())return;studySaving=true;const put=[];
+   try{
+     for(const x of studyDone){const book=books()[x.subject],minutes=C.studyMinutes(x);if(!book||Object.hasOwn(book.arkFocus||{},x.id))continue;book.arkFocus={...book.arkFocus,[x.id]:{day:x.day,minutes,complete:false,plannedMinutes:minutes,spans:x.spans.filter(s=>s[1]>s[0]),title:studyNames[x.kind],app:x.kind}};put.push([x,book,minutes]);}
+     const saved=new Set(studyDone.map(x=>x.id));
+     if(put.length&&!await persistBlob())throw Error('save');
+     studyDone=studyDone.filter(x=>!saved.has(x.id));safeStorage.set(STUDY_KEY,{run:study,done:studyDone});
+     if(put.length){queueRefresh();window.NoahDiary?.refresh();const [x,,m]=put[put.length-1];showToast(studyNames[x.kind]+' '+m+'분을 일지에 적었어요.');}
+   }catch(_){for(const [x,book] of put)if(book.arkFocus)delete book.arkFocus[x.id];}
+   finally{studySaving=false;}
+ }
+ setInterval(studyStep,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)studyTouched=Date.now();studyStep();});
  function focus(task=null){
    if(activeTimer&&!Object.hasOwn(books(),activeTimer.subject))timerDiscard();
    // 다른 공책에서 재고 있으면 그 공책을 펴서 보여 준다
@@ -430,7 +467,7 @@
    content().querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>{const x=cards[+b.dataset.visit];show('친구의 방주','<div class="ark-ship-card">'+Voyage.vessel([1,5,10,20,30,50,75,100].filter(n=>x.level>=n).length-1,x)+'<h2>'+E(x.name)+'</h2><small>Lv.'+x.level+' · 공유 카드</small></div>'+card('<h3>선실 장식</h3>'+x.cabin.map(([k,val])=>'<p>'+E(C.rooms(100).find(r=>r.id===k)?.name||'장식')+' · '+E(val||'기본 장식')+'</p>').join('')+btn('ark-remove-card','방문 목록에서 제거')),port);click('ark-remove-card',()=>{safeStorage.set(CARD_KEY,getCards().filter(v=>v.id!==x.id));port();});});
  }
  // Integrate without replacing the existing tab, recovery, review or sync event listeners.
- window.Ark={timer:{get:()=>activeTimer,left:()=>activeTimer?C.remaining(activeTimer,Date.now()):0,text:clock,start:timerStart,pause:timerPause,resume:timerResume,more:timerMore,shot:timerShot,discard:timerDiscard,finish:timerFinish,max:MAX_FOCUS/60000},refresh:queueRefresh,tools,overview,graph,lab,focus,ship,port,dispatch};
+ window.Ark={timer:{get:()=>activeTimer,left:()=>activeTimer?C.remaining(activeTimer,Date.now()):0,text:clock,start:timerStart,study:studyStep,pause:timerPause,resume:timerResume,more:timerMore,shot:timerShot,discard:timerDiscard,finish:timerFinish,max:MAX_FOCUS/60000},refresh:queueRefresh,tools,overview,graph,lab,focus,ship,port,dispatch};
  for(const id of ['nn-tools-picker','nn-tools-settings'])click(id,tools);
  const chip=document.createElement('button');chip.type='button';chip.id='ark-focus-chip';chip.onclick=()=>focus();document.body.append(chip);
  const ob=new MutationObserver(queueRefresh);

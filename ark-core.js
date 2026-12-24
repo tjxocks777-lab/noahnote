@@ -10,6 +10,24 @@
    const selected=day?list.filter(x=>x.day===day):list,minutes=selected.reduce((n,x)=>n+x.minutes,0);
    return {minutes,sessions:selected.length,nm:Math.round(minutes*2)/10,xp:Math.floor(minutes*2)};
  }
+ /* 앱에서 공부한 시간 (v20261224-V). 화면을 보고 있는 동안 몇 초마다 불러 준다. 저장은 하지 않고, 다음 상태와 이제 적어도 되는 기록만 돌려준다.
+    at: 지금 펼친 공부 {subject,day,kind} 또는 null, touched: 마지막으로 만진 시각, away: 공부가 아닌 화면에 있는지 */
+ const STUDY={idle:120000,rest:30000,gap:300000,step:15000};
+ function studyTick(run,at,now,touched,id,away=false){
+   const same=run&&at&&run.subject===at.subject&&run.day===at.day&&run.kind===at.kind;let done=null;
+   if(run&&(away||(at&&!same)||now-run.last>STUDY.gap||now<run.last)){done=run;run=null;}
+   if(!at)return {run,done};
+   if(now-touched>STUDY.idle){
+     // 손을 뗀 지 오래면, 마지막으로 만지고 조금 지난 때까지만 공부로 친다
+     if(run){const spans=run.spans.slice(),x=spans[spans.length-1],end=Math.max(x[0],Math.min(x[1],touched+STUDY.rest));if(end!==x[1]){spans[spans.length-1]=[x[0],end];run={...run,spans};}}
+     return {run,done};
+   }
+   if(!run)return {run:{id,...at,spans:[[now,now]],last:now},done};
+   const spans=run.spans.slice(),x=spans[spans.length-1];
+   if(now-x[1]<=STUDY.step)spans[spans.length-1]=[x[0],now];else spans.push([now,now]);
+   return {run:{...run,spans,last:now},done};
+ }
+ const studyMinutes=run=>Math.min(480,Math.round(array(run?.spans).reduce((n,x)=>n+Math.max(0,x[1]-x[0]),0)/60000));
  function metrics(book,today){
    const qs=array(book?.questions), notes=array(book?.notes); let done=0,correct=0,allDone=0,allCorrect=0; const days=[];
    for(const [day,rows] of Object.entries(obj(book?.history))){
@@ -113,5 +131,5 @@
    }
    return {list,stage,remove,clear};
  }
- return {normalize,metrics,aggregate,units,graph,groundedQuestions,groundedEvidence,concepts,elapsed,remaining,focusReward,focusStats,voyage,rooms,captureDrafts};
+ return {normalize,metrics,aggregate,units,graph,groundedQuestions,groundedEvidence,concepts,elapsed,remaining,focusReward,focusStats,studyTick,studyMinutes,voyage,rooms,captureDrafts};
 });

@@ -145,7 +145,7 @@ function subjectPens(){const names=[...new Set([...array(data.questions),...arra
 function penOf(title,map=subjectPens()){const n=subjectOf(title);return map.get(n)||pens[[...n].reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,7)%pens.length];}
 const spanText=n=>n>=60?Math.floor(n/60)+'시간'+(n%60?' '+n%60+'분':''):n+'분';
 /* 집중 타이머가 남긴 시작·끝 시각. 시각 없이 분만 남은 예전 기록은 합계에만 넣는다. */
-function studyRuns(d){const from=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).getTime();return Object.entries(data.arkFocus||{}).flatMap(([id,r])=>array(r?.spans).filter(x=>Array.isArray(x)&&Number.isFinite(x[0])&&Number.isFinite(x[1])).map(([a,b])=>({id,title:text(r.title,180),a:Math.max(0,(a-from)/60000),b:Math.min(1440,(b-from)/60000)}))).filter(x=>x.b>x.a).sort((x,y)=>x.a-y.a);}
+function studyRuns(d){const from=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).getTime();return Object.entries(data.arkFocus||{}).flatMap(([id,r])=>array(r?.spans).filter(x=>Array.isArray(x)&&Number.isFinite(x[0])&&Number.isFinite(x[1])).map(([a,b])=>({id,title:text(r.title,180),app:!!r.app,a:Math.max(0,(a-from)/60000),b:Math.min(1440,(b-from)/60000)}))).filter(x=>x.b>x.a).sort((x,y)=>x.a-y.a);}
 const studySpans=d=>studyRuns(d).map(x=>[x.a,x.b]);
 function plannerTasks(v,d=selected){const map=subjectPens(),ev=effectiveEvents(d,v);return array(v.tasks).map(t=>{t={...t,title:String(t.title??'')};const e=ev.find(x=>x.title===t.title&&Number.isFinite(timeMins(x.time))),start=e?timeMins(e.time):NaN;return {...t,start,end:start+(Number(e?.duration)||60),pen:penOf(t.title,map)};});}
 const plannerEmpty=(v,s)=>!array(v.tasks).length&&!array(v.events).some(e=>!e.routineSkip)&&!linkedEvents(selected).length&&!s.minutes&&!String(v.goal||'').trim()&&!String(v.memo||'').trim()&&!Number(v.minutes)&&!Number(v.mood)&&!jrHas(data.journal?.[selected]);
@@ -162,16 +162,17 @@ const goalText=title=>String(title||'').split(' · ').join(' ');
 const dpSign=(label,title,sub='')=>'<div class="dp-sign"><svg viewBox="0 0 100 47" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 47L50 1L100 47"/></svg><i></i><small>'+E(label)+'</small><strong>'+E(title)+'</strong>'+(sub?'<p>'+E(sub)+'</p>':'')+'</div>';
 function plannerGrid(v,s){
  const map=subjectPens(),plans=effectiveEvents(selected,v).filter(e=>Number.isFinite(timeMins(e.time))).map(e=>({title:e.title,a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+Math.max(10,Number(e.duration)||60)),pen:e.routineId&&/^#[0-9a-f]{6}$/i.test(e.color||'')?'color-mix(in srgb,'+e.color+' 65%,#6b675c)':penOf(e.title,map)})).sort((a,b)=>a.a-b.a);
- const spans=studyRuns(selected).map(({a,b,id,title})=>({a,b,id,pen:title?penOf(title,map):plans.map(p=>[Math.min(b,p.b)-Math.max(a,p.a),p.pen]).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0])[0]?.[1]||'#77746a'}));
+ /* 앱에서 공부한 시간은 그 시각의 계획 색으로 덮고, 계획이 없던 때면 이름을 적어 준다 */
+ const spans=studyRuns(selected).map(({a,b,id,title,app})=>{const on=title&&!app?null:plans.map(p=>[Math.min(b,p.b)-Math.max(a,p.a),p.pen]).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0])[0]?.[1];return {a,b,id,title:app&&!on?title:'',pen:on||(title?penOf(title,map):'#77746a')};});
  const all=[...plans,...spans];let from=all.length?Math.floor(Math.min(...all.map(x=>x.a))/60):9,to=all.length?Math.ceil(Math.max(...all.map(x=>x.b))/60):15;
  while(to-from<6){if(to<24)to++;else from--;}
  const cut=(x,h,cls)=>{const a=Math.max(x.a,h*60),b=Math.min(x.b,h*60+60);return b>a?'<i class="'+cls+'"'+(x.id?' data-run="'+E(x.id)+'"':'')+' style="--pen:'+x.pen+';left:'+((a-h*60)/60*100).toFixed(2)+'%;width:'+((b-a)/60*100).toFixed(2)+'%"></i>':'';};
  const known=Math.round(spans.reduce((n,x)=>n+x.b-x.a,0)),label='10분 표. 계획 '+(plans.map(p=>clock(p.a)+' '+p.title).join(', ')||'없음')+'. 공부한 시간 '+spanText(s.minutes)+'.';
  /* 이름은 계획마다 한 번, 가장 넓은 칸에 적는다 */
- const names=plans.map(x=>{let at=-1,w=0;for(let h=from;h<to;h++){const n=Math.min(x.b,h*60+60)-Math.max(x.a,h*60);if(n>w){w=n;at=h;}}return {...x,at,w};});
- const name=(x,h)=>{const a=Math.max(x.a,h*60)-h*60;return x.at===h&&x.w>=20?'<em style="left:'+(a/60*100).toFixed(2)+'%;width:'+(x.w/60*100).toFixed(2)+'%">'+E(x.title.split(' · ').slice(-1)[0])+'</em>':'';};
+ const names=[...plans,...spans.filter(x=>x.title)].map(x=>{let at=-1,w=0;for(let h=from;h<to;h++){const n=Math.min(x.b,h*60+60)-Math.max(x.a,h*60);if(n>w){w=n;at=h;}}return {...x,at,w};});
+ const name=(x,h)=>{const a=Math.max(x.a,h*60)-h*60;return x.at===h&&x.w>=(x.id?10:20)?'<em style="left:'+(a/60*100).toFixed(2)+'%;width:'+(x.w/60*100).toFixed(2)+'%">'+E(x.title.split(' · ').slice(-1)[0])+'</em>':'';};
  const goal=Math.max(0,Number(v.minutes)||0),busy=h=>all.some(x=>x.a<h*60+60&&x.b>h*60);
- return '<section class="dp-grid"><div class="dp-head"><h3>시간표</h3><span class="dp-total"><b>'+spanText(s.minutes)+'</b> 공부'+(goal?' / 목표 '+spanText(goal):'')+(s.done?' · 복습 '+s.done+'문제':'')+'</span></div><div role="img" aria-label="'+E(label)+'">'+Array.from({length:to-from},(_,i)=>{const h=from+i;return '<div class="dp-hour'+(busy(h)?'':' free')+'"><span>'+h+'</span><div>'+plans.map(x=>cut(x,h,'plan')).join('')+spans.map(x=>cut(x,h,'real')).join('')+names.map(x=>name(x,h)).join('')+'</div></div>';}).join('')+'</div><p class="dp-key"><span><i class="plan" style="--pen:#ffdf85"></i>계획</span><span><i class="real" style="--pen:#ffdf85"></i>공부한 시간</span></p>'+(s.minutes-known>1?'<small>시각을 모르는 '+spanText(s.minutes-known)+'은 합계에만 있어요.</small>':'')+'</section>';
+ return '<section class="dp-grid"><div class="dp-head"><h3>시간표</h3><span class="dp-total"><b>'+spanText(s.minutes)+'</b> 공부'+(goal?' / 목표 '+spanText(goal):'')+(s.done?' · 복습 '+s.done+'문제':'')+'</span></div><div role="img" aria-label="'+E(label)+'">'+Array.from({length:to-from},(_,i)=>{const h=from+i;return '<div class="dp-hour'+(busy(h)?'':' free')+'"><span>'+h+'</span><div>'+plans.map(x=>cut(x,h,'plan')).join('')+spans.map(x=>cut(x,h,'real')).join('')+names.map(x=>name(x,h)).join('')+'</div></div>';}).join('')+'</div><p class="dp-key"><span><i class="plan" style="--pen:#d9c7a4"></i>계획</span><span><i class="real" style="--pen:#d9c7a4"></i>공부한 시간</span>'+[...new Map(spans.filter(x=>x.title).map(x=>[x.title,x.pen]))].map(([t,p])=>'<span><i class="real" style="--pen:'+p+'"></i>'+E(t)+'</span>').join('')+'</p>'+(s.minutes-known>1?'<small>시각을 모르는 '+spanText(s.minutes-known)+'은 합계에만 있어요.</small>':'')+'</section>';
 }
 function plannerList(v){const list=plannerTasks(v);return '<section class="dp-list"><div class="dp-head"><h3>할 일</h3>'+(list.length?'<span>'+list.length+'개 중 '+list.filter(t=>t.done).length+'개 끝</span>':'')+'</div>'+list.map(t=>'<div class="sd-task" style="--pen:'+t.pen+'"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span><span class="'+(t.done?'done':'')+(t.id===justDone?.id&&Date.now()-justDone.at<600?' fresh" style="animation-delay:-'+(Date.now()-justDone.at)+'ms':'')+'">'+(t.title.includes(' · ')?'<b>'+E(subjectOf(t.title))+'</b>'+E(t.title.split(' · ').slice(1).join(' · ')):E(t.title))+'</span></span></label>'+'<label class="dp-time'+(Number.isFinite(t.start)?'':' none')+'"><span>'+(Number.isFinite(t.start)?clock(t.start):'시각')+'</span><input type="time" data-task-time="'+E(t.id)+'" aria-label="'+E(t.title)+' 시작 시각" value="'+(Number.isFinite(t.start)?clock(t.start):'')+'"></label>'+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="할 일 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
 /* 필름에는 이날 일지에 이미 넣어 둔 사진·손글씨만 건다. 없으면 필름도 없다. */
@@ -205,7 +206,7 @@ function lateItems(now=Date.now()){
 }
 function timerEnd(){const t=globalThis.Ark?.timer?.get();return t?.running?[{at:Date.now()+window.Ark.timer.left(),text:t.task?.title?text(goalText(t.task.title),60)+', 이제 끝내고 기록해요':'이제 끝내고 기록해요',kind:'end'}]:[];}
 /* 오늘 이 일을 이미 타이머로 시작했는지 */
-function begun(t,d=todayStr()){const run=globalThis.Ark?.timer?.get();return (run?.subject===currentSubject&&run.task?.id===t.id)||Object.values(data.arkFocus||{}).some(r=>r?.day===d&&r.title===t.title);}
+function begun(t,d=todayStr()){const run=globalThis.Ark?.timer?.get();return (run?.subject===currentSubject&&run.task?.id===t.id)||Object.values(data.arkFocus||{}).some(r=>r?.day===d&&(r.title===t.title||(r.app&&Number.isFinite(t.start)&&studyRuns(d).some(x=>x.app&&Math.min(x.b,t.end)-Math.max(x.a,t.start)>=5))));}
 async function alarmSync(){
  const s=alarmState();if(!s.on||!currentSubject)return;if(alarmBusy){alarmAgain=true;return;}
  alarmBusy=true;
@@ -527,7 +528,7 @@ const tmState=()=>{const t=window.Ark.timer.get();return !t?'set':window.Ark.tim
 function timerView(){
  plannerFonts();legacy.hidden=true;legacy.style.display='none';
  const run=window.Ark.timer.get(),task=run?run.task:TM.task,title=task?goalText(task.title):currentSubject+' 공부';
- host.innerHTML='<article id="dp-timer" class="sd-paper timer" style="--pen:'+penOf(task?.title||currentSubject)+'">'+dpBtn('tm-back','','back','tm-back','aria-label="일지로 돌아가기"')+dpSign('오늘의 목표',title)+tmFace(m=>m,'목표 시간')+'<div class="tm-hours" aria-hidden="true" hidden></div><div class="tm-read">'+dpBtn('tm-less','−5','later','tm-step','aria-label="5분 줄이기"')+'<figure hidden></figure><div><span></span><b></b></div>'+dpBtn('tm-more','+5','later','tm-step','aria-label="5분 늘리기"')+'</div><p class="tm-sub"></p><p class="tm-note" role="status"></p><button type="button" class="dp-quiet" data-sd="tm-drop">기록 없이 끝내기</button><input type="file" accept="image/*" capture="environment" hidden></article>';
+ host.innerHTML='<article id="dp-timer" class="sd-paper timer" style="--pen:'+penOf(task?.title||currentSubject)+'">'+dpBtn('tm-back','','back','tm-back','aria-label="일지로 돌아가기"')+dpSign('오늘의 목표',title)+tmFace(m=>m,'목표 시간')+'<div class="tm-hours" aria-hidden="true" hidden></div><div class="tm-read">'+dpBtn('tm-less','−5','later','tm-step','aria-label="5분 줄이기"')+'<figure hidden></figure><div><span></span><b></b></div>'+dpBtn('tm-more','+5','later','tm-step','aria-label="5분 늘리기"')+'</div><p class="tm-sub"></p><p class="tm-note" role="status"></p><button type="button" class="dp-quiet" data-sd="tm-drop">기록 없이 끝내기</button><button type="button" class="dp-quiet" data-sd="tm-hush" hidden></button><input type="file" accept="image/*" capture="environment" hidden></article>';
  const M=host.querySelector('#dp-timer'),cam=M.querySelector('input[type=file]');timerBind(M,cam);timerFit();timerDraw(true);
  clearInterval(TM.tick);TM.tick=setInterval(()=>{if(!timing||!M.isConnected)clearInterval(TM.tick);else timerDraw();},250);
 }
@@ -555,7 +556,7 @@ function timerDraw(all=false){
  const hub=$('.tm-hub'),on=s==='run'||s==='pause';hub.style.display=on?'':'none';hub.querySelector('.ic').setAttribute('d',tmIcons[s==='run'?'pause':'play']);hub.setAttribute('aria-label',s==='run'?'잠깐 멈추기':'이어서 하기');
  const more=s==='done'?moreMins():0;M.classList.toggle('can-more',more>0);$('.tm-clock').setAttribute('viewBox',more?'0 -20 360 418':'0 14 360 384');$('.tm-mid-text').textContent=spanText(more)+' 더 이어서 하기';$('.tm-mid').setAttribute('aria-label','계속 이어서 '+spanText(more)+' 더 하기');
  for(const [k,l] of [['less','줄이기'],['more','늘리기']])$('[data-sd=tm-'+k+']').setAttribute('aria-label',(more?'이어서 할 시간 ':'')+'5분 '+l);
- $('[data-sd=tm-drop]').hidden=set;const shot=run?.shots?.find(x=>x.k==='start'),fig=$('.tm-read figure');fig.hidden=!shot;fig.innerHTML=shot?'<img alt="시작 인증샷" data-shot="'+E(shot.id)+'"><figcaption>'+hm(shot.at)+' 시작</figcaption>':'';if(shot)hydrateShots(fig);
+ $('[data-sd=tm-drop]').hidden=set;const hb=$('[data-sd=tm-hush]');hb.hidden=!set||!hushCan();hb.textContent=hushOn()?'방해금지도 같이 켜져요':'방해금지도 같이 켜기';const shot=run?.shots?.find(x=>x.k==='start'),fig=$('.tm-read figure');fig.hidden=!shot;fig.innerHTML=shot?'<img alt="시작 인증샷" data-shot="'+E(shot.id)+'"><figcaption>'+hm(shot.at)+' 시작</figcaption>':'';if(shot)hydrateShots(fig);
  // 시간이 다 된 지 10분 안에 보고 있으면 종을 울린다. 한 번 끈 종은 다시 울리지 않는다.
  if(s==='done'&&TM.rung!==run.id&&(!run.running||Date.now()-run.startedAt-(run.duration-run.elapsed)<600000)){TM.rung=run.id;bell(true);}else if(s!=='done')bell(false);
 }
@@ -598,17 +599,35 @@ function timerClick(a){
  if(TM.busy)return;
  if(a==='tm-back')timerLeave();
  else if(a==='tm-less'||a==='tm-more')host.querySelector('#dp-timer').step(a==='tm-more'?5:-5);
- else if(a==='tm-drop')showConfirmModal('지금까지 잰 시간을 기록하지 않고 끝낼까요?',()=>{window.Ark.timer.discard();void alarmSync();if(timing)render();},null,'기록 없이 끝내기','계속 할게요');
+ else if(a==='tm-hush')hushSheet();
+ else if(a==='tm-drop')showConfirmModal('지금까지 잰 시간을 기록하지 않고 끝낼까요?',()=>{window.Ark.timer.discard();void alarmSync();if(timing)render();hush('off');},null,'기록 없이 끝내기','계속 할게요');
 }
 /* 1분이 안 되면 적을 시간이 없다. 카메라를 켜기 전에 먼저 묻는다. */
-function tooShort(){const A=window.Ark.timer,t=A.get();if(!t||(t.duration-A.left())>=60000)return false;showConfirmModal('아직 1분이 안 돼서 적을 시간이 없어요. 기록 없이 끝낼까요?',()=>{A.discard();void alarmSync();if(timing)render();},null,'끝내기','계속 할게요');return true;}
+function tooShort(){const A=window.Ark.timer,t=A.get();if(!t||(t.duration-A.left())>=60000)return false;showConfirmModal('아직 1분이 안 돼서 적을 시간이 없어요. 기록 없이 끝낼까요?',()=>{A.discard();void alarmSync();if(timing)render();hush('off');},null,'끝내기','계속 할게요');return true;}
 async function timerPhoto(file,k){
  const at=Date.now();try{const x=await neCompressImage(file,1200),id=crypto.randomUUID();if(!x.blob||!await AttDB.put(id,x.blob))throw Error('photo');return {id,ar:+x.ar.toFixed(4),at,k};}
  catch(_){showToast('사진을 저장하지 못했어요. 시간은 그대로 기록돼요.');return null;}
 }
+/* 아이폰 방해금지 (v20261224-V). 웹앱은 방해금지를 직접 켤 수 없어서, 사용자가 한 번 만들어 둔 단축어 두 개를 이름으로 불러 준다.
+   켜 둔 기기에서만 타이머를 시작하고 끝낼 때 단축어 앱이 잠깐 열린다. */
+const HUSH_KEY='noah-note-hush',hushNames={on:'노아 집중 켜기',off:'노아 집중 끄기'};
+const hushCan=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+const hushOn=()=>{try{return hushCan()&&localStorage.getItem(HUSH_KEY)==='1';}catch(_){return false;}};
+const openLink=url=>{const a=document.createElement('a');a.href=url;document.body.append(a);a.click();a.remove();};
+const hushRun=k=>openLink('shortcuts://run-shortcut?name='+encodeURIComponent(hushNames[k]));
+function hush(k){if(hushOn())hushRun(k);}
+function hushSheet(){
+ const on=hushOn(),make=(k,n,t)=>'<li><b>'+n+'</b><div><strong>'+hushNames[k]+'</strong><span>‘집중 모드’를 검색해 ‘집중 모드 설정’을 넣고, 방해금지 모드를 '+t+'으로 바꿔요.</span>'+dpBtn('make-'+k,'이름 복사하고 만들기','pen')+'</div></li>';
+ sheet('<section class="dp-hush">'+dpSign('타이머를 켜면','방해금지도 같이')+'<p>아이폰에서는 단축어 두 개를 한 번만 만들어 두면 돼요.</p><ol>'+make('on',1,'켬')+make('off',2,'끔')+'<li><b>3</b><div><strong>잘 되는지 보기</strong><span>단축어 앱이 잠깐 열려요. 왼쪽 위 ◀ 를 누르면 돌아와요.</span>'+dpBtn('try','한번 켜 보기','play')+'</div></li></ol><p class="tip">시간이 다 됐다는 알림도 받으려면, 설정의 방해금지 모드에서 NOAH NOTE를 허용해 주세요.</p><div class="dp-acts">'+dpBtn('flip',on?'이제 같이 켜지 않기':'타이머와 같이 켜기','check',on?'':'main')+'</div>'+'<button type="button" class="dp-quiet" data-sd="close">닫기</button></section>','방해금지 같이 켜기',a=>{
+  if(a==='try'){hushRun('on');return false;}
+  if(a.startsWith('make-')){void navigator.clipboard?.writeText(hushNames[a.slice(5)]).catch(()=>{});openLink('shortcuts://create-shortcut');return false;}
+  if(a==='flip'){try{localStorage.setItem(HUSH_KEY,on?'0':'1');}catch(_){}showToast(on?'타이머만 켤게요.':'이제 타이머를 시작하면 방해금지도 같이 켜요.');if(timing)timerDraw(true);}
+  return true;
+ });
+}
 function timerBegin(file=null){
- const t=window.Ark.timer.start(TM.goal,TM.task);if(!t)return;TM.rung=null;timerDraw();void alarmSync();
- if(file)void timerPhoto(file,'start').then(x=>{if(!x)return;if(!window.Ark.timer.shot(t.id,x)){void AttDB.del(x.id);return;}if(timing)timerDraw(true);});
+ const t=window.Ark.timer.start(TM.goal,TM.task);if(!t)return;TM.rung=null;timerDraw();void alarmSync();if(!file)hush('on');
+ if(file)void timerPhoto(file,'start').then(x=>{hush('on');if(!x)return;if(!window.Ark.timer.shot(t.id,x)){void AttDB.del(x.id);return;}if(timing)timerDraw(true);});
 }
 /* 끝내기: 먼저 저장을 모두 마치고, 그다음에 일지로 이어지는 장면을 보여 준다. 장면이 끊겨도 기록은 남는다. */
 async function timerEndNow(file){
@@ -623,6 +642,7 @@ async function timerEndNow(file){
   void alarmSync();await land(r,M,url);
  }catch(e){console.error(e);}
  finally{TM.busy=false;landing=false;if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);if(timing){timing=false;render();}}
+ if(!A.get())hush('off');
 }
 /* 시계에 칠해진 색이 방울로 모여 시간표로 날아가고, 펜이 되어 공부한 시간을 칠한 뒤 할 일에 줄을 긋는다.
    저장된 일지 위에 그리는 장면일 뿐이라, 화면을 누르면 바로 끝 모습이 된다. */
