@@ -91,7 +91,7 @@ function decorations(v,slot){return '<div class="sd-stamps" aria-label="스티�
 function monthView(v,l){
  const first=month(selected),dt=date(first),offset=(dt.getDay()+6)%7,days=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();
  let html='<div class="sd-calendar">'+dayNames.map(x=>'<b>'+x+'</b>').join('');for(let i=0;i<offset;i++)html+='<span class="sd-blank"></span>';
- for(let i=1;i<=days;i++){const d=shift(first,i-1),r=record('day',d),events=[...array(v.events).filter(x=>x.day===d),...array(record('week',d).events).filter(x=>x.day===d),...effectiveEvents(d,r)],cnt=array(r.tasks).length,proof=dayCards(d);html+=btn('date',i,'sd-cell'+(proof.length?' proof'+(proof.at(-1).run===arriving?' wait':''):'')+(d===selected?' selected':'')+(d===todayStr()?' today':''),'data-date="'+d+'" aria-label="'+d+' '+(events.length?'일정 '+events.length+'개':'')+(proof.length?' 공부 인증 '+proof.length+'장':'')+'"').replace('</button>',()=>(proof.length?cardImg(proof.at(-1),.7)+(proof.length>1?'<em>'+proof.length+'</em>':''):'')+events.slice(0,2).map(x=>'<small>'+E(x.title)+'</small>').join('')+(jrHas(data.journal?.[d])?'<small>✎ 기록</small>':'')+(cnt?'<i>'+array(r.tasks).filter(x=>x.done).length+'/'+cnt+'</i>':'')+'</button>');}
+ for(let i=1;i<=days;i++){const d=shift(first,i-1),r=record('day',d),events=[...array(v.events).filter(x=>x.day===d),...array(record('week',d).events).filter(x=>x.day===d),...effectiveEvents(d,r)],cnt=array(r.tasks).length,proof=dayCards(d),m=stats(d).minutes;html+=btn('date',i,'sd-cell'+(proof.length?' proof':'')+(proof.some(c=>c.run===arriving)?' wait':'')+(d===selected?' selected':'')+(d===todayStr()?' today':''),'data-date="'+d+'" aria-label="'+(date(d).getMonth()+1)+'월 '+i+'일'+(m?' 공부 '+spanText(m):'')+(proof.length?' 인증 '+proof.length+'장':'')+(events.length?' 일정 '+events.length+'개':'')+(cnt?' 할 일 '+cnt+'개':'')+'"').replace('>'+i+'</button>',()=>'><span class="n">'+i+'</span>'+dayPile(proof)+(m?'<b class="sum" data-m="'+m+'">'+shortTime(m)+'</b>':events.length||cnt||jrHas(data.journal?.[d])?'<i class="dot"></i>':'')+'</button>');}
  html+='</div>'+monthCards(first,days);
  const goal=cards('월간 목표',tasks(v,'목표')+textarea('이달의 메모',v.memo,'data-field="memo"'),v,'sd-goals');
  const events=cards('시험 · 일정',periodEvents(v),v,'sd-events');
@@ -188,9 +188,25 @@ function plannerShots(v){const runs=Object.entries(dayShots(selected,v).reduce((
 function hydrateShots(root){root.querySelectorAll('img[data-shot]').forEach(img=>attUrl({id:img.dataset.shot}).then(u=>{if(u)img.src=u;else img.parentElement.classList.add('gone');}));}
 /* 월간 달력 (v20261224-Z): 인증한 날은 칸에 그날의 마지막 카드가 끼워지고, 아래에 이달의 카드가 날짜 순서로 모두 모인다 */
 const dayCards=d=>{const v=record('day',d);return [...new Set(dayShots(d,v).map(a=>a.run))].map(run=>({run,d,kind:cardPick(run,v)}));};
-const cardImg=(c,size)=>'<img alt="" data-card="'+E(c.run)+'" data-kind="'+c.kind+'" data-size="'+size+'" style="--k:'+cardLook(c.kind).bg+'">';
-function monthCards(first,days){const all=Array.from({length:days},(_,i)=>dayCards(shift(first,i))).flat();if(!all.length)return '';
- return '<section class="dp-month"><h3>이달의 공부 인증 <small>'+all.length+'장</small></h3><div>'+all.map(c=>'<button type="button" data-sd="card" data-id="'+E(c.run)+'" aria-label="'+date(c.d).getDate()+'일 '+E(goalText(text(data.arkFocus[c.run].title,180)))+' 인증 카드 열기">'+cardImg(c,.7)+'<span>'+date(c.d).getDate()+'일</span></button>').join('')+'</div></section>';}
+const cardImg=(c,size)=>'<img alt=""'+(c.run===arriving?' class="new"':'')+' data-card="'+E(c.run)+'" data-kind="'+c.kind+'" data-size="'+size+'" style="--k:'+cardLook(c.kind).bg+(cardLook(c.kind).lay==='pair'?';--p:12%':'')+'">';
+/* 칸에는 글 대신 그날의 사진과 총 공부시간만 둔다. 여러 번 인증하면 한 칸에 네 장까지 모으고, 나머지는 눌러서 본다 (v20261225-B) */
+const shortTime=m=>(m>=60?Math.floor(m/60)+'<small>h</small>':'')+(m%60||m<60?(m>=60?' ':'')+m%60+'<small>m</small>':'');
+const dayPile=list=>list.length?'<span class="pile n'+Math.min(4,list.length)+'">'+list.slice(-4).map(c=>cardImg(c,.7)).join('')+(list.length>4?'<em>+'+(list.length-4)+'</em>':'')+'</span>':'';
+/* 달력에서 날짜를 누르면 그날을 한 장으로 보여 준다: 총 공부시간, 인증 카드, 공부한 것, 할 일과 일정 */
+function daySheet(d){
+ const v=record('day',d),proof=dayCards(d),m=stats(d).minutes,runs=Object.values(data.arkFocus||{}).filter(x=>x?.day===d&&Number(x.minutes)>=1).map(x=>{const sp=array(x.spans).filter(Array.isArray);return {title:goalText(text(x.title||currentSubject,180)),m:Math.round(x.minutes),a:sp[0]?.[0],b:sp.at(-1)?.[1]};}).sort((a,b)=>(a.a||0)-(b.a||0));
+ const plans=[...array(v.tasks).map(t=>({t:goalText(t.title),done:!!t.done})),...[...array(record('month',d).events).filter(x=>x.day===d),...array(record('week',d).events).filter(x=>x.day===d),...effectiveEvents(d,v).filter(e=>!array(v.tasks).some(t=>t.title===e.title))].map(e=>({t:(e.time?e.time+' ':'')+goalText(e.title),plan:true}))];
+ if(!m&&!proof.length&&!plans.length&&!jrHas(data.journal?.[d]))return false;
+ void cardFonts();const q=date(d);
+ const w=sheet('<section class="dp-day"><h2>'+(q.getMonth()+1)+'월 '+q.getDate()+'일 '+dayNames[(q.getDay()+6)%7]+'요일</h2>'+(m?'<p class="sum">'+shortTime(m)+'</p><p class="cap">'+(d===todayStr()?'오늘':'이날')+' 공부한 시간</p>':'')+
+  (proof.length?'<div class="row'+(proof.length>1?' many':'')+'">'+proof.map(c=>'<button type="button" data-sd="card-'+E(c.run)+'" aria-label="'+E(goalText(text(data.arkFocus[c.run].title,180)))+' 인증 카드 열기">'+cardImg(c,1.4)+'</button>').join('')+'</div>':'')+
+  (runs.length?'<h3>공부한 것</h3><ul>'+runs.map(x=>'<li><span>'+E(x.title)+(Number.isFinite(x.a)&&Number.isFinite(x.b)?'<small>'+hm(x.a)+' – '+hm(x.b)+'</small>':'')+'</span><b>'+spanText(x.m)+'</b></li>').join('')+'</ul>':'')+
+  (plans.length?'<h3>할 일과 일정</h3><ul>'+plans.map(x=>'<li class="'+(x.done?'done':'')+'"><span>'+E(x.t)+'</span>'+(x.plan?'':'<b>'+(x.done?'끝냄':'아직')+'</b>')+'</li>').join('')+'</ul>':'')+
+  '<div class="dp-acts">'+dpBtn('open','이날 일지 열기','pen','main')+'</div><button type="button" class="dp-quiet" data-sd="close">닫기</button></section>',(q.getMonth()+1)+'월 '+q.getDate()+'일 기록',a=>{if(a.startsWith('card-')){void cardSheet(a.slice(5));return false;}if(a==='open'){selected=d;setMode('day');}return true;});
+ hydrateCards(w);return true;
+}
+function monthCards(first,days){const all=Array.from({length:days},(_,i)=>dayCards(shift(first,i))).flat();const sum=Array.from({length:days},(_,i)=>stats(shift(first,i)).minutes).reduce((a,b)=>a+b,0);if(!all.length)return '';
+ return '<section class="dp-month">'+(sum?'<p class="sum">'+shortTime(sum)+'</p><p class="cap">이달에 공부한 시간</p>':'')+'<h3>이달의 공부 인증 <small>'+all.length+'장</small></h3><div>'+all.map(c=>'<button type="button" data-sd="card" data-id="'+E(c.run)+'" aria-label="'+date(c.d).getDate()+'일 '+E(goalText(text(data.arkFocus[c.run].title,180)))+' 인증 카드 열기">'+cardImg(c,.7)+'<span>'+date(c.d).getDate()+'일</span></button>').join('')+'</div></section>';}
 /* 카드에 쓴 사진을 그대로 보고, 원하면 일지에서 뺀다 */
 function shotOpen(run){const day=data.arkFocus?.[run]?.day,list=dayShots(day).filter(a=>a.run===run);if(!list.length)return;const d=sheet(list.map((a,i)=>'<figure><img alt="'+E(shotLabel(a))+' 인증샷" data-shot="'+E(a.id)+'"><figcaption><span>'+E(shotLabel(a))+'</span><button type="button" class="dp-quiet" data-sd="drop-'+i+'">일지에서 빼기</button></figcaption></figure>').join('')+'<div class="dp-acts">'+dpBtn('close','닫기','check')+'</div>','카드에 쓴 사진',k=>{if(k.startsWith('drop-')){planChange(key('day',day),v=>v.noShots=[...array(v.noShots),list[k.slice(5)].id]);render();void save();}return true;});d.classList.add('dp-look');hydrateShots(d);}
 /* 공부 인증 카드 (v20261224-Z): 시작 사진과 끝 사진 사이에 공부한 시간을 넣어 스토리 크기 그림으로 만든다.
@@ -276,17 +292,19 @@ async function cardToMonth(run,src){
   const lift=fx(fly,[{transform:to(from)},{transform:'none'}],{duration:460,easing:'cubic-bezier(.3,.1,.2,1)'});
   if(!hurry)void fx(host.querySelector('.sd-paper'),[{opacity:1},{opacity:0}],{duration:300});await lift;
   selected=day;mode='month';arriving=run;render();
-  const cell=()=>host.querySelector('.sd-cell[data-date="'+day+'"] img[data-card]'),t=cell();if(!t)return;
+  const cell=()=>host.querySelector('.sd-cell[data-date="'+day+'"] img[data-card="'+CSS.escape(run)+'"]'),t=cell();if(!t)return;
   t.closest('.sd-cell').scrollIntoView({block:'center'});
   void fx(host.querySelector('.sd-paper'),[{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:380});
-  [...host.querySelectorAll('.sd-cell.proof img')].filter(i=>i!==t).forEach((i,n)=>void fx(i,[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:260,delay:160+Math.min(n,14)*35,easing:'cubic-bezier(.3,1.4,.5,1)'}));
+  [...host.querySelectorAll('.sd-cell.proof .pile')].filter(i=>!i.contains(t)).forEach((i,n)=>void fx(i,[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:260,delay:160+Math.min(n,14)*35,easing:'cubic-bezier(.3,1.4,.5,1)'}));
   await wait(620);const b=cell()?.getBoundingClientRect();if(!b?.width)return;
   await fx(fly,[{transform:'none'},{transform:'translateY(-14px) scale(1.06)',offset:.22},{transform:to(b,1.18),offset:.84,easing:'ease-in'},{transform:to(b)}],{duration:820,easing:'cubic-bezier(.45,.05,.2,1)'});
   try{navigator.vibrate?.(12);}catch(_){}
  }catch(e){console.error(e);}
- finally{shield.remove();const was=arriving;arriving='';const c=host?.querySelector('.sd-cell.wait');c?.classList.remove('wait');
+ finally{shield.remove();const was=arriving;arriving='';const c=host?.querySelector('.sd-cell.wait');c?.classList.remove('wait');const sum=c?.querySelector('.sum'),all=Number(sum?.dataset.m),add=Math.round(Number(data.arkFocus?.[run]?.minutes)||0);
   // 칸의 작은 그림이 아직 없으면 날아온 그림을 그대로 보여 둔다
-  const i=was&&c?.querySelector('img[data-card]');if(i&&!i.src)i.src=src;fly?.remove();if(i&&!hurry)c.classList.add('land');}
+  const i=was&&c?.querySelector('img[data-card="'+CSS.escape(run)+'"]');if(i&&!i.src)i.src=src;fly?.remove();if(i&&!hurry){c.classList.add('land');
+   // 카드가 들어가면 그날의 총 공부시간이 방금 공부한 만큼 올라간다
+   if(sum){const t0=performance.now(),up=()=>{const p=Math.min(1,(performance.now()-t0)/800);if(!sum.isConnected)return;sum.innerHTML=shortTime(Math.round(all-add+add*p));if(p<1)requestAnimationFrame(up);};up();}}}
 }
 /* 카드 창: 색을 고르면 그 모양으로 바뀐다. 보고 있는 모양만 큰 그림으로 만들어 둔다 */
 async function cardSheet(run,fresh=false){
@@ -497,7 +515,7 @@ function render(){
  const v=page().value,l=layout(),title=mode==='month'?date(selected).getFullYear()+'년 '+(date(selected).getMonth()+1)+'월':mode==='week'?week(selected).slice(5).replace('-','.')+' – '+shift(week(selected),6).slice(5).replace('-','.'):(date(selected).getMonth()+1)+'월 '+date(selected).getDate()+'일 '+dayNames[(date(selected).getDay()+6)%7];
  host.innerHTML=header+
  '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'"><div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>')+diaryCustomizer(v,l)+wizardHtml()+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>';
- if(mode==='day'){hydrateNV(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}hydrateCards(host);updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
+ if(mode==='day'){hydrateNV(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}if(mode==='month')void cardFonts();hydrateCards(host);updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
 }
 const planner=()=>mode==='day'&&layout()==='A';
 function setMode(next){mode=next;routineEdit=routineSelected=null;layoutPicker=decorate=false;wizard=null;render();}
@@ -536,7 +554,7 @@ function click(e){const pick=e.target.closest('.dp-date input,.dp-time input');i
  else if(a==='wizard-answer'){const q=wizardQuestions(wizard)[wizard.step];if(q.id==='scope')wizard.scope=id;wizard.answers[q.id]=q.id==='topic'&&id!=='all'?q.topics[Number(id.slice(1))]:q.id==='exam'?null:id;wizard.step++;}
  else if(a==='wizard-apply'){const p=makePlan(wizard);if(!p.days.length)return;applyPlan(p);mode=wizard.scope;selected=p.days[0].day;wizard=null;render();void save();return;}
  else if(a==='today'){selected=todayStr();}
- else if(a==='date'){selected=b.dataset.date;setMode('day');return;}
+ else if(a==='date'){const d=b.dataset.date;if(mode==='month'&&daySheet(d)){selected=d;host.querySelectorAll('.sd-cell.selected').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');return;}selected=d;setMode('day');return;}
  else if(a==='prev'||a==='next'){const n=a==='prev'?-1:1;if(mode==='month'){const d=date(month(selected));d.setMonth(d.getMonth()+n);selected=dstr(d);}else selected=shift(selected,n*(mode==='week'?7:1));}
  else if(a==='color'){change(v=>v.color=id);}
  else if(a==='sticker'){if(array(page().value.stickers).length>=16){status='한 페이지에 스티커는 최대 16개예요.';updateStatus();return;}change(v=>{v.stickers=[...array(v.stickers),{id:uid(),kind:id,slot:'top',color:v.color||'sage'}]});}
