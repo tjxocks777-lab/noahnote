@@ -38,11 +38,15 @@ try:
             page.locator('#na-dialog [name=name]').fill('TEST')
             page.locator('[data-na-more]').click()
             page.locator('#na-dialog [name=paper][value=grid]').check()
+            # The first-run tour opens half a second after a blank book is made and blocks the page. A slow runner loses that
+            # race, so hold the tour back only until the book has something in it.
+            page.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='TEST'")
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='grid'
             page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'동사',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0}, {id:'q3',type:'quiz',part:'RC5',question:'Second RC5 question',answer:'C',wrongCount:0});")
             page.evaluate("data.notes.push({id:'n1',part:'Grammar',title:'Prepositions',content:'In and on',att:[]},{id:'n2',part:'Vocabulary',title:'Verbs',content:'Make and do',att:[]}); data.questions[0].favorite=true")
+            page.evaluate("localStorage.removeItem('noah-note-tut-practice')")
             snapshot=page.evaluate('JSON.stringify(data.questions)')
             note_snapshot=page.evaluate('JSON.stringify(data.notes)')
             assert page.locator('#na-tabs button').count()==7
