@@ -271,6 +271,13 @@ try:
                         page.wait_for_function("!document.querySelector('#dp-sheet,.dp-fly,.dp-shield')&&document.querySelector('.sd-cell.today.proof:not(.wait) img')?.src&&document.querySelectorAll('.dp-month img[src]').length===1")
                         assert page.evaluate("Object.values(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].cards)")==['wine']
                         assert page.locator('.dp-month [data-kind=wine]').count()==1
+                        # A day in the month shows only its pictures and the total time. Touching it opens that day in detail.
+                        whole=page.evaluate("Object.values(data.arkFocus).filter(x=>x.day===todayStr()).reduce((n,x)=>n+x.minutes,0)")
+                        page.wait_for_function("n=>Number(document.querySelector('.sd-cell.today .sum')?.dataset.m)===n&&document.querySelector('.sd-cell.today .sum').textContent.replace(/\\D+$/,'').endsWith(String(n%60||Math.floor(n/60)))",arg=whole)
+                        assert page.locator('.sd-calendar .sd-cell>small').count()==0
+                        page.locator('.sd-cell.today').click()
+                        assert page.locator('#dp-sheet .dp-day .row [data-card]').count()==1 and page.locator('#dp-sheet .dp-day li').count()>=1
+                        page.locator('#dp-sheet [data-sd=close]').click()
                         page.locator('.dp-month button').click()
                         page.locator('#dp-sheet .dp-card[data-kind=wine]:not([aria-busy]) [data-sd=close]').click()
                         diary.locator('[data-sd=mode][data-id=day]').click()
