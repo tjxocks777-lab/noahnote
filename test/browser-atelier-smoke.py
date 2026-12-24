@@ -120,6 +120,7 @@ try:
                     diary.locator('form[data-form=event] input[name=when]').fill('08:00')
                     diary.locator('form[data-form=event] input[name=title]').fill('기존 일정')
                     diary.locator('form[data-form=event] button').click()
+                    diary.locator('[data-sd=mode][data-id=week]').click()
                     diary.locator('[data-sd=wizard]').click()
                     for answer in ('day','vocab','all','60','08:00','balanced','none'):
                         diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
@@ -146,6 +147,7 @@ try:
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
                     assert page.evaluate("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].stickers.length===1")
                     # A second identical wizard response is idempotent and keeps completion state.
+                    diary.locator('[data-sd=mode][data-id=week]').click()
                     diary.locator('[data-sd=wizard]').click()
                     for answer in ('day','vocab','all','60','08:00','balanced','none'):
                         diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
@@ -343,6 +345,32 @@ try:
                     assert page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")==before
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
+                    # 하루 계획: 루틴을 먼저 적고, 빈 시간을 칠하고, 할 일을 골라 채운다. 다음 날은 묻기만 한다 (v20261225-O)
+                    plan_day=page.evaluate("addDays(todayStr(),20)");next_day=page.evaluate("addDays(todayStr(),21)")
+                    diary.locator('.dp-date input').fill(plan_day)
+                    diary.locator('.dp-ask [data-sd=wizard]').click()
+                    plan=page.locator('#dp-plan')
+                    plan.locator('[data-pl=preset]').filter(has_text='저녁').click()
+                    plan.locator('.pl-sheet [data-pl=put]').click()
+                    page.wait_for_function("data.studyDiary['pref:routines'].events.some(r=>r.title==='저녁'&&r.repeat==='daily'&&r.duration===60)",timeout=90000)
+                    plan.locator('.pl-rt').filter(has_text='저녁').wait_for()
+                    plan.locator('.pl-foot [data-pl=go]').click()
+                    # 17:30 부터 20:30 까지 밀면 18:30~19:30 저녁은 건너뛴다
+                    cell=lambda m:page.evaluate("m=>{const g=document.querySelector('.pl-grid.live'),r=g.children[Math.floor(m/60)-g.dataset.from].lastElementChild.getBoundingClientRect();return [r.left+r.width*(m%60+5)/60,r.top+r.height/2]}",m)
+                    page.mouse.move(*cell(1050));page.mouse.down();page.mouse.move(*cell(1140),steps=4);page.mouse.move(*cell(1220),steps=4);page.mouse.up()
+                    assert '공부 17:30부터 18:30, 공부 19:30부터 20:30' in plan.locator('.pl-grid').get_attribute('aria-label')
+                    plan.locator('.pl-foot [data-pl=go]').click()
+                    plan.locator('.pl-what section').last.locator('[data-job="오답 다시 보기"]').click()
+                    assert page.evaluate("document.querySelector('#dp-plan').scrollWidth<=innerWidth")
+                    plan.locator('[data-pl=fill]').click()
+                    plan.wait_for(state='detached')
+                    bands="d=>(data.studyDiary['day:'+d]?.events||[]).filter(e=>e.band).map(e=>[e.title,e.time,e.duration])"
+                    assert page.evaluate(bands,plan_day)==[['단어 외우기','17:30',60],['오답 다시 보기','19:30',60]]
+                    assert diary.locator('.dp-list .sd-task').count()==2 and diary.locator('.dp-hour i.rt').count()>=2
+                    diary.locator('[data-sd=next]').click()
+                    diary.locator('[data-sd=plan-same]').click()
+                    page.wait_for_function("d=>data.studyDiary['day:'+d]?.tasks?.length===2",arg=next_day,timeout=90000)
+                    assert page.evaluate(bands,next_day)==page.evaluate(bands,plan_day)
                 if tab=='memo':
                     assert page.locator('.mn-head h2:visible,.mn-root-head .mn-summary').count()==0
                     assert page.locator('[data-unit-manage]:visible').count()==1
