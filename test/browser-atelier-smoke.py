@@ -202,12 +202,12 @@ try:
                     assert diary.locator('[data-field=memo]').input_value()=='플래너 기록'
                     assert diary.locator('[data-sd=legacy-edit]').is_visible()
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
-                    # Study planner: the same records redrawn. Thin line = planned, highlighter = timer spans only.
+                    # Study planner: the same records redrawn. Pale band = planned, full highlighter = timer spans only.
                     diary.locator('.sd-icon-tools [data-sd=layout]').click()
                     diary.locator('[data-sd=layout-select][data-id=A]').click()
                     before=page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")
                     assert diary.locator('.dp-list .sd-task').count()==2
-                    assert diary.locator('.dp-grid i.plan').count()>=4
+                    assert diary.locator('.dp-hour i.plan').count()>=3
                     assert diary.locator('.dp-hour i.real').count()==0
                     assert diary.locator('.dp-now').count()==1
                     assert diary.locator('[data-field=memo]').input_value()=='플래너 기록'
