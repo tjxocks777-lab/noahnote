@@ -35,7 +35,7 @@ try:
             assert page.locator('[data-na-color]').count()==24
             page.locator('#na-dialog [name=name]').fill('TEST')
             page.locator('[data-na-more]').click()
-            page.locator('#na-dialog [name=paper]').select_option('grid')
+            page.locator('#na-dialog [name=paper][value=grid]').check()
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='TEST'")
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='grid'
