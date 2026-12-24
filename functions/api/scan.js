@@ -38,7 +38,7 @@ function givenCode(request) {
 }
 const SCAN_CODE_HELP = {
   unset: '서버에 스캔 접근 코드(SCAN_CODE)가 아직 없어요. Cloudflare 설정에 먼저 넣어 주세요.',
-  missing: '이 기기에 스캔 접근 코드가 없어요. 설정 > 스캔 정확도 / 비용에서 넣어 주세요.',
+  missing: '이 기기에 AI 이용권이 없어요. 테스터는 설정 > AI 이용권에 받은 초대 링크를 붙여넣고, 관리자는 스캔 접근 코드를 넣어 주세요.',
   wrong: '스캔 접근 코드가 서버와 달라요. 설정 > 스캔 정확도 / 비용에서 다시 넣어 주세요.'
 };
 

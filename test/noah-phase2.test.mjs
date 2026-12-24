@@ -128,3 +128,29 @@ test('bulk TXT handles UTF-8 characters crossing chunk boundaries, CRLF and malf
  await assert.rejects(async()=>{for await(const b of bulkReadBlocks(new Blob([new Uint8Array([255,255])]))){}});
  await assert.rejects(async()=>{for await(const b of bulkReadBlocks(new Blob(['x'.repeat(1024*1024+1)]))){}},/너무 길어요/);
 });
+test('PDF page numbers accept phone punctuation and say how many pages exist',()=>{
+ for(const [v,want] of [['1–3',[1,2,3]],['2 - 4',[2,3,4]],['5～6, 1쪽',[1,5,6]],['1, , 3',[1,3]]])assert.deepEqual(P.pageSelection(v,8,8),want);
+ assert.throws(()=>P.pageSelection('9',8,8),/8쪽까지/);
+ for(const v of ['','3-','abc','5-2'])assert.throws(()=>P.pageSelection(v,8,8));
+});
+test('PDF pages for AI use photo resolution while other PDF screens keep their size',()=>{
+ for(const [w,h] of [[595,842],[1191,842],[420,595]]){
+  assert.ok(Math.ceil(Math.max(w,h)*P.scale(w,h))<=1400);
+  const big=Math.ceil(Math.max(w,h)*P.scale(w,h,2000));assert.ok(big>=1999&&big<=2000,String(big));
+ }
+});
+test('one unreadable PDF page is skipped by number only when the caller asks; stalls stop waiting',async()=>{
+ const page={getViewport:({scale})=>({width:100*scale,height:200*scale}),render:()=>({promise:Promise.resolve(),cancel(){}}),cleanup(){}};
+ const deps={canvas:()=>({getContext:()=>({fillRect(){}})}),encode:async()=>new Blob(['x'])};
+ const doc=bad=>({numPages:9,asked:[],getPage(n){this.asked.push(n);return bad(n);}});
+ const one=()=>doc(n=>n===3?Promise.reject(Error('Page dictionary')):Promise.resolve(page));
+ await assert.rejects(P.capturePages(one(),[2,3,4],deps),/Page dictionary/);
+ const lost=[],steps=[];
+ const rows=await P.capturePages(one(),[2,3,4],{...deps,failed:i=>lost.push(i),progress:(d,t)=>steps.push(d+'/'+t)});
+ assert.deepEqual(rows.map(r=>r.page),[2,4]);assert.deepEqual(lost,[3]);assert.deepEqual(steps,['1/3','2/3','3/3']);
+ const hung=doc(()=>new Promise(()=>{})),gone=[];
+ assert.deepEqual(await P.capturePages(hung,[1,2,3,4,5,6],{...deps,timeout:5,failed:i=>gone.push(i)}),[]);
+ assert.equal(hung.asked.length,3);assert.equal(gone.length,6);
+ let live=true;const moved=doc(()=>{live=false;return Promise.reject(Error('x'));});
+ await assert.rejects(P.capturePages(moved,[1,2],{...deps,current:()=>live,failed:()=>{}}),/작업 화면/);
+});

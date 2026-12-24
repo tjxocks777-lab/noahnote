@@ -23,7 +23,8 @@
  class LocalBinaryDataFactory{
    async fetch({kind,filename}){const base=new URL('.',document.baseURI);const module=await import(new URL('pdf-resources-5.6.205.mjs',base).href);return module.fetchAsset(kind,filename);}
  }
- function scale(w,h){if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)throw Error('PDF 페이지 크기가 올바르지 않아요.');const s=Math.min(2,(1400-1e-6)/Math.max(w,h),Math.sqrt(1960000/(w*h)));if(!Number.isFinite(s)||s<=0)throw Error('PDF 페이지 크기가 올바르지 않아요.');return s;}
+ // side: 긴 변의 최대 픽셀. AI 가 읽을 쪽은 사진과 같은 2000 으로 그려야 작은 글씨가 뭉개지지 않는다 (v20261225-C)
+ function scale(w,h,side=1400){if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)throw Error('PDF 페이지 크기가 올바르지 않아요.');const s=Math.min(side>1400?4:2,(side-1e-6)/Math.max(w,h),Math.sqrt(side*side/(w*h)));if(!Number.isFinite(s)||s<=0)throw Error('PDF 페이지 크기가 올바르지 않아요.');return s;}
  // PDF.js can split a single printed word at font/style boundaries. Only
  // join geometrically touching LTR runs; keep explicit spaces and line breaks.
  function touching(a,b){
@@ -157,11 +158,15 @@
  function pageSelection(value,total,max){
    if(!Number.isSafeInteger(total)||total<1||!Number.isSafeInteger(max)||max<1)throw Error('선택 가능한 페이지가 없어요.');
    const selected=new Set();
-   for(const token of String(value).trim().split(/[,\s]+/)){
-     const m=/^(\d+)(?:[-~](\d+))?$/.exec(token);
+   // 폰 자판과 문서에서 옮겨 적는 모양(1–3, 2 ~ 4, 7쪽)도 받는다 (v20261225-C)
+   const tidy=String(value).normalize('NFKC').replace(/[\u2010-\u2015\u2212\u301c~]/g,'-').replace(/쪽|페이지/g,' ').replace(/\s*-\s*/g,'-').trim();
+   for(const token of tidy.split(/[,\s]+/).filter((t,i,a)=>t||a.length===1)){
+     const m=/^(\d+)(?:-(\d+))?$/.exec(token);
      if(!m)throw Error('페이지 번호 또는 범위를 입력하세요. 예: 1, 5-8');
      const a=Number(m[1]),b=Number(m[2]||m[1]);
-     if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<1||b<a||b>total||b-a+1>max)throw Error('페이지 범위와 최대 '+max+'쪽 제한을 확인해 주세요.');
+     if(Math.max(a,b)>total)throw Error('이 PDF는 '+total+'쪽까지 있어요.');
+     if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<1||b<a)throw Error('쪽 번호를 작은 수부터 적어 주세요. 예: 5-8');
+     if(b-a+1>max)throw Error('페이지 범위와 최대 '+max+'쪽 제한을 확인해 주세요.');
      for(let n=a;n<=b;n++){selected.add(n);if(selected.size>max)throw Error('한 번에 최대 '+max+'쪽까지 선택할 수 있어요.');}
    }
    return [...selected].sort((a,b)=>a-b);
@@ -178,20 +183,23 @@
    try{const doc=await job.promise;ensure(current);return await work(doc);}
    finally{try{await job.destroy();}catch(_){}}
  }
- async function capturePages(doc,n,{current=()=>true,canvas,encode,timeout,progress=()=>{}}){
+ async function capturePages(doc,n,{current=()=>true,canvas,encode,timeout,side,failed=null,progress=()=>{}}){
    if(!Array.isArray(n)&&(!Number.isFinite(n)||n<0))throw Error('PDF 페이지 수가 올바르지 않아요.');
    const pages=Array.isArray(n)?n:Array.from({length:Math.min(doc.numPages,Math.max(0,Math.min(40,Math.floor(n)||0)))},(_,i)=>i+1);
    if(pages.some(i=>!Number.isSafeInteger(i)||i<1||i>doc.numPages))throw Error('PDF 페이지 수가 올바르지 않아요.');
-   const out=[];
+   // failed 를 주면 못 여는 쪽만 건너뛰고 나머지는 돌려준다. 잇달아 세 번 멈추면 남은 쪽은 기다리지 않는다 (v20261225-C)
+   const out=[];let stalled=0,done=0;
    for(const i of pages){
-     ensure(current);const page=await getPage(doc,i,timeout);let cv;
-     try{ensure(current);const base=page.getViewport({scale:1}),v=page.getViewport({scale:scale(base.width,base.height)});cv=canvas();cv.width=Math.max(1,Math.ceil(v.width));cv.height=Math.max(1,Math.ceil(v.height));const c=cv.getContext('2d');
+     ensure(current);let page=null,cv;
+     try{if(stalled>=3)throw Object.assign(Error('PDF 페이지 열기 시간 초과'),{code:'PDF_TIMEOUT'});
+       page=await getPage(doc,i,timeout);ensure(current);const base=page.getViewport({scale:1}),v=page.getViewport({scale:scale(base.width,base.height,side)});cv=canvas();cv.width=Math.max(1,Math.ceil(v.width));cv.height=Math.max(1,Math.ceil(v.height));const c=cv.getContext('2d');
        c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
        await waitRender(page.render({canvasContext:c,viewport:v}),timeout);ensure(current);
        const blob=await encodePage(encode(cv),timeout);ensure(current);if(!blob||!blob.size)throw Error('PDF 페이지 변환 실패');
-       out.push({blob,ar:cv.height/cv.width});
-     }finally{if(cv)cv.width=cv.height=0;try{page.cleanup?.();}catch(_){}}
-     progress(out.length,pages.length,i);
+       out.push({blob,ar:cv.height/cv.width,...(failed?{page:i}:{})});stalled=0;
+     }catch(e){ensure(current);if(!failed)throw e;stalled=e?.code==='PDF_TIMEOUT'?stalled+1:0;failed(i,e);
+     }finally{if(cv)cv.width=cv.height=0;try{page?.cleanup?.();}catch(_){}}
+     progress(++done,pages.length,i);
    }return out;
  }
  async function persistAttachments(items,{current,id,put,remove,referenced,commit}){
