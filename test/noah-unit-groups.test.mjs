@@ -86,6 +86,18 @@ test('manual override wins and automatic category is used in duplicate export',(
  assert.equal(groups.find(g=>g.name==='내 분류').total,1);
  assert.equal(groups.find(g=>g.name==='촬영').total,2);
 });
+const {recentUnits}=new Function(code+';return {recentUnits};')();
+test('최근 공부한 단원: 어제 공부한 단원이 섞어 푼 단원보다 먼저 나오고 원본은 그대로다',()=>{
+ const rows=[['단어장 Day 1',30],['Day 01',10],['Day 2',40],['Day 3',40],['짧은 단원',3]];
+ const history={'2026-12-24':{'단어장 Day 1':{done:12,correct:9},'Day 3':{done:1,correct:1}},'2026-12-25':{'Day 2':{done:1,correct:1},'단어장 Day 1':{done:1,correct:1}}},log={'2026-12-23':{'짧은 단원':2},'2026-12-01':{'Day 3':40}};
+ const before=JSON.stringify([rows,history,log]),got=recentUnits(rows,history,log,{},'2026-12-25','2026-12-12');
+ assert.deepEqual(got.map(u=>[u.label,u.day,u.n]),[['Day 1','2026-12-24',12],['짧은 단원','2026-12-23',2]]);
+ assert.deepEqual(got[0].rows.map(r=>r[0]),['단어장 Day 1','Day 01']);
+ assert.equal(JSON.stringify([rows,history,log]),before);
+ // 많이 본 단원이 없으면 조금 본 단원이라도 보여 준다. 기록이 깨져도 멈추지 않는다
+ assert.deepEqual(recentUnits(rows,{'2026-12-25':{'Day 2':{done:1}}},{},{},'2026-12-25','2026-12-12').map(u=>u.label),['Day 2']);
+ assert.deepEqual(recentUnits(rows,undefined,{'2026-12-25':null,'엉뚱한 값':3},{},'2026-12-25','2026-12-12'),[]);
+});
 const {unitSide}=new Function(code+';return {unitSide};')();
 test('단어와 문법·개념을 나눈다: 직접 정한 쪽, 이름, 담긴 내용 순서 (v20261225-H)',()=>{
  const en=[{question:'invoice',answer:'송장'},{question:'be subject to',answer:'~의 대상이다'}],ko=[{question:'주어 자리에 오는 것',answer:'명사, 대명사, 동명사'}];
