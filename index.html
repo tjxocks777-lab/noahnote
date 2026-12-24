@@ -2094,6 +2094,18 @@ html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
 #wrong-note-list .wa-choice{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start;gap:11px;padding:8px 2px;border-bottom:1px solid color-mix(in srgb,var(--wa-rule) 78%,transparent);font:400 15px/1.6 var(--na-body,var(--font-body))}
 #wrong-note-list .wa-choice>span:first-child{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--wa-rule);font:500 12px Georgia,serif;color:var(--wa-muted)}
 #wrong-note-list .wa-choice>span:last-child{white-space:pre-wrap;overflow-wrap:anywhere}
+/* 문제 탭: 보기를 누르면 바로 정답과 해설 (v20261225-I) */
+#wrong-note-list button.wa-choice{width:100%;min-height:44px;margin:0;text-align:left;color:var(--ink);background:transparent;border-width:0 0 1px;border-radius:4px;box-shadow:none;cursor:pointer;touch-action:manipulation}
+#wrong-note-list .wa-choice.wa-right{background:var(--green-soft)}
+#wrong-note-list .wa-choice.wa-right>span:first-child{background:var(--green);border-color:var(--green);color:#fff}
+#wrong-note-list .wa-choice.wa-miss{background:var(--red-soft)}
+#wrong-note-list .wa-choice.wa-miss>span:first-child{background:var(--red);border-color:var(--red);color:#fff}
+#wrong-note-list .wa-choice.wa-picked>span:last-child{font-weight:650}
+#wrong-note-list .wa-verdict{font:700 16px/1.5 var(--font-body);margin:0 0 8px}
+#wrong-note-list .wa-verdict:empty{display:none}
+#wrong-note-list .wa-verdict.good{color:var(--green)}
+#wrong-note-list .wa-verdict.bad{color:var(--red)}
+#wrong-note-list .note-item-body{scroll-margin:16px 0 110px}
 #wrong-note-list .wa-reveal{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;background:color-mix(in srgb,var(--wa-leaf) 65%,#b4c2a7);border:1px solid color-mix(in srgb,var(--wa-rule) 70%,#8da17e);border-radius:3px 5px 5px 3px;border-left:4px solid #849779;padding:9px 12px;color:var(--ink);font:600 13px var(--font-body);text-align:left}
 #wrong-note-list .wa-unit .note-item-body{margin:8px 0 0;padding:12px;border:0;border-left:2px solid #849779;background:color-mix(in srgb,var(--wa-leaf) 90%,#9fb393)}
 #wrong-note-list .wa-answer{margin-top:0}
@@ -2471,6 +2483,18 @@ html #app-shell .panel.active:is(#panel-memo[data-view=note]:has(.kp-note,.kp-ag
 #rv-home #rv-modes .rv-ico{width:29px;height:29px;border-radius:5px 7px 5px 4px;transform:rotate(-3deg)}
 #rv-home #rv-modes .rv-mt b{font:650 15px/1.35 var(--na-body,var(--font-body))}
 #rv-home #rv-modes .rv-mt small{font-size:12px}
+/* 최근 공부한 단원 (v20261225-J) */
+#rv-recent[hidden]{display:none}
+#rv-home #rv-recent{margin:0 0 22px}
+#rv-recent-list{padding:0 14px;border:1px solid var(--line);border-radius:3px 7px 4px 3px;background:var(--card);box-shadow:2px 3px 0 color-mix(in srgb,var(--line) 60%,transparent)}
+.rr-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:400 13px/1.4 var(--na-body,var(--font-body));text-align:left;cursor:pointer}
+.rr-row:last-child{border-bottom:0}
+.rr-day{flex:none;min-width:58px;box-sizing:border-box;padding:4px 7px;border-radius:3px 6px 4px 3px;background:var(--hl-soft);text-align:center;font-weight:650;white-space:nowrap}
+.rr-name{flex:1;min-width:0;font-size:16px;font-weight:650;overflow-wrap:anywhere;word-break:keep-all}
+.rr-n{flex:none;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.rr-more{justify-content:center;min-height:46px;color:var(--ink-soft);font-weight:600}
+@media(max-width:350px){#rv-recent-list{padding:0 10px}.rr-row{gap:8px}.rr-n{display:none}}
+#ni-sheet .rr-head{margin:0;padding:0 10px;font:700 18px/56px var(--font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rv-home #cs-extra{border-style:solid;border-radius:3px 7px 4px 3px;margin-top:16px;padding:11px;box-shadow:2px 3px 0 var(--line)}
 .study-stamp{display:grid;place-items:center;margin:10px auto;width:56px;height:56px;transform:rotate(-9deg);border:2px solid #859b7b;border-radius:47% 50% 43% 52%;font-size:30px;color:#859b7b;background:#b5c7a524}
  /* Keep the notebook paper clean without changing any scroll container's overflow. */
@@ -3025,6 +3049,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
         <div id="coach-home" hidden></div>
         <button class="rv-start" id="cs-start" type="button">학습 시작</button>
       </div>
+      <div id="rv-recent" hidden><p class="rv-sec">최근 공부한 단원</p><div id="rv-recent-list"></div></div>
       <p class="rv-sec">자유 학습</p>
       <div class="rv-list" id="rv-modes"><button class="rv-mode" id="v-exam" type="button"><span class="rv-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14v17H5zM9 2h6v4H9zM8 11l2 2 5-5m-7 9h8"/></svg></span><span class="rv-mt"><b>실전 모의고사</b><small id="v-mock-label"></small></span><span>›</span></button>
         <button class="rv-mode" data-mode="quiz" type="button"><span class="rv-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 4.8M3.5 12l1.2 1.2L7 10.8M3.5 18l1.2 1.2L7 16.8"/></svg></span><span class="rv-mt"><b>문제풀이</b><small id="rv-sub-quiz"></small></span><svg class="rv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -3345,7 +3370,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT168-RULE-NOTES</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT170-RULE-NOTES</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -8190,6 +8215,7 @@ function renderReviewHome(){
   const st = $id('rv-start');
   st.textContent = due ? '바로 복습하기' : (done > 0 ? '오늘 복습 완료' : '복습할 문제가 없어요');
   st.classList.toggle('rv-idle', !due);
+  renderRecentUnits();
   const memoCats = flWordCats(), wordSet = new Set(memoCats.map(([c])=>c)), memoN = memoCats.reduce((n,c)=>n+c[1], 0);
   $id('rv-sub-quiz').textContent = `${data.questions.length.toLocaleString()}문제`;
   $id('rv-sub-test').textContent = '4지선다와 게임 4종';
@@ -8199,6 +8225,62 @@ function renderReviewHome(){
   show('test', memoN >= 2||data.questions.some(q=>flOk(q)&&wordSet.has(q.part||'기타')&&miniLetters(q)));
   show('flash', memoN > 0);
 }
+/* ---------- 최근 공부한 단원 (v20261225-J) ----------
+   복습 홈에서 어제 공부한 단원만 바로 골라 본다. 복습 간격과 '학습 시작' 의 순서는 그대로다.
+   플래시·단어시험·암기 노트로 본 단어는 풀이 기록이 없어서, 단원별 개수만 이 기기에 14일 동안 적어 둔다. */
+const recentKey = () => 'noah-note-recent:1:' + currentSubject;
+const recentSeen = new Set();
+let recentAll = false, recentList = [];
+function recentLog(){
+  try{ const v = JSON.parse(lsGet(recentKey()) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }catch(_){ return {}; }
+}
+function recentMark(items){
+  if(!currentSubject) return;
+  const t = todayStr(), fresh = items.filter(q=>q && !recentSeen.has(currentSubject+'\n'+t+'\n'+q.id));
+  if(!fresh.length) return;
+  const log = recentLog(), since = addDays(t, -13);
+  for(const d of Object.keys(log)) if(d < since || d > t) delete log[d];
+  const day = new Map(Object.entries(log[t] || {}));
+  for(const q of fresh){ recentSeen.add(currentSubject+'\n'+t+'\n'+q.id); const c = q.part || '기타'; day.set(c, (Number(day.get(c)) || 0) + 1); }
+  log[t] = Object.fromEntries(day);
+  lsSet(recentKey(), JSON.stringify(log));
+}
+// 암기 노트의 단어와 요점의 문법(v20261225-L)에서 뜻을 펼쳐 본 것. 펼치는 처리가 끝난 뒤에 센다
+document.addEventListener('click', e=>{
+  const hit = e.target.closest?.('#memo-list .memo-click-area,#memo-list [data-mn-reveal],#memo-list .memo-reveal-all-btn,#note-list .kp-rule .memo-click-area,#note-list [data-rule-all]'); if(!hit) return;
+  const box = hit.closest('.memo-row') || hit.closest('.kp-rule') || hit.closest('.memo-group') || $id('memo-list');
+  const ids = new Set([box, ...box.querySelectorAll('.memo-row')].filter(el=>el.matches('.memo-row.revealed')).map(el=>el.dataset.id));
+  if(ids.size) recentMark(data.questions.filter(q=>ids.has(String(q.id))));
+});
+function recentDay(day, t){
+  const n = Math.round((Date.parse(t) - Date.parse(day)) / 86400000);
+  return n === 0 ? '오늘' : n === 1 ? '어제' : n + '일 전';
+}
+function renderRecentUnits(){
+  const t = todayStr(), { cats, totals } = catPickData();
+  recentList = recentUnits(cats.map(c=>[c, totals[c]]), data.history, recentLog(), unitOrgRead(data.unitOrg), t, addDays(t, -13));
+  $id('rv-recent').hidden = !recentList.length;
+  const list = recentAll ? recentList : recentList.slice(0, 3);
+  $id('rv-recent-list').innerHTML = list.map((u,i)=>`<button type="button" class="rr-row" data-i="${i}"><span class="rr-day">${recentDay(u.day, t)}</span><span class="rr-name">${escapeHtml(u.label)}</span><span class="rr-n">${u.total.toLocaleString()}개</span>${RC_CHEV}</button>`).join('')
+    + (recentList.length > 3 ? `<button type="button" class="rr-row rr-more" data-more aria-expanded="${recentAll}">${recentAll ? '접기' : (recentList.length - 3) + '개 더 보기'}</button>` : '');
+}
+function recentOpen(u){
+  const parts = new Set(u.rows.map(([c])=>c)), words = data.questions.filter(q=>flOk(q) && parts.has(q.part || '기타'));
+  const keep = reviewCats; let n = 0;
+  try{ reviewCats = parts; n = selectedQueue().length; } finally { reviewCats = keep; }
+  const rows = [];
+  if(n) rows.push(['문제로 풀기', ()=>{ reviewCats = parts; startSession(); rvShow('session'); }, '', (n >= effDailyLimit() ? '한 번에 ' : '') + n + '개']);
+  if(words.length) rows.push(['플래시로 넘겨 보기', ()=>flOpen(words, ''), '', words.length + '개']);
+  if(words.length && wtBuild(words, 1).length) rows.push(['단어시험 보기', ()=>wtOpen(words)]);
+  if(!rows.length){ showToast('지금 풀 문제가 없어요. 복습할 날이 되면 다시 나와요'); return; }
+  niSheet(rows);
+  const h = document.createElement('p'); h.className = 'rr-head'; h.textContent = u.label; $id('ni-sheet').prepend(h);
+}
+$id('rv-recent-list').addEventListener('click', e=>{
+  const b = e.target.closest('.rr-row'); if(!b) return;
+  if('more' in b.dataset){ recentAll = !recentAll; renderRecentUnits(); $id('rv-recent-list').querySelector('[data-more]').focus({ preventScroll:true }); return; }
+  const u = recentList[+b.dataset.i]; if(u) recentOpen(u);
+});
 $id('rv-start').addEventListener('click', ()=>{ reviewCats = new Set(); startSession(); rvShow('session'); });
 $id('rv-wrong').addEventListener('click', ()=>rvShow('wrong'));
 $id('rv-back').addEventListener('click', ()=>{
@@ -11519,9 +11601,32 @@ function waAttachSel(container){
   });
   waApplySel(container);
 }
+/* 문제 탭에서 고른 보기 (v20261225-I). 화면에만 두고 저장하지 않는다: 틀린 횟수와 복습 일정은 복습에서만 바뀐다. */
+const waPicks = new Map();
+function waRightKey(q){   // 정답이 가리키는 보기 기호. 어느 보기인지 알 수 없으면 null
+  const norm=v=>String(v??'').trim().toLowerCase(), keys=Object.keys(q.choices||{}), a=norm(q.answer), letter=a.replace(/^\(([^()]+)\)$|^([^().]+)[.)]$/,'$1$2').trim();
+  return keys.find(k=>norm(k)===letter) ?? keys.find(k=>a && norm(q.choices[k])===a) ?? null;
+}
+function waSetOpen(n, open){
+  if(!open) waPicks.delete(n.dataset.id);   // 접으면 고른 표시도 지워 다시 풀 수 있게
+  n.classList.toggle('expanded',open);
+  n.querySelector('.note-item-title').setAttribute('aria-expanded',String(open));
+  const r=n.querySelector('.wa-reveal'), pick=waPicks.get(n.dataset.id), q=data.questions.find(x=>String(x.id)===n.dataset.id);
+  r.setAttribute('aria-expanded',String(open));
+  r.innerHTML=(!open?'정답 · 해설 보기':pick===undefined?'정답 · 해설 접기':'접고 다시 풀기')+' <span aria-hidden="true">'+(open?'⌃':'⌄')+'</span>';
+  const right=q&&q.choices?waRightKey(q):null, judged=pick!==undefined&&right!==null;
+  n.querySelectorAll('.wa-choice').forEach(b=>{
+    const k=b.dataset.k;
+    b.classList.toggle('wa-picked',pick===k);b.setAttribute('aria-pressed',String(pick===k));
+    b.classList.toggle('wa-right',judged&&k===right);b.classList.toggle('wa-miss',judged&&k===pick&&k!==right);
+  });
+  const v=n.querySelector('.wa-verdict');
+  v.textContent=!judged?'':pick===right?'정답':'오답';
+  v.className='wa-verdict'+(!judged?'':pick===right?' good':' bad');
+}
 function renderWrongArchive(){
   const container = document.getElementById('wrong-note-list');
-  if(waOpenSubject!==currentSubject){waOpenSubject=currentSubject;waOpenCat=null;waPageId=null;waSelCat=null;waSel.clear();}
+  if(waOpenSubject!==currentSubject){waPicks.clear();waOpenSubject=currentSubject;waOpenCat=null;waPageId=null;waSelCat=null;waSel.clear();}
   container.classList.add('wa-workbook');
   const prevItems = new Set(Array.from(container.querySelectorAll('.note-item.expanded')).map(n=>n.dataset.id));
   document.getElementById('wrong-f-all').classList.toggle('active', !wrongOnly);
@@ -11566,7 +11671,7 @@ function renderWrongArchive(){
       </div>
       ${rows.map((q,idx)=>{
         const [sc, st] = statusOf(q);
-        const ch = q.choices ? Object.keys(q.choices).map(k=>`<div class="wa-choice"><span>${escapeHtml(k)}</span><span>${escapeHtml(q.choices[k])}</span></div>`).join('') : '';
+        const ch = q.choices ? Object.keys(q.choices).map(k=>`<button type="button" class="wa-choice" data-k="${escapeAttr(k)}" aria-pressed="false"><span>${escapeHtml(k)}</span><span>${escapeHtml(q.choices[k])}</span></button>`).join('') : '';
         return `<article class="note-item wa-leaf" data-id="${escapeAttr(q.id)}">
           <div class="wa-leaf-meta"><span>문제 ${String(idx+1).padStart(2,'0')}</span><span class="wa-status ${q.mastered?'wa-status-done':(q.wrongCount||0)>0?'wa-status-missed':''}">${(q.wrongCount||0)>0?'오답 '+q.wrongCount+'회 · ':''}${escapeHtml(st)}</span></div>
           <div class="note-item-head">
@@ -11576,6 +11681,7 @@ function renderWrongArchive(){
           ${ch?'<div class="wa-choices">'+ch+'</div>':''}
           <button type="button" class="wa-reveal" aria-expanded="false">정답 · 해설 보기 <span aria-hidden="true">⌄</span></button>
           <div class="note-item-body" style="white-space:normal;">
+            <div class="wa-verdict" role="status"></div>
             <div class="wa-answer"><b>정답</b> ${escapeHtml(q.answer)}</div>
             ${(()=>{ const et = expText(q), ev = expOf(q) && noteHasVisual(expOf(q));
               return (et.trim() || ev) ? `<div style="margin-top:6px;white-space:pre-wrap;"><b>해설</b> ${escapeHtml(et)}${ev ? `<div class="nv" data-xq="${escapeAttr(q.id)}"></div>` : ''}</div>` : ''; })()}
@@ -11591,11 +11697,11 @@ function renderWrongArchive(){
   }).join('');
   bindPending();
   const paint=()=>{const isDetail=waOpenCat!==null;container.querySelector('.wa-overview').hidden=isDetail;container.querySelector('.wa-detail').hidden=!isDetail;container.querySelectorAll('.wa-unit').forEach(g=>{const on=g.dataset.cat===waOpenCat;g.hidden=!on;g.classList.toggle('expanded',on);});waPaintPages(container);};
-  const navigate=(cat)=>{waOpenCat=cat;waPageId=null;waSelCat=null;waSel.clear();waApplySel(container);paint();const el=cat===null?container.querySelector('.wa-book-card'):container.querySelector('.wa-back');el?.focus({preventScroll:true});container.scrollIntoView({block:'start',behavior:'instant'});};
+  const navigate=(cat)=>{container.querySelectorAll('.note-item.expanded').forEach(n=>waSetOpen(n,false));waOpenCat=cat;waPageId=null;waSelCat=null;waSel.clear();waApplySel(container);paint();const el=cat===null?container.querySelector('.wa-book-card'):container.querySelector('.wa-back');el?.focus({preventScroll:true});container.scrollIntoView({block:'start',behavior:'instant'});};
   container.querySelectorAll('.wa-book-card').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.waCat)));
   container.querySelector('.wa-back').addEventListener('click',()=>navigate(null));
   const search=container.querySelector('.wa-search');search.addEventListener('input',()=>{const term=search.value.trim().toLocaleLowerCase();let n=0;container.querySelectorAll('.wa-book-card').forEach(b=>{b.hidden=!b.dataset.waCat.toLocaleLowerCase().includes(term);if(!b.hidden)n++;});container.querySelector('.wa-no-results').hidden=n!==0;});
-  container.querySelectorAll('.note-item').forEach(n=>{ if(prevItems.has(n.dataset.id)){n.classList.add('expanded');n.querySelector('.note-item-title').setAttribute('aria-expanded','true');const r=n.querySelector('.wa-reveal');r.setAttribute('aria-expanded','true');r.innerHTML='정답 · 해설 접기 <span aria-hidden="true">⌃</span>';} });
+  container.querySelectorAll('.note-item').forEach(n=>{ if(prevItems.has(n.dataset.id))waSetOpen(n,true); });
   container.querySelectorAll('.wa-unit').forEach(unit=>{
     const pages=Array.from(unit.querySelectorAll('.note-item'));
     const go=(i)=>{if(i<0||i>=pages.length)return;waPageId=pages[i].dataset.id;waPaintPages(container);const b=unit.querySelector('[data-wa-page="'+i+'"]');if(b&&b.offsetParent!==null)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});};
@@ -11605,7 +11711,12 @@ function renderWrongArchive(){
   });
   container.querySelectorAll('.note-item-title,.wa-reveal').forEach(el=>el.addEventListener('click', ()=>{
     if(el.closest('.memo-group.selecting')){ const cb = el.closest('.note-item').querySelector('.memo-sel-cb'); cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); return; }   // 고르는 중에는 누르면 선택/해제
-    const n=el.closest('.note-item'),expanded=n.classList.toggle('expanded');n.querySelector('.note-item-title').setAttribute('aria-expanded',String(expanded));const r=n.querySelector('.wa-reveal');r.setAttribute('aria-expanded',String(expanded));r.innerHTML=(expanded?'정답 · 해설 접기':'정답 · 해설 보기')+' <span aria-hidden="true">'+(expanded?'⌃':'⌄')+'</span>';
+    const n=el.closest('.note-item');waSetOpen(n,!n.classList.contains('expanded'));
+  }));
+  container.querySelectorAll('.wa-choice').forEach(b=>b.addEventListener('click', ()=>{
+    const n=b.closest('.note-item');
+    waPicks.set(n.dataset.id,b.dataset.k);waSetOpen(n,true);
+    n.querySelector('.note-item-body').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }));
   waAttachSel(container);paint();
   Voyage.archiveTools(container);
@@ -12855,6 +12966,28 @@ function unitAliases(rows,org){
     const r=m.get(key);r.rows.push([name,count]);r.total+=count;
   }return [...m.values()];
 }
+/* 최근 공부한 단원 (v20261225-J): 날짜별 풀이 기록(history)과 이 기기에서 넘겨 본 단어 기록(log)을 단원별로 모은다. 읽기만 한다.
+   섞어 풀다 한두 개 스친 단원이 목록을 채우지 않게, 하루에 5개 또는 3분의 1 넘게 본 단원을 고른다. 그런 단원이 없으면 본 단원을 모두 보여 준다. */
+function recentUnits(rows,history,log,org,today,since){
+  const found=[],own=(o,k)=>o&&typeof o==='object'&&Object.hasOwn(o,k)?o[k]:undefined;
+  const days=[...new Set([...Object.keys(history||{}),...Object.keys(log||{})])].filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=since&&d<=today).sort().reverse();
+  for(const u of unitAliases(rows,org)){
+    let first=null,main=null;
+    for(const day of days){
+      let n=0;
+      for(const [name,count] of u.rows){
+        const solved=Number(own(own(own(history,day),name),'done'))||0,seen=Number(own(own(log,day),name))||0;
+        n+=Math.min(count,Math.max(solved,seen));
+      }
+      if(n<=0)continue;
+      first??={day,n};
+      if(n>=5||n*3>=u.total){main={day,n};break;}
+    }
+    if(first)found.push({...u,...(main||first),main:!!main});
+  }
+  const main=found.filter(u=>u.main);
+  return (main.length?main:found).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:b.n-a.n);
+}
 function unitOrgChange(raw,kind,selected,folder,label,available){
   const out=unitOrgRead(raw),f=String(folder||'').trim(),l=String(label||'').trim();
   if(kind==='create'){
@@ -13221,7 +13354,7 @@ function wtOpen(list,again){
 function wtClose(){
   miniStop();
   clearTimeout(WT.timer);clearTimeout(PAIR.delay);clearInterval(PAIR.tick);
-  PAIR.on=false;WT.on=false;$id('wt-view').classList.remove('show');
+  PAIR.on=false;WT.on=false;$id('wt-view').classList.remove('show');renderRecentUnits();
   $id('wt-stage').innerHTML='';
   if(csGame){csGame=false;if(CS)csRender();}
 }
@@ -13336,6 +13469,7 @@ function miniStart(mode,list,limit=list.length){
   const cards=shuffleArray(deck).slice(0,limit);
   miniStop();
   MG={mode,deck,cards,i:0,miss:new Set(),locked:false,finished:false,lives:3,streak:0,round:0,tries:0};
+  recentMark(cards);
   $id('wt-title').textContent=miniNames[mode];
   $id('wt-view').classList.add('show');
   $id('wt-stage').scrollTop=0;
@@ -13616,6 +13750,7 @@ function pairOpen(list,retry=false){
   Object.assign(PAIR,{on:true,cards,done:0,round:0,offset:0,streak:0,best:0,miss:new Set(),start:performance.now(),locked:false});
   $id('wt-title').textContent='짝맞추기';
   $id('wt-view').classList.add('show');
+  recentMark(cards);
   PAIR.tick=setInterval(()=>{const clock=$id('pair-clock');if(clock)clock.textContent=pairTime();},500);
   pairRound();return true;
 }
@@ -13719,6 +13854,7 @@ function wtRender(){
     return;
   }
   const c = WT.qs[WT.i], term = String(c.q.question||'');
+  recentMark([c.q]);
   $id('wt-count').textContent = `${WT.i+1} / ${n}`;
   $id('wt-bar-fill').style.width = Math.round(WT.i / n * 100) + '%';
   st.innerHTML = `<div class="wt-term${term.length > 14 ? ' long' : ''}">${escapeHtml(term)}</div>`
@@ -13752,7 +13888,7 @@ function flRender(){
   const term = flEl('fl-term'), ans = flEl('fl-ans');
   const t = String(q.question||'').trim();
   if(term.dataset.id !== q.id){
-    term.dataset.id = q.id;
+    term.dataset.id = q.id; recentMark([q]);
     term.textContent = t;
     term.className = 'fl-term' + (t.length > 40 ? ' xlong' : t.length > 16 ? ' long' : '');
     // 가장 긴 낱말이 한 줄에 들어가게 글자 크기를 맞춘다
@@ -13846,7 +13982,7 @@ function flClose(){
   if(!FL.on) return;
   fpClose(false);
   FL.on = false; clearTimeout(FL.t); flPanel(false);
-  flEl('fl-view').classList.remove('show');
+  flEl('fl-view').classList.remove('show'); renderRecentUnits();
   document.body.style.overflow = '';
   flWake(false);
 }

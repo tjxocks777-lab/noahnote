@@ -199,6 +199,7 @@ try:
             page.locator('.kp-rule .note-item-title').click()
             rule=page.locator('.kp-rule .memo-row[data-id=g1]');assert rule.locator('.kp-memo').is_hidden()
             rule.locator('.memo-click-area').click();assert 'delivery' in rule.locator('.kp-memo').inner_text()
+            assert page.evaluate("Object.values(recentLog()[todayStr()]||{}).reduce((a,b)=>a+b,0)")==1  # 요점에서 본 문법도 최근 공부한 단원에 센다
             page.locator('#sn-tools-toggle').click();page.fill('#v-find','the delivery of');assert page.locator('.kp-rule:visible').count()==1;page.fill('#v-find','')
             page.evaluate("data.notes=window.keptNotes;data.questions=data.questions.filter(q=>q.id!=='g2');renderNotesListView()")
             page.reload();page.wait_for_function('dataReady===true')
