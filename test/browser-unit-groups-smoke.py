@@ -18,7 +18,7 @@ with sync_playwright() as p:
         const flEl=id=>document.getElementById(id),$id=flEl;
         const escapeHtml=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),escapeAttr=escapeHtml;
         const naturalCompare=(a,b)=>a.localeCompare(b,'ko',{numeric:true});
-        const data={questions:[{id:'1',type:'memo',part:'동사형식 1형식 단독자동사',question:'one',answer:'하나'},{id:'2',type:'memo',part:'동사형식 2형식 동사',question:'two',answer:'둘'},{id:'3',type:'memo',part:'형용사',question:'three',answer:'셋'},{id:'4',type:'memo',part:'명사',question:'four',answer:'넷'}]};
+        const data={questions:[{id:'1',type:'memo',part:'동사형식 1형식 단독자동사',question:'one',answer:'하나'},{id:'2',type:'memo',part:'동사형식 2형식 동사',question:'two',answer:'둘'},{id:'3',type:'memo',part:'형용사',question:'three',answer:'셋'},{id:'4',type:'memo',part:'명사',question:'four',answer:'넷'}],unitOrg:{'s:동사':'word','s:형용사':'word','s:명사':'word','s:보어':'word'}};
         const before=JSON.stringify(data),FL={paused:false},flOk=q=>q.type==='memo';
         const dataReady=true,currentSubject='A',loadFailed=false,storageBlocked=false,syncApplying=false,Rescue={lock:()=>false},Voyage={saved:()=>{},onSave:()=>{}};
         let failSave=false,commits=0;const livePersistState=()=>JSON.stringify({subjects:{A:data}}),persistCandidate=async(c,e,apply,valid)=>{if(failSave||!valid()||livePersistState()!==e)return false;apply();commits++;return true;},syncMarkDirty=()=>{},todayStr=()=> '2026-12-21';
@@ -122,17 +122,6 @@ with sync_playwright() as p:
         assert page.evaluate("JSON.stringify(started)===JSON.stringify(['h1','h2','h3'])")
         assert page.evaluate('JSON.stringify(data)===updated')
         page.evaluate('renderMemoList()')
-        # 단어와 문법·개념이 함께 있을 때만 나누는 버튼이 보이고, 한쪽만 보인다
-        assert page.locator('[data-mn-side]').all_inner_texts()==['단어 4','문법·개념 5']
-        assert page.locator('.mn-folder strong').all_inner_texts()==['단어장']
-        page.locator('[data-mn-side="rule"]').click()
-        assert page.locator('[data-mn-side="rule"]').get_attribute('aria-pressed')=='true'
-        assert page.locator('.mn-folder strong').all_inner_texts()==['동사','명사','형용사','보어']
-        page.locator('[data-mn-search-toggle]').click()
-        page.fill('.mn-search','단어장')
-        assert '‘단어’ 쪽에 있어요' in page.locator('.mn-no-results').inner_text()
-        page.locator('[data-mn-side="word"]').click()
-        assert page.evaluate('JSON.stringify(data)===updated')
         page.locator('.mn-folder').filter(has_text='단어장').click()
         assert page.locator('.mn-book').count()==2
         assert '해커스' not in page.locator('#memo-list').inner_text()
@@ -146,7 +135,6 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
         page.click('.mn-back')
         page.click('.mn-back')
-        page.locator('[data-mn-side="rule"]').click()
         assert page.locator('.mn-folder').filter(has_text='보어').count()==1
         page.locator('[data-unit-manage]').click()
         page.fill('#um-new','직접 만든 단어장')
@@ -176,18 +164,24 @@ with sync_playwright() as p:
             page.click('#um-csv')
         assert download.value.suggested_filename.endswith('.csv')
         assert page.evaluate("data.questions.some(q=>q.id==='dup')")
-        # 카테고리를 보여 줄 곳을 직접 바꾸면 그쪽으로 옮겨 보이고 단어는 그대로다
+        # 보여 줄 곳을 요점으로 바꾸면 암기와 단어시험에서 빠지고, 항목은 그대로다
         kept=page.evaluate('JSON.stringify(data.questions)')
         page.select_option('#um-target','명사')
-        assert page.locator('#um-rule').get_attribute('aria-pressed')=='true'
-        page.click('#um-word')
-        page.wait_for_function("commits===4")
         assert page.locator('#um-word').get_attribute('aria-pressed')=='true'
-        assert page.evaluate("data.unitOrg['s:명사']==='word'")
+        page.click('#um-rule')
+        page.wait_for_function("commits===4&&!UM.busy")
+        assert page.locator('#um-rule').get_attribute('aria-pressed')=='true'
+        assert page.evaluate("data.unitOrg['s:명사']==='rule'")
         assert page.evaluate('JSON.stringify(data.questions)')==kept
         page.click('#um-close')
-        page.locator('[data-mn-side="word"]').click()
-        assert page.locator('.mn-folder').filter(has_text='명사').count()==1
+        assert page.locator('.mn-folder strong').filter(has_text=re.compile('^명사$')).count()==0
+        assert page.locator('[data-mn-rules]').inner_text().startswith('문법 1개는 요점에 있어요')
+        page.locator('[data-mn-search-toggle]').click()
+        page.fill('.mn-search','명사')
+        assert '요점 탭에 있어요' in page.locator('.mn-no-results').inner_text()
+        page.evaluate("fpOpen(false,'test')")
+        assert page.locator('[aria-label="명사 전체 선택"]').count()==0
+        page.click('#fp-cancel')
         assert not page.locator('#unit-manager').is_visible()
         page.evaluate("data.questions.push(...Array.from({length:10},(_,i)=>({id:'leaf'+i,type:'memo',question:'leaf '+String(i).padStart(2,'0'),answer:'answer '+i,part:'독립단원'})));window.leafSnapshot=JSON.stringify(data.questions);mnNavigate(null)")
         page.evaluate("mnNavigate(unitGroups([['독립단원',10]],unitOrgRead(data.unitOrg))[0].name)")
