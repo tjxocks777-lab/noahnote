@@ -91,8 +91,8 @@ function decorations(v,slot){return '<div class="sd-stamps" aria-label="스티�
 function monthView(v,l){
  const first=month(selected),dt=date(first),offset=(dt.getDay()+6)%7,days=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();
  let html='<div class="sd-calendar">'+dayNames.map(x=>'<b>'+x+'</b>').join('');for(let i=0;i<offset;i++)html+='<span class="sd-blank"></span>';
- for(let i=1;i<=days;i++){const d=shift(first,i-1),r=record('day',d),events=[...array(v.events).filter(x=>x.day===d),...array(record('week',d).events).filter(x=>x.day===d),...effectiveEvents(d,r)],cnt=array(r.tasks).length;html+=btn('date',i,'sd-cell'+(d===selected?' selected':'')+(d===todayStr()?' today':''),'data-date="'+d+'" aria-label="'+d+' '+(events.length?'일정 '+events.length+'개':'')+'"').replace('</button>',events.slice(0,2).map(x=>'<small>'+E(x.title)+'</small>').join('')+(jrHas(data.journal?.[d])?'<small>✎ 기록</small>':'')+(cnt?'<i>'+array(r.tasks).filter(x=>x.done).length+'/'+cnt+'</i>':'')+'</button>');}
- html+='</div>';
+ for(let i=1;i<=days;i++){const d=shift(first,i-1),r=record('day',d),events=[...array(v.events).filter(x=>x.day===d),...array(record('week',d).events).filter(x=>x.day===d),...effectiveEvents(d,r)],cnt=array(r.tasks).length,proof=dayCards(d);html+=btn('date',i,'sd-cell'+(proof.length?' proof':'')+(d===selected?' selected':'')+(d===todayStr()?' today':''),'data-date="'+d+'" aria-label="'+d+' '+(events.length?'일정 '+events.length+'개':'')+(proof.length?' 공부 인증 '+proof.length+'장':'')+'"').replace('</button>',()=>(proof.length?cardImg(proof.at(-1),.7)+(proof.length>1?'<em>'+proof.length+'</em>':''):'')+events.slice(0,2).map(x=>'<small>'+E(x.title)+'</small>').join('')+(jrHas(data.journal?.[d])?'<small>✎ 기록</small>':'')+(cnt?'<i>'+array(r.tasks).filter(x=>x.done).length+'/'+cnt+'</i>':'')+'</button>');}
+ html+='</div>'+monthCards(first,days);
  const goal=cards('월간 목표',tasks(v,'목표')+textarea('이달의 메모',v.memo,'data-field="memo"'),v,'sd-goals');
  const events=cards('시험 · 일정',periodEvents(v),v,'sd-events');
  const habit=cards('학습 습관',habitView(v,first,days),v,'sd-habits');
@@ -183,63 +183,75 @@ const hm=ms=>{const d=new Date(ms);return clock(d.getHours()*60+d.getMinutes());
 const shotLabel=a=>(Number.isFinite(a.at)?hm(a.at)+' ':'')+(a.k==='end'?'끝':'시작');
 /* 오늘의 공부 인증: 사진이 있는 공부마다 인증 카드 한 장을 사진 모서리로 붙여 둔다. 그림은 저장하지 않고 기록과 사진으로 그때그때 그린다.
    고른 모양만 그날 쪽의 cards 에 적는다. (v20261224-Z) */
-const cardPick=(run,v)=>{let k=v.cards?.[run];if(!k)try{k=localStorage.getItem(CARD_KEY);}catch(_){}return k==='paper'?'paper':'matte';};
+const cardPick=(run,v)=>{let k=v.cards?.[run];if(!k)try{k=localStorage.getItem(CARD_KEY);}catch(_){}return cardLook(k).k;};
 function plannerShots(v){const runs=Object.entries(dayShots(selected,v).reduce((o,a)=>((o[a.run]||=[]).push(a),o),{}));return runs.length?'<section class="dp-keep dp-shots"><h3>'+(selected===todayStr()?'오늘의 공부 인증':'이날의 공부 인증')+'</h3><div class="'+(runs.length>1?'many':'')+'">'+runs.map(([run,a])=>'<button type="button" data-sd="card" data-id="'+E(run)+'" aria-label="'+E(goalText(a[0].title))+' 인증 카드 열기"><span class="mount'+(run===pasting?' wait':'')+'"><img alt="" data-card="'+E(run)+'" data-kind="'+cardPick(run,v)+'" data-shots="'+E(a.map(x=>x.id).join(' '))+'"><i></i><i></i><i></i><i></i></span></button>').join('')+'</div></section>':'';}
 function hydrateShots(root){root.querySelectorAll('img[data-shot]').forEach(img=>attUrl({id:img.dataset.shot}).then(u=>{if(u)img.src=u;else img.parentElement.classList.add('gone');}));}
+/* 월간 달력 (v20261224-Z): 인증한 날은 칸에 그날의 마지막 카드가 끼워지고, 아래에 이달의 카드가 날짜 순서로 모두 모인다 */
+const dayCards=d=>{const v=record('day',d);return [...new Set(dayShots(d,v).map(a=>a.run))].map(run=>({run,d,kind:cardPick(run,v)}));};
+const cardImg=(c,size)=>'<img alt="" data-card="'+E(c.run)+'" data-kind="'+c.kind+'" data-size="'+size+'" style="--k:'+cardLook(c.kind).bg+'">';
+function monthCards(first,days){const all=Array.from({length:days},(_,i)=>dayCards(shift(first,i))).flat();if(!all.length)return '';
+ return '<section class="dp-month"><h3>이달의 공부 인증 <small>'+all.length+'장</small></h3><div>'+all.map(c=>'<button type="button" data-sd="card" data-id="'+E(c.run)+'" aria-label="'+date(c.d).getDate()+'일 '+E(goalText(text(data.arkFocus[c.run].title,180)))+' 인증 카드 열기">'+cardImg(c,.7)+'<span>'+date(c.d).getDate()+'일</span></button>').join('')+'</div></section>';}
 /* 카드에 쓴 사진을 그대로 보고, 원하면 일지에서 뺀다 */
 function shotOpen(run){const day=data.arkFocus?.[run]?.day,list=dayShots(day).filter(a=>a.run===run);if(!list.length)return;const d=sheet(list.map((a,i)=>'<figure><img alt="'+E(shotLabel(a))+' 인증샷" data-shot="'+E(a.id)+'"><figcaption><span>'+E(shotLabel(a))+'</span><button type="button" class="dp-quiet" data-sd="drop-'+i+'">일지에서 빼기</button></figcaption></figure>').join('')+'<div class="dp-acts">'+dpBtn('close','닫기','check')+'</div>','카드에 쓴 사진',k=>{if(k.startsWith('drop-')){planChange(key('day',day),v=>v.noShots=[...array(v.noShots),list[k.slice(5)].id]);render();void save();}return true;});d.classList.add('dp-look');hydrateShots(d);}
 /* 공부 인증 카드 (v20261224-Z): 시작 사진과 끝 사진 사이에 공부한 시간을 넣어 스토리 크기 그림으로 만든다.
    그림은 이 기기에서만 그리고 어디에도 올리지 않는다. 고정 문구는 영어, 할 일 이름은 적은 그대로 쓴다. */
-const cardKinds=[['matte','무광 표지'],['paper','미색 종이'],['clear','투명 스티커']],CARD_KEY='noah-note-card';
-const cardFonts=()=>{if(!document.getElementById('dp-card-fonts')){const l=document.createElement('link');l.id='dp-card-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@600&family=IBM+Plex+Sans+KR:wght@600&family=Jost:wght@400;500&display=swap';document.head.append(l);return new Promise(ok=>{l.onload=l.onerror=ok;});}};
+const cardLooks=[
+ {k:'matte',n:'초록',bg:'#23312b',ink:'#f6f2e8',lay:'band',num:"600 200px 'Archivo Narrow'",en:"500 31px Jost",kr:"600 33px 'IBM Plex Sans KR'"},
+ {k:'paper',n:'미색 종이',bg:'#f4efe3',ink:'#211f1c',ac:'#a83a22',lay:'page',num:"400 150px Jost",en:"500 30px Jost",kr:"600 33px 'IBM Plex Sans KR'"},
+ {k:'cherry',n:'하늘과 체리',bg:'#bfdcf0',ink:'#b3121d',lay:'band',num:"400 218px Anton",en:"600 30px 'Familjen Grotesk'",kr:"700 33px 'Gothic A1'"},
+ {k:'wine',n:'와인과 분홍',bg:'#561225',ink:'#f7c6d0',lay:'page',num:"400 208px 'Instrument Serif'",en:"400 33px 'DM Serif Display'",kr:"800 33px 'Nanum Myeongjo'"},
+ {k:'butter',n:'버터와 갈색',bg:'#f8e79c',ink:'#512411',lay:'pair',num:"600 176px Fraunces",en:"600 30px Hahmlet",kr:"600 33px Hahmlet"},
+ {k:'cobalt',n:'파랑과 우유',bg:'#1d3fc7',ink:'#fbf3dc',lay:'band',num:"700 190px 'Bricolage Grotesque'",en:"600 30px 'Bricolage Grotesque'",kr:"700 33px 'Gothic A1'"},
+ {k:'olive',n:'올리브와 라일락',bg:'#48501f',ink:'#dccbf5',lay:'pair',num:"italic 400 176px 'DM Serif Display'",en:"italic 400 33px 'DM Serif Display'",kr:"800 33px 'Nanum Myeongjo'"},
+ {k:'lilac',n:'라일락과 토마토',bg:'#dac9f2',ink:'#c8290f',lay:'page',num:"600 150px Unbounded",en:"600 25px Unbounded",kr:"700 33px 'Gothic A1'"},
+ {k:'cocoa',n:'코코아와 하늘',bg:'#3d2118',ink:'#bfe0f5',lay:'band',num:"400 190px Gloock",en:"400 33px 'DM Serif Display'",kr:"800 33px 'Nanum Myeongjo'"},
+ {k:'rose',n:'분홍과 오렌지',bg:'#f9cfdb',ink:'#c93400',lay:'pair',num:"700 236px 'Big Shoulders Display'",en:"700 35px 'Big Shoulders Display'",kr:"700 33px 'Gothic A1'"},
+ {k:'clear',n:'투명 스티커',bg:'',ink:'#fff',lay:'clear',num:"600 200px 'Archivo Narrow'",en:"500 31px Jost",kr:"600 33px 'IBM Plex Sans KR'"}],
+ cardLook=k=>cardLooks.find(x=>x.k===k&&k!=='clear')||cardLooks[0],CARD_KEY='noah-note-card';
+const cardFonts=()=>{if(!document.getElementById('dp-card-fonts')){const l=document.createElement('link');l.id='dp-card-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Narrow:wght@600&family=Big+Shoulders+Display:wght@700&family=Bricolage+Grotesque:wght@600;700&family=DM+Serif+Display:ital@0;1&family=Familjen+Grotesk:wght@600&family=Fraunces:opsz,wght@144,600&family=Gloock&family=Gothic+A1:wght@700&family=Hahmlet:wght@600&family=IBM+Plex+Sans+KR:wght@600&family=Instrument+Serif&family=Jost:wght@400;500&family=Nanum+Myeongjo:wght@800&family=Unbounded:wght@600&display=swap';document.head.append(l);return new Promise(ok=>{l.onload=l.onerror=ok;});}};
 const cardLate=ms=>new Promise(ok=>setTimeout(ok,ms));
 /* 하루라도 공부한 날이 이어진 수 */
 function studyStreak(d){const days=new Set(Object.values(data.arkFocus||{}).filter(r=>Number(r?.minutes)>=1).map(r=>r.day));for(const [k,h] of Object.entries(data.history||{}))if(Object.values(h||{}).some(x=>Number(x?.done)>0))days.add(k);let n=0;while(n<3650&&days.has(shift(d,-n)))n++;return Math.max(1,n);}
 function cardInfo(run){
  const r=data.arkFocus?.[run];if(!r)return null;const off=new Set(array(record('day',r.day).noShots)),shots=array(r.att).filter(a=>a&&typeof a.id==='string'&&!off.has(a.id)),pick=k=>shots.find(a=>a.k===k),spans=array(r.spans).filter(x=>Array.isArray(x)&&Number.isFinite(x[0])&&Number.isFinite(x[1])),d=date(r.day);
- const a=spans[0]?.[0]??pick('start')?.at,b=spans.at(-1)?.[1]??pick('end')?.at,m=Math.max(1,Math.round(Number(r.minutes)||0)),mon=d.toLocaleString('en-US',{month:'short'});
- return {title:goalText(text(r.title||currentSubject,180)),m,h:Math.floor(m/60),mm:String(m%60).padStart(2,'0'),from:Number.isFinite(a)?hm(a):'',to:Number.isFinite(b)?hm(b):'',date:d.getDate()+' '+mon,full:r.day.replaceAll('-','.')+' '+d.toLocaleString('en-US',{weekday:'short'}).toUpperCase(),day:'Day '+studyStreak(r.day),shots:[pick('start'),pick('end')].filter(Boolean)};
+ const a=spans[0]?.[0]??pick('start')?.at,b=spans.at(-1)?.[1]??pick('end')?.at,m=Math.max(1,Math.round(Number(r.minutes)||0));
+ return {title:goalText(text(r.title||currentSubject,180)),m,h:Math.floor(m/60),from:Number.isFinite(a)?hm(a):'',to:Number.isFinite(b)?hm(b):'',full:r.day.replaceAll('-','.'),day:'Day '+studyStreak(r.day),shots:[pick('start'),pick('end')].filter(Boolean)};
 }
 async function cardPhotos(info){
  const out=[];for(const a of info.shots){const u=await attUrl({id:a.id});if(!u)continue;const i=new Image();i.src=u;try{await i.decode();out.push(i);}catch(_){}}return out;
 }
 function cardDraw(kind,I,pics,S=2){
- const clear=kind==='clear',H=clear?400:960,c=document.createElement('canvas');c.width=540*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);x.imageSmoothingQuality='high';if(!clear){x.fillStyle='#d9d3c4';x.fillRect(0,0,540,H);}
- // sp: 글자 사이를 벌려 쓴다. 사파리에는 letterSpacing 이 없는 판이 있어서 한 글자씩 놓는다
- const wide=(t,ls)=>[...t].reduce((n,k)=>n+x.measureText(k).width+ls,-ls),put=(t,X,Y,font,{al='left',ls=0,max=0}={})=>{const size=z=>font.replace(/([\d.]+)px/,z+'px');let z=parseFloat(font.match(/([\d.]+)px/)[1]);x.font=font;x.textAlign='left';const w=()=>ls?wide(t,ls):x.measureText(t).width;
-   if(max){const least=z*(z>40?.6:.78);while(w()>max&&z>least)x.font=size(--z);while(w()>max&&t.length>2)t=t.replace(/…$/,'').slice(0,-1).trimEnd()+'…';}
-   const W=w();let p=al==='right'?X-W:al==='center'?X-W/2:X;if(!ls)x.fillText(t,p,Y);else for(const k of t){x.fillText(k,p,Y);p+=x.measureText(k).width+ls;}return W;};
- const photo=(i,X,Y,W,Hh)=>{const p=pics[i];if(!p)return;const k=Math.max(W/p.naturalWidth,Hh/p.naturalHeight),w=W/k,h=Hh/k;x.drawImage(p,(p.naturalWidth-w)/2,(p.naturalHeight-h)/2,w,h,X,Y,W,Hh);};
- const two=pics.length>1,span=[I.from,I.to].filter(Boolean).join(' – '),KR="px 'IBM Plex Sans KR','Apple SD Gothic Neo','Noto Sans KR',sans-serif",EN='px Jost,Futura,sans-serif';
- // 공부한 시간: 숫자는 크게, h 와 m 은 작게. 넘치면 함께 줄인다
- const time=(X,Y,z,font,al,max)=>{const parts=[...(I.h?[[I.h,1],['h',.42]]:[]),...(I.h&&I.m%60===0?[]:[[I.m%60,1],[I.h?'m':'min',.42]])],f=k=>font.replace('#',z*k);
-   const size=()=>parts.map(([t,k])=>{x.font=f(k);return x.measureText(t).width+(k<1?z*.12:z*.035);});let w=size(),W;while((W=w.reduce((a,b)=>a+b,-z*.12))>max&&z>40){z-=2;w=size();}
-   let p=al==='center'?X-W/2:X;x.textAlign='left';parts.forEach(([t,k],i)=>{x.font=f(k);x.fillText(t,p,Y);p+=w[i];});};
- /* 스토리로 올리면 폰에서 0.72배로 보인다. 읽어야 하는 글자는 28 아래로 내리지 않는다 */
- if(kind==='matte'){
-  const y=two?300:600;photo(0,0,0,540,y);if(two)photo(1,0,660,540,300);x.fillStyle='#23312b';x.fillRect(0,y,540,360);x.fillStyle='#f6f2e8';
-  put(I.title,40,y+66,'600 34'+KR,{max:460});time(35,y+240,200,"600 #px 'Archivo Narrow','Arial Narrow',sans-serif",'left',464);put(span,40,y+316,'500 31'+EN);put(I.day,500,y+316,'500 31'+EN,{al:'right'});
- }else if(kind==='paper'){
-  const y=two?358:644;x.fillStyle='#f4efe3';x.fillRect(0,0,540,960);x.strokeStyle='#8d86723b';x.lineWidth=1;x.beginPath();for(let i=0;i<=540;i+=18){x.moveTo(i+.5,0);x.lineTo(i+.5,960);}for(let j=12;j<=960;j+=18){x.moveTo(0,j+.5);x.lineTo(540,j+.5);}x.stroke();
-  // 글자가 놓이는 자리는 모눈을 비워서 또렷하게 읽히게 한다
-  x.fillStyle='#f4efe3';x.fillRect(36,30,468,900);x.fillStyle='#211f1c';put(I.full,36,78,'500 30'+EN);photo(0,36,104,468,two?254:540);if(two)photo(1,36,638,468,254);
-  put(I.title,36,y+54,'600 34'+KR,{max:468});time(32,y+192,142,'400 #'+EN,'left',472);put(span,36,y+246,'500 31'+EN);x.fillStyle='#a83a22';put(I.day,504,78,'500 30'+EN,{al:'right'});
- }else{
-  x.fillStyle='#fff';x.shadowColor='#0009';x.shadowBlur=18;put(I.title,270,76,'600 34'+KR,{al:'center',max:490});time(270,270,200,"600 #px 'Archivo Narrow','Arial Narrow',sans-serif",'center',480);put([span,I.day].filter(Boolean).join('    '),270,344,'500 31'+EN,{al:'center'});
- }
+ const t=cardLooks.find(x=>x.k===kind),clear=t.lay==='clear',H=clear?400:960,c=document.createElement('canvas');c.width=540*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);x.imageSmoothingQuality='high';
+ const serif=/Myeongjo|Hahmlet/.test(t.kr),back=','+(serif?"AppleMyungjo,'Noto Serif KR',serif":"'Apple SD Gothic Neo','Noto Sans KR',sans-serif"),N=t.num+back,EN=t.en+back,KR=t.kr+back,px=f=>parseFloat(f.match(/([\d.]+)px/)[1]),size=(f,z)=>f.replace(/[\d.]+px/,z+'px');
+ const put=(s,X,Y,f,al='left',max=0)=>{let z=px(f);x.font=f;if(max){const least=z*.78;while(x.measureText(s).width>max&&z>least)x.font=size(f,--z);while(x.measureText(s).width>max&&s.length>2)s=s.replace(/…$/,'').slice(0,-1).trimEnd()+'…';}x.textAlign=al;x.fillText(s,X,Y);};
+ // 공부한 시간: 숫자는 크게, h 와 m 은 작게. 글꼴마다 키가 달라서 실제 높이를 재어 top 부터 high 만큼의 자리 가운데에 놓는다
+ const time=(X,top,max,high,mid)=>{const parts=[...(I.h?[[I.h,1],['h',.4]]:[]),...(I.h&&I.m%60===0?[]:[[I.m%60,1],[I.h?'m':'min',.4]])];let z=px(N),w,W,tall;
+   const fit=()=>{w=parts.map(([s,k])=>{x.font=size(N,z*k);return x.measureText(s).width+(k<1?z*.11:z*.04);});W=w.reduce((a,b)=>a+b,-z*.11);x.font=size(N,z);tall=x.measureText('1').actualBoundingBoxAscent||z*.7;};
+   for(fit();z>40&&(W>max||tall>high);fit())z-=2;
+   let p=mid?X-W/2:X;x.textAlign='left';parts.forEach(([s,k],i)=>{x.font=size(N,z*k);x.fillText(s,p,top+(high+tall)/2);p+=w[i];});};
+ const photo=(i,X,Y,W,h)=>{const p=pics[i];if(!p)return;const k=Math.max(W/p.naturalWidth,h/p.naturalHeight),a=W/k,b=h/k;x.drawImage(p,(p.naturalWidth-a)/2,(p.naturalHeight-b)/2,a,b,X,Y,W,h);};
+ const two=pics.length>1,span=[I.from,I.to].filter(Boolean).join(' – ');if(!clear){x.fillStyle=t.bg;x.fillRect(0,0,540,960);}x.fillStyle=t.ink;
+ const day=(X,Y)=>{x.fillStyle=t.ac||t.ink;put(I.day,X,Y,EN,'right');x.fillStyle=t.ink;};
+ /* 스토리로 올리면 폰에서 0.72배로 보인다. 할 일 이름과 시각은 작아 보이지 않게 이보다 줄이지 않는다 */
+ if(clear){x.shadowColor='#0009';x.shadowBlur=18;put(I.title,270,76,KR,'center',490);time(270,110,480,170,true);put([span,I.day].filter(Boolean).join('    '),270,344,EN,'center');}
+ else if(t.lay==='band'){const y=two?300:600;photo(0,0,0,540,y);photo(1,0,660,540,300);put(I.title,40,y+62,KR,'left',460);time(38,y+92,464,166);put(span,40,y+320,EN);day(500,y+320);}
+ else if(t.lay==='page'){const y=two?350:640;put(I.full,36,72,EN);day(504,72);photo(0,36,100,468,two?250:540);photo(1,36,634,468,290);put(I.title,36,y+56,KR,'left',468);time(34,y+82,470,134);put(span,36,y+265,EN);}
+ else{put(I.full,36,78,EN);day(504,78);time(34,112,472,186);put(I.title,36,354,KR,'left',468);put(span,36,405,EN);photo(0,0,440,two?266:540,520);photo(1,274,440,266,520);}
  return c;
 }
-const cardReady=t=>Promise.race([cardLate(4000),(async()=>{await cardFonts();const f=document.fonts;await Promise.all([f.load('600 80px "Archivo Narrow"'),f.load('400 80px Jost'),f.load('500 30px Jost'),f.load('600 30px "IBM Plex Sans KR"',t)]);})().catch(()=>{})]);
+const cardReady=(t,looks)=>Promise.race([cardLate(5000),(async()=>{await cardFonts();await Promise.all([...new Set(looks.flatMap(x=>[x.num,x.en,x.kr]))].map(f=>document.fonts.load(f,t+' 0123456789:.–hminDay')));})().catch(()=>{})]);
 /* 일지에 붙일 카드 그림. 화면을 다시 그릴 때마다 새로 만들지 않게 몇 장은 들고 있는다 */
 const cardArt=new Map();let pasting='';
-async function cardUrl(run,kind){
- const I=cardInfo(run);if(!I)return'';const id=JSON.stringify([run,kind,I]);if(cardArt.has(id))return cardArt.get(id);
- const pics=await cardPhotos(I);await cardReady(I.title);const c=cardDraw(kind,I,pics,1.4),b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9));c.width=0;if(!b)return'';
+async function cardUrl(run,kind,size=1.4){
+ const I=cardInfo(run);if(!I)return'';const id=JSON.stringify([run,kind,size,I]);if(cardArt.has(id))return cardArt.get(id);
+ const pics=await cardPhotos(I);await cardReady(I.title,[cardLook(kind)]);const c=cardDraw(kind,I,pics,size),b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9));c.width=0;if(!b)return'';
  if(cardArt.has(id))return cardArt.get(id);const u=URL.createObjectURL(b);
- if(pics.length===I.shots.length){cardArt.set(id,u);if(cardArt.size>20){const [k,old]=cardArt.entries().next().value;cardArt.delete(k);URL.revokeObjectURL(old);}}else setTimeout(()=>URL.revokeObjectURL(u),30000);
+ if(pics.length===I.shots.length){cardArt.set(id,u);if(cardArt.size>90){const [k,old]=cardArt.entries().next().value;cardArt.delete(k);URL.revokeObjectURL(old);}}else setTimeout(()=>URL.revokeObjectURL(u),30000);
  return u;
 }
-function hydrateCards(root){root.querySelectorAll('img[data-card]').forEach(i=>cardUrl(i.dataset.card,i.dataset.kind).then(u=>{if(u)i.src=u;}).catch(e=>console.error(e)));}
+/* 한 장씩 차례로 그린다. 한 달 치 사진을 한꺼번에 펼치면 폰 메모리가 모자란다 */
+let cardLine=Promise.resolve();
+function hydrateCards(root){for(const i of root.querySelectorAll('img[data-card]'))cardLine=cardLine.then(async()=>{if(!i.isConnected)return;const u=await Promise.race([cardUrl(i.dataset.card,i.dataset.kind,Number(i.dataset.size)||1.4),cardLate(12000)]);if(u)i.src=u;}).catch(e=>console.error(e));}
 /* 카드 창을 닫으면 보던 카드가 일지로 내려와 모서리에 끼워진다. 기록은 이미 저장된 뒤라 장면이 끊겨도 괜찮다 */
 async function cardPaste(run,src,from){
  const at=()=>host?.querySelector('.dp-shots [data-card="'+CSS.escape(run)+'"]'),t=at();if(!t||!host.getClientRects().length)return;
@@ -249,32 +261,34 @@ async function cardPaste(run,src,from){
  try{await e.animate([{transform:start},{transform:'translateY(-10px) scale(1.05)',offset:.72,easing:'ease-in'},{transform:'none'}],{duration:720,easing:'cubic-bezier(.3,.1,.2,1)',fill:'both'}).finished;}catch(_){}
  e.remove();pasting='';for(const n of host.querySelectorAll('.mount.wait')){n.classList.remove('wait');n.classList.add('set');}try{navigator.vibrate?.(12);}catch(_){}
 }
+/* 카드 창: 색을 고르면 그 모양으로 바뀐다. 보고 있는 모양만 큰 그림으로 만들어 둔다 */
 async function cardSheet(run,fresh=false){
- const info=cardInfo(run);if(!info)return;const page=key('day',data.arkFocus[run].day);let kind=cardPick(run,draftFor(page).value);
+ const info=cardInfo(run);if(!info)return;const page=key('day',data.arkFocus[run].day),looks=cardLooks;let kind=cardPick(run,draftFor(page).value),live=true,pics=null;
+ const files={},urls={},name='NoahNote-'+String(data.arkFocus[run].day);
  // 닫을 때 보고 있던 모양을 일지에 남긴다. 투명 스티커는 사진 위에 얹는 용도라 일지 모양은 바꾸지 않는다
- const keep=()=>{const k=now(),i=d.querySelector('[data-kind='+k+'] img'),b=i.getBoundingClientRect(),look=k==='clear'?cardPick(run,draftFor(page).value):k,had=draftFor(page).value.cards?.[run];
-  if(had!==look){planChange(page,v=>v.cards={...v.cards,[run]:look});render();void save();}
-  if(k!=='clear'&&files[k])void cardPaste(run,i.src,{x:b.x,y:b.y,width:b.width,height:b.height});};
- const files={},urls=[],name='NoahNote-'+String(data.arkFocus[run].day);let live=true;
- const now=()=>cardKinds[Math.max(0,Math.min(cardKinds.length-1,Math.round(row.scrollLeft/(row.scrollWidth/cardKinds.length))))][0];
- const d=sheet('<section class="dp-card" aria-busy="true"><div class="cards" tabindex="0" role="group" aria-label="옆으로 넘겨서 카드 고르기">'+cardKinds.map(([k,t])=>'<figure data-kind="'+k+'"><img alt="'+t+' 카드"></figure>').join('')+'</div><div class="kinds">'+cardKinds.map(([k,t])=>'<button type="button" data-sd="kind-'+k+'">'+t+'</button>').join('')+'</div>'+(fresh?'<div class="dp-acts">'+dpBtn('close','일지에 붙이기','check','main')+'</div>':'')+'<div class="dp-acts">'+dpBtn('share','공유하기','share',fresh?'':'main','hidden')+dpBtn('save','저장하기','save')+'</div><div class="more">'+(info.shots.length?'<button type="button" class="dp-quiet" data-sd="photos">사진 보기</button>':'')+(fresh?'':'<button type="button" class="dp-quiet" data-sd="close">닫기</button>')+'</div></section>','공부 인증 카드',a=>{
-  if(a.startsWith('kind-')){go(a.slice(5),true);return false;}
+ const keep=()=>{const i=d.querySelector('.cards img'),b=i.getBoundingClientRect(),v=draftFor(page).value,look=kind==='clear'?cardPick(run,v):kind;
+  if(v.cards?.[run]!==look){planChange(page,v=>v.cards={...v.cards,[run]:look});render();void save();}
+  if(kind!=='clear'&&files[kind])void cardPaste(run,i.src,{x:b.x,y:b.y,width:b.width,height:b.height});};
+ const d=sheet('<section class="dp-card" aria-busy="true"><div class="cards"><img alt="공부 인증 카드"></div><p class="look" aria-live="polite"></p><div class="chips" role="group" aria-label="카드 색">'+looks.map(t=>'<button type="button" data-sd="kind-'+t.k+'" aria-label="'+t.n+'" style="--a:'+(t.bg||'#fff')+';--b:'+(t.bg?t.ink:'#aaa59b')+'"></button>').join('')+'</div>'+(fresh?'<div class="dp-acts">'+dpBtn('close','일지에 붙이기','check','main')+'</div>':'')+'<div class="dp-acts">'+dpBtn('share','공유하기','share',fresh?'':'main','hidden')+dpBtn('save','저장하기','save')+'</div><div class="more">'+(info.shots.length?'<button type="button" class="dp-quiet" data-sd="photos">사진 보기</button>':'')+(fresh?'':'<button type="button" class="dp-quiet" data-sd="close">닫기</button>')+'</div></section>','공부 인증 카드',a=>{
+  if(a.startsWith('kind-')){void show(a.slice(5));return false;}
   if(a==='photos'){shotOpen(run);return false;}
-  const f=files[now()];if(a==='close'){keep();return true;}if(!f){showToast('카드를 만드는 중이에요. 잠깐만 기다려 주세요.');return false;}
+  const f=files[kind];if(a==='close'){keep();return true;}if(!f){showToast('카드를 만드는 중이에요. 잠깐만 기다려 주세요.');return false;}
   if(a==='share')navigator.share({files:[f]}).catch(e=>{if(e?.name!=='AbortError')showToast('공유 창을 열지 못했어요. 저장하기를 눌러 주세요.');});
-  if(a==='save'){const l=document.createElement('a');l.href=d.querySelector('[data-kind='+now()+'] img').src;l.download=f.name;document.body.append(l);l.click();l.remove();}
+  if(a==='save'){const l=document.createElement('a');l.href=urls[kind];l.download=f.name;document.body.append(l);l.click();l.remove();}
   return false;
- });
- const row=d.querySelector('.cards'),go=(k,soft)=>{const i=Math.max(0,cardKinds.findIndex(x=>x[0]===k));row.scrollTo({left:i*row.scrollWidth/cardKinds.length,behavior:soft&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'});};
- const mark=()=>{const k=now();for(const b of d.querySelectorAll('.kinds button'))b.setAttribute('aria-pressed',String(b.dataset.sd==='kind-'+k));const f=files[k];d.querySelector('[data-sd=share]').hidden=!(f&&navigator.canShare?.({files:[f]}));};
- row.addEventListener('scroll',()=>{mark();clearTimeout(row.t);row.t=setTimeout(()=>{const k=now();if(k!=='clear')try{localStorage.setItem(CARD_KEY,k);}catch(_){}},300);});d.addEventListener('cancel',keep);d.addEventListener('click',e=>{if(e.target===d)keep();});
- d.addEventListener('close',()=>{live=false;setTimeout(()=>urls.forEach(u=>URL.revokeObjectURL(u)),30000);});go(kind);mark();
- try{
-  const pics=await cardPhotos(info);await cardReady(info.title);
-  const order=[...cardKinds].sort((a,b)=>(b[0]===kind)-(a[0]===kind));
-  for(const [k] of order){if(!live)return;const png=k==='clear',c=cardDraw(k,info,pics),b=await new Promise(ok=>c.toBlob(ok,png?'image/png':'image/jpeg',.93));c.width=0;if(!b)throw Error('card');if(!live)return;files[k]=new File([b],name+'-'+k+(png?'.png':'.jpg'),{type:b.type});const u=URL.createObjectURL(b);urls.push(u);d.querySelector('[data-kind='+k+'] img').src=u;mark();}
-  d.querySelector('.dp-card').removeAttribute('aria-busy');
- }catch(e){console.error(e);showToast('카드를 만들지 못했어요. 사진과 기록은 그대로 있어요.');}
+ }),box=d.querySelector('.dp-card'),img=d.querySelector('.cards img');
+ d.addEventListener('cancel',keep);d.addEventListener('click',e=>{if(e.target===d)keep();});
+ d.addEventListener('close',()=>{live=false;setTimeout(()=>Object.values(urls).forEach(u=>URL.revokeObjectURL(u)),30000);});
+ const mark=()=>{box.dataset.kind=kind;d.querySelector('.look').textContent=looks.find(x=>x.k===kind).n;for(const b of d.querySelectorAll('.chips button'))b.setAttribute('aria-pressed',String(b.dataset.sd==='kind-'+kind));const f=files[kind];if(f)img.src=urls[kind];box.toggleAttribute('aria-busy',!f);d.querySelector('[data-sd=share]').hidden=!(f&&navigator.canShare?.({files:[f]}));};
+ async function show(k){
+  kind=k;if(k!=='clear')try{localStorage.setItem(CARD_KEY,k);}catch(_){}mark();if(files[k])return;
+  try{
+   pics||=await cardPhotos(info);await cardReady(info.title,[looks.find(x=>x.k===k)]);if(!live||files[k])return;
+   const png=k==='clear',c=cardDraw(k,info,pics),b=await new Promise(ok=>c.toBlob(ok,png?'image/png':'image/jpeg',.93));c.width=0;if(!b)throw Error('card');if(!live||files[k])return;
+   files[k]=new File([b],name+'-'+k+(png?'.png':'.jpg'),{type:b.type});urls[k]=URL.createObjectURL(b);if(kind===k)mark();
+  }catch(e){console.error(e);showToast('카드를 만들지 못했어요. 사진과 기록은 그대로 있어요.');}
+ }
+ d.querySelector('[data-sd="kind-'+kind+'"]')?.scrollIntoView({block:'nearest',inline:'center'});await show(kind);
 }
 const plannerFold=(id,label,html)=>'<details class="dp-fold" data-fold="'+id+'" '+(plannerOpen.has(id)?'open':'')+'><summary>'+label+'</summary>'+html+'</details>';
 /* 공부 시작 알람 (v20261224-R). 이 기기에만 켜진다. 앞으로 7일의 시작 시각을 서버에 맡기고, 서버가 그 시각에 푸시로 알린다.
@@ -456,7 +470,7 @@ function render(){
  const v=page().value,l=layout(),title=mode==='month'?date(selected).getFullYear()+'년 '+(date(selected).getMonth()+1)+'월':mode==='week'?week(selected).slice(5).replace('-','.')+' – '+shift(week(selected),6).slice(5).replace('-','.'):(date(selected).getMonth()+1)+'월 '+date(selected).getDate()+'일 '+dayNames[(date(selected).getDay()+6)%7];
  host.innerHTML=header+
  '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'"><div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>')+diaryCustomizer(v,l)+wizardHtml()+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>';
- if(mode==='day'){hydrateNV(host);hydrateCards(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
+ if(mode==='day'){hydrateNV(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}hydrateCards(host);updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
 }
 const planner=()=>mode==='day'&&layout()==='A';
 function setMode(next){mode=next;routineEdit=routineSelected=null;layoutPicker=decorate=false;wizard=null;render();}

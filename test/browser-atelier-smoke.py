@@ -256,17 +256,22 @@ try:
                     with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
                     chooser.value.set_files(photo)
                     page.wait_for_function("!document.querySelector('.dp-shield,.dp-fly,#dp-timer')&&document.querySelectorAll('.dp-shots img[src]').length==="+('1' if kept else '0'),timeout=30000)
-                    # The proof card opens by itself: two story-size pictures and one see-through sticker, made on the device.
+                    # The proof card opens by itself: a story-size picture in each look and one see-through sticker, made on the device.
                     if kept:
-                        page.wait_for_selector('#dp-sheet .dp-card:not([aria-busy])',timeout=30000)
-                        sizes=page.evaluate("Promise.all([...document.querySelectorAll('.dp-card img')].map(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]}))")
-                        assert sizes==[[1080,1920]]*2+[[1080,800]],sizes
-                        page.locator('#dp-sheet [data-sd=kind-paper]').click()
-                        page.wait_for_function("document.querySelector('#dp-sheet [data-sd=kind-paper]').getAttribute('aria-pressed')==='true'")
+                        for look,size in [('matte',[1080,1920]),('clear',[1080,800]),('wine',[1080,1920])]:
+                            page.locator('#dp-sheet [data-sd=kind-'+look+']').click()
+                            page.wait_for_selector('#dp-sheet .dp-card[data-kind='+look+']:not([aria-busy])',timeout=30000)
+                            assert page.evaluate("(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]})(document.querySelector('.dp-card .cards img'))")==size,look
                         page.locator('#dp-sheet [data-sd=close]').click()
                         # Closing pastes the chosen card into the day page, and the choice is saved with the page.
-                        page.wait_for_function("!document.querySelector('#dp-sheet,.dp-fly')&&document.querySelector('.dp-shots [data-card][data-kind=paper]')?.src")
-                        assert page.evaluate("Object.values(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].cards)")==['paper']
+                        page.wait_for_function("!document.querySelector('#dp-sheet,.dp-fly')&&document.querySelector('.dp-shots [data-card][data-kind=wine]')?.src")
+                        assert page.evaluate("Object.values(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].cards)")==['wine']
+                        # The month keeps every card on its own day, and opens it from there.
+                        diary.locator('[data-sd=mode][data-id=month]').click()
+                        page.wait_for_function("document.querySelector('.sd-cell.today.proof img')?.src&&document.querySelectorAll('.dp-month img[src]').length===1")
+                        page.locator('.dp-month button').click()
+                        page.locator('#dp-sheet .dp-card[data-kind=wine]:not([aria-busy]) [data-sd=close]').click()
+                        diary.locator('[data-sd=mode][data-id=day]').click()
                     made=page.evaluate("Object.entries(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.arkFocus).find(([k])=>k!=='old'&&k!=='timed')")
                     assert made[1]['minutes']==planned and [x['k'] for x in made[1].get('att') or []]==(['start','end'] if kept else [])
                     assert set(x['id'] for x in made[1].get('att') or [])<=set(page.evaluate('ArkHarborCore.attachmentRefs(allSubjects)'))
