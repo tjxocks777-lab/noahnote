@@ -38,11 +38,15 @@ try:
             page.locator('#na-dialog [name=name]').fill('TEST')
             page.locator('[data-na-more]').click()
             page.locator('#na-dialog [name=paper][value=grid]').check()
+            # The first-run tour opens half a second after a blank book is made and blocks the page. A slow runner loses that
+            # race, so hold the tour back only until the book has something in it.
+            page.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='TEST'")
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='grid'
             page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'동사',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0}, {id:'q3',type:'quiz',part:'RC5',question:'Second RC5 question',answer:'C',wrongCount:0});")
             page.evaluate("data.notes.push({id:'n1',part:'Grammar',title:'Prepositions',content:'In and on',att:[]},{id:'n2',part:'Vocabulary',title:'Verbs',content:'Make and do',att:[]}); data.questions[0].favorite=true")
+            page.evaluate("localStorage.removeItem('noah-note-tut-practice')")
             snapshot=page.evaluate('JSON.stringify(data.questions)')
             note_snapshot=page.evaluate('JSON.stringify(data.notes)')
             assert page.locator('#na-tabs button').count()==7
@@ -255,7 +259,23 @@ try:
                     assert page.evaluate('[Ark.timer.get().open/60000,Ark.timer.left()>12*3600000]')==[planned,True]
                     with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
                     chooser.value.set_files(photo)
-                    page.wait_for_function("!document.querySelector('.dp-shield,.dp-fly,#dp-timer')&&document.querySelectorAll('.dp-shots img[src]').length==="+('2' if kept else '0'),timeout=30000)
+                    page.wait_for_function("!document.querySelector('.dp-shield,.dp-fly,#dp-timer')&&document.querySelectorAll('.dp-shots img[src]').length==="+('1' if kept else '0'),timeout=30000)
+                    # The proof card opens by itself: a story-size picture in each look and one see-through sticker, made on the device.
+                    if kept:
+                        for look,size in [('matte',[1080,1920]),('clear',[1080,800]),('wine',[1080,1920])]:
+                            page.locator('#dp-sheet [data-sd=kind-'+look+']').click()
+                            page.wait_for_selector('#dp-sheet .dp-card[data-kind='+look+']:not([aria-busy])',timeout=30000)
+                            assert page.evaluate("(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]})(document.querySelector('.dp-card .cards img'))")==size,look
+                        page.locator('#dp-sheet [data-sd=close]').click()
+                        # Closing pastes the chosen card into the day page, and the choice is saved with the page.
+                        page.wait_for_function("!document.querySelector('#dp-sheet,.dp-fly')&&document.querySelector('.dp-shots [data-card][data-kind=wine]')?.src")
+                        assert page.evaluate("Object.values(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].cards)")==['wine']
+                        # The month keeps every card on its own day, and opens it from there.
+                        diary.locator('[data-sd=mode][data-id=month]').click()
+                        page.wait_for_function("document.querySelector('.sd-cell.today.proof img')?.src&&document.querySelectorAll('.dp-month img[src]').length===1")
+                        page.locator('.dp-month button').click()
+                        page.locator('#dp-sheet .dp-card[data-kind=wine]:not([aria-busy]) [data-sd=close]').click()
+                        diary.locator('[data-sd=mode][data-id=day]').click()
                     made=page.evaluate("Object.entries(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.arkFocus).find(([k])=>k!=='old'&&k!=='timed')")
                     assert made[1]['minutes']==planned and [x['k'] for x in made[1].get('att') or []]==(['start','end'] if kept else [])
                     assert set(x['id'] for x in made[1].get('att') or [])<=set(page.evaluate('ArkHarborCore.attachmentRefs(allSubjects)'))

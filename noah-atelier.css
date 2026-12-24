@@ -1966,12 +1966,18 @@ html:has(.panel.active #dp-timer){overflow:hidden}
 @keyframes tm-b1{0.0%{transform:rotate(0.0deg)}4.2%{transform:rotate(0deg)}8.4%{transform:rotate(3.2deg)}12.6%{transform:rotate(0deg)}16.8%{transform:rotate(3.2deg)}21.0%{transform:rotate(0deg)}25.2%{transform:rotate(3.2deg)}29.4%{transform:rotate(0deg)}33.6%{transform:rotate(3.2deg)}37.8%{transform:rotate(0deg)}42.0%{transform:rotate(3.2deg)}46.2%{transform:rotate(0deg)}50.4%{transform:rotate(3.2deg)}54.6%{transform:rotate(0deg)}58.8%{transform:rotate(3.2deg)}63.0%{transform:rotate(0deg)}67.2%{transform:rotate(0.0deg)}72%,to{transform:none}}
 @keyframes tm-all{0.0%{transform:translateY(0px) rotate(-0.0deg)}4.2%{transform:translateY(-5px) rotate(1.5deg)}8.4%{transform:translateY(-5px) rotate(-1.5deg)}12.6%{transform:translateY(0px) rotate(1.5deg)}16.8%{transform:translateY(0px) rotate(-1.5deg)}21.0%{transform:translateY(-5px) rotate(1.5deg)}25.2%{transform:translateY(-5px) rotate(-1.5deg)}29.4%{transform:translateY(0px) rotate(1.5deg)}33.6%{transform:translateY(0px) rotate(-1.5deg)}37.8%{transform:translateY(-5px) rotate(1.5deg)}42.0%{transform:translateY(-5px) rotate(-1.5deg)}46.2%{transform:translateY(0px) rotate(1.5deg)}50.4%{transform:translateY(0px) rotate(-1.5deg)}54.6%{transform:translateY(-5px) rotate(1.5deg)}58.8%{transform:translateY(-5px) rotate(-1.5deg)}63.0%{transform:translateY(0px) rotate(1.5deg)}67.2%{transform:translateY(0px) rotate(-0.0deg)}72%,to{transform:none}}
 @media(prefers-reduced-motion:reduce){.tm-clock *,.timer .dp-sign{animation:none!important}.press .mv,.tm-body{transition:none}.ring .tm-wave path{opacity:1}}
-/* 오늘의 사진 */
-#study-diary .dp-shots>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px}
-#study-diary .dp-shots button{min-width:0;padding:0;border:0;background:none;color:var(--dp-soft);font:400 15px/1.4 var(--dp-text);text-align:left;cursor:pointer}
-#study-diary .dp-shots button:focus-visible{outline:2px solid var(--dp-ink);outline-offset:3px}
-#study-diary .dp-shots img{display:block;width:100%;aspect-ratio:1;margin-bottom:4px;object-fit:cover;background:var(--dp-dab);clip-path:polygon(2% 1.5%,100% 0,98.5% 98.5%,0 100%)}
-#study-diary .dp-shots .gone span:after{content:' · 아직 못 받음'}
+/* 오늘의 공부 인증: 앨범 종이에 사진 모서리로 끼운 카드 (v20261224-Z) */
+#study-diary .dp-shots>div{display:grid;justify-items:center;padding:30px 0;background:#2b2a27}
+#study-diary .dp-shots>.many{display:flex;gap:22px;padding-inline:26px;overflow:auto hidden;scroll-snap-type:x proximity;scrollbar-width:none}#study-diary .dp-shots>.many::-webkit-scrollbar{display:none}
+#study-diary .dp-shots button{flex:0 0 min(66%,250px);width:min(70%,270px);min-width:0;padding:0;border:0;background:none;cursor:pointer;scroll-snap-align:center}
+#study-diary .dp-shots button:focus-visible{outline:2px solid #f4efe3;outline-offset:12px}
+.dp-shots .mount{position:relative;display:block}.dp-shots .mount img{display:block;width:100%;aspect-ratio:9/16;background:#3a3834;box-shadow:0 6px 18px #0006}.dp-shots .wait img{opacity:0}
+.dp-shots .mount i{position:absolute;width:26px;height:26px;background:#e9dfc8;clip-path:polygon(0 0,100% 0,0 100%);filter:drop-shadow(0 1px 1px #0005)}
+.dp-shots .mount i:nth-of-type(1){left:-6px;top:-6px}.dp-shots .mount i:nth-of-type(2){right:-6px;top:-6px;rotate:90deg}.dp-shots .mount i:nth-of-type(3){right:-6px;bottom:-6px;rotate:180deg}.dp-shots .mount i:nth-of-type(4){left:-6px;bottom:-6px;rotate:270deg}
+.dp-shots .wait i{scale:0}.dp-shots .set i{animation:dp-corner .34s cubic-bezier(.3,1.5,.5,1) backwards}.dp-shots .set i:nth-of-type(2){animation-delay:.07s}.dp-shots .set i:nth-of-type(3){animation-delay:.14s}.dp-shots .set i:nth-of-type(4){animation-delay:.21s}
+html[data-theme=dark]:not([data-tone=black]) #study-diary .dp-shots>div{background:#0f1526}
+@keyframes dp-corner{from{scale:0}}
+.dp-paste{z-index:2147483001;filter:drop-shadow(0 16px 24px #0006)}.dp-paste img{display:block;clip-path:none;width:100%;height:100%;object-fit:cover}
 /* 물음 종이: 미룬 계획, 사진 크게 보기 */
 #dp-sheet{box-sizing:border-box;width:min(420px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:14px 18px 10px;overflow:auto;border:2.6px solid var(--dp-ink);border-radius:12px;background:var(--dp-base);color:var(--dp-ink);font:400 16px/1.5 var(--dp-text);text-align:center;word-break:keep-all}
 #dp-sheet::backdrop{background:#1b1a1866}
@@ -2004,4 +2010,17 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 .dp-hush ol strong{display:block;padding-top:3px;font:400 18px/1.55 var(--dp-text);-webkit-text-stroke:.35px currentColor}.dp-hush ol span{display:block;margin-top:2px;font-size:15px;line-height:1.5;color:var(--dp-soft)}
 #dp-sheet .dp-hush li .dp-btn{min-height:44px;margin-top:8px;padding:0 16px;font-size:16px}
 .dp-hush .tip{margin:0 0 14px;padding:12px 16px;background:var(--dp-dab);clip-path:var(--dp-shape);font-size:15px;line-height:1.5}.dp-hush .tip li{padding-left:14px;text-indent:-14px}.dp-hush .tip li:before{content:'· ';display:inline-block;width:14px;text-indent:0}.dp-hush .tip li+li{margin-top:4px}
-#dp-sheet.dp-look img{display:block;width:100%;max-height:62dvh;object-fit:contain;background:var(--dp-dab)}#dp-sheet .dp-acts{display:flex;gap:8px;margin-bottom:8px}#dp-sheet .dp-acts .dp-btn{flex:1;width:auto}
+#dp-sheet.dp-look figure{margin:0 0 14px}#dp-sheet.dp-look figcaption{display:flex;align-items:center;justify-content:space-between;font-size:16px}#dp-sheet.dp-look figcaption .dp-quiet{width:auto;margin:0}#dp-sheet.dp-look img{display:block;width:100%;max-height:38dvh;object-fit:cover;background:var(--dp-dab)}#dp-sheet .dp-acts{display:flex;gap:8px;margin-bottom:8px}#dp-sheet .dp-acts .dp-btn{flex:1;width:auto}
+/* 공부 인증 카드 (v20261224-Z): 옆으로 넘겨 고른다 */
+.dp-card .cards{display:grid;place-items:center;height:min(50dvh,600px)}.dp-card .cards img{display:block;max-width:100%;max-height:100%;min-height:0;box-shadow:0 10px 26px #0003;transition:opacity .15s}.dp-card .cards img:not([src]){height:100%;aspect-ratio:9/16;background:var(--dp-dab);color:transparent}.dp-card[aria-busy] .cards img{opacity:.45}
+.dp-card[data-kind=clear] .cards img{width:100%;box-shadow:none;background:#6d6a64 conic-gradient(#fff2 25%,#0000 0 50%,#fff2 0 75%,#0000 0) 0 0/22px 22px}
+.dp-card .look{margin:12px 0 0;color:var(--dp-soft);font-size:15px;text-align:center}
+.dp-card .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:0;max-width:276px;margin:2px auto 10px}.dp-card .chips button{position:relative;width:46px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.dp-card .chips button:before{content:'';position:absolute;inset:7px 8px;border-radius:50%;background:linear-gradient(135deg,var(--a) 50%,var(--b) 0);box-shadow:0 0 0 1px #0002}.dp-card .chips [aria-pressed=true]:after{content:'';position:absolute;inset:3px 4px;border:2px solid var(--dp-ink);border-radius:50%}
+.dp-card .more{display:flex;justify-content:center;gap:26px}.dp-card .more .dp-quiet{width:auto;margin:0}
+/* 월간 달력에 끼운 인증 카드 (v20261224-Z) */
+#study-diary .sd-calendar .sd-cell.proof{align-items:center;color:var(--sd-ink,inherit)}#study-diary .sd-cell.proof img{display:block;width:min(100%,46px);aspect-ratio:9/16;object-fit:cover;background:var(--k);box-shadow:0 1px 4px #0004}
+#study-diary .sd-cell.proof em{align-self:flex-end;margin:-20px 1px 0 0;position:relative;min-width:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#23211e;color:#fff;font:600 10px/16px sans-serif;text-align:center}
+#study-diary .dp-month{margin:0 0 30px}#study-diary .dp-month h3{margin:0 0 12px;font-size:19px}#study-diary .dp-month h3 small{font-size:14px;font-weight:400;opacity:.75}
+#study-diary .dp-month>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:14px 10px}#study-diary .dp-month button{min-width:0;padding:0;border:0;background:none;color:inherit;font-size:14px;text-align:left;cursor:pointer}
+#study-diary .dp-month img{display:block;width:100%;aspect-ratio:9/16;margin-bottom:5px;background:var(--k);box-shadow:0 2px 8px #0003}#study-diary .dp-month button:focus-visible{outline:2px solid currentColor;outline-offset:3px}

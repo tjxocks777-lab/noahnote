@@ -42,7 +42,7 @@ test('an eight-hour session counts everywhere, and its photos are backed up and 
  assert.equal(C.focusStats(book).minutes,480);assert.equal(H.calendar({T:book},day).at(-1).focus,480);
  assert.deepEqual(H.attachmentRefs({T:book}),['p1','p2']);
  const html=api({...book,studyDiary:{}}).plannerView({tasks:[{id:'1',title:'동사 · 정리'}],noShots:['p2']});
- assert.match(html,/data-shot="p1"/);assert.doesNotMatch(html,/data-shot="p2"/);
+ assert.match(html,/data-card="x"[^>]*data-shots="p1"/);
 });
 
 /* 앱에서 공부한 시간: 5초마다 부르는 것을 흉내 낸다. touch(t) 는 그때까지 마지막으로 만진 시각 */
