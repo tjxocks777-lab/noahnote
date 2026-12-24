@@ -2227,7 +2227,7 @@ html[data-na-active-interior=quiet],#app-shell[data-na-interior=quiet]{--na-body
 html[data-na-active-interior=softline],#app-shell[data-na-interior=softline]{--na-body:InteriorManrope,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
 html[data-na-active-interior=french],#app-shell[data-na-interior=french]{--na-body:InteriorJost,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
 html[data-na-active-interior=atelier],#app-shell[data-na-interior=atelier]{--na-body:InteriorManrope,"Noto Sans KR",-apple-system,Malgun Gothic,sans-serif}
-#app-shell[data-na-interior] :is(#na-tabs button,.top button,.panel button,.panel input,.panel select,.panel textarea){font-family:var(--na-body)}
+#app-shell[data-na-interior] :is(#na-tabs button,#na-study button,.top button,.panel button,.panel input,.panel select,.panel textarea){font-family:var(--na-body)}
 #app-shell[data-na-interior] #panel-settings :is(button,input,select,textarea,label,summary,small,p,.sb-tt,.sb-arr,.pf-lab){font-family:var(--na-body)}
 #app-shell[data-na-interior] #panel-settings :is(h2,h3,h4,.set-group){font-family:var(--na-head,var(--na-body))}
 #app-shell #panel-settings{--nn-setting-edge:var(--line);--nn-setting-radius:7px 12px 10px 7px;--nn-setting-gap:clamp(12px,2vw,18px)}
@@ -2557,12 +2557,9 @@ html[data-theme=dark]{--ni-body:#26324f;--ni-ink:#eef1f7;--ni-edge:#3a4767;--ni-
 
 /* 어두운 화면의 색인 */
 html[data-theme=dark] #na-tabs button{border-color:#ffffff1f}
-html[data-theme=dark] #na-tabs [data-na-tab=note]{background:#3d5a3c;color:#cfe3c4}
-html[data-theme=dark] #na-tabs [data-na-tab=memo]{background:#6a4f27;color:#f3d9a8}
-html[data-theme=dark] #na-tabs [data-na-tab=wrong]{background:#2d5372;color:#c3def2}
+html[data-theme=dark] #na-tabs [data-na-tab=study]{background:#3d5a3c;color:#cfe3c4}
 html[data-theme=dark] #na-tabs [data-na-tab=journal]{background:#4d4180;color:#d9d0f5}
-html[data-theme=dark] #na-tabs [data-na-tab=review]{background:#2c5d57;color:#bfe2da}
-html[data-theme=dark] #na-tabs [data-na-tab=scaninput]{background:#80483b;color:#f6cfc2}
+html[data-theme=dark] #na-tabs [data-na-tab=scaninput]{background:#a4553f;color:#ffe6dd}
 html[data-theme=dark] #na-tabs [data-na-tab=settings]{background:#4c4f55;color:#dcdcd6}
 html[data-theme=dark] #na-tabs button[aria-selected=true]{filter:brightness(1.22);color:#fff}
 
@@ -3356,7 +3353,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT169-RECENT-UNITS</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT173-STUDY-TAB</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -11163,7 +11160,7 @@ async function renderMindmapPreview(title, tree){
       if(await saveData()!==true)throw Error('노트 저장에 실패했어요. 기존 자료는 유지했어요.');
       committed=true;
       if(!active())return;
-      const nb=mmBlankCount(tree);showToast(nb?`마인드맵 노트와 빈칸 ${nb}개를 저장했어요 (복습 탭의 빈칸 학습에서 볼 수 있어요)`:'마인드맵 노트로 저장했어요');
+      const nb=mmBlankCount(tree);showToast(nb?`마인드맵 노트와 빈칸 ${nb}개를 저장했어요 (학습 › 복습의 빈칸 학습에서 볼 수 있어요)`:'마인드맵 노트로 저장했어요');
       area.innerHTML='';document.getElementById('scan-status').textContent='';niTally('요점',1);finishScanGroup();renderStatStrip();
     }catch(e){if(note&&!committed)owner.notes=owner.notes.filter(n=>n!==note);if(active())showToast(e?.message||'마인드맵 저장 실패');}
     finally{if(active())button.disabled=false;}
@@ -12365,7 +12362,7 @@ async function purgeBlankQuestions(){
     subs.forEach(x=>{ if(x.d && x.d.questions) x.d.questions = x.d.questions.filter(q=>q.src!=='blank'); });
     await saveData();
     try{ renderStatStrip(); renderCatSummary(); startSession(); }catch(e){ console.error(e); }
-    showToast(`마인드맵·빈칸 복습 문제 ${count}개를 정리했어요. 빈칸은 복습 탭의 빈칸 학습에서 봐요`);
+    showToast(`마인드맵·빈칸 복습 문제 ${count}개를 정리했어요. 빈칸은 학습 › 복습의 빈칸 학습에서 봐요`);
   }catch(e){ console.error('purgeBlank', e); }
 }
 

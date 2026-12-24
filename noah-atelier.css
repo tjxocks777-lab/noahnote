@@ -30,9 +30,22 @@
 .na-design-5 .na-face{background:linear-gradient(130deg,#fff8,#fff2),var(--na-cover)}.na-design-5 .na-face:after{background:#ffffff28}
 #cover-screen .cover-inner{display:flex;flex-direction:column;align-items:center;gap:14px}#cover-screen #v-intro{display:none}#cover-screen .na-intro-book{width:min(39vw,210px);margin-bottom:14px;animation:na-in .9s ease both}#cover-screen .cover-title{font:500 clamp(30px,7vw,54px)/1.2 Georgia,serif;letter-spacing:.08em}
 #subject-picker .picker-inner{max-width:840px}#subject-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:20px;padding:16px 4px!important}#subject-list .subject-row{display:flex!important;flex-direction:column;align-items:center;gap:17px;border:0!important;box-shadow:none!important;background:transparent!important;padding:12px 7px;margin:0;text-align:center;min-width:0;transition:transform .25s ease}#subject-list .subject-row:hover{transform:translateY(-5px) rotate(-.5deg)}#subject-list .na-shelf-cover{display:block;width:min(100%,178px)}#subject-list .subject-body{width:100%;min-width:0}#subject-list .subject-head,#subject-list .subject-meta{display:flex;flex-direction:column;align-items:center;gap:4px}#subject-list .subject-row-name{overflow-wrap:anywhere}#picker-new-btn,#picker-add-row{display:none!important}#na-create{display:block;border:1px solid var(--line,#ccc);border-radius:999px;padding:13px 22px;margin:10px auto;background:var(--card,#fff);color:var(--ink);min-height:44px}
-#na-tabs{position:relative;z-index:2;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:5px 5px 0;margin:10px 2px 0;min-width:0}
-#na-tabs button{background:var(--na-tab);color:#30332d;border:1px solid #0002;border-bottom:0;border-radius:9px 9px 0 0;min-height:44px;padding:8px 1px;font-size:clamp(11px,3vw,14px);white-space:nowrap;transition:transform .18s ease}
+/* 화면을 내려도 탭 줄은 남는다. 공부하는 안쪽 화면(rv-sub)에서는 자리를 비켜 준다 (v20261225-P) */
+#na-tabs{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:9px 7px 0;margin:6px 0 0;min-width:0;background:var(--paper)}
+body.rv-sub #na-tabs{position:relative}
+html,html.nn-ios-standalone #nn-app-scroll{scroll-padding-top:62px}
+#na-tabs button{display:flex;align-items:center;justify-content:center;gap:5px;background:var(--na-tab);color:#30332d;border:1px solid #0002;border-bottom:0;border-radius:9px 9px 0 0;min-height:44px;padding:8px 1px;font-size:clamp(14px,3.9vw,16px);white-space:nowrap;transition:transform .18s ease}
 #na-tabs button[aria-selected=true]{transform:translateY(-4px);box-shadow:0 -2px 6px #0001;font-weight:750}
+#na-tabs [data-na-tab=scaninput]{font-weight:750}
+#na-tabs i{width:13px;height:13px;flex:none;background:linear-gradient(currentColor 0 0) center/100% 2.4px no-repeat,linear-gradient(currentColor 0 0) center/2.4px 100% no-repeat}
+#na-study{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:2px 3px 0 #0000001a}
+#na-study[hidden],body.rv-sub #na-study{display:none}
+#na-study button{min-width:0;min-height:46px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink-soft);font-size:clamp(14px,4vw,16px);white-space:nowrap}
+#na-study button+button{border-left:1px dashed var(--line)}
+#na-study span{padding:1px 7px;border-radius:3px 7px 4px 8px}
+#na-study [aria-selected=true]{color:var(--ink);font-weight:750}
+#na-study [aria-selected=true] span{background:linear-gradient(transparent 38%,var(--na-mark) 38% 92%,transparent 92%)}
+html[data-theme=dark] #na-study [aria-selected=true] span{background:linear-gradient(transparent 38%,color-mix(in srgb,var(--na-mark) 38%,transparent) 38% 92%,transparent 92%)}
 #app-shell .tabs{display:none!important}#app-shell #panel-memo .type-toggle{display:none!important}
 #app-shell .wrap{max-width:1000px;padding-bottom:calc(35px + env(safe-area-inset-bottom,0px))}
 #app-shell .panel.active{position:relative;background-color:#fbfaf4;border:1px solid #d2cbbd;border-radius:5px 8px 8px 5px;box-shadow:0 3px #e1dbcf,0 6px #ccc6b9,0 9px var(--na-cover,#324a3d),0 15px 25px #33291e22;padding:clamp(13px,3.5vw,30px);min-height:55vh;min-width:0}

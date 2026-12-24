@@ -54,7 +54,8 @@ try:
             page.evaluate("localStorage.removeItem('noah-note-tut-practice')")
             snapshot=page.evaluate('JSON.stringify(data.questions)')
             note_snapshot=page.evaluate('JSON.stringify(data.notes)')
-            assert page.locator('#na-tabs button').count()==7
+            assert page.locator('#na-tabs button').all_inner_texts()==['학습','일지','넣기','설정']
+            assert page.locator('#na-study button').all_inner_texts()==['복습','암기','문제','요점']
             assert page.locator('[data-na-tab=favorite]').count()==0
             page.locator('[data-na-tab=memo]').click()
             assert page.locator('.mn-index-tab').first.inner_text()=='즐겨찾기'
@@ -71,8 +72,13 @@ try:
             assert page.locator('.mn-card').first.evaluate("e=>getComputedStyle(e).backgroundColor!==getComputedStyle(document.querySelector('.mn-page')).backgroundColor")
             assert page.locator('.mn-toolbox [data-unit-manage]').is_visible()
             for tab in ['note','memo','wrong','journal','review','scaninput','settings']:
+                study=tab in ('note','memo','wrong','review')
+                if study and page.locator('#na-study').is_hidden(): page.locator('[data-na-tab=study]').click()
                 page.locator('[data-na-tab='+tab+']').click()
                 assert page.locator('[data-na-tab='+tab+']').get_attribute('aria-selected')=='true'
+                assert page.locator('#na-tabs [aria-selected=true]').count()==1
+                assert page.locator('[data-na-tab=study]').get_attribute('aria-selected')==('true' if study else 'false')
+                assert page.locator('#na-study').is_visible()==study
                 if tab in ('note','memo','journal'):
                     assert page.locator('#panel-memo>.wa-only-title').count()==0
                     assert page.locator('.wa-general-title').count()==0
@@ -368,7 +374,14 @@ try:
                     page.locator('#tut .tut-skip').wait_for(state='visible')
                     page.locator('#tut .tut-skip').click()
                     assert page.locator('#tut').count()==0
+            page.locator('[data-na-tab=study]').click()
             page.locator('[data-na-tab=wrong]').click()
+            # 학습은 마지막에 보던 곳으로 돌아오고, 탭 줄은 화면을 내려도 남는다
+            page.locator('[data-na-tab=journal]').click()
+            page.locator('[data-na-tab=study]').click()
+            assert page.locator('[data-na-tab=wrong]').get_attribute('aria-selected')=='true'
+            assert page.locator('#wrong-note-area').is_visible()
+            assert page.locator('#na-tabs').evaluate("e=>getComputedStyle(e).position")=='sticky'
             assert page.locator('.wa-book-card:visible').count()==2
             assert page.locator('.wa-unit:visible').count()==0
             page.locator('.wa-search').fill('RC5')
@@ -544,4 +557,4 @@ try:
                 c.close()
 finally:
     server.shutdown()
-print('V7 notebook creation, seven tabs, workbook navigation and filters, paper/font persistence and learning data preservation passed.')
+print('V7 notebook creation, four tabs with study row, workbook navigation and filters, paper/font persistence and learning data preservation passed.')
