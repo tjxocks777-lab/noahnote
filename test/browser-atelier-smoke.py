@@ -64,7 +64,7 @@ try:
             assert not page.evaluate("takeExam(addDays(todayStr(),9),'마감')") and dday.inner_text().strip()=='D-20'
             page.evaluate("async()=>{data.goal=null;await saveData();renderDday()}")
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='grid'
-            page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'동사',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0}, {id:'q3',type:'quiz',part:'RC5',question:'Second RC5 question',answer:'C',wrongCount:0});")
+            page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'단어장',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0}, {id:'q3',type:'quiz',part:'RC5',question:'Second RC5 question',answer:'C',wrongCount:0});")
             page.evaluate("data.notes.push({id:'n1',part:'Grammar',title:'Prepositions',content:'In and on',att:[]},{id:'n2',part:'Vocabulary',title:'Verbs',content:'Make and do',att:[]}); data.questions[0].favorite=true")
             page.evaluate("localStorage.removeItem('noah-note-tut-practice')")
             snapshot=page.evaluate('JSON.stringify(data.questions)')
@@ -397,6 +397,20 @@ try:
             assert page.locator('.wa-unit:visible .wa-answer:visible').count()==0
             page.locator('.wa-unit:visible .wa-reveal:visible').click()
             assert page.locator('.wa-unit:visible .wa-answer:visible').is_visible()
+            page.locator('.wa-unit:visible .wa-reveal:visible').click()
+            assert page.locator('.wa-unit:visible .wa-answer:visible').count()==0
+            # Tapping a choice shows the verdict, answer and explanation at once and records nothing.
+            page.locator('.wa-unit:visible .wa-choice[data-k=B]:visible').click()
+            leaf=page.locator('.wa-unit:visible .note-item:visible')
+            assert leaf.locator('.wa-verdict').inner_text()=='오답'
+            assert leaf.locator('.wa-answer').is_visible() and 'fixture explanation' in leaf.locator('.note-item-body').inner_text()
+            assert leaf.locator('.wa-miss').get_attribute('data-k')=='B' and leaf.locator('.wa-right').get_attribute('data-k')=='A'
+            page.evaluate('renderWrongArchive()')
+            assert leaf.locator('.wa-verdict').inner_text()=='오답'
+            leaf.locator('.wa-reveal').click()
+            assert leaf.locator('.wa-answer').is_hidden() and leaf.locator('.wa-right,.wa-miss,.wa-picked').count()==0
+            leaf.locator('.wa-choice[data-k=A]').click()
+            assert leaf.locator('.wa-verdict').inner_text()=='정답' and leaf.locator('.wa-miss').count()==0
             assert page.locator('.wa-unit:visible .wa-edit:visible').is_visible()
             assert page.locator('.wa-unit:visible .wa-del:visible').is_visible()
             page.locator('.wa-unit:visible .wa-next').click()
