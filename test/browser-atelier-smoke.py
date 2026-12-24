@@ -275,7 +275,7 @@ try:
                         for _ in range(3):page.locator('.dp-late [data-sd=later]').click()
                         chosen=page.locator('.dp-late .tm-read b').text_content()
                         page.locator('.dp-late .e1').dispatch_event('click')
-                        assert page.locator('#dp-sheet').count()==0
+                        page.wait_for_function("!document.querySelector('#dp-sheet')")
                         page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                         assert page.evaluate("data.studyDiary['day:'+todayStr()].events.find(e=>e.title==='늦은 일').time")==chosen
                         page.evaluate("(()=>{data.studyDiary['day:'+todayStr()]=JSON.parse(lateKept);data={...data};allSubjects[currentSubject]=data;return saveData().then(()=>NoahDiary.render())})()")
