@@ -2805,7 +2805,7 @@ html[data-tone=black] #fp-modal{background:#000000B8}html[data-tone=black]{--ni-
 .tu-wait{display:flex;gap:6px;padding:14px 6px}.tu-wait i{width:9px;height:9px;border-radius:50%;background:var(--ink-soft);animation:tu-dot .9s infinite alternate}.tu-wait i:nth-child(2){animation-delay:.2s}.tu-wait i:nth-child(3){animation-delay:.4s}@keyframes tu-dot{to{opacity:.2}}
 .tu-send{display:block;min-height:44px;margin:0 0 4px auto;padding:0 20px;border:0;border-radius:99px;background:var(--ink);color:var(--card);font:700 15px var(--font-body);cursor:pointer}.tu-ai{padding:4px 2px 0}.tu-ai .tu-send{margin-left:0}
 #ni-ask-how{float:right;min-width:44px;height:44px;margin:-10px -8px -10px 0;border:0;background:none;color:inherit;font:600 14px var(--font-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.tu-slip b{white-space:nowrap}@media(max-width:360px){.tu-slip{gap:6px;padding:10px 40px 10px 10px}.tu-slip b{font-size:14px}.tu-slip .tu-x{width:40px}.tu-slip .ni-tape{padding:0 15px!important;font-size:14px}}.tu-slip .ni-tape{min-width:0;padding:0 20px}.tu-paper .rv-start{border-radius:6px}
+.tu-slip b{white-space:nowrap}@media(max-width:360px){.tu-slip{gap:6px;padding:10px 40px 10px 10px}.tu-slip b{font-size:14px;white-space:normal;word-break:keep-all}.tu-slip .tu-x{width:40px}.tu-slip .ni-tape{padding:0 15px!important;font-size:14px}}.tu-slip .ni-tape{min-width:0;padding:0 20px}.tu-paper .rv-start{border-radius:6px}
 @media(max-height:450px){.tu-card{transform:translateY(-50%);padding-block:22px 20px}.tu-menu{gap:8px;margin-top:10px}.tu-card .tu-row{padding-block:8px}}
 /* 줄 위에 바로 놓이는 글자는 속지 색으로 줄을 가린다 */
 html{--page-bg:#fbfaf4}html[data-theme=dark]{--page-bg:#18223a}html[data-tone=black]{--page-bg:#0D0D0D}html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]){--page-bg:var(--t-page)}
@@ -3255,7 +3255,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT150-FIRST-PAGE</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT151-FIRST-PAGE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -4575,6 +4575,7 @@ $id('ni-topic').addEventListener('click', async e=>{
   if(e.target.closest('#ni-topic-copy')){
     const topic = niTopicRead(); if(!topic) return;
     const text = niTopicAsk(NT.kind,topic,NT.n);
+    window.NoahTutorial?.wait();
     try{ await navigator.clipboard.writeText(text); showToast('복사했어요! 받은 답은 여기에 붙여넣기'); }
     catch(_){ window.prompt('복사할 내용', text); }
     $id('ni-topic').close(); if(!bulkBusy) niPasteDone(false); niGo('paste');
@@ -4583,7 +4584,7 @@ $id('ni-topic').addEventListener('click', async e=>{
 $id('ni-topic-form').addEventListener('submit', e=>{ e.preventDefault(); const topic = niTopicRead(); if(topic) void niTopicMake(topic,NT.kind,NT.n); });
 $id('ni-ask').addEventListener('click', async e=>{
   const kind = e.target.closest('[data-ask]')?.dataset.ask; if(!kind) return;
-  const text = niAskText(kind);
+  const text = niAskText(kind); window.NoahTutorial?.wait();
   try{ await navigator.clipboard.writeText(text); showToast('복사했어요! 사진이랑 같이 보내세요'); }
   catch(_){ window.prompt('복사할 내용', text); }
 });
@@ -16906,6 +16907,11 @@ const Rescue=(()=>{
   let on=false, real=false, moving=false, root=null, target=null, items=[], pos=0, back=null;
   const seen=()=>{ try{ return localStorage.getItem(KEY)==='1'; }catch(e){ return true; } };
   const mark=()=>{ try{ localStorage.setItem(KEY,'1'); }catch(e){} };
+  // 주문서를 복사하고 다른 AI 에 다녀오는 동안(1시간)만 남는 표시. 폰이 앱을 새로 열어도 이어 갈 수 있게
+  const WAIT='noah-note-ask-wait';
+  const waiting=()=>{ try{ const t=Date.now()-localStorage.getItem(WAIT); return t>=0&&t<36e5; }catch(e){ return false; } };
+  const wait=()=>{ try{ localStorage.setItem(WAIT,Date.now()); }catch(e){} };
+  const got=()=>{ try{ if(localStorage.getItem(WAIT)===null) return; localStorage.removeItem(WAIT); }catch(e){} document.querySelectorAll('.tu-slip').forEach(n=>n.remove()); };
   const tester=()=>typeof betaToken==='function'&&!!betaToken();
   const blank=()=>{ try{ return !!currentSubject&&Object.values(allSubjects).every(s=>!(s.questions||[]).length&&!(s.notes||[]).length&&!(s.drafts||[]).length); }catch(e){ return false; } };
   const busy=()=>{ try{ return scanBusy||editingId!==null||memoEditingId!==null||noteEditingId!==null||IE.on||NI.view!=='home'||!!document.querySelector('dialog[open]'); }catch(e){ return true; } };
@@ -17045,20 +17051,21 @@ const Rescue=(()=>{
     tip($('tu-in'),4,'붙여넣고 넣기','한꺼번에 들어가요. ---가 문제와 문제 사이를 나눠요',null,'',chat,4);
   }
   // 초대받은 사람의 화면은 막지 않는다. 메모지로만 권한다
-  function slip(old){
+  function slip(old,ans){
     document.querySelectorAll('.tu-slip').forEach(n=>n.remove());
     for(const [id,ref] of [['panel-review',$('rv-home')],['panel-scaninput',$('ni-home')]].slice(old?1:0)){
-      const n=el('div','tu-slip','<b>'+(old?'크레딧 아끼는 법도 있어요':'처음이세요?')+'</b><button type="button" class="ni-tape">'+(old?'사용법':'1분 연습')+'</button><button type="button" class="tu-x" aria-label="닫기">✕</button>');
-      n.querySelector('.ni-tape').onclick=old?()=>{ mark(); menu(); }:put; n.querySelector('.tu-x').onclick=()=>{ mark(); clear(); };
+      const n=el('div','tu-slip','<b>'+(ans?'AI 답을 받아 왔나요?':old?'크레딧 아끼는 법도 있어요':'처음이세요?')+'</b><button type="button" class="ni-tape">'+(ans?'붙여넣기':old?'사용법':'1분 연습')+'</button><button type="button" class="tu-x" aria-label="닫기">✕</button>');
+      n.querySelector('.ni-tape').onclick=ans?()=>{ go('scaninput'); $('ni-go-paste').click(); }:old?()=>{ mark(); menu(); }:put; n.querySelector('.tu-x').onclick=ans?got:()=>{ mark(); clear(); };
       if(id==='panel-review') ref.before(n); else ref.prepend(n);
     }
   }
   function maybe(){
     if(on) return;
+    if(waiting()) return slip(false,true);
     if(seen()){ document.querySelectorAll('.tu-slip').forEach(n=>n.remove()); return; }
     if(!blank()) slip(true); else if(tester()||localStorage.getItem(OLD)==='1') slip(); else if(!busy()) welcome();
   }
-  window.NoahTutorial={opened(){ if(on) end(); setTimeout(maybe,500); }, start(){ back=$('tut-help'); menu(); }, save(){ ask(); }};
+  window.NoahTutorial={opened(){ if(on) end(); setTimeout(maybe,500); }, start(){ back=$('tut-help'); menu(); }, save(){ ask(); }, wait(){ wait(); if(!on) maybe(); }};
   try{
     // 연습 밖의 버튼을 누르면 연습을 접고 그 버튼이 하던 일을 그대로 한다
     document.addEventListener('click',e=>{
@@ -17069,8 +17076,10 @@ const Rescue=(()=>{
       }
     },true);
     // 첫 자료가 들어오면 메모지는 치운다
-    document.querySelectorAll('#panel-review,#panel-scaninput').forEach(p=>new MutationObserver(()=>{ if(!on&&document.querySelector('.tu-slip')) maybe(); }).observe(p,{attributes:true,attributeFilter:['class']}));
+    document.querySelectorAll('#panel-review,#panel-scaninput').forEach(p=>new MutationObserver(()=>{ if(!on&&(waiting()||document.querySelector('.tu-slip'))) maybe(); }).observe(p,{attributes:true,attributeFilter:['class']}));
     document.addEventListener('keydown',e=>{ if(on&&e.key==='Escape') end(); });
+    $('bulk-text').addEventListener('input',got);
+    $('ni-back').addEventListener('click',()=>{ if(waiting()) maybe(); });
     $('bulk-text').addEventListener('focus',()=>{ if(target===$('bulk-text')){ back=null; end(); } });
     addEventListener('resize',place); addEventListener('scroll',place,{passive:true,capture:true});
     $('tut-help').addEventListener('click',()=>window.NoahTutorial.start());
