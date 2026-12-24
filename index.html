@@ -1148,21 +1148,6 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   .title-row .section-title{margin:0 0 12px;}
   .help-btn{width:32px;height:32px;margin-bottom:12px;border:none;border-radius:50%;background:var(--card);color:var(--ink-soft);box-shadow:var(--sh-card);font:inherit;font-size:15px;font-weight:700;cursor:pointer;flex:none;}
   .help-btn:hover{background:var(--hl-soft);color:var(--ink);}
-  #tut{position:fixed;top:0;right:0;bottom:0;left:0;z-index:310;}
-  #tut-shield{position:absolute;top:0;right:0;bottom:0;left:0;}
-  #tut-hole{position:fixed;border-radius:18px;box-shadow:0 0 0 100vmax rgba(18,24,43,.64);pointer-events:none;transition:top .18s ease,left .18s ease,width .18s ease,height .18s ease;}
-  #tut-card{position:fixed;left:12px;right:12px;margin:0 auto;max-width:440px;background:var(--card);color:var(--ink);border-radius:var(--r-lg);box-shadow:var(--sh-pop);padding:16px 18px 14px;}
-  #tut-card.at-top{top:calc(12px + env(safe-area-inset-top));}
-  #tut-card.at-bottom{bottom:calc(100px + env(safe-area-inset-bottom));}
-  #tut-card .tut-step{font-size:11.5px;color:var(--pencil);margin-bottom:4px;}
-  #tut-card .tut-title{font-family:var(--font-display);font-size:18px;margin:0 0 6px;}
-  #tut-card .tut-desc{font-size:14px;line-height:1.65;color:var(--ink-soft);margin:0 0 14px;}
-  #tut-card .tut-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
-  #tut-card .tut-skip{background:none;border:none;color:var(--pencil);font:inherit;font-size:13px;padding:8px 4px;cursor:pointer;}
-  #tut-card .tut-dots{display:flex;gap:5px;}
-  #tut-card .tut-dots i{width:7px;height:7px;border-radius:50%;background:var(--line);}
-  #tut-card .tut-dots i.on{background:var(--ink);}
-  #tut-card .tut-next{border:none;border-radius:var(--r-pill);background:var(--hl);color:var(--on-hl);font:inherit;font-size:14px;font-weight:700;padding:11px 22px;cursor:pointer;box-shadow:0 2px 0 var(--sh-btn);}
   /* 학습일지 (노트 탭 > 일지) */
   .jr-edit{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:16px;margin-bottom:22px;scroll-margin-top:12px;}
   .jr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
@@ -2776,6 +2761,48 @@ html[data-theme=dark]:not([data-tone]) #study-diary .sd-primary{background:#EEF1
 .fl-stage .fl-term.xlong[style*="--fl-fit"]{font-size:min(clamp(22px,5.5vw,38px),var(--fl-fit))}
 html[data-tone=black] #fp-modal{background:#000000B8}html[data-tone=black]{--ni-strip:#0D0D0D;--ni-body:#1C1C1C;--ni-edge:#3A3A3A}
 @media(max-height:450px){#nn-flip{margin-bottom:0}.fl-stage{gap:12px;padding-block:4px}.fl-ctrl{padding-top:12px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}.fl-ctrl button{width:46px;height:46px}.fl-ctrl button#fl-pause{width:54px;height:54px}}
+/* 첫 사용 연습 (튜토리얼) */
+#tut{position:static}.tu-only>*:not(.tu-scene){display:none!important}#ni-home.tu-only>:is(.ni-card){display:grid!important}
+.tu-ring{position:fixed;z-index:310;box-sizing:border-box;border:3px solid #d9793a;border-radius:12px;box-shadow:0 0 0 5px #e8a86f55;pointer-events:none}
+.tu-tip{position:fixed;z-index:311;box-sizing:border-box;width:max-content;max-width:min(290px,calc(100vw - 24px));padding:12px 44px 13px 15px;border-radius:2px 3px 12px 3px;background:#f6e3a1;color:#3a2f14;box-shadow:1px 4px 9px #0003;font:700 15px/1.45 var(--font-body);word-break:keep-all;animation:tu-in .22s ease-out}
+.tu-tip::after{content:"";position:absolute;left:var(--x,30px);top:-6px;width:14px;height:14px;background:inherit;transform:rotate(45deg)}.tu-tip.up::after{top:auto;bottom:-6px}
+.tu-tip>b{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:7px;border-radius:50%;background:#3a2f14;color:#f6e3a1;font-size:13px}.tu-tip small{display:block;margin-top:4px;font-size:13px;font-weight:500;color:#5f4f22}
+.tu-tip .tut-skip,.tu-slip .tu-x{position:absolute;right:0;top:0;width:44px;height:44px;padding:0;border:0;background:none;color:#5f4f22;font-size:15px;cursor:pointer}
+@keyframes tu-in{from{opacity:0;transform:translateY(6px)}}
+.tu-shade{position:fixed;inset:0;z-index:310;background:#0007}
+.tu-card{position:fixed;z-index:311;left:0;right:0;top:50%;transform:translateY(-54%);box-sizing:border-box;width:min(400px,calc(100vw - 40px));max-height:calc(100dvh - 24px);overflow:auto;margin:0 auto;padding:32px 22px 28px;border-radius:4px 8px 8px 4px;background:repeating-linear-gradient(transparent 0 29px,#8e826138 29px 30px),#fffdf6;color:#2c2a25;box-shadow:0 3px #e1dbcf,0 6px #ccc6b9,0 9px #324a3d,0 15px 30px #0005;text-align:center;font-family:var(--font-body)}
+.tu-card h3{margin:0 0 8px;font:800 22px/1.4 var(--font-body);color:inherit}.tu-card p{margin:0 0 20px;font-size:15px;line-height:1.6;color:#5d574b}
+.tu-steps{display:flex;justify-content:center;gap:10px;margin:0 0 26px}.tu-steps span{flex:0 1 82px;padding:9px 0 10px;border-radius:2px;background:#fff;box-shadow:1px 2px 0 #00000022,inset 0 0 0 1px #e6dfd0;font-weight:700;font-size:15px}.tu-steps i{display:block;font-style:normal;font-size:14px;color:#a85a22}
+.tu-go{display:flex;justify-content:flex-end;align-items:center;gap:14px}.tu-card .ni-flag{--ni-body:#fffdf6;--ni-ink:#2b2722;--ni-edge:#d9d0be}
+.tu-stamp{display:inline-block;margin:2px 0 16px;padding:9px 18px;border:3px solid #c4503f;border-radius:7px;color:#c4503f;font:800 24px/1.2 var(--font-body);transform:rotate(-7deg);animation:ni-stamp .28s ease-out}
+.tu-scene .ni-idea p{margin:6px 0 4px;font:500 14px/1.6 var(--font-body)}
+.tu-h{margin:6px 0 16px;font:800 20px/1.4 var(--font-body);color:var(--ink)}
+.tu-item{display:flex;gap:12px;margin:0 0 14px;padding:14px}.tu-item>div{flex:1;min-width:0}.tu-item input{flex:none;width:22px;height:22px;margin:0;accent-color:#dd9f69}
+.tu-item header{display:flex;justify-content:space-between;align-items:center;min-height:24px;color:var(--ink-soft);font:600 14px/1.4 var(--font-body)}.tu-item .tu-q{margin:4px 0;padding:2px 0;font:700 16px/1.5 var(--font-body);color:var(--ink);overflow-wrap:anywhere}.tu-item .tu-q[contenteditable=true]{outline:0;border-bottom:2px solid #d9793a}.tu-item small{font:400 14px/1.5 var(--font-body);color:var(--ink-soft)}
+.tu-edit{margin:-10px -10px -10px 0;min-width:44px;height:44px;padding:0 10px;border:0;background:none;color:var(--ink);font:600 14px var(--font-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#panel-scaninput .tu-scene{padding-bottom:76px}#ni-home .tu-scene{padding-bottom:72px!important}
+.tu-paper{margin:8px 0 18px;padding:22px 20px}.tu-paper h3{margin:14px 0 4px;font:800 21px/1.4 var(--font-body);color:var(--ink)}.tu-paper p{margin:0 0 18px;font:500 15px/1.5 var(--font-body);color:var(--ink-soft)}.tu-paper .tu-ask{margin:14px 0 4px;font:700 19px/1.55 var(--font-body);color:var(--ink);overflow-wrap:anywhere}
+.tu-badge{display:inline-block;padding:4px 10px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font:700 13px/1.4 var(--font-body)}
+.tu-opts{display:grid;gap:10px}.tu-opts button{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:600 16px/1.4 var(--font-body);text-align:left;cursor:pointer}.tu-opts i{display:grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;font:700 13px var(--font-body)}
+.tu-opts .ok{border:2px solid #3f9468;background:color-mix(in srgb,#3f9468 16%,var(--card))}.tu-opts .no{border:2px solid #c4503f;background:color-mix(in srgb,#c4503f 13%,var(--card))}
+.tu-res{display:flex;flex-direction:column;align-items:flex-end;gap:12px;padding:0 0 18px}.tu-res p{align-self:stretch;margin:16px 2px 0;padding:10px 12px;border-radius:4px;background:var(--card);font:500 15px/1.6 var(--font-body);color:var(--ink);word-break:keep-all}
+.tu-slip{position:relative;display:flex;align-items:center;gap:14px;box-sizing:border-box;margin:4px 0 22px;padding:10px 48px 10px 16px;border-radius:2px 3px 12px 3px;background:#f6e3a1;color:#3a2f14;box-shadow:1px 3px 6px #0002}.tu-slip b{flex:1;font:700 15px/1.4 var(--font-body)}.tu-slip .tu-x{top:50%;margin-top:-22px}
+.empty .ni-tape{display:block;margin:16px auto 0}
+@media(prefers-reduced-motion:reduce){.tu-tip,.tu-stamp{animation:none}}
+.tu-tip .tu-nx{display:block;min-height:44px;margin:4px -34px -8px auto;padding:0 12px;border:0;background:none;color:#8a4413;font:800 15px var(--font-body);cursor:pointer}.tu-tip .tu-nx::after{content:" →"}
+.tu-tag{display:table;margin-top:7px;padding:2px 8px;border-radius:2px;background:#cfe0c4;color:#2c4a22;font:700 12.5px/1.5 var(--font-body)}.tu-tag.use{background:#f3c9a5;color:#6d3208}
+.tu-card .tu-x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;color:#5d574b;font-size:16px;cursor:pointer}
+.tu-menu{display:grid;gap:12px;margin-top:20px}.tu-row{padding:12px 16px;border:0;border-left:7px solid #edcf9c;border-radius:2px 5px 5px 2px;background:#fff;box-shadow:1px 2px 0 #00000022,inset 0 0 0 1px #e6dfd0;color:#2c2a25;text-align:left;cursor:pointer}.tu-row:nth-of-type(3){border-color:#b4cadb}.tu-row:nth-of-type(4){border-color:#bcd2ae}.tu-row b{display:block;font:700 16px/1.4 var(--font-body)}.tu-row small{display:block;margin-top:2px;font:500 13.5px/1.4 var(--font-body);color:#5d574b}
+.tu-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.tu-vs span{padding:12px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);word-break:keep-all}.tu-vs b{font:700 14px/1.4 var(--font-body)}
+.tu-pre{margin:12px 0 14px;white-space:pre-wrap;overflow-wrap:anywhere;font:500 14px/1.65 var(--font-body);color:var(--ink)}.tu-pre.tu-line{line-height:28px;margin-top:0;background:repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px)}.tu-paper>.ni-tape{display:block;margin-left:auto}
+.tu-chat{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}.tu-chat header{margin-bottom:16px;text-align:center;font:600 13px var(--font-body);color:var(--ink-soft)}
+.tu-me{display:grid;gap:8px;width:fit-content;max-width:86%;margin:0 0 12px auto;padding:12px 14px;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--ink) 9%,var(--card));font:500 14px/1.55 var(--font-body)}.tu-pic{display:grid;place-items:center;width:84px;height:64px;border:1px solid var(--line);border-radius:6px;background:repeating-linear-gradient(transparent 0 9px,#8e826155 9px 10px),#fffdf6;color:#3a2f14;font:700 12px var(--font-body)}
+.tu-send{display:block;min-height:44px;margin:0 0 4px auto;padding:0 20px;border:0;border-radius:99px;background:var(--ink);color:var(--card);font:700 15px var(--font-body);cursor:pointer}.tu-ai{padding:4px 2px 0}.tu-ai .tu-send{margin-left:0}
+#ni-ask-how{float:right;min-width:44px;height:44px;margin:-10px -8px -10px 0;border:0;background:none;color:inherit;font:600 14px var(--font-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tu-slip b{white-space:nowrap}@media(max-width:360px){.tu-slip{gap:6px;padding:10px 40px 10px 10px}.tu-slip b{font-size:14px}.tu-slip .tu-x{width:40px}.tu-slip .ni-tape{padding:0 15px!important;font-size:14px}}.tu-slip .ni-tape{min-width:0;padding:0 20px}.tu-paper .rv-start{border-radius:6px}
+/* 줄 위에 바로 놓이는 글자는 속지 색으로 줄을 가린다 */
+html{--page-bg:#fbfaf4}html[data-theme=dark]{--page-bg:#18223a}html[data-tone=black]{--page-bg:#0D0D0D}html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]){--page-bg:var(--t-page)}
+.tu-h,#rv-date,.panel .empty .display{background:var(--page-bg);box-shadow:0 0 0 4px var(--page-bg)}.tu-h{display:table}.panel .empty .display{display:table;margin-inline:auto}#memo-list .empty .display{background:none;box-shadow:none}
 /* 속지 줄: 모든 테마에서 한 변수로 선명하게 */
 html{--page-line:#8e826180}html[data-theme=dark]{--page-line:#8fa3cf5c}html[data-tone=black]{--page-line:#ffffff40}
 html[data-theme=cream]{--page-line:#a07c4cb8}html[data-theme=blue]{--page-line:#6f8db3b8}html[data-theme=green]{--page-line:#7d9c7cb8}html[data-theme=pink]{--page-line:#c08a97b8}
@@ -3142,9 +3169,9 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <button type="button" class="ni-tape" id="bulk-add-btn">넣기</button>
     </div>
     <div id="ni-ask">
-      <b>크레딧 아끼는 법</b>
+      <b>크레딧 아끼는 법<button type="button" id="ni-ask-how">자세히</button></b>
       <ol><li>AI 주문서 복사<span class="ni-row"><button type="button" class="ni-flag" data-ask="quiz">문제</button><button type="button" class="ni-flag" style="--f:#edcf9c" data-ask="memo">암기</button></span></li>
-      <li>ChatGPT에 사진이랑 같이 보내기</li><li>답을 복사해서 위에 붙여넣기</li></ol>
+      <li>ChatGPT 같은 AI에 사진이랑 같이 보내기</li><li>답을 복사해서 위에 붙여넣기</li></ol>
       <button type="button" class="ni-flag" id="ni-ask-topic">사진 없이 주제로 만들기</button>
     </div>
     <div id="ni-pasted" hidden>
@@ -3221,7 +3248,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT145-CLEAR-LINES</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT147-FIRST-PAGE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -6468,7 +6495,7 @@ async function deleteNote(id){
 function renderNotesListView(){
   const container = document.getElementById('note-list');
   if(data.notes.length===0){
-    container.innerHTML = `<div class="empty"><span class="display">요점정리가 비어있어요</span>'넣기' 탭에서 스캔하거나 직접 추가해보세요.</div>`;
+    container.innerHTML = `<div class="empty"><span class="display">아직 요점이 없어요</span><button type="button" class="ni-tape" data-first-add>첫 요점 넣기</button></div>`;
     return;
   }
   const groups = Object.create(null);
@@ -6714,7 +6741,7 @@ function renderMemoList(){
    const list=folder?aliases:parents;
    const cards=list.map((g,i)=>{const stats=progress(g.rows),label=folder?g.label:g.name;
      return '<button type="button" class="mn-card '+(folder?'mn-book':'mn-folder')+'" data-mn-color="'+mnColor(folder?folder.name:g.name)+'" data-mn-card="'+i+'"><div class="mn-card-top"><span class="mn-icon">'+mnIcon(folder?'book':'folder')+'</span><span class="mn-count">'+stats.total+'개</span></div><strong>'+escapeHtml(label)+'</strong>'+(!folder?'<span class="mn-small">'+unitAliases(g.rows,org).length+'개 단원</span>':'')+meter(stats)+'</button>';}).join('');
-   content=(list.length?'<div class="mn-card-grid">'+cards+'</div><p class="mn-no-results" hidden>검색 결과가 없어요.</p>':'<div class="empty"><span class="display">'+(folder?'아직 단원이 없어요':'암기 리스트가 비어있어요')+'</span>'+(folder?'카테고리 관리에서 단원을 이동할 수 있어요.':'넣기 탭에서 암기 항목을 추가해 보세요.')+'</div>');
+   content=(list.length?'<div class="mn-card-grid">'+cards+'</div><p class="mn-no-results" hidden>검색 결과가 없어요.</p>':'<div class="empty"><span class="display">'+(folder?'아직 단원이 없어요':'아직 암기가 없어요')+'</span>'+(folder?'카테고리 관리에서 단원을 이동할 수 있어요.':'<button type="button" class="ni-tape" data-first-add>첫 암기 넣기</button>')+'</div>');
  }else{
    const noteTools='<div class="mn-note-tools"><button type="button" class="mn-quiet" data-mn-reveal>뜻 모두 보기</button></div>';
    content=noteTools+alias.rows.map(([cat])=>{
@@ -11061,7 +11088,7 @@ function renderWrongArchive(){
   Array.from(waSel).forEach(id=>{ if(!validIds.has(id)) waSel.delete(id); });
   if(!items.length){
     waOpenCat=null; waPageId=null; waSelCat = null; waSel.clear();
-    container.innerHTML = pendNote + `<div class="empty"><span class="display">${wrongOnly?'틀린 문제가 없어요':'저장한 문제가 없어요'}</span>${wrongOnly?'':"'넣기' 탭에서 문제를 써서 저장하면 여기에 모여요."}</div>`;
+    container.innerHTML = pendNote + `<div class="empty"><span class="display">${wrongOnly?'틀린 문제가 없어요':'아직 문제가 없어요'}</span>${wrongOnly?'':'<button type="button" class="ni-tape" data-first-add>첫 문제 넣기</button>'}</div>`;
     bindPending();
     return;
   }
@@ -11846,6 +11873,7 @@ function selectSubject(name){
   persistBlobRaw();   // 과목을 고른 것만으로는 동기화 대상 변경이 아니므로 이 기기에만 저장
   try{ prefsUi(); }catch(e){}
   setTimeout(async()=>{ try{ if(!await sharedIntake()){linkIntake(); window.NoahPro?.quick();} window.NoahStudio?.mountHome(); }catch(e){ console.error(e); } }, 300);
+  window.NoahTutorial?.opened();
 }
 
 let dataReady = false, coverStartRequested = false;
@@ -16856,67 +16884,175 @@ const Rescue=(()=>{
 </script>
 
 <script>
-/* 넣기 화면 첫 방문 튜토리얼 (처음 한 번만 · 제목 옆 ? 버튼으로 다시 보기) */
+/* 첫 사용 연습: 넣기 → 저장 → 복습을 연습 문제로 한 바퀴.
+   연습은 화면에만 있다. 공책 데이터(data·allSubjects)와 동기화는 읽기만 하고 절대 쓰지 않는다. */
 (function(){
-  const KEY='noah-note-tut-input';
-  const STEPS=[
-    {sel:'#ni-photo', t:'사진이나 파일로 넣기', d:'사진 · PDF는 AI가 읽어서 문제 · 암기 · 요점으로 나눠 줘요. TXT는 바로 들어가요.'},
-    {sel:'#ni-text', t:'글로 넣기', d:'한 개씩 쓰거나, 여러 개를 한 번에 붙여넣어요.'},
-    {sel:'#tut-help', t:'다시 보고 싶을 땐', d:'이 안내는 처음 한 번만 나와요. 다시 보려면 여기 ? 버튼을 누르세요.'}
-  ];
-  let steps=[], idx=0, root=null;
-  const seen=()=>{ try{ return localStorage.getItem(KEY)==='1'; }catch(e){ return false; } };
+  const KEY='noah-note-tut-practice', OLD='noah-note-tut-input';
+  const Q=[['She ____ to work every day.',['go','goes','going','gone'],1,'She는 3인칭 단수라 동사에 -es가 붙어요.'],
+    ['The report was ____ yesterday.',['finish','finished','finishing','finishes'],1,'보고서는 끝내지는 대상이라 was finished예요.'],
+    ['He is ____ than me.',['tall','taller','tallest','tally'],1,'than이 있으면 비교급을 써요.']];
+  const $=id=>document.getElementById(id), L='ABCD';
+  let on=false, moving=false, root=null, target=null, items=[], pos=0, back=null;
+  const seen=()=>{ try{ return localStorage.getItem(KEY)==='1'||localStorage.getItem(OLD)==='1'; }catch(e){ return true; } };
   const mark=()=>{ try{ localStorage.setItem(KEY,'1'); }catch(e){} };
-  const vis=el=>!!el && el.getClientRects().length>0;
-  const editing=()=>{ try{ return editingId!==null || memoEditingId!==null || noteEditingId!==null || IE.on; }catch(e){ return false; } };
+  const tester=()=>typeof betaToken==='function'&&!!betaToken();
+  const blank=()=>{ try{ return !!currentSubject&&Object.values(allSubjects).every(s=>!(s.questions||[]).length&&!(s.notes||[]).length&&!(s.drafts||[]).length); }catch(e){ return false; } };
+  const busy=()=>{ try{ return scanBusy||editingId!==null||memoEditingId!==null||noteEditingId!==null||IE.on||NI.view!=='home'||!!document.querySelector('dialog[open]'); }catch(e){ return true; } };
+  const el=(tag,cls,html)=>{ const n=document.createElement(tag); n.className=cls; n.innerHTML=html||''; return n; };
 
+  function clear(){
+    root?.remove(); root=null; target=null;
+    document.querySelectorAll('.tu-scene,.tu-slip').forEach(n=>n.remove());
+    document.querySelectorAll('.tu-only').forEach(n=>n.classList.remove('tu-only'));
+    $('app-shell').inert=false;
+  }
+  function end(){ if(!on&&!root) return; on=false; mark(); clear(); if(back?.isConnected) back.focus({preventScroll:true}); back=null; }
+  function go(tab){ moving=true; try{ document.querySelector('[data-na-tab='+tab+']').click(); if(tab==='scaninput') niGo('home'); }finally{ moving=false; } window.scrollTo(0,0); }
+  // 진짜 탭 안에 연습 장면을 끼운다. solo 면 그 탭의 원래 내용을 잠깐 가린다
+  function scene(tab,html,solo,before){
+    clear(); go(tab); const panel=$('panel-'+tab), n=el('section','tu-scene',html);
+    if(before) before.before(n); else panel.prepend(n);
+    if(solo) panel.classList.add('tu-only');
+    return n;
+  }
+  function tip(node,num,title,sub,next,label){
+    root?.remove(); target=node;
+    root=el('div','',(node?'<div class="tu-ring"></div>':'')+'<div class="tu-tip" role="status"><button type="button" class="tut-skip" aria-label="연습 그만하기">✕</button><b>'+num+'</b>'+title+(sub?'<small>'+sub+'</small>':'')+(next?'<button type="button" class="tu-nx">'+(label||'다음')+'</button>':'')+'</div>');
+    root.id='tut'; root.querySelector('.tut-skip').onclick=end; if(next) root.querySelector('.tu-nx').onclick=next; document.body.append(root);
+    const r=node.getBoundingClientRect(); if(r.bottom>innerHeight-90&&!node.closest('.ni-strip')) node.scrollIntoView({block:'center'});
+    else if(r.top<0) node.scrollIntoView({block:'center'});
+    place(); if(next) root.querySelector('.tu-nx').focus({preventScroll:true});
+  }
   function place(){
-    if(!root) return;
-    const st=steps[idx], el=document.querySelector(st.sel); if(!el) return;
-    el.scrollIntoView({block:'center'});
-    const r=el.getBoundingClientRect(), pad=8, vh=window.innerHeight, vw=window.innerWidth;
-    const top=Math.max(6,r.top-pad), left=Math.max(6,r.left-pad);
-    const bottom=Math.min(vh-6,r.bottom+pad), right=Math.min(vw-6,r.right+pad);
-    const h=root.querySelector('#tut-hole');
-    h.style.top=top+'px'; h.style.left=left+'px'; h.style.width=Math.max(0,right-left)+'px'; h.style.height=Math.max(0,bottom-top)+'px';
-    const card=root.querySelector('#tut-card');
-    card.className=((top+bottom)/2 < vh*0.5) ? 'at-bottom' : 'at-top';
+    if(!root||!target) return;
+    if(!target.isConnected) return end();
+    const r=target.getBoundingClientRect(), ring=root.querySelector('.tu-ring'), t=root.querySelector('.tu-tip');
+    ring.style.cssText='left:'+(r.left-5)+'px;top:'+(r.top-5)+'px;width:'+(r.width+10)+'px;height:'+(r.height+10)+'px';
+    const up=r.bottom+t.offsetHeight+24>innerHeight, left=Math.max(12,Math.min(innerWidth-t.offsetWidth-12,r.left+r.width/2-t.offsetWidth/2));
+    t.classList.toggle('up',up); t.style.left=left+'px';
+    t.style.top=(up?r.top-t.offsetHeight-18:r.bottom+18)+'px';
+    t.style.setProperty('--x',Math.max(16,Math.min(t.offsetWidth-30,r.left+r.width/2-left-7))+'px');
   }
-  function show(i){
-    idx=i; const st=steps[i], last=i===steps.length-1;
-    const card=root.querySelector('#tut-card');
-    card.innerHTML='<div class="tut-step">'+(i+1)+' / '+steps.length+'</div><p class="tut-title"></p><p class="tut-desc"></p>'
-      +'<div class="tut-row"><button type="button" class="tut-skip">'+(last?'':'건너뛰기')+'</button><div class="tut-dots">'+steps.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('')+'</div><button type="button" class="tut-next">'+(last?'알겠어요':'다음')+'</button></div>';
-    card.querySelector('.tut-title').textContent=st.t; card.querySelector('.tut-desc').textContent=st.d;
-    card.querySelector('.tut-next').addEventListener('click',()=>{ last ? end() : show(i+1); });
-    const sk=card.querySelector('.tut-skip'); if(last) sk.style.visibility='hidden'; else sk.addEventListener('click',end);
-    place();
+  function modal(html){
+    clear(); on=true;
+    root=el('div','tu-modal','<div class="tu-shade"></div><div class="tu-card" role="dialog" aria-modal="true" aria-labelledby="tu-h">'+html+'</div>');
+    root.id='tut'; document.body.append(root); $('app-shell').inert=true;
+    const skip=root.querySelector('.tut-skip'); if(skip) skip.onclick=end;
+    root.querySelector('.ni-tape').focus({preventScroll:true});
   }
-  function end(){
+
+  function welcome(){
+    modal('<h3 id="tu-h">1분만 해 볼까요?</h3><p>연습 문제로 한 바퀴 돌아봐요</p><div class="tu-steps"><span><i>1</i>넣기</span><span><i>2</i>저장</span><span><i>3</i>복습</span></div><div class="tu-go"><button type="button" class="ni-flag tut-skip">건너뛰기</button><button type="button" class="ni-tape" id="tu-start">해 보기</button></div>');
+    $('tu-start').onclick=put;
+  }
+  function put(){
+    on=true;
+    const n=scene('scaninput','<div class="ni-idea"><b>연습 문제지</b><p>'+Q[0][0]+'<br>외 2문제</p><button type="button" class="ni-tape" id="tu-put">넣어 보기</button></div>',false,$('ni-idea'));
+    $('ni-home').classList.add('tu-only');
+    $('tu-put').onclick=check; tip($('tu-put'),1,'눌러서 넣어 보세요','내 자료는 위 사진 · 파일로 넣어요'); n.querySelector('button').focus({preventScroll:true});
+  }
+  function check(){
+    const n=scene('scaninput','<h3 class="tu-h">저장 전 확인</h3>'+Q.map((q,i)=>'<article class="tu-item ni-paper"><input type="checkbox" checked aria-label="문제 '+(i+1)+' 선택"><div><header>문제 '+(i+1)+'<button type="button" class="tu-edit">수정</button></header><p class="tu-q">'+q[0]+'</p><small>'+q[1].map((c,k)=>L[k]+'. '+c).join(' ')+'<br>정답 '+L[q[2]]+'</small></div></article>').join('')
+      +'<div class="ni-strip"><div><b class="tu-n">3 / 3개</b></div><button type="button" class="ni-tape" id="tu-save">저장</button></div>',true);
+    const rows=[...n.querySelectorAll('.tu-item')];
+    const count=()=>{ const k=rows.filter(r=>r.querySelector('input').checked).length; n.querySelector('.tu-n').textContent=k+' / 3개'; $('tu-save').disabled=!k; };
+    rows.forEach(r=>{ r.querySelector('input').onchange=count; const b=r.querySelector('.tu-edit'), q=r.querySelector('.tu-q');
+      b.onclick=()=>{ const open=q.isContentEditable; q.contentEditable=open?'false':'true'; b.textContent=open?'수정':'완료'; if(!open) q.focus(); }; });
+    $('tu-save').onclick=()=>{ items=Q.map((q,i)=>[rows[i].querySelector('.tu-q').textContent.trim()||q[0],q[1],q[2],q[3]]).filter((_,i)=>rows[i].querySelector('input').checked); pos=0; review(); };
+    tip($('tu-save'),2,'맞는지 보고 저장','틀린 글자는 수정에서 고쳐요');
+  }
+  function review(){
+    scene('review','<div class="tu-paper ni-paper"><span class="tu-badge">오늘 할 것</span><h3>새 학습 '+items.length+'개</h3><p>방금 넣은 연습 문제예요</p><button type="button" class="rv-start" id="tu-go">학습 시작 →</button></div>',true);
+    $('tu-go').onclick=solve; tip($('tu-go'),3,'매일 여기만 누르면 돼요','복습할 날은 앱이 정해 줘요');
+  }
+  function solve(){
+    const q=items[pos], n=scene('review','<div class="tu-paper ni-paper"><span class="tu-badge">연습 '+(pos+1)+' / '+items.length+'</span><p class="tu-ask"></p></div><div class="tu-opts">'+q[1].map((c,k)=>'<button type="button" data-k="'+k+'"><i>'+L[k]+'</i>'+c+'</button>').join('')+'</div><div class="tu-res" role="status"></div>',true);
+    n.querySelector('.tu-ask').textContent=q[0];
+    const bs=[...n.querySelectorAll('.tu-opts button')];
+    bs.forEach(b=>b.onclick=()=>{
+      const ok=+b.dataset.k===q[2]; bs.forEach(x=>{ x.disabled=true; }); bs[q[2]].classList.add('ok'); if(!ok) b.classList.add('no');
+      n.querySelector('.tu-res').innerHTML='<p><b>'+(ok?'맞았어요!':'괜찮아요, 틀린 문제는 다시 나와요')+'</b><br>'+q[3]+'</p><button type="button" class="ni-tape" id="tu-next">다음</button>';
+      $('tu-next').onclick=()=>{ pos++; done(); }; $('tu-next').focus({preventScroll:true}); $('tu-next').scrollIntoView({block:'nearest'});
+    });
+    bs[0].focus({preventScroll:true});
+  }
+  function done(){
     mark();
-    if(root){ root.remove(); root=null; }
-    window.removeEventListener('resize',place);
-    document.removeEventListener('keydown',onKey);
+    modal('<div class="tu-stamp">첫 장 완성!</div><h3 id="tu-h">이제 내 공책이에요</h3><p>연습 문제는 공책에 남지 않아요</p><div class="tu-go"><button type="button" class="ni-flag" id="tu-mine">내 자료 넣기</button><button type="button" class="ni-tape" id="tu-ways">넣는 방법 보기</button></div>');
+    $('tu-ways').onclick=()=>ways(0);
+    $('tu-mine').onclick=()=>{ end(); go('scaninput'); };
   }
-  function onKey(e){ if(e.key==='Escape') end(); else if(e.key==='Enter'||e.key==='ArrowRight'){ const n=root&&root.querySelector('.tut-next'); if(n) n.click(); } }
-  function start(force){
-    if(root) return;
-    if(!force && (seen() || editing() || (typeof betaToken==='function'&&!!betaToken()))) return;
-    steps=STEPS.filter(s=>vis(document.querySelector(s.sel)));
-    if(!steps.length) return;
-    root=document.createElement('div'); root.id='tut';
-    root.innerHTML='<div id="tut-shield"></div><div id="tut-hole"></div><div id="tut-card" role="dialog" aria-live="polite"></div>';
-    document.body.appendChild(root);
-    window.addEventListener('resize',place);
-    document.addEventListener('keydown',onKey);
-    show(0);
+  function menu(){
+    modal('<button type="button" class="tu-x tut-skip" aria-label="닫기">✕</button><h3 id="tu-h">무엇을 알아볼까요?</h3><div class="tu-menu"><button type="button" class="ni-tape" hidden></button>'
+      +[['1분 연습','넣고 저장하고 풀어 보기'],['넣는 방법 네 가지','사진 · 카메라 · 쓰기 · 붙여넣기'],['크레딧 아끼기','다른 AI에게 맡기고 붙여넣기']].map(x=>'<button type="button" class="tu-row"><b>'+x[0]+'</b><small>'+x[1]+'</small></button>').join('')+'</div>');
+    root.querySelectorAll('.tu-row').forEach((b,i)=>{ b.onclick=[put,()=>ways(0),ask][i]; });
+    root.querySelector('.tu-row').focus({preventScroll:true});
   }
+  const USE='<em class="tu-tag use">크레딧 써요</em>', FREE='<em class="tu-tag">크레딧 안 써요</em>';
+  // 넣기 첫 화면의 진짜 네 칸을 하나씩 짚는다
+  function ways(i){
+    const W=[['사진 · 파일','앨범 사진이나 PDF를 여러 장 골라요. AI가 읽고 문제 · 암기 · 요점으로 나눠 줘요.'+USE],
+      ['카메라','책을 바로 찍어요. 테두리를 맞추고 담으면 AI가 읽어요.'+USE],
+      ['직접 쓰기','문제 · 암기 · 요점을 하나씩 적어요. 몇 개만 넣을 때 편해요.'+FREE],
+      ['붙여넣기','글로 된 문제를 한꺼번에 넣어요. 다른 AI가 정리해 준 답도 여기에 넣어요.'+FREE]];
+    if(i===0){ clear(); on=true; go('scaninput'); }
+    const last=i===W.length-1;
+    tip(document.querySelectorAll('#ni-home .ni-tile')[i],i+1,W[i][0],W[i][1],last?ask:()=>ways(i+1),last?'크레딧 아끼는 법':'다음');
+  }
+  // 다른 AI에게 읽기를 맡기는 연습. 글은 진짜 주문서·진짜 형식 그대로 쓴다
+  function ask(){
+    on=true;
+    scene('scaninput','<h3 class="tu-h">다른 AI로 크레딧 아끼기</h3><div class="tu-vs"><span><b>노아노트가 읽으면</b>'+USE+'</span><span><b>다른 AI가 읽으면</b>'+FREE+'</span></div><div class="tu-paper ni-paper"><span class="tu-badge">AI 주문서</span><pre class="tu-pre"></pre><button type="button" class="ni-tape" id="tu-copy">주문서 복사</button></div>',true)
+      .querySelector('.tu-pre').textContent=niAskText('quiz').split('\n').slice(0,6).join('\n')+'\n…';
+    $('tu-copy').onclick=chat; tip($('tu-copy'),1,'주문서를 복사해요','노아노트가 읽을 수 있는 모양으로 답해 달라는 부탁 글이에요');
+  }
+  const answer=()=>Q.slice(0,2).map(q=>'파트: 문법\n문제: '+q[0]+'\n'+q[1].map((c,k)=>L[k]+': '+c).join('\n')+'\n정답: '+L[q[2]]+'\n해설: '+q[3]).join('\n---\n');
+  function chat(){
+    const n=scene('scaninput','<div class="tu-chat"><header>ChatGPT · Gemini · Claude</header><div class="tu-me"><span class="tu-pic">교재 사진</span><span>첨부한 자료에 있는 문제를 하나도 빠뜨리지 말고 옮겨 주세요…</span></div><button type="button" class="tu-send" id="tu-send">보내기</button></div>',true);
+    $('tu-send').onclick=()=>{
+      $('tu-send').remove();
+      const a=el('div','tu-ai','<pre class="tu-pre"></pre><button type="button" class="tu-send" id="tu-ans">답 복사</button>'); a.querySelector('pre').textContent=answer(); n.querySelector('.tu-chat').append(a);
+      $('tu-ans').onclick=paste; tip($('tu-ans'),3,'답을 통째로 복사해요','답이 중간에 끊기면 “계속”이라고 보내서 이어 받아요');
+    };
+    tip($('tu-send'),2,'사진이랑 같이 보내요','쓰던 AI 앱에 주문서를 붙여넣고, 교재 사진이나 PDF를 붙여요');
+  }
+  function paste(){
+    scene('scaninput','<h3 class="tu-h">붙여넣기</h3><div class="tu-paper ni-paper"><pre class="tu-pre tu-line"></pre><button type="button" class="ni-tape" id="tu-in">넣기</button></div>',true).querySelector('.tu-pre').textContent=answer();
+    $('tu-in').onclick=()=>{
+      mark();
+      modal('<div class="tu-stamp">크레딧 0</div><h3 id="tu-h">이렇게 넣으면 돼요</h3><p>AI가 틀릴 때도 있으니<br>넣은 뒤 한 번 훑어보세요</p><div class="tu-go"><button type="button" class="ni-flag tut-skip">닫기</button><button type="button" class="ni-tape" id="tu-real">진짜로 해 보기</button></div>');
+      $('tu-real').onclick=()=>{ end(); go('scaninput'); $('ni-go-paste').click(); $('ni-ask').scrollIntoView({block:'center'}); };
+    };
+    tip($('tu-in'),4,'붙여넣고 넣기','한꺼번에 들어가요. ---가 문제와 문제 사이를 나눠요');
+  }
+  // 초대받은 사람의 화면은 막지 않는다. 메모지로만 권한다
+  function slip(){
+    document.querySelectorAll('.tu-slip').forEach(n=>n.remove());
+    for(const [id,ref] of [['panel-review',$('rv-home')],['panel-scaninput',$('ni-home')]]){
+      const n=el('div','tu-slip','<b>처음이세요?</b><button type="button" class="ni-tape">1분 연습</button><button type="button" class="tu-x" aria-label="닫기">✕</button>');
+      n.querySelector('.ni-tape').onclick=put; n.querySelector('.tu-x').onclick=()=>{ mark(); clear(); };
+      if(id==='panel-review') ref.before(n); else ref.prepend(n);
+    }
+  }
+  function maybe(){
+    if(on) return;
+    if(seen()||!blank()){ document.querySelectorAll('.tu-slip').forEach(n=>n.remove()); return; }
+    if(tester()) slip(); else if(!busy()) welcome();
+  }
+  window.NoahTutorial={opened(){ if(on) end(); setTimeout(maybe,500); }, start(){ back=$('tut-help'); menu(); }, save(){ ask(); }};
   try{
-    const panel=document.getElementById('panel-scaninput');
-    const maybe=()=>{ if(!panel.classList.contains('active')){if(root)end();return;} if(!seen()&&!(typeof betaToken==='function'&&!!betaToken())) setTimeout(()=>{ if(panel.classList.contains('active')) start(false); },450); };
-    new MutationObserver(maybe).observe(panel,{attributes:true,attributeFilter:['class']});
-    document.getElementById('tut-help').addEventListener('click',()=>start(true));
-    maybe();
+    // 연습 밖의 버튼을 누르면 연습을 접고 그 버튼이 하던 일을 그대로 한다
+    document.addEventListener('click',e=>{
+      if(!on||moving||e.target.closest('#tut,.tu-scene')) return;
+      if(e.target.closest('button,a,label,summary,input,select')){ back=null; end(); }
+    },true);
+    // 첫 자료가 들어오면 메모지는 치운다
+    document.querySelectorAll('#panel-review,#panel-scaninput').forEach(p=>new MutationObserver(()=>{ if(!on&&document.querySelector('.tu-slip')) maybe(); }).observe(p,{attributes:true,attributeFilter:['class']}));
+    document.addEventListener('keydown',e=>{ if(on&&e.key==='Escape') end(); });
+    addEventListener('resize',place); addEventListener('scroll',place,{passive:true,capture:true});
+    $('tut-help').addEventListener('click',()=>window.NoahTutorial.start());
+    document.addEventListener('click',e=>{ const b=e.target.closest('[data-first-add]'); if(b) go('scaninput'); });
+    $('ni-ask-how').addEventListener('click',()=>{ if(!bulkBusy) ask(); });
   }catch(e){ console.warn('tutorial', e); }
 })();
 </script>

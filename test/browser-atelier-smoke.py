@@ -218,6 +218,8 @@ try:
                     assert page.locator('#nn-scan-title,.type-toggle:visible').count()==0
                     assert page.locator('#tut-help').is_visible()
                     assert page.locator('#ni-home .ni-tile:visible').count()==4
+                    assert page.locator('#tut').count()==0 # 자료가 있는 공책에는 저절로 뜨지 않는다
+                    page.locator('#tut-help').click()
                     page.locator('#tut .tut-skip').wait_for(state='visible')
                     page.locator('#tut .tut-skip').click()
                     assert page.locator('#tut').count()==0
