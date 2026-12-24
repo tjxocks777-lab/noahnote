@@ -770,6 +770,9 @@ async function timerPhoto(file,k){
 /* 아이폰 방해금지 (v20261224-V). 웹앱은 방해금지를 직접 켤 수 없어서, 사용자가 한 번 만들어 둔 단축어 두 개를 이름으로 불러 준다.
    켜 둔 기기에서만 타이머를 시작하고 끝낼 때 단축어 앱이 잠깐 열린다. */
 const HUSH_KEY='noah-note-hush',hushNames={on:'노아노트 집중 켜기',off:'노아노트 집중 끄기'};
+/* iOS 27 단축어 앱은 새 단축어를 열면 할 일을 글로 적게 하고 이름은 스스로 붙인다. 그 칸에 이름을 넣으면 '노아노트'라는 집중 모드를 찾다가 실패하므로,
+   만들 때는 할 일 문장을, 만든 뒤에는 이름을 따로 복사해 준다 (v20261225-N) */
+const hushAsk={on:'방해금지 모드 켜기',off:'방해금지 모드 끄기'};
 const hushCan=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 const hushOn=()=>{try{return hushCan()&&localStorage.getItem(HUSH_KEY)==='1';}catch(_){return false;}};
 const openLink=url=>{const a=document.createElement('a');a.href=url;document.body.append(a);a.click();a.remove();};
@@ -789,17 +792,20 @@ const hushHead=(when,sub)=>'<header><svg viewBox="0 0 170 104" aria-hidden="true
 /* 아이폰과 갤럭시 안내를 한 창에서 고른다. 지금 쓰는 폰 것이 먼저 나오고, 누르면 바로 되는 버튼은 아이폰에서만 보인다. */
 function hushSheet(kind=/Android/i.test(navigator.userAgent)?'droid':'ios'){
  const ios=kind==='ios',here=hushCan(),on=hushOn(),tab=(k,t)=>'<button type="button" class="dp-btn" data-sd="kind-'+k+'" aria-pressed="'+(k===kind)+'">'+t+'</button>';
- const make=(k,n,t)=>hushRow(n,'<mark>'+hushNames[k]+'</mark> 만들기',(here?'아래 버튼을 누르면 이름이 복사돼요. ':'단축어 앱에서 + 를 눌러요. ')+'‘집중 모드 설정’을 찾아 넣고, 방해금지 모드를 '+t+'으로 바꾼 뒤 '+(here?'이름을 붙여넣어요.':'이름을 위와 똑같이 적어요.'),here?dpBtn('make-'+k,'단축어 앱 열기','pen'):'');
- const steps=ios?make('on',1,'켬')+make('off',2,'끔')+(here?hushRow(3,'잘 되는지 보기','단축어 앱이 잠깐 열려요. 왼쪽 위 ◀ 를 누르면 돌아와요.',dpBtn('try','한번 켜 보기','play')):hushRow(3,'아이폰에서 <mark>같이 켜기</mark>','아이폰으로 NOAH NOTE를 열고, 이 창에서 ‘타이머와 같이 켜기’를 눌러요.')):
+ const make=(k,n)=>hushRow(n,'방해금지 <mark>'+(k==='on'?'켜는':'끄는')+' 단축어</mark> 만들기',
+  '새 단축어의 설명 칸에 <em>‘'+hushAsk[k]+'’</em>를 '+(here?'붙여넣고':'적고')+' 보내요. 집중 모드를 물으면 방해금지 모드를 골라요.',
+  (here?dpBtn('make-'+k,'문장 복사하고 만들기','pen'):'')+'<span>만들어지면 맨 위 이름을 눌러 <em>‘'+hushNames[k]+'’</em>로 똑같이 바꿔요.</span>'+(here?dpBtn('name-'+k,'이름 복사하고 바꾸기','pen'):''));
+ const steps=ios?make('on',1)+make('off',2)+(here?hushRow(3,'잘 되는지 보기','단축어 앱이 잠깐 열려요. 왼쪽 위 ◀ 를 누르면 돌아와요. 단축어를 찾을 수 없다고 나오면 이름이 똑같은지 봐 주세요.',dpBtn('try','한번 켜 보기','play')):hushRow(3,'아이폰에서 <mark>같이 켜기</mark>','아이폰으로 NOAH NOTE를 열고, 이 창에서 ‘타이머와 같이 켜기’를 눌러요.')):
   hushRow(1,'설정에서 <mark>모드 및 루틴</mark> 열기','아래쪽 ‘루틴’에서 + 를 눌러요.')+
   hushRow(2,'조건은 <mark>앱 실행</mark>','NOAH NOTE를 골라요. 목록에 없으면 브라우저 메뉴에서 이 앱을 먼저 설치해 주세요.')+
   hushRow(3,'실행은 <mark>방해 금지</mark> 켜기','저장하면 끝이에요.');
- const tips=ios?hushTip('타이머를 시작하면 켜지고, 끝내면 꺼져요.','종료 알림도 받으려면 설정의 방해금지 모드에서 NOAH NOTE를 허용해 주세요.'):hushTip('NOAH NOTE를 열어 둔 동안 켜지고, 나가면 원래대로 돌아가요.','종료 알림도 받으려면 방해 금지 예외에 NOAH NOTE를 넣어 주세요.');
+ const tips=ios?hushTip('타이머를 시작하면 켜지고, 끝내면 꺼져요.','새 단축어에 설명 칸이 없으면 ‘집중 모드 설정’을 찾아 넣고, 방해금지 모드를 켬이나 끔으로 바꿔 주세요.','종료 알림도 받으려면 설정의 방해금지 모드에서 NOAH NOTE를 허용해 주세요.'):hushTip('NOAH NOTE를 열어 둔 동안 켜지고, 나가면 원래대로 돌아가요.','종료 알림도 받으려면 방해 금지 예외에 NOAH NOTE를 넣어 주세요.');
  const acts=ios&&here?'<div class="dp-acts">'+dpBtn('flip',on?'이제 같이 켜지 않기':'타이머와 같이 켜기','check',on?'':'main')+'</div><button type="button" class="dp-quiet" data-sd="close">닫기</button>':'<div class="dp-acts">'+dpBtn('close','알겠어요','check','main')+'</div>';
  sheet('<section class="dp-hush">'+hushHead(ios?'타이머를 켜면':'앱을 열면',ios?'단축어를 한 번만 만들어 두면 돼요.':'루틴을 한 번만 만들어 두면 돼요.')+'<div class="kinds" role="group" aria-label="쓰는 폰">'+tab('ios','아이폰')+tab('droid','갤럭시')+'</div><ol>'+steps+'</ol>'+tips+acts+'</section>','방해금지 같이 켜기',a=>{
   if(a.startsWith('kind-')){const k=a.slice(5);if(k!==kind){hushSheet(k);document.querySelector('#dp-sheet [data-sd="'+a+'"]')?.focus({preventScroll:true});}return false;}
   if(a==='try'){hushRun('on');return false;}
-  if(a.startsWith('make-')){void navigator.clipboard?.writeText(hushNames[a.slice(5)]).catch(()=>showToast('이름을 복사하지 못했어요. 화면에 적힌 대로 적어 주세요.'));openLink('shortcuts://create-shortcut');return false;}
+  /* 이름을 바꿀 때는 방금 만든 단축어가 떠 있도록, 새로 만들지 않고 단축어 앱을 보던 화면 그대로 연다 */
+  if(/^(make|name)-/.test(a)){const naming=a.startsWith('name-'),k=a.slice(5);void navigator.clipboard?.writeText((naming?hushNames:hushAsk)[k]).catch(()=>showToast('복사하지 못했어요. 화면에 적힌 대로 적어 주세요.'));openLink(naming?'shortcuts://':'shortcuts://create-shortcut');return false;}
   if(a==='flip'){try{localStorage.setItem(HUSH_KEY,on?'0':'1');}catch(_){}showToast(on?'타이머만 켤게요.':'이제 타이머를 시작하면 방해금지도 같이 켜요.');if(timing)timerDraw(true);}
   return true;
  });

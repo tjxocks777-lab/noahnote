@@ -2009,6 +2009,7 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 .dp-hush ol>li>b{box-sizing:border-box;width:36px;height:36px;border:2.6px solid var(--dp-ink);border-radius:50%;background:var(--dp-base);box-shadow:3px 3px 0 var(--dp-gold);font:400 27px/32px var(--dp-title);text-align:center}
 .dp-hush ol strong{display:block;padding-top:3px;font:400 18px/1.55 var(--dp-text);-webkit-text-stroke:.35px currentColor}.dp-hush ol span{display:block;margin-top:2px;font-size:15px;line-height:1.5;color:var(--dp-soft)}
 #dp-sheet .dp-hush li .dp-btn{min-height:44px;margin-top:8px;padding:0 16px;font-size:16px}
+.dp-hush ol em{font-style:normal;color:var(--dp-ink);-webkit-text-stroke:.35px currentColor}.dp-hush ol .dp-btn+span{margin-top:12px}
 .dp-hush .tip{margin:0 0 14px;padding:12px 16px;background:var(--dp-dab);clip-path:var(--dp-shape);font-size:15px;line-height:1.5}.dp-hush .tip li{padding-left:14px;text-indent:-14px}.dp-hush .tip li:before{content:'· ';display:inline-block;width:14px;text-indent:0}.dp-hush .tip li+li{margin-top:4px}
 #dp-sheet.dp-look figure{margin:0 0 14px}#dp-sheet.dp-look figcaption{display:flex;align-items:center;justify-content:space-between;font-size:16px}#dp-sheet.dp-look figcaption{margin-top:8px}#dp-sheet.dp-look figcaption .dp-btn{min-height:44px;padding:0 14px;font-size:16px}#dp-sheet.dp-look img{display:block;width:100%;max-height:38dvh;object-fit:cover;background:var(--dp-dab)}#dp-sheet .dp-acts{display:flex;gap:8px;margin-bottom:8px}#dp-sheet .dp-acts .dp-btn{flex:1;width:auto}
 /* 지운 뒤 잠깐 뜨는 되돌리기 (v20261225-E) */

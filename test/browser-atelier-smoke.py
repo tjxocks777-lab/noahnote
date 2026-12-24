@@ -236,6 +236,13 @@ try:
                     timer=page.locator('#dp-timer');timer.wait_for()
                     assert timer.get_attribute('data-s')=='set'
                     assert timer.evaluate("e=>{const r=e.getBoundingClientRect();return Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2&&e.contains(document.elementFromPoint(innerWidth/2,4))}")
+                    # iOS 27 reads the text of a new shortcut as an instruction, so the copied text must be the task; the name is copied separately afterwards.
+                    if width==390:
+                        page.evaluate("""()=>{window.hushSeen=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{hushSeen.push(t)}}});addEventListener('click',e=>{const a=e.target.closest?.('a[href^="shortcuts:"]');if(a){e.preventDefault();hushSeen.push(a.href)}},true)}""")
+                        timer.locator('[data-sd=tm-hush]').click()
+                        for key in ['make-on','name-on','make-off','name-off']: page.locator(f'#dp-sheet [data-sd={key}]').click()
+                        assert page.evaluate('hushSeen')==['방해금지 모드 켜기','shortcuts://create-shortcut','노아노트 집중 켜기','shortcuts://','방해금지 모드 끄기','shortcuts://create-shortcut','노아노트 집중 끄기','shortcuts://']
+                        page.locator('#dp-sheet [data-sd=close]').click()
                     timer.locator('.e0').click()
                     page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='run'")
                     assert page.evaluate("JSON.parse(localStorage.getItem('noah-ark-focus-v1')).running")
