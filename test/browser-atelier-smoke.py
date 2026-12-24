@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+import base64
 import os, shutil
 root = Path(__file__).resolve().parents[1]
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root)))
@@ -221,13 +222,43 @@ try:
                     assert '15분' in diary.locator('.dp-grid>small').inner_text()
                     # The timer button opens a timer that really starts, and leaves no record when discarded.
                     diary.locator('[data-sd=planner-timer]').click()
-                    page.locator('#ark-focus-toggle').click()
-                    page.locator('#ark-focus-finish').wait_for()
+                    timer=page.locator('#dp-timer');timer.wait_for()
+                    assert timer.get_attribute('data-s')=='set'
+                    assert timer.evaluate("e=>{const r=e.getBoundingClientRect();return Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2&&e.contains(document.elementFromPoint(innerWidth/2,4))}")
+                    timer.locator('.e0').click()
+                    page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='run'")
                     assert page.evaluate("JSON.parse(localStorage.getItem('noah-ark-focus-v1')).running")
-                    page.evaluate("localStorage.removeItem('noah-ark-focus-v1');dispatchEvent(new StorageEvent('storage',{key:'noah-ark-focus-v1'}))")
-                    page.keyboard.press('Escape')
-                    page.wait_for_function("!document.querySelector('#ark-focus-scene')?.getClientRects().length")
+                    # Under a minute there is nothing to record: it asks, and discarding leaves no trace.
+                    timer.locator('.e0').click()
+                    page.locator('#confirm-modal-yes').click()
+                    page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='set'")
+                    assert page.evaluate("localStorage.getItem('noah-ark-focus-v1')") is None
                     assert page.evaluate('Object.keys(data.arkFocus).length')==2
+                    # Start with a photo, let the time run out, go on for ten more minutes, finish with a photo.
+                    photo={'name':'a.png','mimeType':'image/png','buffer':base64.b64decode(page.evaluate("(()=>{const c=document.createElement('canvas');c.width=c.height=40;c.getContext('2d').fillRect(5,5,20,20);return c.toDataURL().split(',')[1]})()"))}
+                    with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
+                    chooser.value.set_files(photo)
+                    page.wait_for_function("JSON.parse(localStorage.getItem('noah-ark-focus-v1'))?.shots?.length===1")
+                    assert not timer.locator('.tm-mid').is_visible()
+                    page.evaluate("Ark.timer.pause();(()=>{const k='noah-ark-focus-v1',t=JSON.parse(localStorage.getItem(k)),n=Date.now();t.elapsed=t.duration;t.spans=[[n-t.duration,n]];localStorage.setItem(k,JSON.stringify(t));dispatchEvent(new StorageEvent('storage',{key:k}))})()")
+                    page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='done'")
+                    planned=page.evaluate('Ark.timer.get().duration/60000')
+                    timer.locator('.tm-mid').dispatch_event('click')
+                    page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='run'")
+                    assert page.evaluate('Ark.timer.get().duration/60000')==planned+10
+                    with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
+                    chooser.value.set_files(photo)
+                    page.wait_for_function("!document.querySelector('.dp-shield,.dp-fly,#dp-timer')&&document.querySelectorAll('.dp-shots img[src]').length===2",timeout=30000)
+                    made=page.evaluate("Object.entries(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.arkFocus).find(([k])=>k!=='old'&&k!=='timed')")
+                    assert made[1]['minutes']==planned and [x['k'] for x in made[1]['att']]==['start','end']
+                    assert set(x['id'] for x in made[1]['att'])<=set(page.evaluate('ArkHarborCore.attachmentRefs(allSubjects)'))
+                    assert diary.locator('[data-run="'+made[0]+'"]').count()>=1
+                    assert page.evaluate("localStorage.getItem('noah-ark-focus-v1')") is None
+                    assert page.evaluate("(t=>data.studyDiary['day:'+todayStr()].tasks.find(x=>x.title===t).done)",made[1]['title'])
+                    # Put the page back for the checks below.
+                    page.evaluate("([id,title])=>{delete data.arkFocus[id];data.studyDiary['day:'+todayStr()].tasks.find(x=>x.title===title).done=false;data={...data};allSubjects[currentSubject]=data;return saveData().then(()=>NoahDiary.render())}",[made[0],made[1]['title']])
+                    page.wait_for_timeout(1500)
+                    if page.locator('#dp-sheet').count():page.locator('#dp-sheet [data-sd=keep]').click()
                     # A start time chosen on a task becomes a diary event; the alarm stays off until the user turns it on.
                     sent=[]
                     page.on('request',lambda r:sent.append(r.url) if '/api/alarm' in r.url else None)

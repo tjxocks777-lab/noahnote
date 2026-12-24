@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const C=createRequire(import.meta.url)('../ark-core.js');
 const ark=read('ark.js');
-const focusSpans=new Function('C',ark.slice(ark.indexOf('function focusSpans('),ark.indexOf('function focus(){'))+';return focusSpans;')(C);
+const focusSpans=new Function('C',ark.slice(ark.indexOf('function focusSpans('),ark.indexOf('function focus('))+';return focusSpans;')(C);
 const src=read('noah-atelier.js').split('/* Study diary —')[1];
 const code=src.slice(src.indexOf('const modes='),src.indexOf('function decorateHtml'));
 const day='2026-12-24',at=(h,m=0)=>new Date(2026,11,24,h,m).getTime();
@@ -35,4 +35,12 @@ test('each subject keeps one pen, and drawing never edits the record',()=>{
  const html=a.plannerView(v);assert.ok(!html.includes('<b>정리'));assert.match(html,/class="plan"/);assert.equal(JSON.stringify([v,data]),before);
  assert.match(a.plannerView({}),/dp-ask/);assert.doesNotMatch(a.plannerView({memo:'예전 회고'}),/dp-ask/);
  assert.match(a.plannerView({tasks:[{id:'1',title:'끝',done:true}]}),/dp-finish/);
+});
+
+test('an eight-hour session counts everywhere, and its photos are backed up and synced like other attachments',()=>{
+ const H=createRequire(import.meta.url)('../ark-harbor-core.js'),book={arkFocus:{x:{day,minutes:480,title:'동사 · 정리',spans:[[at(9),at(17)]],att:[{id:'p1',ar:1,k:'start',at:at(9)},{id:'p2',ar:1,k:'end',at:at(17)}]}}};
+ assert.equal(C.focusStats(book).minutes,480);assert.equal(H.calendar({T:book},day).at(-1).focus,480);
+ assert.deepEqual(H.attachmentRefs({T:book}),['p1','p2']);
+ const html=api({...book,studyDiary:{}}).plannerView({tasks:[{id:'1',title:'동사 · 정리'}],noShots:['p2']});
+ assert.match(html,/data-shot="p1"/);assert.doesNotMatch(html,/data-shot="p2"/);
 });

@@ -6,8 +6,8 @@ import {onRequest,StudyAlarm} from '../functions/api/alarm.js';
 import {b64u} from '../functions/_lib/webpush.js';
 import {makeKV} from './fake-kv.mjs';
 const src=readFileSync(new URL('../noah-atelier.js',import.meta.url),'utf8').split('/* Study diary —')[1];
-const code=src.slice(src.indexOf('const modes='),src.indexOf('function decorateHtml'));
-const client=data=>new Function('data','todayStr','jrHas','noteHasVisual','localStorage',code+';return {alarmItems,setTaskTime:(id,t)=>{owner=data;selected="2026-12-24";setTaskTime(id,t);return page().value;}};')(data,()=>'2026-12-24',()=>false,()=>false,{getItem:()=>null,setItem(){}});
+const code=src.slice(src.indexOf('const modes='),src.indexOf('function decorateHtml'))+src.slice(src.indexOf('/* 미룬 계획 묻기'),src.indexOf('/* ── 탁상시계 타이머')).replace(/setInterval/g,'void ');
+const client=data=>new Function('data','todayStr','jrHas','noteHasVisual','localStorage','const currentSubject="T";'+code+';return {alarmItems,lateItems,moveTask:(id,to)=>{owner=data;selected="2026-12-24";drafts=new Map();const t=plannerTasks(record("day",selected)).find(x=>x.id===id);return [moveTask(t,to),d=>record("day",d)];},setTaskTime:(id,t)=>{owner=data;selected="2026-12-24";setTaskTime(id,t);return page().value;}};')(data,()=>'2026-12-24',()=>false,()=>false,{getItem:()=>null,setItem(){}});
 const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
 const sub={endpoint:'https://fcm.googleapis.com/fcm/send/a',keys:{p256dh:b64u(await crypto.subtle.exportKey('raw',kp.publicKey)),auth:b64u(crypto.getRandomValues(new Uint8Array(16)))}};
 function rig(){
@@ -53,4 +53,28 @@ test('a time on a task is written as one event, moved in place, and can be remov
  let v=c.setTaskTime('1','10:00');assert.equal(v.events.length,1);assert.equal(v.events[0].duration,40);const id=v.events[0].id;
  v=c.setTaskTime('1','11:30');assert.deepEqual(v.events.map(e=>[e.id,e.time]),[[id,'11:30']]);
  v=c.setTaskTime('1','');assert.equal(v.events.length,0);
+});
+
+test('a reminder says why it came: start, still not started, or time is up',async()=>{
+ const r=rig(),T=Date.now();
+ await r.call({action:'set',sub,items:[{at:T+60000,text:'가',kind:'late'},{at:T+120000,text:'나',kind:'end'},{at:T+180000,text:'다',kind:'<b>'}]});
+ assert.deepEqual(r.get().storage.m.get('rec').items.map(x=>x.kind),['late','end',undefined]);
+});
+test('a plan is called late 15 minutes after its start, unless it was begun or finished',()=>{
+ const t=(h,m=0)=>new Date(2026,11,24,h,m).getTime(),tasks=[{id:'1',title:'가 · 하나',done:false},{id:'2',title:'나',done:true},{id:'3',title:'다'}],events=[{id:'a',title:'가 · 하나',time:'11:00'},{id:'b',title:'나',time:'12:00'},{id:'c',title:'다',time:'13:00'},{id:'d',title:'할 일 없는 일정',time:'14:00'}];
+ const c=client({studyDiary:{'day:2026-12-24':{tasks,events}},arkFocus:{x:{day:'2026-12-24',minutes:5,title:'다'}}});
+ assert.deepEqual(c.lateItems(t(11,5)),[{at:t(11,15),text:'11:00 가 하나'}]);assert.deepEqual(c.lateItems(t(11,16)),[]);
+});
+test('putting a plan off pushes only what it now overlaps, and tomorrow moves the task whole',()=>{
+ const now=Date.now;Date.now=()=>new Date(2026,11,24,10,30).getTime();
+ try{
+  const mk=()=>client({studyDiary:{'day:2026-12-24':{memo:'그대로',tasks:[{id:'1',title:'가'},{id:'2',title:'나'},{id:'3',title:'다'}],events:[{id:'a',title:'가',time:'23:00',duration:30},{id:'b',title:'나',time:'23:20',duration:20},{id:'c',title:'다',time:'08:00',duration:60},{id:'z',title:'약속',time:'23:10',duration:30}]}}});
+  let [moved,at]=mk().moveTask('3',22*60+30);assert.deepEqual(moved,[]);
+  assert.deepEqual(at('2026-12-24').events.map(e=>[e.title,e.time]).sort(),[['가','23:00'],['나','23:20'],['다','22:30'],['약속','23:10']].sort());
+  [moved,at]=mk().moveTask('3',22*60);assert.deepEqual(moved,[]);
+  [moved,at]=mk().moveTask('3',22*60+10);assert.deepEqual(moved,[{title:'가',at:1395}]);
+  [moved,at]=mk().moveTask('1',null);const a=at('2026-12-24'),b=at('2026-12-25');
+  assert.deepEqual(a.tasks.map(x=>x.id),['2','3']);assert.ok(!a.events.some(e=>e.title==='가'));assert.equal(a.memo,'그대로');
+  assert.deepEqual(b.tasks.map(x=>[x.title,x.done]),[['가',false]]);assert.deepEqual(b.events.map(e=>[e.title,e.time,e.duration]),[['가','23:00',30]]);
+ }finally{Date.now=now;}
 });

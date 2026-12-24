@@ -136,32 +136,36 @@ function oldJournal(){const entry=data.journal?.[selected],has=jrHas(entry);if(!
 /* 과목마다 형광펜 한 자루 (v20261224-Q) */
 const pens=['#ffb8a9','#a5dfbb','#a9cffa','#ffdf85','#cbbcf4','#9ddedb','#f8b6d0','#ffcd94'];
 /* 플래너 버튼 (v20261224-S): 형광펜 자국 위에 작은 그림과 말. 주된 버튼은 'main'. */
-const dpIcons={play:'<path d="M7 4.5v15l12-7.5z"/>',check:'<path d="m4.5 12.5 5 5 10-11"/>',pen:'<path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19zM14 6.500l3.500 3.500"/>',plan:'<path d="M4 6h10M4 12h7M4 18h5M18.500 9v9m-4.500-4.500h9"/>',photo:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>'};
+const dpIcons={play:'<path d="M7 4.5v15l12-7.5z"/>',check:'<path d="m4.5 12.5 5 5 10-11"/>',pen:'<path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19zM14 6.500l3.500 3.500"/>',plan:'<path d="M4 6h10M4 12h7M4 18h5M18.500 9v9m-4.500-4.500h9"/>',photo:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>',later:'<path d="M12 7v5l3.500 2M4.500 12a7.500 7.500 0 1 0 2.500-5.600M4 4v4h4"/>',back:'<path d="m14.500 5-7 7 7 7"/>'};
 const dpBtn=(action,label,icon,cls='',extra='')=>'<button type="button" class="dp-btn '+cls+'" data-sd="'+action+'" '+extra+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+dpIcons[icon]+'</svg>'+E(label)+'</button>';
-let plannerWrite=null,justDone=null;const plannerOpen=new Set();
+let plannerWrite=null,justDone=null,timing=false,landing=false;const plannerOpen=new Set();
 const subjectOf=title=>String(title||'').split(' · ')[0].trim();
 /* 과목 색: 공책에 처음 나온 순서대로 하나씩. 공책에 없는 이름은 글자로 정해서 어느 날에 봐도 같다. */
 function subjectPens(){const names=[...new Set([...array(data.questions),...array(data.notes)].map(x=>x?.part).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()))];return new Map(names.map((n,i)=>[n,pens[i%pens.length]]));}
 function penOf(title,map=subjectPens()){const n=subjectOf(title);return map.get(n)||pens[[...n].reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,7)%pens.length];}
 const spanText=n=>n>=60?Math.floor(n/60)+'시간'+(n%60?' '+n%60+'분':''):n+'분';
 /* 집중 타이머가 남긴 시작·끝 시각. 시각 없이 분만 남은 예전 기록은 합계에만 넣는다. */
-function studySpans(d){const from=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).getTime();return Object.values(data.arkFocus||{}).flatMap(x=>array(x?.spans)).filter(x=>Array.isArray(x)&&Number.isFinite(x[0])&&Number.isFinite(x[1])).map(([a,b])=>[Math.max(0,(a-from)/60000),Math.min(1440,(b-from)/60000)]).filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0]);}
-function plannerTasks(v){const map=subjectPens(),ev=effectiveEvents(selected,v);return array(v.tasks).map(t=>{t={...t,title:String(t.title??'')};const e=ev.find(x=>x.title===t.title&&Number.isFinite(timeMins(x.time))),start=e?timeMins(e.time):NaN;return {...t,start,end:start+(Number(e?.duration)||60),pen:penOf(t.title,map)};});}
+function studyRuns(d){const from=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).getTime();return Object.entries(data.arkFocus||{}).flatMap(([id,r])=>array(r?.spans).filter(x=>Array.isArray(x)&&Number.isFinite(x[0])&&Number.isFinite(x[1])).map(([a,b])=>({id,title:text(r.title,180),a:Math.max(0,(a-from)/60000),b:Math.min(1440,(b-from)/60000)}))).filter(x=>x.b>x.a).sort((x,y)=>x.a-y.a);}
+const studySpans=d=>studyRuns(d).map(x=>[x.a,x.b]);
+function plannerTasks(v,d=selected){const map=subjectPens(),ev=effectiveEvents(d,v);return array(v.tasks).map(t=>{t={...t,title:String(t.title??'')};const e=ev.find(x=>x.title===t.title&&Number.isFinite(timeMins(x.time))),start=e?timeMins(e.time):NaN;return {...t,start,end:start+(Number(e?.duration)||60),pen:penOf(t.title,map)};});}
 const plannerEmpty=(v,s)=>!array(v.tasks).length&&!array(v.events).some(e=>!e.routineSkip)&&!linkedEvents(selected).length&&!s.minutes&&!String(v.goal||'').trim()&&!String(v.memo||'').trim()&&!Number(v.minutes)&&!Number(v.mood)&&!jrHas(data.journal?.[selected]);
 function plannerNow(v){
  const left=plannerTasks(v).filter(t=>!t.done),today=selected===todayStr();if(!left.length)return '';
  const d=new Date(),n=today?d.getHours()*60+d.getMinutes():-1,timed=left.filter(t=>Number.isFinite(t.start)).sort((a,b)=>a.start-b.start);
  const on=timed.find(t=>t.start<=n&&n<t.end),next=timed.find(t=>t.start>n),t=on||next||left.find(t=>!Number.isFinite(t.start))||timed[0];
  const past=selected<todayStr(),label=past?'못 끝낸 것':!today?'처음 할 것':on||!Number.isFinite(t.start)?'지금 할 것':next?'다음 할 것':'아직 남은 것';
- const [subject,...rest]=String(t.title).split(' · ');
- return '<section class="dp-now" style="--pen:'+t.pen+'">'+'<small>'+label+'</small><strong>'+E(rest.length?rest.join(' · '):subject)+'</strong><p>'+(rest.length?'<b>'+E(subject)+'</b>':'')+(Number.isFinite(t.start)?'<span>'+clock(t.start)+' – '+clock(Math.min(1439,t.end))+'</span>':'')+'</p><div class="dp-acts">'+(today?dpBtn('planner-timer','타이머 열기','play','main'):'')+dpBtn('planner-done','다 했어요','check','','data-id="'+E(t.id)+'"')+'</div></section>';
+ const run=today&&globalThis.Ark?.timer?.get(),mine=run&&run.subject===book,late=today&&!mine&&Number.isFinite(t.start)&&t.start<n-5;
+ return '<section class="dp-now" style="--pen:'+t.pen+'">'+dpSign(label,goalText(t.title),Number.isFinite(t.start)?clock(t.start)+' – '+clock(Math.min(1439,t.end)):'')+'<div class="dp-acts">'+(today?dpBtn('planner-timer',mine?'타이머 보기':'타이머 열기','play','main','data-id="'+E(t.id)+'"'):'')+dpBtn('planner-done','다 했어요','check','','data-id="'+E(t.id)+'"')+(late?dpBtn('planner-late','미루기','later','','data-id="'+E(t.id)+'"'):'')+'</div></section>';
 }
+/* 목표 팻말: 못에 끈으로 걸어 둔다. 일간 화면의 '지금 할 것'과 타이머가 같은 팻말을 쓴다 (v20261224-T) */
+const goalText=title=>String(title||'').split(' · ').join(' ');
+const dpSign=(label,title,sub='')=>'<div class="dp-sign"><svg viewBox="0 0 100 47" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 47L50 1L100 47"/></svg><i></i><small>'+E(label)+'</small><strong>'+E(title)+'</strong>'+(sub?'<p>'+E(sub)+'</p>':'')+'</div>';
 function plannerGrid(v,s){
  const map=subjectPens(),plans=effectiveEvents(selected,v).filter(e=>Number.isFinite(timeMins(e.time))).map(e=>({title:e.title,a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+Math.max(10,Number(e.duration)||60)),pen:e.routineId&&/^#[0-9a-f]{6}$/i.test(e.color||'')?'color-mix(in srgb,'+e.color+' 65%,#6b675c)':penOf(e.title,map)})).sort((a,b)=>a.a-b.a);
- const spans=studySpans(selected).map(([a,b])=>({a,b,pen:plans.map(p=>[Math.min(b,p.b)-Math.max(a,p.a),p.pen]).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0])[0]?.[1]||'#77746a'}));
+ const spans=studyRuns(selected).map(({a,b,id,title})=>({a,b,id,pen:title?penOf(title,map):plans.map(p=>[Math.min(b,p.b)-Math.max(a,p.a),p.pen]).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0])[0]?.[1]||'#77746a'}));
  const all=[...plans,...spans];let from=all.length?Math.floor(Math.min(...all.map(x=>x.a))/60):9,to=all.length?Math.ceil(Math.max(...all.map(x=>x.b))/60):15;
  while(to-from<6){if(to<24)to++;else from--;}
- const cut=(x,h,cls)=>{const a=Math.max(x.a,h*60),b=Math.min(x.b,h*60+60);return b>a?'<i class="'+cls+'" style="--pen:'+x.pen+';left:'+((a-h*60)/60*100).toFixed(2)+'%;width:'+((b-a)/60*100).toFixed(2)+'%"></i>':'';};
+ const cut=(x,h,cls)=>{const a=Math.max(x.a,h*60),b=Math.min(x.b,h*60+60);return b>a?'<i class="'+cls+'"'+(x.id?' data-run="'+E(x.id)+'"':'')+' style="--pen:'+x.pen+';left:'+((a-h*60)/60*100).toFixed(2)+'%;width:'+((b-a)/60*100).toFixed(2)+'%"></i>':'';};
  const known=Math.round(spans.reduce((n,x)=>n+x.b-x.a,0)),label='10분 표. 계획 '+(plans.map(p=>clock(p.a)+' '+p.title).join(', ')||'없음')+'. 공부한 시간 '+spanText(s.minutes)+'.';
  /* 이름은 계획마다 한 번, 가장 넓은 칸에 적는다 */
  const names=plans.map(x=>{let at=-1,w=0;for(let h=from;h<to;h++){const n=Math.min(x.b,h*60+60)-Math.max(x.a,h*60);if(n>w){w=n;at=h;}}return {...x,at,w};});
@@ -172,6 +176,13 @@ function plannerGrid(v,s){
 function plannerList(v){const list=plannerTasks(v);return '<section class="dp-list"><div class="dp-head"><h3>할 일</h3>'+(list.length?'<span>'+list.length+'개 중 '+list.filter(t=>t.done).length+'개 끝</span>':'')+'</div>'+list.map(t=>'<div class="sd-task" style="--pen:'+t.pen+'"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span><span class="'+(t.done?'done':'')+(t.id===justDone?.id&&Date.now()-justDone.at<600?' fresh" style="animation-delay:-'+(Date.now()-justDone.at)+'ms':'')+'">'+(t.title.includes(' · ')?'<b>'+E(subjectOf(t.title))+'</b>'+E(t.title.split(' · ').slice(1).join(' · ')):E(t.title))+'</span></span></label>'+'<label class="dp-time'+(Number.isFinite(t.start)?'':' none')+'"><span>'+(Number.isFinite(t.start)?clock(t.start):'시각')+'</span><input type="time" data-task-time="'+E(t.id)+'" aria-label="'+E(t.title)+' 시작 시각" value="'+(Number.isFinite(t.start)?clock(t.start):'')+'"></label>'+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="할 일 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
 /* 필름에는 이날 일지에 이미 넣어 둔 사진·손글씨만 건다. 없으면 필름도 없다. */
 function plannerFilm(){const j=data.journal?.[selected],visual=!!j&&noteHasVisual(j),words=String(j?.text||'').trim(),can=selected<=todayStr();if(!visual&&!words)return can?'<div class="dp-photo">'+dpBtn('legacy-edit','사진·손글씨 남기기','photo')+'</div>':'';return '<section class="sd-old-journal dp-keep">'+(visual?'<h3>'+(selected===todayStr()?'오늘의 필름':'이날의 필름')+'</h3><div class="dp-film"><div class="nv" data-jd="'+selected+'"></div></div>':'<h3>기록</h3>')+(words?'<div class="sd-old-text">'+E(j.text)+'</div>':'')+(can?dpBtn('legacy-edit','기록 편집','pen'):'')+'</section>';}
+/* 오늘의 사진: 타이머를 시작하고 끝낼 때 찍은 인증샷. 공부 기록에 함께 저장되고, 뺀 것은 그날 쪽의 noShots 에 적는다. */
+function dayShots(d,v=record('day',d)){const off=new Set(array(v.noShots));return Object.entries(data.arkFocus||{}).filter(([,r])=>r?.day===d).flatMap(([run,r])=>array(r.att).filter(a=>a&&typeof a.id==='string'&&!off.has(a.id)).map(a=>({...a,run,title:text(r.title,180)}))).sort((a,b)=>(a.at||0)-(b.at||0));}
+const hm=ms=>{const d=new Date(ms);return clock(d.getHours()*60+d.getMinutes());};
+const shotLabel=a=>(Number.isFinite(a.at)?hm(a.at)+' ':'')+(a.k==='end'?'끝':'시작');
+function plannerShots(v){const list=dayShots(selected,v);return list.length?'<section class="dp-keep dp-shots"><h3>'+(selected===todayStr()?'오늘의 사진':'이날의 사진')+'</h3><div>'+list.map(a=>'<button type="button" data-sd="shot" data-id="'+E(a.id)+'" aria-label="'+E(goalText(a.title)+' '+shotLabel(a))+' 사진 크게 보기"><img alt="" data-shot="'+E(a.id)+'"><span>'+E(shotLabel(a))+'</span></button>').join('')+'</div></section>':'';}
+function hydrateShots(root){root.querySelectorAll('img[data-shot]').forEach(img=>attUrl({id:img.dataset.shot}).then(u=>{if(u)img.src=u;else img.parentElement.classList.add('gone');}));}
+function shotOpen(id){const a=dayShots(selected).find(x=>x.id===id);if(!a)return;const d=sheet('<img alt="'+E(shotLabel(a))+' 인증샷" data-shot="'+E(id)+'"><p>'+E([goalText(a.title),shotLabel(a)].filter(Boolean).join(' · '))+'</p><div class="dp-acts">'+dpBtn('close','닫기','check','main')+dpBtn('drop','일지에서 빼기','later')+'</div>','사진 크게 보기',k=>{if(k==='drop'){change(v=>v.noShots=[...array(v.noShots),id]);render();void save();}return true;});d.classList.add('dp-look');hydrateShots(d);}
 const plannerFold=(id,label,html)=>'<details class="dp-fold" data-fold="'+id+'" '+(plannerOpen.has(id)?'open':'')+'><summary>'+label+'</summary>'+html+'</details>';
 /* 공부 시작 알람 (v20261224-R). 이 기기에만 켜진다. 앞으로 7일의 시작 시각을 서버에 맡기고, 서버가 그 시각에 푸시로 알린다.
    공책마다 따로 모아 두었다가 합쳐 보내서, 다른 공책을 열어도 먼저 정한 알람이 사라지지 않는다. */
@@ -186,13 +197,22 @@ function alarmItems(now=Date.now()){
    const at=date(d).setHours(0,m,0,0);if(at<=now)continue;const x=out.get(at)||{start:at,titles:[]};x.titles.push(text(String(e.title??''),40));out.set(at,x);}}
  return [...out.values()].sort((a,b)=>a.start-b.start).slice(0,40);
 }
+/* 시작 시각에서 15분이 지나도 그대로면 한 번 더 알린다. 이미 시작했거나 끝낸 것은 뺀다. (v20261224-T) */
+function lateItems(now=Date.now()){
+ const out=[],busy=timerEnd()[0]?.at||0;
+ for(let i=0;i<7;i++){const d=shift(todayStr(),i),v=record('day',d);for(const t of plannerTasks(v,d)){if(t.done||!Number.isFinite(t.start)||begun(t,d))continue;const at=date(d).setHours(0,t.start+15,0,0);if(at>now&&at>busy)out.push({at,text:clock(t.start)+' '+text(goalText(t.title),60)});}}
+ return out.sort((a,b)=>a.at-b.at).slice(0,20);
+}
+function timerEnd(){const t=globalThis.Ark?.timer?.get();return t?.running?[{at:Date.now()+window.Ark.timer.left(),text:t.task?.title?text(goalText(t.task.title),60)+', 이제 끝내고 기록해요':'이제 끝내고 기록해요',kind:'end'}]:[];}
+/* 오늘 이 일을 이미 타이머로 시작했는지 */
+function begun(t,d=todayStr()){const run=globalThis.Ark?.timer?.get();return (run?.subject===currentSubject&&run.task?.id===t.id)||Object.values(data.arkFocus||{}).some(r=>r?.day===d&&r.title===t.title);}
 async function alarmSync(){
  const s=alarmState();if(!s.on||!currentSubject)return;if(alarmBusy){alarmAgain=true;return;}
  alarmBusy=true;
  try{
   const known=typeof allSubjects==='object'&&allSubjects?new Set([...Object.keys(allSubjects),currentSubject]):null;
-  s.books[currentSubject]=alarmItems();for(const k of Object.keys(s.books))if(known&&!known.has(k))delete s.books[k];
-  const now=Date.now(),lead=Number(s.lead)||0,items=Object.values(s.books).flat().map(x=>({at:x.start-lead*60000,text:clock(new Date(x.start).getHours()*60+new Date(x.start).getMinutes())+' '+x.titles.join(', ')})).filter(x=>x.at>now).sort((a,b)=>a.at-b.at).slice(0,60);
+  s.late={...s.late};s.books[currentSubject]=alarmItems();s.late[currentSubject]=lateItems();for(const m of [s.books,s.late])for(const k of Object.keys(m))if(known&&!known.has(k))delete m[k];
+  const now=Date.now(),lead=Number(s.lead)||0,items=Object.values(s.books).flat().map(x=>({at:x.start-lead*60000,text:clock(new Date(x.start).getHours()*60+new Date(x.start).getMinutes())+' '+x.titles.join(', ')})).concat(Object.values(s.late).flat().map(x=>({...x,kind:'late'})),timerEnd()).filter(x=>x.at>now).sort((a,b)=>a.at-b.at).slice(0,60);
   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
   if(!sub||Notification.permission!=='granted'){alarmStore({...s,on:false,sent:''});alarmNote='폰에서 알림이 꺼져 있어서 알람도 꺼졌어요.';return;}
   const sent=JSON.stringify([sub.endpoint,items]);if(sent===s.sent)return;
@@ -204,7 +224,7 @@ async function alarmSync(){
 }
 async function alarmToggle(){
  const s=alarmState();alarmNote='';
- if(s.on){alarmStore({...s,on:false,books:{},sent:''});render();try{const r=await fetch('/api/alarm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'off',id:pushId()})});if(!r.ok)throw new Error();}catch(_){alarmStore({...alarmState(),on:true});alarmNote='알람을 끄지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';render();}return;}
+ if(s.on){alarmStore({...s,on:false,books:{},late:{},sent:''});render();try{const r=await fetch('/api/alarm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'off',id:pushId()})});if(!r.ok)throw new Error();}catch(_){alarmStore({...alarmState(),on:true});alarmNote='알람을 끄지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';render();}return;}
  try{await pushSubscribe();alarmStore({...s,on:true,sent:''});render();await alarmSync();}
  catch(e){alarmNote=e?.message||'알람을 켜지 못했어요.';render();}
 }
@@ -231,7 +251,7 @@ function plannerView(v,s,time,extra){
  const list=array(v.tasks),finished=list.length>0&&list.every(t=>t.done),memo=String(v.memo||'');
  const head=finished?'<section class="dp-finish"><strong>'+(today?'오늘':'이날')+' 할 일, <span>다 했어요</span></strong><p><span>할 일 '+list.length+'개</span>'+(s.minutes?'<span>공부 '+spanText(s.minutes)+'</span>':'')+(s.done?'<span>복습 '+s.done+'문제</span>':'')+'</p></section>':plannerNow(v);
  const links=linkedEvents(selected);
- return (links.length?'<p class="dp-links">'+links.map(x=>'<span>'+E(x.title)+'</span>').join('')+'</p>':'')+head+plannerGrid(v,s)+plannerList(v)+(past?'':alarmRow(v))+plannerFilm()+
+ return (links.length?'<p class="dp-links">'+links.map(x=>'<span>'+E(x.title)+'</span>').join('')+'</p>':'')+head+plannerGrid(v,s)+plannerList(v)+plannerShots(v)+(past?'':alarmRow(v))+plannerFilm()+
  '<label class="dp-line"><span>'+(today?'오늘':'이날')+' 한 줄 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea></label>'+
  plannerFold('time','시간표 · 루틴 고치기',time)+plannerFold('more','우선순위 · 목표 시간 · 만족도',extra);
 }
@@ -335,14 +355,15 @@ function diaryCustomizer(v,l){return !layoutPicker?'':'<section class="sd-custom
 /* 제목은 펜글씨(나눔손글씨 펜), 본문은 고운돋움. 일간 플래너를 처음 열 때만 받는다. 못 받으면 원래 글씨로 보인다. */
 function plannerFonts(){if(document.getElementById('dp-fonts'))return;const l=document.createElement('link');l.id='dp-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap';document.head.append(l);}
 function render(){
- if(!host||!host.isConnected)return;
+ if(!host||!host.isConnected||landing)return;
+ if(timing){timerView();return;}
  if(planner())plannerFonts();
  legacy.hidden=true;legacy.style.display='none';
  const plan=planner();let header=(plan?'<div class="dp-top">'+diaryTools():'')+'<div class="sd-nav" role="group" aria-label="일지 속지">'+['day','week','month'].map(k=>btn('mode',modes[k][0][0],mode===k?'active':'','data-id="'+k+'" aria-label="'+modes[k][0]+'" aria-pressed="'+(mode===k)+'"')).join('')+'</div>'+(plan?'</div>':'');
  const v=page().value,l=layout(),title=mode==='month'?date(selected).getFullYear()+'년 '+(date(selected).getMonth()+1)+'월':mode==='week'?week(selected).slice(5).replace('-','.')+' – '+shift(week(selected),6).slice(5).replace('-','.'):(date(selected).getMonth()+1)+'월 '+date(selected).getDate()+'일 '+dayNames[(date(selected).getDay()+6)%7];
  host.innerHTML=header+
  '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'"><div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>')+diaryCustomizer(v,l)+wizardHtml()+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>';
- if(mode==='day'){hydrateNV(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
+ if(mode==='day'){hydrateNV(host);hydrateShots(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
 }
 const planner=()=>mode==='day'&&layout()==='A';
 function setMode(next){mode=next;routineEdit=routineSelected=null;layoutPicker=decorate=false;wizard=null;render();}
@@ -366,7 +387,10 @@ function click(e){const pick=e.target.closest('.dp-date input,.dp-time input');i
  if(a.startsWith('routine-')){routineClick(a,id);return;}
  if(a==='mode'){setMode(id);return;}
  if(a==='save'){void save();return;}
- if(a==='planner-timer'){window.Ark?.focus();return;}
+ if(a==='planner-timer'){window.Ark?.focus(taskOf(id));return;}
+ if(a==='planner-late'){const t=plannerTasks(record('day',selected)).find(x=>x.id===id);if(t)lateSheet(t,0);return;}
+ if(a==='shot'){shotOpen(id);return;}
+ if(a.startsWith('tm-')){timerClick(a);return;}
  if(a==='alarm'){void alarmToggle();return;}
  if(a==='planner-write'){plannerWrite=selected;render();host.querySelector('.dp-list input[name=title]')?.focus();return;}
  if(a==='planner-done'){change(v=>v.tasks=array(v.tasks).map(x=>x.id===id?{...x,done:true}:x));render();void save();return;}
@@ -395,17 +419,247 @@ function submit(e){const f=e.target;if(!f.dataset.form)return;e.preventDefault()
  if(f.dataset.form==='task')change(v=>v.tasks=[...array(v.tasks),{id:uid(),title,done:false}]);
  else {const when=text(fd.get('when'),20);if(!when)return;change(v=>v.events=[...array(v.events),{id:uid(),title,...(mode==='day'?{time:when}:{day:when})}]);}render();if(planner())void save();
 }
+/* 지금 펴 놓은 공책의 초안을 잡는다. 일지 탭을 열지 않아도 계획을 읽고 고칠 수 있게 따로 둔다. */
+function own(){if(owner===data&&book===currentSubject)return;timing=timing&&book===currentSubject;owner=data;book=currentSubject;selected=todayStr();routineEdit=routineSelected=null;mode='day';plannerWrite=null;layoutPicker=decorate=false;wizard=null;drafts=bookDrafts.get(owner)||new Map();bookDrafts.set(owner,drafts);dirty=[...drafts.values()].some(x=>x.dirty);status=dirty?'저장 대기 중':'';}
 function mount(box){
  if(!box||!currentSubject)return;
- if(owner!==data||book!==currentSubject){owner=data;book=currentSubject;selected=todayStr();routineEdit=routineSelected=null;mode='day';plannerWrite=null;layoutPicker=decorate=false;wizard=null;drafts=bookDrafts.get(owner)||new Map();bookDrafts.set(owner,drafts);dirty=[...drafts.values()].some(x=>x.dirty);status=dirty?'저장 대기 중':'';}
+ own();
  legacy=document.createElement('div');legacy.className='sd-legacy';while(box.firstChild)legacy.append(box.firstChild);
  host=document.createElement('div');host.id='study-diary';box.append(host,legacy);
- host.addEventListener('pointerdown',routinePointer);host.addEventListener('click',click);host.addEventListener('input',input);host.addEventListener('change',changed);host.addEventListener('submit',submit);host.addEventListener('focusout',e=>{if(e.target.dataset?.taskTime&&dirty)timeLater(250);});host.addEventListener('toggle',e=>{const id=e.target.dataset?.fold;if(id&&e.target.isConnected)plannerOpen[e.target.open?'add':'delete'](id);},true);render();void alarmSync();
+ landing=false;host.addEventListener('pointerdown',routinePointer);host.addEventListener('click',click);host.addEventListener('input',input);host.addEventListener('change',changed);host.addEventListener('submit',submit);host.addEventListener('focusout',e=>{if(e.target.dataset?.taskTime&&dirty)timeLater(250);});host.addEventListener('toggle',e=>{const id=e.target.dataset?.fold;if(id&&e.target.isConnected)plannerOpen[e.target.open?'add':'delete'](id);},true);render();void alarmSync();
+}
+/* 작은 물음 종이. 누른 버튼의 이름을 done 에 넘기고, 참이 돌아오면 닫는다. */
+function sheet(html,label,done){
+ plannerFonts();document.getElementById('dp-sheet')?.remove();const d=document.createElement('dialog');d.id='dp-sheet';d.setAttribute('aria-label',label);d.innerHTML='<div>'+html+'</div>';document.body.append(d);
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-sd]');if(e.target===d||(b&&done(b.dataset.sd,b.dataset.id,d)))d.close();});d.addEventListener('close',()=>d.remove());d.tabIndex=-1;d.showModal();d.focus();return d;
+}
+/* 미룬 계획 묻기 (v20261224-T): 계획한 시각보다 늦게 들어오면, 지금 할지 언제로 미룰지 한 번 묻는다. */
+const LATE_KEY='noah-note-late',LATE_ASK=10;let lateFor=null;
+const nowMins=()=>{const d=new Date();return d.getHours()*60+d.getMinutes();};
+const lateSkip=()=>{try{const x=JSON.parse(localStorage.getItem(LATE_KEY)||'null');return x?.day===todayStr()&&Array.isArray(x.ids)?x.ids:[];}catch(_){return [];}};
+const lateId=t=>currentSubject+'|'+t.id+'|'+t.start;
+function lateTasks(now=nowMins(),skip=lateSkip()){return plannerTasks(record('day',todayStr()),todayStr()).filter(t=>!t.done&&Number.isFinite(t.start)&&t.start+LATE_ASK<=now&&!skip.includes(lateId(t))&&!begun(t)).sort((a,b)=>a.start-b.start);}
+/* 공책을 펴거나 앱으로 돌아왔을 때 한 번만 본다. 문제를 풀거나 다른 창을 쓰는 중이면 끝날 때까지 기다린다. */
+function lateCheck(){
+ if(document.hidden||!dataReady||!currentSubject||lateFor===data||document.getElementById('app-shell')?.style.display==='none')return;
+ const seen=id=>!!document.getElementById(id)?.getClientRects().length;
+ if(saving||landing||timing||syncUiBusy()||document.querySelector('dialog[open],#tut,#confirm-modal.show,.na-open-animation')||(document.getElementById('panel-review')?.classList.contains('active')&&!seen('rv-home'))||document.activeElement?.matches('input,textarea,select'))return;
+ lateFor=data;if(globalThis.Ark?.timer?.get())return;own();const list=lateTasks();if(!list.length)return;
+ try{localStorage.setItem(LATE_KEY,JSON.stringify({day:todayStr(),ids:[...lateSkip(),lateId(list[0])].slice(-60)}));}catch(_){}
+ lateSheet(list[0],list.length-1);
+}
+const upTo5=n=>Math.ceil(n/5)*5;
+function lateSheet(t,more){
+ const now=upTo5(nowMins()),last=1440-(t.end-t.start),slots=[[30,'30분 뒤'],[60,'1시간 뒤'],[120,'2시간 뒤']].map(([n,l])=>[now+n,l]).filter(x=>x[0]<=last);
+ sheet('<section class="dp-now" style="--pen:'+t.pen+'">'+dpSign(clock(t.start)+'에 하려던 것',goalText(t.title))+'<h3>지금 할까요?</h3>'+dpBtn('now','지금 할게요','play','main')+'<p>아니면 미뤄도 괜찮아요.</p><div class="dp-slots">'+slots.map(([m,l])=>'<button type="button" class="dp-btn" data-sd="move" data-id="'+m+'">'+l+'<small>'+clock(m)+'</small></button>').join('')+'<button type="button" class="dp-btn" data-sd="tomorrow">내일<small>'+clock(t.start)+'</small></button><label class="dp-btn">직접<small>시각 정하기</small><input type="time" aria-label="옮길 시각"></label></div>'+(more?'<p>시간이 지난 계획이 '+more+'개 더 있어요.</p>':'')+'<button type="button" class="dp-quiet" data-sd="keep">그대로 둘게요</button></section>','시간이 지난 계획',(k,id)=>{
+  if(k==='now'){window.Ark?.focus(taskOf(t.id));return true;}
+  if(k==='move'){postpone(t,Number(id));return true;}
+  if(k==='tomorrow'){postpone(t,null);return true;}
+  return k==='keep';
+ }).querySelector('input').addEventListener('change',e=>{const m=timeMins(e.target.value);if(!Number.isFinite(m)||m>last)return;postpone(t,m);e.target.closest('dialog').close();});
+}
+/* 계획 옮기기. 뒤에 겹치게 된 할 일은 같은 순서로 조금씩 밀고, 자정을 넘기면 그대로 둔다. at 이 없으면 내일 같은 시각. */
+function moveTask(t,at){
+ const today=todayStr(),k=key('day',today),v=draftFor(k).value,put=(x,m)=>{const e=effectiveEvents(today,v).find(y=>y.title===x.title&&timeMins(y.time)===x.start);if(e)planChange(k,w=>w.events=[...array(w.events).filter(y=>y.id!==e.id),{...e,time:clock(m)}]);};
+ if(at===null){
+  const e=effectiveEvents(today,v).find(y=>y.title===t.title&&timeMins(y.time)===t.start);
+  planChange(k,w=>{w.tasks=array(w.tasks).filter(x=>x.id!==t.id);if(e)w.events=[...array(w.events).filter(y=>y.id!==e.id),...(e.routineId?[{...e,routineSkip:true}]:[])];});
+  planChange(key('day',shift(today,1)),w=>{pushTask(w,t.title);if(!effectiveEvents(shift(today,1),w).some(y=>y.title===t.title))w.events=[...array(w.events),{id:uid(),title:t.title,time:clock(t.start),duration:t.end-t.start}];});
+  return [];
+ }
+ const rest=plannerTasks(v,today).filter(x=>x.id!==t.id&&!x.done&&Number.isFinite(x.start)&&x.start>=t.start&&x.start+LATE_ASK>nowMins()).sort((a,b)=>a.start-b.start),moved=[];
+ let end=at+t.end-t.start;put(t,at);
+ for(const x of rest){const len=x.end-x.start;if(x.end<=at)continue;if(x.start>=end)break;const m=upTo5(end+5);if(m+len>1440)break;put(x,m);moved.push({title:x.title,at:m});end=m+len;}
+ return moved;
+}
+function postpone(t,at){
+ own();const moved=moveTask(t,at);render();void save();
+ showToast(at===null?'내일 할 일로 옮겼어요.':clock(at)+'로 옮겼어요.'+(moved.length?' 겹치는 '+moved.length+'개도 뒤로 밀었어요.':''));
+}
+/* ── 탁상시계 타이머 (v20261224-T) ──
+   일지 한 쪽에 걸린 시계다. 다이얼을 돌려 목표 시간을 정하고(한 바퀴 1시간), 양쪽 귀로 시작하고 끝낸다.
+   시간은 ark.js 의 Ark.timer 가 재고, 여기서는 그리기만 한다. */
+const taskOf=id=>{const t=array(record('day',todayStr()).tasks).find(x=>x.id===id);return t?{id:t.id,title:String(t.title??''),day:todayStr()}:null;};
+const TM={goal:25,pos:25,task:null,ring:false,rung:null,more:10,tick:0,busy:false};
+function openTimer(task){
+ own();const run=window.Ark.timer.get(),day=todayStr();
+ if(!run){
+  const list=plannerTasks(record('day',day),day).filter(t=>!t.done),n=nowMins(),timed=list.filter(t=>Number.isFinite(t.start)).sort((a,b)=>a.start-b.start);
+  const t=list.find(x=>x.id===task?.id)||timed.find(x=>x.start<=n&&n<x.end)||timed.find(x=>x.start>n)||list[0];
+  const m=/(\d+)\s*분/.exec(t?.title||'');TM.task=t?{id:t.id,title:t.title,day}:null;
+  TM.goal=TM.pos=Math.max(5,Math.min(window.Ark.timer.max,Math.round((t&&Number.isFinite(t.start)?t.end-t.start:m?Number(m[1]):25)/5)*5));
+ }
+ lateFor=data;timing=true;mode='day';selected=day;wizard=null;layoutPicker=decorate=false;
+ document.querySelector('#na-tabs [data-na-tab=journal]')?.click();if(!host?.isConnected)renderJournal();
+ window.scrollTo(0,0);
+}
+function timerLeave(){timing=false;bell(false);clearInterval(TM.tick);render();window.scrollTo(0,0);}
+const tmIcons={play:'M7 4.5v15l12-7.5z',pause:'M8 5v14M16 5v14',check:'m4.5 12.5 5 5 10-11',cam:'M4 8h3.5l1.7-2.5h5.6L16.500 8H20v11H4zM12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600z'};
+const tmAt=(m,r)=>{const a=m*6*Math.PI/180;return (180+r*Math.sin(a)).toFixed(2)+' '+(235-r*Math.cos(a)).toFixed(2);};
+const tmWedge=(m,r=113)=>m<=0?'':m>=60?'M'+tmAt(0,r)+'A'+r+' '+r+' 0 1 1 '+tmAt(30,r)+'A'+r+' '+r+' 0 1 1 '+tmAt(0,r)+'Z':'M180 235L'+tmAt(0,r)+'A'+r+' '+r+' 0 '+(m>30?1:0)+' 1 '+tmAt(m,r)+'Z';
+const tmClock='<svg class="tm-clock" viewBox="0 14 360 384" role="group" aria-label="종 두 개 달린 탁상시계"><g class="tm-wave l"><path d="M36 74Q22 90 21 110M324 74Q338 90 339 110"/><path d="M20 62Q4 84 3 112M340 62Q356 84 357 112"/></g><g class="tm-all"><g class="tm-body">'+
+ [-40,40].map(a=>'<g transform="rotate('+a+' 180 235)"><path class="l" d="M173 360L176 384M187 360L184 384"/><circle class="l gold" cx="180" cy="387" r="9"/></g>').join('')+
+ '<text class="tm-mid-text" x="180" y="0"></text><g class="tm-ham"><path class="l" d="M180 110V70"/><rect class="gold" x="169" y="59" width="30" height="16" rx="5"/><rect class="l" x="165" y="56" width="30" height="16" rx="5"/><g class="tm-mid press" role="button" tabindex="0"><circle cx="180" cy="66" r="38" fill="transparent"/><g class="mv"><circle class="gold" cx="183" cy="75" r="22"/><circle class="l" cx="180" cy="72" r="22"/><path class="l ic" d="M12 5v14M5 12h14" transform="translate(168 60)"/></g></g></g>'+
+ [-35,35].map((a,k)=>'<g class="tm-ear e'+k+' press" role="button" tabindex="0" data-ear="'+k+'"><g transform="rotate('+a+' 180 235)"><path d="M118 100V14H242V100Z" fill="transparent"/><g class="mv"><path class="bell" d="M137 97A47 47 0 0 1 231 97Q184 104 137 97Z"/><path class="l" d="M133 94A47 47 0 0 1 227 94Q180 101 133 94Z"/><g transform="rotate('+-a+' 180 77)"><path class="l ic" transform="translate(167 64) scale(1.080)"/></g></g></g><text x="'+(k?358:2)+'" y="36"></text></g>').join('')+
+ '<circle class="gold" cx="184" cy="239" r="129"/><circle class="l" cx="180" cy="235" r="129"/><g class="tm-dial" role="slider" tabindex="0" aria-label="목표 시간" aria-valuemin="5" aria-valuemax="480"><circle cx="180" cy="235" r="146" fill="transparent"/><circle class="face" cx="180" cy="235" r="113"/><path class="tm-plan"/><path class="tm-real"/><circle class="l" cx="180" cy="235" r="113"/>'+
+ Array.from({length:60},(_,m)=>{const [x,y]=tmAt(m,81).split(' ');return m%5?'<path class="l thin" d="M'+tmAt(m,107)+'L'+tmAt(m,104)+'"/>':'<path class="l" d="M'+tmAt(m,107)+'L'+tmAt(m,98)+'"/><text x="'+x+'" y="'+y+'">'+m+'</text>';}).join('')+
+ '<path class="l tm-edge"/><g class="tm-hand"><path class="l" d="M180 253V174" style="stroke-width:5"/><circle class="dot" cx="180" cy="235" r="8"/><circle class="l tm-grip" cx="180" cy="114" r="18"/><path class="l thin" d="M175 109v10M180 109v10M185 109v10"/></g></g>'+
+ '<g class="tm-hub press" role="button" tabindex="0"><circle cx="180" cy="235" r="44" fill="transparent"/><g class="mv"><circle class="l face" cx="180" cy="235" r="27"/><path class="l ic" transform="translate(165 220) scale(1.250)"/></g></g></g></g></svg>';
+const tmState=()=>{const t=window.Ark.timer.get();return !t?'set':window.Ark.timer.left()<=0?'done':t.running?'run':'pause';};
+function timerView(){
+ plannerFonts();legacy.hidden=true;legacy.style.display='none';
+ const run=window.Ark.timer.get(),task=run?run.task:TM.task,title=task?goalText(task.title):currentSubject+' 공부';
+ host.innerHTML='<article id="dp-timer" class="sd-paper timer" style="--pen:'+penOf(task?.title||currentSubject)+'">'+dpBtn('tm-back','','back','tm-back','aria-label="일지로 돌아가기"')+dpSign('오늘의 목표',title)+tmClock+'<div class="tm-hours" aria-hidden="true" hidden></div><div class="tm-read">'+dpBtn('tm-less','−5','later','tm-step','aria-label="5분 줄이기"')+'<figure hidden></figure><div><span></span><b></b></div>'+dpBtn('tm-more','+5','later','tm-step','aria-label="5분 늘리기"')+'</div><p class="tm-sub"></p><p class="tm-note" role="status"></p><button type="button" class="dp-quiet" data-sd="tm-drop">기록 없이 끝내기</button><input type="file" accept="image/*" capture="environment" hidden></article>';
+ const M=host.querySelector('#dp-timer'),cam=M.querySelector('input[type=file]');timerBind(M,cam);timerFit();timerDraw(true);
+ clearInterval(TM.tick);TM.tick=setInterval(()=>{if(!timing||!M.isConnected)clearInterval(TM.tick);else timerDraw();},250);
+}
+/* 목표 글씨: 팻말에 꽉 차게, 길면 줄이고 그래도 길면 두 줄로 */
+function timerFit(){const h=host?.querySelector('#dp-timer .dp-sign strong');if(!h)return;h.style.whiteSpace='nowrap';for(let z=innerHeight<=640||innerWidth<360?50:innerWidth>=700?72:64;z>=34;z-=2){h.style.setProperty('font-size',z+'px','important');if(h.scrollWidth<=h.clientWidth)return;}h.style.whiteSpace='normal';}
+/* 이어서 할 시간. 다 합쳐 8시간을 넘지 않게 하고, 더할 수 없으면 0 */
+const moreMins=()=>{const t=window.Ark.timer.get(),room=t?Math.floor((window.Ark.timer.max-t.duration/60000)/5)*5:0;return Math.max(0,Math.min(TM.more,room));};
+function timerDraw(all=false){
+ const M=host?.querySelector('#dp-timer');if(!M||TM.busy)return;
+ const $=q=>M.querySelector(q),A=window.Ark.timer,run=A.get(),s=tmState(),goal=run?Math.round(run.duration/60000):TM.goal,done=run?(run.duration-A.left())/60000:0,set=s==='set';
+ const span=set?TM.pos:goal,lap=set?Math.max(0,Math.ceil(TM.pos/60)-1):Math.min(Math.floor(done/60),Math.ceil(goal/60)-1),face=Math.min(60,span-lap*60),real=done-lap*60;
+ $('.tm-plan').setAttribute('d',tmWedge(face));$('.tm-real').setAttribute('d',tmWedge(real));$('.tm-edge').setAttribute('d',done>0?'M180 235L'+tmAt(real,60):'');$('.tm-hand').setAttribute('transform','rotate('+face*6+' 180 235)');
+ M.dataset.deg=Math.min(360,real*6);
+ const n=Math.ceil(span/60),hours=$('.tm-hours');hours.hidden=span<=60;hours.innerHTML=span<=60?'':Array.from({length:n},(_,k)=>{const w=Math.min(60,span-k*60);return '<i style="width:'+(w/60*100/Math.max(4,n)).toFixed(2)+'%"><b style="width:'+(Math.max(0,Math.min(1,(done-k*60)/w))*100).toFixed(1)+'%"></b></i>';}).join('');
+ const whole=Math.floor(done),big=$('.tm-read b'),value=set?spanText(goal):s==='done'?spanText(goal):A.text(A.left()).replace(/^0(\d)/,'$1');
+ if(big.textContent!==value)big.textContent=value;big.classList.toggle('long',value.length>5);
+ $('.tm-read span').textContent=set?'목표 시간':s==='done'?'공부한 시간':'남은 시간';
+ $('.tm-sub').textContent=set?'지금 시작하면 '+hm(Date.now()+goal*60000)+'에 끝나요':s==='done'?'따르릉, 목표를 채웠어요':s==='pause'?(whole?spanText(whole)+' 공부하고 ':'')+'쉬는 중':'목표 '+spanText(goal)+' 중 '+(whole?spanText(whole)+'째':'막 시작했어요');
+ const dial=$('.tm-dial');dial.setAttribute('aria-valuenow',goal);dial.setAttribute('aria-valuetext',spanText(goal));
+ if(M.dataset.s===s&&!all)return;
+ M.dataset.s=s;dial.setAttribute('aria-disabled',String(!set));dial.setAttribute('tabindex',set?'0':'-1');
+ const note={set:'오른쪽 귀를 누르면 사진을 찍고 시작해요.',run:'가운데를 누르면 잠깐 멈춰요. 화면을 꺼도 시간은 가요.',pause:'가운데를 누르면 이어서 해요.',done:moreMins()?'가운데 종을 누르면 계속 이어서 해요.':'시계를 누르면 종이 멈춰요.'}[s];$('.tm-note').textContent=note;
+ (set?[['play','그냥 시작'],['cam','사진찍고 시작']]:[['check','그냥 끝내기'],['cam','사진찍고 끝내기']]).forEach(([i,t],k)=>{const g=$('.e'+k);g.querySelector('.ic').setAttribute('d',tmIcons[i]);g.querySelector('text').textContent=t;g.setAttribute('aria-label',t);});
+ const hub=$('.tm-hub'),on=s==='run'||s==='pause';hub.style.display=on?'':'none';hub.querySelector('.ic').setAttribute('d',tmIcons[s==='run'?'pause':'play']);hub.setAttribute('aria-label',s==='run'?'잠깐 멈추기':'이어서 하기');
+ const more=s==='done'?moreMins():0;M.classList.toggle('can-more',more>0);$('.tm-clock').setAttribute('viewBox',more?'0 -20 360 418':'0 14 360 384');$('.tm-mid-text').textContent=spanText(more)+' 더 이어서 하기';$('.tm-mid').setAttribute('aria-label','계속 이어서 '+spanText(more)+' 더 하기');
+ for(const [k,l] of [['less','줄이기'],['more','늘리기']])$('[data-sd=tm-'+k+']').setAttribute('aria-label',(more?'이어서 할 시간 ':'')+'5분 '+l);
+ $('[data-sd=tm-drop]').hidden=set;const shot=run?.shots?.find(x=>x.k==='start'),fig=$('.tm-read figure');fig.hidden=!shot;fig.innerHTML=shot?'<img alt="시작 인증샷" data-shot="'+E(shot.id)+'"><figcaption>'+hm(shot.at)+' 시작</figcaption>':'';if(shot)hydrateShots(fig);
+ // 시간이 다 된 지 10분 안에 보고 있으면 종을 울린다. 한 번 끈 종은 다시 울리지 않는다.
+ if(s==='done'&&TM.rung!==run.id&&(!run.running||Date.now()-run.startedAt-(run.duration-run.elapsed)<600000)){TM.rung=run.id;bell(true);}else if(s!=='done')bell(false);
+}
+let bellTimer=0;
+function bell(on){const M=host?.querySelector('#dp-timer');TM.ring=!!on;M?.classList.toggle('ring',!!on);clearInterval(bellTimer);const buzz=p=>{try{navigator.vibrate?.(p);}catch(_){}};if(!on)return;const b=()=>{if(!M?.isConnected||!timing){clearInterval(bellTimer);return;}buzz([90,50,90,50,90,50,90]);};b();bellTimer=setInterval(b,1700);setTimeout(()=>{if(TM.ring)bell(false);},60000);}
+function timerBind(M,cam){
+ const buzz=n=>{try{navigator.vibrate?.(n);}catch(_){}};let want='start',strike=0;
+ for(const g of M.querySelectorAll('.press')){let since=0;
+  const down=()=>{since=performance.now();g.classList.add('down');buzz(12);},up=()=>setTimeout(()=>g.classList.remove('down'),Math.max(0,110-(performance.now()-since)));
+  const press=()=>{if(TM.busy)return;
+   if(g.classList.contains('tm-mid')){if(!window.Ark.timer.more(moreMins()))return;TM.rung=null;TM.more=10;bell(false);timerDraw(true);void alarmSync();return;}
+   if(g.dataset.ear===undefined){const A=window.Ark.timer;tmState()==='run'?A.pause():A.resume();timerDraw();void alarmSync();return;}
+   M.classList.remove('d0','d1');void M.offsetWidth;M.classList.add('d'+g.dataset.ear);clearTimeout(strike);strike=setTimeout(()=>M.classList.remove('d0','d1'),520);bell(false);
+   const set=tmState()==='set',photo=g.dataset.ear==='1';
+   if(!set&&tooShort())return;
+   if(photo){want=set?'start':'end';cam.value='';cam.click();}else if(set)timerBegin();else void timerEndNow(null);
+  };
+  g.addEventListener('pointerdown',down);for(const n of ['pointerup','pointerleave','pointercancel'])g.addEventListener(n,up);g.addEventListener('click',e=>{e.stopPropagation();press();});
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();down();up();press();}});
+ }
+ M.querySelector('.tm-clock').addEventListener('click',()=>{if(TM.ring)bell(false);});
+ cam.addEventListener('change',()=>{const f=cam.files?.[0];if(!f||TM.busy)return;if(want==='start')timerBegin(f);else void timerEndNow(f);});
+ /* 다이얼: 움직인 만큼만 더해서 바퀴를 넘겨도 튀지 않는다 */
+ const dial=M.querySelector('.tm-dial'),face=M.querySelector('.tm-dial .face'),max=window.Ark.timer.max;let prev=0,raw=0,held=false;
+ const at=e=>{const r=face.getBoundingClientRect();return ((Math.atan2(e.clientX-r.left-r.width/2,r.top+r.height/2-e.clientY)*180/Math.PI+360)%360)/6;};
+ const to=m=>{const g=Math.max(5,Math.min(max,Math.round(m/5)*5));if(g!==TM.goal){TM.goal=g;buzz(6);}};
+ M.step=n=>{if(tmState()==='done'){TM.more=Math.max(5,Math.min(120,moreMins()+n));bell(false);timerDraw(true);return;}if(tmState()!=='set')return;to(TM.goal+n);TM.pos=TM.goal;timerDraw();};
+ dial.addEventListener('pointerdown',e=>{if(tmState()!=='set')return;held=true;dial.setPointerCapture(e.pointerId);prev=at(e);const b=Math.max(0,Math.ceil(TM.pos/60)-1)*60,d=Math.abs(prev-(TM.pos-b));if(Math.min(d,60-d)>5){TM.pos=Math.max(5,b+prev);to(TM.pos);}raw=TM.pos;timerDraw();});
+ dial.addEventListener('pointermove',e=>{if(!held)return;const a=at(e);let d=a-prev;if(d>30)d-=60;if(d<-30)d+=60;prev=a;raw=Math.max(0,Math.min(max+5,raw+d));TM.pos=Math.max(5,Math.min(max,raw));to(TM.pos);timerDraw();});
+ const drop=()=>{if(held){held=false;TM.pos=TM.goal;timerDraw();}};dial.addEventListener('pointerup',drop);dial.addEventListener('pointercancel',drop);
+ dial.addEventListener('keydown',e=>{const n={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5,PageUp:30,PageDown:-30}[e.key];if(n){e.preventDefault();M.step(n);}});
+}
+function timerClick(a){
+ if(TM.busy)return;
+ if(a==='tm-back')timerLeave();
+ else if(a==='tm-less'||a==='tm-more')host.querySelector('#dp-timer').step(a==='tm-more'?5:-5);
+ else if(a==='tm-drop')showConfirmModal('지금까지 잰 시간을 기록하지 않고 끝낼까요?',()=>{window.Ark.timer.discard();void alarmSync();if(timing)render();},null,'기록 없이 끝내기','계속 할게요');
+}
+/* 1분이 안 되면 적을 시간이 없다. 카메라를 켜기 전에 먼저 묻는다. */
+function tooShort(){const A=window.Ark.timer,t=A.get();if(!t||(t.duration-A.left())>=60000)return false;showConfirmModal('아직 1분이 안 돼서 적을 시간이 없어요. 기록 없이 끝낼까요?',()=>{A.discard();void alarmSync();if(timing)render();},null,'끝내기','계속 할게요');return true;}
+async function timerPhoto(file,k){
+ const at=Date.now();try{const x=await neCompressImage(file,1200),id=crypto.randomUUID();if(!x.blob||!await AttDB.put(id,x.blob))throw Error('photo');return {id,ar:+x.ar.toFixed(4),at,k};}
+ catch(_){showToast('사진을 저장하지 못했어요. 시간은 그대로 기록돼요.');return null;}
+}
+function timerBegin(file=null){
+ const t=window.Ark.timer.start(TM.goal,TM.task);if(!t)return;TM.rung=null;timerDraw();void alarmSync();
+ if(file)void timerPhoto(file,'start').then(x=>{if(!x)return;if(!window.Ark.timer.shot(t.id,x)){void AttDB.del(x.id);return;}if(timing)timerDraw(true);});
+}
+/* 끝내기: 먼저 저장을 모두 마치고, 그다음에 일지로 이어지는 장면을 보여 준다. 장면이 끊겨도 기록은 남는다. */
+async function timerEndNow(file){
+ const A=window.Ark.timer,t=A.get();if(!t||TM.busy)return;TM.busy=true;A.pause();
+ const M=host.querySelector('#dp-timer');M.setAttribute('aria-busy','true');let url='';
+ try{
+  if(file){url=URL.createObjectURL(file);const x=await timerPhoto(file,'end');if(x)A.shot(t.id,x);else{URL.revokeObjectURL(url);url='';}}
+  const r=await A.finish();
+  if(!r){TM.busy=false;timerDraw(true);showToast('저장하지 못했어요. 타이머는 멈춰 두었으니 다시 끝내 주세요.');return;}
+  const k=key('day',r.task?.day||todayStr());
+  if(r.task&&array(draftFor(k).value.tasks).some(x=>x.id===r.task.id&&!x.done)){planChange(k,v=>v.tasks=array(v.tasks).map(x=>x.id===r.task.id?{...x,done:true}:x));landing=true;await save();landing=false;}
+  void alarmSync();await land(r,M,url);
+ }catch(e){console.error(e);}
+ finally{TM.busy=false;landing=false;if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);if(timing){timing=false;render();}}
+}
+/* 시계에 칠해진 색이 방울로 모여 시간표로 날아가고, 펜이 되어 공부한 시간을 칠한 뒤 할 일에 줄을 긋는다.
+   저장된 일지 위에 그리는 장면일 뿐이라, 화면을 누르면 바로 끝 모습이 된다. */
+async function land(r,M,endUrl){
+ let hurry=matchMedia('(prefers-reduced-motion:reduce)').matches;const flying=new Set(),box=e=>e.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=innerHeight;
+ const wait=ms=>new Promise(ok=>{const t=performance.now(),f=()=>hurry||performance.now()-t>=ms?ok():setTimeout(f,16);f();});
+ const fx=(el,kf,ms,o={})=>el.animate(kf,{duration:hurry?1:ms,easing:'cubic-bezier(.45,.05,.2,1)',fill:'both',...o}).finished.catch(()=>{});
+ const shield=document.createElement('div');shield.className='dp-shield';shield.addEventListener('pointerdown',()=>{hurry=true;for(const e of [...flying,...(host?.querySelectorAll('*')||[])])for(const a of e.getAnimations({subtree:true}))try{a.finish();}catch(_){}});document.body.append(shield);
+ const fly=(html,b,css='')=>{const e=document.createElement('div');e.className='dp-fly';e.innerHTML=html;e.style.cssText='left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px;height:'+b.height+'px;'+css;e.style.setProperty('--pen',M.style.getPropertyValue('--pen'));document.body.append(e);flying.add(e);return e;};
+ const gone=e=>{flying.delete(e);e?.remove();},go=(b,x,y,z)=>'translate('+(x-(b.x+b.width/2))+'px,'+(y-(b.y+b.height/2))+'px) scale('+z+')';
+ try{
+  const c=box(M.querySelector('.tm-dial .face')),D={x:c.x,y:c.y,width:c.width,height:c.height},sign=M.querySelector('.dp-sign strong'),S=box(sign),zoom=S.width/(sign.offsetWidth||S.width),size=parseFloat(getComputedStyle(sign).fontSize)*zoom,mini=M.querySelector('.tm-read figure img'),mb=mini&&box(mini),deg=parseFloat(M.dataset.deg)||0;
+  let snap=null;
+  if(endUrl){const w=Math.min(230,vw*.6);snap=fly('<img alt="" src="'+endUrl+'">',{x:(vw-w)/2,y:vh*.28,width:w,height:w},'z-index:2147483001');const flash=fly('',{x:0,y:0,width:vw,height:vh},'background:#fff;z-index:2147483002');fx(flash,[{opacity:.9},{opacity:0}],380).then(()=>gone(flash));await fx(snap,[{transform:'scale(1.25) rotate(-5deg)',opacity:0},{transform:'rotate(-2deg)',opacity:1}],420);await wait(380);}
+  const blob=fly('<i style="background:conic-gradient(var(--dp-real) '+deg+'deg,#0000 0)"></i><i class="dot"></i>',D),name=fly('',S,'font:400 '+size+'px/1.05 var(--dp-title);display:grid;place-items:center;text-align:center;white-space:'+sign.style.whiteSpace);name.textContent=sign.textContent;
+  const first=mb?fly('<img alt="" src="'+mini.src+'">',mb):null;
+  M.classList.add('leave');await wait(330);
+  timing=false;landing=false;selected=todayStr();mode='day';render();landing=true;
+  const G=[...host.querySelectorAll('[data-run="'+CSS.escape(r.id)+'"]')],row=host.querySelector('[data-task="'+CSS.escape(r.task?.id||'')+'"]')?.closest('.sd-task'),line=row?.querySelector('.done'),tick=row?.querySelector('input[type=checkbox]'),total=host.querySelector('.dp-total b'),shots=k=>host.querySelector('.dp-shots [data-shot="'+CSS.escape(array(data.arkFocus?.[r.id]?.att).find(x=>x.k===k)?.id||'')+'"]');
+  if(tick)tick.checked=false;line?.classList.remove('done');
+  // 시간표와 할 일 줄이 한 화면에 들어오면 함께 보이게, 아니면 시간표부터 보여 준다
+  const g0=G[0]||host.querySelector('.dp-grid')||host,low=row||g0,a0=box(g0),a1=box(low);window.scrollBy(0,a1.bottom-a0.top<vh-170?a1.bottom-vh+60:a0.top-vh*.4);
+  for(const e of document.querySelectorAll('#app-shell .top,#na-tabs'))fx(e,[{opacity:0,transform:'translateY(-18px)'},{opacity:1,transform:'none'}],420,{fill:'backwards'});
+  const parts=[...(host.querySelector('.sd-paper')?.children||[])];parts.forEach((e,i)=>{fx(e,[{opacity:0,transform:'translateY(22px)'},{opacity:1,transform:'none'}],420,{delay:hurry?0:Math.min(i,6)*55,fill:'backwards'});});
+  for(const g of G)g.style.clipPath='inset(0 100% 0 0)';
+  const all=stats(selected).minutes,was=Math.max(0,all-r.minutes);if(total&&!hurry)total.textContent=spanText(was);
+  const inView=b=>b.bottom<vh&&b.top>0,settle=[];
+  if(line){const L=box(line);line.style.opacity=0;const y=inView(L)?L.y+L.height/2:vh+30;settle.push(fx(name,[{transform:'none'},{transform:go(S,L.x+L.width/2,y,Math.min(1,L.height/S.height*.9))}],760).then(async()=>{fx(line,[{opacity:0},{opacity:1}],180).then(()=>{line.style.opacity='';});await fx(name,[{opacity:1},{opacity:0}],180);gone(name);}));}
+  else settle.push(fx(name,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-30px)'}],420).then(()=>gone(name)));
+  for(const [k,e] of [['start',first],['end',snap]]){const t=shots(k);if(!e)continue;const f=box(e);if(!t){gone(e);continue;}const b=box(t),see=inView(b);t.style.opacity=0;settle.push(fx(e,[{transform:e===snap?'rotate(-2deg)':'none',opacity:1},{transform:go({x:parseFloat(e.style.left),y:parseFloat(e.style.top),width:parseFloat(e.style.width),height:parseFloat(e.style.height)},b.x+b.width/2,see?b.y+b.height/2:vh+b.height,b.width/parseFloat(e.style.width)),opacity:see?1:.4}],680).then(()=>{t.style.opacity='';gone(e);}));}
+  await wait(420);
+  let nib=null;const tip=(x,y)=>'translate('+(x-5)+'px,'+(y-57)+'px)';
+  if(G.length){
+   const b0=box(G[0]);fx(blob.children[1],[{opacity:0},{opacity:1}],420);
+   await fx(blob,[{transform:'none'},{transform:go(D,D.x+D.width/2,D.y+D.height/2-26,.55)+' rotate(120deg)',offset:.45},{transform:go(D,b0.x+5,b0.y+b0.height/2,26/D.width)+' rotate(360deg)'}],820);
+   nib=fly('<svg viewBox="0 0 60 84"><path class="wood" d="M22 46L47 6Q50 2 54 5L57 7Q61 10 58 14L33 53Z"/><path class="ln" d="M20 47L45 7Q48 3 52 6L55 8Q59 11 56 15L31 54ZM20 47L12 60L20 65L31 54M12 60L5 76L20 65"/><path class="ink" d="M12 61L6 75L19 65Z"/></svg>',{x:0,y:0,width:46,height:64});
+   fx(nib,[{transform:tip(b0.x+4,b0.y+b0.height/2+10)+' scale(.3)',opacity:0},{transform:tip(b0.x+4,b0.y+b0.height/2+6),opacity:1}],230);fx(blob,[{opacity:1},{opacity:0}],260).then(()=>gone(blob));await wait(230);
+   const sum=G.reduce((n,g)=>n+box(g).width,0)||1,long=Math.min(2600,900+G.length*330);let past=0;
+   for(const g of G){let b=box(g);if(!hurry&&!inView(b)){g.scrollIntoView({block:'center'});b=box(g);}const part=b.width/sum,ms=Math.max(170,long*part),y=b.y+b.height/2+6,t=performance.now(),ease={easing:'cubic-bezier(.4,.1,.5,1)'};
+    fx(nib,[{transform:tip(b.x+3,y)},{transform:tip(b.x+b.width-2,y)}],ms,ease);const paint=g.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:hurry?1:ms,fill:'both',...ease});
+    while(!hurry){const f=Math.min(1,(performance.now()-t)/ms);if(total)total.textContent=spanText(was+Math.round(r.minutes*(past+part*f)));if(f>=1)break;await new Promise(ok=>setTimeout(ok,16));}
+    past+=part;g.style.clipPath='';paint.cancel();}
+  }else gone(blob);
+  if(total){total.textContent=spanText(all);fx(total,[{transform:'scale(1)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],380);}
+  await Promise.all(settle);
+  if(line){
+   if(!hurry&&!inView(box(row))){row.scrollIntoView({block:'center',behavior:'smooth'});await wait(420);}
+   const L=box(line);if(nib)await fx(nib,[{transform:getComputedStyle(nib).transform},{transform:tip(L.x-2,L.y+L.height/2+9)}],480);
+   tick.checked=true;line.classList.add('done');if(!hurry){line.classList.add('fresh');if(nib)await fx(nib,[{transform:tip(L.x-2,L.y+L.height/2+9)},{transform:tip(L.x+L.width,L.y+L.height/2+8)}],430);try{navigator.vibrate?.(15);}catch(_){}}
+  }
+  if(nib)fx(nib,[{opacity:1},{transform:tip(vw+20,vh*.3)+' rotate(25deg)',opacity:0}],520).then(()=>gone(nib));
+  const film=host.querySelector('.dp-shots');if(film&&!hurry&&!inView(box(film))){await wait(250);film.scrollIntoView({block:'end',behavior:'smooth'});}
+  await wait(560);
+ }finally{landing=false;shield.remove();for(const e of [...flying])gone(e);if(host?.isConnected){timing=false;const y=scrollY;render();window.scrollTo(0,y);}}
 }
 const original=renderJournal;
 renderJournal=function(){original();mount(document.getElementById('journal-area'));};
 window.addEventListener('beforeunload',e=>{if(unsavedBooks.size){e.preventDefault();e.returnValue='';}});
 setInterval(plannerTick,60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dataReady&&host?.isConnected)void alarmSync();});
-window.NoahDiary={alarmOn:()=>!!alarmState().on,refresh:()=>{if(host?.isConnected&&!saving&&!host.contains(document.activeElement))render();},key,week,month,makePlan,effectiveEvents,render:()=>renderJournal()};
+setInterval(lateCheck,1200);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;lateFor=null;if(dataReady&&host?.isConnected)void alarmSync();if(timing)render();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&timing&&host?.getClientRects().length&&!document.querySelector('dialog[open]')&&!document.querySelector('#confirm-modal.show'))timerLeave();});
+document.fonts?.addEventListener?.('loadingdone',()=>{if(timing)timerFit();});window.addEventListener('resize',()=>{if(timing)timerFit();});
+window.NoahDiary={timer:openTimer,timerChanged:()=>{if(timing)render();},alarmOn:()=>!!alarmState().on,refresh:()=>{if(host?.isConnected&&!saving&&!host.contains(document.activeElement))render();},key,week,month,makePlan,effectiveEvents,render:()=>renderJournal()};
 })();
