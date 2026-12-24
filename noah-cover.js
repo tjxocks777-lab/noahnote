@@ -19,7 +19,7 @@ function clean(c){
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
 const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return hex(x.map((v,i)=>v+(y[i]-v)*t))};
 const lum=h=>{const c=rgb(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]},con=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-const onc=c=>con(c,'#ffffff')>=4.5?'#ffffff':'#1f1b1a';
+const onc=c=>con(c,'#ffffff')>=con(c,'#1f1b1a')?'#ffffff':'#1f1b1a';
 const darker=(c,on,r=5)=>{let t=0,x=c;while(con(x,on)<r&&t<1)x=mix(c,'#140d0c',t+=.08);return x},lighter=(c,on)=>{let t=0,x=c;while(con(x,on)<4.5&&t<1)x=mix(c,'#ffffff',t+=.1);return x};
 const tones=(hue,n)=>Array.from({length:n},(_,i)=>mix(hue,'#ffffff',.78*(1-i/(n-1))));
 const themes=new Map();
