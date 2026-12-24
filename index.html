@@ -579,10 +579,6 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   .cat-summary-row.expanded .cat-summary-arrow{transform:rotate(90deg);}
   .cat-summary-count{font-size:12px;color:var(--pencil);white-space:nowrap;}
   .cat-summary-bar{height:12px;background:var(--paper);border:1px solid var(--line);overflow:hidden;display:flex;}
-  .cat-summary-fill{height:100%;background:var(--green);flex:none;transition:width .3s ease;}
-  .cat-summary-fill.prog{background:#F2C14E;}
-  .cat-summary-legend{display:flex;gap:14px;font-size:12px;color:var(--ink-soft);margin-bottom:10px;}
-  .cat-summary-legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;}
   .cat-summary-items{display:none;margin-top:14px;}
   .cat-summary-row.expanded .cat-summary-items{display:block;}
 
@@ -597,9 +593,6 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   table.qlist tr:last-child td{border-bottom:none;}
   .qprev{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .status-tag{font-family:var(--font-num);font-size:10px;padding:2px 7px;border:1px solid var(--line);}
-  .status-tag.mastered{color:var(--green);border-color:var(--green);}
-  .status-tag.progress{color:var(--ink-soft);border-color:var(--ink-soft);}
-  .status-tag.new{color:var(--pencil);}
   /* 오답노트 카드 머리: 삭제만 오른쪽에. 버튼 모양은 앱의 다른 카드와 같은 .row-actions 를 쓴다 */
   .note-head{display:flex;justify-content:flex-end;margin-bottom:12px;}
   .row-actions{display:flex;gap:8px;}
@@ -637,8 +630,6 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   .scan-item .scan-q{font-size:14px;line-height:1.5;margin-bottom:6px;white-space:pre-wrap;}
   .scan-item .scan-choices{font-family:var(--font-num);font-size:12px;color:var(--ink-soft);}
 
-  .badge.stars{letter-spacing:2px;border-color:var(--line);}
-  .badge .star-off{filter:grayscale(1);opacity:.28;}
   /* ---- 날짜별 복습 기록 ---- */
   .hist-sum{display:flex;gap:8px;margin-bottom:12px;}
   .hist-sum div{flex:1;border:1px solid var(--line);background:var(--card);padding:10px 8px;text-align:center;font-size:12px;color:var(--ink-soft);}
@@ -1579,7 +1570,7 @@ body:has(#wt-view.show){overflow:hidden}
 .mn-count{font-size:12px;font-weight:650;color:var(--ink-soft);white-space:nowrap}
 .mn-card strong{font-size:17px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;word-break:keep-all}
 .mn-small{font-size:11.5px;color:var(--ink-soft);line-height:1.4}
-.mn-meter{height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin:5px 0 0}.mn-meter span{display:block;height:100%;background:var(--ink);border-radius:99px}
+.mn-meter{height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin:5px 0 0}
 .mn-card .mn-meter{margin-top:auto}.mn-head .mn-meter{margin-bottom:4px}
 .mn-search-wrap{display:block;margin-bottom:12px}.mn-search{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:14px var(--font-body);padding:10px 14px}
 .mn-no-results{font-size:14px;color:var(--ink-soft);padding:20px 0;text-align:center}
@@ -1651,7 +1642,6 @@ html[data-theme="dark"] #memo-list.mn-binder [data-mn-color="5"]{--mn-tab:#39445
 #memo-list.mn-binder .mn-card .mn-icon svg{width:21px;height:21px}
 #memo-list.mn-binder .mn-card strong{font-size:15px;line-height:1.4}
 #memo-list.mn-binder .mn-meter{background:var(--mn-rule);height:4px}
-#memo-list.mn-binder .mn-meter span{background:var(--mn-edge)}
 #memo-list.mn-binder .mn-search{background:var(--mn-page);color:var(--mn-ink);border-color:var(--mn-rule);border-radius:8px}
 #memo-list.mn-binder .mn-word-grid{grid-template-columns:1fr;gap:0;border-top:1px solid var(--mn-rule)}
 #memo-list.mn-binder .memo-row{background:transparent;border:0;border-bottom:1px solid var(--mn-rule);border-radius:0;box-shadow:none;padding:13px 3px 9px}
@@ -2031,7 +2021,6 @@ html[data-theme=dark] #app-shell #wrong-note-list.wa-workbook{--wa-rule:#48505a;
 .wa-book-label strong{font:650 17px/1.4 var(--na-head,var(--font-body));overflow-wrap:anywhere}
 .wa-book-label>span:not(.wa-meter){font:12px/1.5 var(--font-body);color:var(--wa-muted);overflow-wrap:anywhere}
 .wa-meter{height:4px;border-radius:2px;background:var(--wa-rule);width:100%;overflow:hidden;margin-top:7px}
-.wa-meter i{display:block;height:100%;background:#7d9277;border-radius:2px}
 .wa-no-results{padding:15px;color:var(--wa-muted)}
 .wa-detail{margin-bottom:10px}
 .wa-back{font:600 13px var(--font-body);min-height:44px;border:1px solid var(--wa-rule);border-radius:999px;padding:8px 15px;color:var(--ink);background:var(--wa-paper)}
@@ -2077,17 +2066,14 @@ html[data-theme=dark] #app-shell #wrong-note-list.wa-workbook{--wa-rule:#48505a;
 #wrong-note-list .wa-index-title{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--wa-rule);font:600 14px/1.5 var(--font-body);color:var(--wa-muted)}
 #wrong-note-list .wa-index-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:7px;max-height:440px;overflow:auto;padding:3px}
 #wrong-note-list .wa-index-grid button{position:relative;min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--ink);background:transparent;border:1px solid var(--wa-rule);border-radius:4px;font:500 14px Georgia,serif;font-variant-numeric:tabular-nums}
-#wrong-note-list .wa-index-grid button.wa-missed:after,#wrong-note-list .wa-index-grid button.wa-mastered:after{position:absolute;content:"";width:5px;height:5px;border-radius:50%;bottom:5px;right:5px;background:#b67861}
-#wrong-note-list .wa-index-grid button.wa-mastered:after{background:#789876}
+#wrong-note-list .wa-index-grid button.wa-missed:after{position:absolute;content:"";width:5px;height:5px;border-radius:50%;bottom:5px;right:5px;background:#b67861}
 #wrong-note-list .wa-index-grid button[aria-current=page]{background:color-mix(in srgb,var(--wa-leaf) 52%,#9dab95);border-color:#899b81;font-weight:bold;box-shadow:0 2px 0 #63765a35}
 #panel-memo #wrong-note-list .wa-unit .wa-sheet{min-width:0;position:relative;padding:22px clamp(14px,3vw,32px) 14px;background:linear-gradient(90deg,#493d2b16,transparent 15px),var(--wa-leaf);border-radius:1px 6px 6px 1px;box-shadow:3px 3px 0 color-mix(in srgb,var(--wa-leaf) 80%,var(--wa-edge));overflow-wrap:anywhere}
 #panel-memo #wrong-note-list .wa-unit .wa-leaf{padding:0 0 8px;border:0}
 #wrong-note-list .wa-leaf-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 12px;border-bottom:1px solid var(--wa-rule);font:600 12px/1.5 var(--font-body);color:var(--wa-muted)}
 #wrong-note-list .wa-status{font-size:11px;font-weight:500;color:var(--wa-muted)}
 #wrong-note-list .wa-status-missed{color:#a15b44}
-#wrong-note-list .wa-status-done{color:#64805b}
 html[data-theme=dark] #wrong-note-list .wa-status-missed{color:#e9ac96}
-html[data-theme=dark] #wrong-note-list .wa-status-done{color:#adcca3}
 #wrong-note-list .wa-unit:not(.selecting) .note-item-title{display:block;font-size:clamp(17px,2.2vw,23px);font-weight:500;line-height:1.7;padding:24px 0 17px;flex:1 1 100%;max-width:100%}
 #wrong-note-list .wa-unit:not(.selecting) .wa-number{display:none}
 #wrong-note-list .wa-choices{display:grid;gap:7px;margin:0 0 18px}
@@ -2964,6 +2950,25 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
 }
 </style>
 
+<style>
+/* 맞힌 횟수 색 (v20261225-Q): 회색 → 산호 → 노랑 → 연두 → 하늘 → 보라. 색만으로 알리지 않게 글자를 늘 함께 둔다 */
+.hit-0{--hit:#c8c5bd}.hit-1{--hit:#f2a08d}.hit-2{--hit:#f3c95f}.hit-3{--hit:#9fcb7c}.hit-4{--hit:#76b8de}.hit-5{--hit:#a68fdd}
+html[data-theme=dark] .hit-0{--hit:#59637a}
+.hit-bar{display:flex;gap:1px;width:100%;height:6px;margin-top:7px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,#c8c5bd 45%,transparent)}
+.hit-bar i{display:block;flex:none;height:100%;min-width:3px;flex-shrink:1;background:var(--hit)}
+#memo-list.mn-binder .hit-bar.mn-meter{height:6px;background:var(--mn-rule)}
+.hit-bar.cat-summary-bar{height:12px}
+.hit-legend{list-style:none;display:grid;grid-template-columns:repeat(3,max-content);gap:5px 16px;margin:10px 0 2px;padding:0;font:500 12px/1.5 var(--font-body);color:var(--ink-soft)}
+@media(min-width:660px){.hit-legend{grid-template-columns:repeat(6,max-content)}}
+.hit-legend li{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.hit-legend i{width:11px;height:11px;border-radius:50%;background:var(--hit)}
+.hit-legend b{font-weight:700;color:var(--ink)}
+#app-shell .status-tag[class*=hit-]{display:inline-block;padding:2px 9px;border:0;border-radius:99px;font:600 12px/1.6 var(--font-body);white-space:nowrap;color:var(--ink);background:color-mix(in srgb,var(--hit) 48%,transparent)}
+#app-shell .status-tag.hit-0{color:var(--ink-soft);background:color-mix(in srgb,var(--hit) 34%,transparent)}
+#app-shell #memo-list.mn-binder .memo-row[class*=hit-]{padding-left:13px;box-shadow:inset 5px 0 0 var(--hit)}
+#wrong-note-list .wa-index-grid button[class*=hit-]:not(.hit-0){background:color-mix(in srgb,var(--hit) 52%,transparent);border-color:var(--hit)}
+#wrong-note-list .wa-index-grid button[aria-current=page]{outline:2px solid var(--ink);outline-offset:-1px}
+</style>
 </head>
 <body>
 
@@ -3325,7 +3330,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
           <input type="number" min="0" id="s-wrong">
         </div>
         <div class="field">
-          <label>자유 학습 숙달 한도 (개)</label>
+          <label>3번 이상 맞힌 문제 하루 한도 (개)</label>
           <input type="number" min="0" id="s-mlimit">
         </div>
         <div class="field">
@@ -3333,7 +3338,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
           <input type="number" min="1" id="s-limit">
         </div>
       </div>
-      <p style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin:4px 0 12px;">정답을 연속으로 맞힐수록 간격이 1일 → 3일 → 7일 → 14일 → 30일 → 60일 → 120일로 늘어나요. 3번 연속 맞히면 '숙달'이지만, 잊지 않도록 긴 간격으로 계속 다시 나와요. 틀리면 처음(1일)부터 다시 시작해요.</p>
+      <p style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin:4px 0 12px;">정답을 연속으로 맞힐수록 간격이 1일 → 3일 → 7일 → 14일 → 30일 → 60일 → 120일로 늘어나요. 맞힌 횟수마다 색이 달라지고, 많이 맞힌 항목도 잊지 않도록 긴 간격으로 계속 다시 나와요. 틀리면 횟수와 색이 처음으로 돌아가고 1일부터 다시 시작해요.</p>
       <button class="btn outline" id="save-settings-btn">설정 저장</button>
     </div>
 
@@ -3367,7 +3372,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT173-STUDY-TAB</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT174-HIT-COLORS</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3857,7 +3862,7 @@ function todayStr(){
   const d = new Date();
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
-/* 복습 간격: n번째 연속 정답 → INTERVALS[n-1]일 뒤. 3연속 정답이면 '숙달'(그래도 계속 출제, 하루 최대 masteredLimit개) */
+/* 복습 간격: n번째 연속 정답 → INTERVALS[n-1]일 뒤. 3연속 정답이면 mastered(그래도 계속 출제, 하루 최대 masteredLimit개) */
 const INTERVALS = [1,3,7,14,30,60,120];
 const MASTER_AT = 3;
 function intervalFor(n){ return INTERVALS[Math.min(Math.max(n,1), INTERVALS.length)-1]; }
@@ -3879,15 +3884,8 @@ function migrateIntervals(d){
     }
   });
 }
-function starsHtml(n){
-  const f = Math.min(n, MASTER_AT);
-  return '⭐'.repeat(f) + `<span class="star-off">${'⭐'.repeat(MASTER_AT-f)}</span>`;
-}
-function statusOf(q){
-  if(q.mastered) return ['mastered','숙달'];
-  const n = q.correctCount||0;
-  return n>0 ? ['progress', `${n}회 연속 정답`] : ['new','학습중'];
-}
+// 상태는 '숙달' 대신 맞힌 횟수로 보인다. 색은 .hit-0 ~ .hit-5 (v20261225-Q)
+function statusOf(q){ return ['hit-'+hitLevel(q), hitText(q)]; }
 function addDays(dateStr, days){
   const d = new Date(dateStr+'T00:00:00');
   d.setDate(d.getDate()+days);
@@ -7045,7 +7043,7 @@ function renderNotesListView(){
 
 function buildMemoRowHtml(q){
   const [statusCls, statusText] = statusOf(q);
-  return `<div class="memo-row" data-id="${q.id}">
+  return `<div class="memo-row ${statusCls}" data-id="${q.id}">
     <div class="memo-click-area">
       <span class="memo-term">${escapeHtml(q.question)}</span>
       <span class="memo-def">${escapeHtml(q.answer)}</span>
@@ -7061,6 +7059,21 @@ function buildMemoRowHtml(q){
       </div>
     </div>
   </div>`;
+}
+/* ---------- 맞힌 횟수 색 (v20261225-Q) ----------
+   횟수는 correctCount: 복습에서 이어서 맞힌 횟수라 틀리면 0으로 돌아간다. 5번부터는 같은 색. */
+function hitLevel(q){ return Math.min(5, Math.max(0, q?.correctCount||0)); }
+function hitText(q){ const n=q?.correctCount||0; return n>0 ? n+'번 맞힘' : '아직'; }
+function hitName(n){ return n===0 ? '아직' : n===5 ? '5번 이상' : n+'번'; }
+function hitCounts(qs){ const c=[0,0,0,0,0,0]; for(const q of qs)if(q)c[hitLevel(q)]++; return c; }
+function hitDone(qs){ return qs.filter(q=>hitLevel(q)>0).length; }
+function hitBar(counts, cls=''){
+  const total=counts.reduce((a,b)=>a+b,0), order=[5,4,3,2,1].filter(n=>counts[n]);
+  const label='맞힌 횟수: '+([...order,0].filter(n=>counts[n]).map(n=>hitName(n)+' '+counts[n]+'개').join(', ')||'항목 없음');
+  return '<span class="hit-bar '+cls+'" role="img" aria-label="'+label+'">'+order.map(n=>'<i class="hit-'+n+'" style="width:'+(100*counts[n]/total)+'%"></i>').join('')+'</span>';
+}
+function hitLegend(counts){
+  return '<ul class="hit-legend" aria-label="맞힌 횟수별 색">'+counts.map((c,n)=>'<li class="hit-'+n+'"><i aria-hidden="true"></i>'+hitName(n)+' <b>'+c+'</b></li>').join('')+'</ul>';
 }
 
 function attachMemoRowHandlers(container, rerenderFn, isFavoritesView){
@@ -7188,16 +7201,16 @@ function renderMemoList(){
  let alias=aliases.find(a=>a.key===MN.alias);if(!alias)MN.alias=null;
  const validIds=new Set(items.map(q=>q.id));for(const id of memoSel)if(!validIds.has(id))memoSel.delete(id);
  const scope=alias?alias.rows:folder?folder.rows:catNames.map(c=>[c,groups[c].length]);
- const scoped=MN.favorite?items.filter(q=>q.favorite):scope.flatMap(([c])=>groups[c]||[]),mastered=scoped.filter(q=>q.mastered).length;
- const progress=(rows)=>{const qs=rows.flatMap(([c])=>groups[c]||[]),done=qs.filter(q=>q.mastered).length;return {done,total:qs.length,pct:qs.length?Math.round(done/qs.length*100):0};};
- const meter=({done,total,pct})=>'<div class="mn-meter" role="progressbar" aria-label="숙달" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+pct+'%"></span></div><span class="mn-small">숙달 '+done+'/'+total+'</span>';
+ const scoped=MN.favorite?items.filter(q=>q.favorite):scope.flatMap(([c])=>groups[c]||[]);
+ const progress=(rows)=>{const qs=rows.flatMap(([c])=>groups[c]||[]);return {done:hitDone(qs),total:qs.length,counts:hitCounts(qs)};};
+ const meter=({done,total,counts})=>hitBar(counts,'mn-meter')+'<span class="mn-small">맞힌 단어 '+done+'/'+total+'</span>';
  const manage='<button type="button" class="mn-tool" data-unit-manage aria-label="카테고리 관리" title="카테고리 관리">'+mnIcon('settings')+'</button>';
  const breadcrumb=folder?'<button type="button" class="mn-back">'+mnIcon('back')+escapeHtml(alias?folder.name:'카테고리')+'</button>':'';
  const title=alias?alias.label:folder?folder.name:'';
  const reader=!!alias, paged=reader||MN.favorite;
  const pageNav=paged&&scoped.length?'<nav class="mn-leaf-nav" aria-label="속지 넘기기"><button type="button" class="mn-turn" data-mn-prev aria-label="이전 장">'+mnIcon('back')+'</button><label class="mn-page-counter"><input type="number" min="1" step="1" inputmode="numeric" data-mn-page aria-label="페이지 번호"><span data-mn-page-total></span></label><button type="button" class="mn-jump" data-mn-jump>이동</button><button type="button" class="mn-turn" data-mn-next aria-label="다음 장">'+mnIcon('back')+'</button></nav>':'';
  const actions=(folder||MN.favorite)?'<div class="mn-study-actions"><button class="mn-primary" type="button" data-mn-flash>'+mnIcon('play')+' 플래시 학습</button><button class="mn-secondary" type="button" data-mn-test>'+mnIcon('check')+' 단어시험</button></div>':'';
- const header=(folder||MN.favorite)?'<header class="mn-head">'+(breadcrumb?'<div class="mn-top">'+breadcrumb+'</div>':'')+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+(folder?'<div class="mn-summary">'+(alias?'':aliases.length+'개 단원 · ')+scoped.length+'개 단어'+'</div>':'')+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>':'';
+ const header=(folder||MN.favorite)?'<header class="mn-head">'+(breadcrumb?'<div class="mn-top">'+breadcrumb+'</div>':'')+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+(folder?'<div class="mn-summary">'+(alias?'':aliases.length+'개 단원 · ')+scoped.length+'개 단어'+'</div>':'')+ (folder?hitBar(hitCounts(scoped),'mn-meter')+hitLegend(hitCounts(scoped)):'')+actions+'</header>':'';
  let content='';
  if(MN.favorite){
    content=scoped.length?'<div class="mn-note-tools"><button type="button" class="mn-quiet" data-mn-reveal>뜻 모두 보기</button></div>'+catNames.filter(c=>groups[c].some(q=>q.favorite)).map(c=>'<div class="memo-group expanded" data-cat="'+escapeAttr(c)+'"><div class="memo-group-title-row"><p class="memo-group-title">'+escapeHtml(unitTitle(c,org))+'</p></div><div class="memo-group-rows"><div class="mn-word-grid">'+groups[c].filter(q=>q.favorite).slice().sort((a,b)=>a.question.localeCompare(b.question,'ko')).map(buildMemoRowHtml).join('')+'</div></div></div>').join(''):'<div class="empty">단어의 ☆를 누르면 여기에 담겨요.</div>';
@@ -7644,7 +7657,7 @@ function courseBatch(old,fresh,cap){
 }
 function courseLevel(q){
   if(courseNew(q))return '신규';
-  return ['다시 학습','학습 중','기억 형성','익숙함','안정','숙달','장기 기억'][Math.min(6,Math.max(0,q.correctCount||0))];
+  return hitText(q);
 }
 /* 누적 학습 UI */
 
@@ -7866,7 +7879,7 @@ function csPick(){
   rvShow('cat');rcRender();rcFoot();
 }
 function csPickFoot(){
-  const tips={smart:'처음 3일은 매일, 이후에는 맞힐수록 간격이 길어져요.',all:'공부한 항목을 매일 전부 다시 봐요.',focus:'오답과 미숙달 항목을 매일 더 자주 연습해요.'};
+  const tips={smart:'처음 3일은 매일, 이후에는 맞힐수록 간격이 길어져요.',all:'공부한 항목을 매일 전부 다시 봐요.',focus:'오답과 3번 미만 맞힌 항목을 매일 더 자주 연습해요.'};
   $id('cs-hint').textContent=tips[csDraft.mode];
   $id('cs-modes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pace===csDraft.mode)));
   csDraft.adaptive=$id('cs-adaptive').checked;csDraft.fresh=Number($id('cs-fresh').value);csDraft.includePast=$id('cs-past').checked;
@@ -8626,7 +8639,7 @@ function renderReview(){
     <div class="review-shell">
       <div class="nn-quiz-progress"><div class="coach-track"><i style="width:${100*session.index/session.queue.length}%"></i></div><span>${session.index} / ${session.queue.length}</span></div>
       <div class="qmeta">
-        <span class="badge stars" title="연속 정답 ${q.correctCount||0}회">${starsHtml(q.correctCount||0)}</span>
+        <span class="status-tag hit-now ${statusOf(q)[0]}">${hitText(q)}</span>
       </div>
       <div class="qtext">${escapeHtml(q.question)}</div>
       ${q.drawing ? `<img src="${q.drawing}" alt="손글씨 메모" style="max-width:100%;border:1px solid var(--line);margin-bottom:16px;display:block;">` : ''}
@@ -8820,8 +8833,11 @@ async function finishGrading(q, isCorrect){
   }
 
 
+  const hitNow=document.querySelector('#review-area .hit-now');
+  if(hitNow&&!retryMode){hitNow.className='status-tag hit-now '+statusOf(q)[0];hitNow.textContent=hitText(q);}   // 방금 맞힌 만큼 색이 바로 바뀐다
+
   if(q.choices){
-    const nextInfo = retryMode ? '연습이라 복습 일정은 그대로예요' : ((q.mastered && isCorrect ? '숙달! ' : '') + `다음 복습일: ${q.nextReviewDate}`);
+    const nextInfo = retryMode ? '연습이라 복습 일정은 그대로예요' : ((isCorrect ? hitText(q)+' · ' : '') + `다음 복습일: ${q.nextReviewDate}`);
     const slot = document.getElementById('result-slot');
     slot.innerHTML = `
       <div class="result-box ${isCorrect?'correct':'wrong'}" style="margin-top:16px;">
@@ -10097,7 +10113,7 @@ async function renderGroup(prefillCode){
     await groupReport();
     if(g.kind==='class' && !g.ph){
       const me = statsAll();
-      main = `<div class="st-card"><p class="st-h">내 학습 현황 (선생님이 확인해요)</p><div class="st-big"><div><b>${me.today}</b>오늘</div><div><b>${me.weekTotal}</b>최근 7일</div><div><b>${me.streak}일</b>연속</div><div><b>${me.mastered}</b>숙달</div></div></div>
+      main = `<div class="st-card"><p class="st-h">내 학습 현황 (선생님이 확인해요)</p><div class="st-big"><div><b>${me.today}</b>오늘</div><div><b>${me.weekTotal}</b>최근 7일</div><div><b>${me.streak}일</b>연속</div><div><b>${me.mastered}</b>3번 이상 맞힘</div></div></div>
         <div class="st-note">앱을 열고 복습하면 자동으로 선생님에게 학습 횟수가 전달돼요. 다른 학생의 기록은 보이지 않아요.</div>`;
     } else if(g.kind==='class'){
       const d = await apiJson(`/api/group?action=admin&code=${g.code}&ph=${g.ph}`);
@@ -10130,7 +10146,7 @@ function boardHtml(d, key){
   const act = Date.now();
   const tabs = [['today','오늘'],['week','최근 7일'],['streak','연속 학습']].map(t=>`<button data-k="${t[0]}" class="gr-tab ${key===t[0]?'on':''}">${t[1]}</button>`).join('');
   return `<div class="st-card"><p class="st-h">순위표 · ${d.members.length}명</p><div class="ai-opt">${tabs}</div>`
-    + rows.map((m,i)=>`<div class="gr-row ${m.me?'me':''}"><div class="gr-rk">${i===0&&(m[key]||0)>0?'👑':i+1}</div><div class="gr-nm"><b>${escapeHtml(m.nick)}${m.me?' (나)':''}</b><span>오늘 ${m.today}문제 · 연속 ${m.streak}일 · 숙달 ${m.mastered}</span></div><div class="gr-v">${m[key]||0}${key==='streak'?'일':''}</div></div>`).join('') + '</div>';
+    + rows.map((m,i)=>`<div class="gr-row ${m.me?'me':''}"><div class="gr-rk">${i===0&&(m[key]||0)>0?'👑':i+1}</div><div class="gr-nm"><b>${escapeHtml(m.nick)}${m.me?' (나)':''}</b><span>오늘 ${m.today}문제 · 연속 ${m.streak}일 · 3번 이상 맞힘 ${m.mastered}</span></div><div class="gr-v">${m[key]||0}${key==='streak'?'일':''}</div></div>`).join('') + '</div>';
 }
 function adminDashHtml(d, selfId){
   const t = todayStr(), days7 = []; for(let i=6;i>=0;i--) days7.push(addDays(t,-i));
@@ -10141,11 +10157,11 @@ function adminDashHtml(d, selfId){
     return Object.assign({}, m, { week, done, acc: done?Math.round(cor/done*100):null, idle, pct: m.total?Math.round((m.mastered||0)/m.total*100):0 });
   }).sort((a,b)=>b.idle-a.idle);
   const active = rows.filter(r=>r.idle===0).length, lazy = rows.filter(r=>r.idle>=3).length, withAcc = rows.filter(r=>r.acc!==null), avg = withAcc.length ? Math.round(withAcc.reduce((a,r)=>a+r.acc,0)/withAcc.length) : null;
-  window.__grpCsv = ['닉네임\t마지막 학습\t오늘\t최근7일\t정답률(%)\t연속일\t숙달률(%)'].concat(rows.map(r=>[r.nick, (r.idle>=999?'-':addDays(t,-r.idle)), r.today||0, r.done, r.acc===null?'':r.acc, r.streak||0, r.pct].join('\t'))).join('\n');
+  window.__grpCsv = ['닉네임\t마지막 학습\t오늘\t최근7일\t정답률(%)\t연속일\t3번 이상 맞힌 비율(%)'].concat(rows.map(r=>[r.nick, (r.idle>=999?'-':addDays(t,-r.idle)), r.today||0, r.done, r.acc===null?'':r.acc, r.streak||0, r.pct].join('\t'))).join('\n');
   const mx = Math.max(1, ...rows.flatMap(r=>r.week));
   return `<div class="st-card"><p class="st-h">반 현황 · ${rows.length}명</p><div class="st-big"><div><b>${active}</b>오늘 학습</div><div><b class="${lazy?'gr-warn':''}">${lazy}</b>3일↑ 미학습</div><div><b>${avg===null?'-':avg+'%'}</b>평균 정답률</div></div></div>
     <div class="st-card"><p class="st-h">학생별 진도 (오래 안 한 순)</p>`
-    + rows.map(r=>`<div class="gr-row"><div class="gr-nm"><b>${escapeHtml(r.nick)} ${r.idle>=3?'<span class="gr-warn">⚠ '+(r.idle>=999?'기록 없음':r.idle+'일째 쉬는 중')+'</span>':''}</b><span>오늘 ${r.today||0} · 7일 ${r.done}문제 · 정답률 ${r.acc===null?'-':r.acc+'%'} · 연속 ${r.streak||0}일 · 숙달 ${r.pct}%</span></div>
+    + rows.map(r=>`<div class="gr-row"><div class="gr-nm"><b>${escapeHtml(r.nick)} ${r.idle>=3?'<span class="gr-warn">⚠ '+(r.idle>=999?'기록 없음':r.idle+'일째 쉬는 중')+'</span>':''}</b><span>오늘 ${r.today||0} · 7일 ${r.done}문제 · 정답률 ${r.acc===null?'-':r.acc+'%'} · 연속 ${r.streak||0}일 · 3번 이상 맞힘 ${r.pct}%</span></div>
       <div class="gr-mini">${r.week.map(v=>`<i style="height:${Math.max(1,Math.round(v/mx*22))}px;${v?'':'opacity:.2'}"></i>`).join('')}</div>
       <button class="btn outline gr-kick" data-id="${r.id}" data-n="${escapeAttr(r.nick)}" style="padding:4px 8px;font-size:11px;">내보내기</button></div>`).join('')
     + `<div class="btn-row" style="margin-top:10px;"><button class="btn outline" id="gr-csv">표 복사 (엑셀용)</button></div></div>`;
@@ -10927,7 +10943,7 @@ function renderGoalChip(){
   const pct = Math.min(100, Math.round(mastered/tg*100));
   const dtxt = dl===null ? '' : (dl>0 ? 'D-'+dl : (dl===0 ? 'D-DAY' : 'D+'+(-dl)));
   el.style.display = 'block';
-  el.innerHTML = `<div class="gc" id="gc-open"><div class="gc-top"><span class="gc-d">${dtxt || '목표'}</span><span class="gc-n">${escapeHtml(g.name||'목표')}<br>숙달 ${mastered} / ${tg} (${pct}%)</span></div>
+  el.innerHTML = `<div class="gc" id="gc-open"><div class="gc-top"><span class="gc-d">${dtxt || '목표'}</span><span class="gc-n">${escapeHtml(g.name||'목표')}<br>3번 이상 맞힘 ${mastered} / ${tg} (${pct}%)</span></div>
     <div class="gc-bar"><i style="width:${pct}%"></i></div>
     ${g.auto && dl!==null && dl>=0 ? `<div class="gc-sub">시험일에 맞춰 오늘 복습량을 ${effDailyLimit()}문제로 자동 조절 중</div>` : ''}</div>`;
   document.getElementById('gc-open').addEventListener('click', openStats);
@@ -10957,22 +10973,22 @@ function renderStatsView(){
   const msg = !w1.done ? '이번 주에는 아직 푼 문제가 없어요. 오늘 하나만 풀어도 연속 학습이 시작돼요.' :
     (w1.done>=w0.done ? `지난 주보다 ${w1.done-w0.done}문제 더 풀었어요. ` : `지난 주보다 ${w0.done-w1.done}문제 적게 풀었어요. `) + (a1!==null&&a0!==null&&a1>=a0 ? '정답률도 유지되고 있어요.' : '헷갈리는 부분을 아래 약점 분석에서 확인해보세요.');
   const mastered = data.questions.filter(q=>q.mastered).length, tg = goalTarget(), g = data.goal||{}, dl = daysToExam();
-  const pace = (dl!==null && dl>0 && tg>mastered) ? `목표까지 하루 약 ${Math.ceil((tg-mastered)/dl)}개 숙달이 필요해요` : '';
+  const pace = (dl!==null && dl>0 && tg>mastered) ? `목표까지 하루 약 ${Math.ceil((tg-mastered)/dl)}개를 3번 이상 맞혀야 해요` : '';
   const weak = weakList();
   const hAll = globalThis.NoahProCore.period(data,todayStr(),Number.MAX_SAFE_INTEGER);
   const hDays = hAll.active, hTotal = hAll.done;
   const catN = new Set(data.questions.map(q=>q.part||'기타')).size;
   body.innerHTML = `
   <div class="st-card"><div class="st-big">
-    <div><b>${streak}일</b>연속 학습</div><div><b>${tdy.done}</b>오늘 푼 문제</div><div><b>${w1.done}</b>최근 7일</div><div><b>${mastered}</b>숙달</div></div></div>
+    <div><b>${streak}일</b>연속 학습</div><div><b>${tdy.done}</b>오늘 푼 문제</div><div><b>${w1.done}</b>최근 7일</div><div><b>${mastered}</b>3번 이상 맞힘</div></div>${hitLegend(hitCounts(data.questions))}</div>
 
   <details class="st-card st-acc" id="acc-goal" ${statsAcc.goal?'open':''}><summary><span>학습 목표</span><span class="sa-r">${escapeHtml(g.name||'목표 설정')}</span></summary><div class="st-form">
     <input type="text" id="g-name" placeholder="목표 이름 (예: 토익 850점)" value="${escapeAttr(g.name||'')}">
     <input type="date" id="g-date" value="${escapeAttr(g.examDate||'')}">
-    <input type="number" id="g-target" min="1" placeholder="숙달 목표 개수 (비우면 전체 ${data.questions.length}개)" value="${g.target||''}">
+    <input type="number" id="g-target" min="1" placeholder="3번 이상 맞힐 목표 개수 (비우면 전체 ${data.questions.length}개)" value="${g.target||''}">
     <label class="ck"><input type="checkbox" id="g-auto" ${g.auto?'checked':''}> 시험일에 맞춰 하루 복습량 자동 조절</label>
     <div class="btn-row"><button class="btn" id="g-save">저장</button><button class="btn outline" id="g-clear">목표 지우기</button></div></div>
-    <div class="st-note">${dl!==null ? (dl>=0 ? `시험까지 ${dl}일 남았어요. ` : '시험일이 지났어요. ') : ''}숙달 ${mastered} / ${tg} (${Math.min(100,Math.round(mastered/tg*100))}%)${pace?'<br>'+pace:''}${g.auto&&dl!==null&&dl>=0?`<br>오늘 복습량(자동): ${effDailyLimit()}문제`:''}</div></details>
+    <div class="st-note">${dl!==null ? (dl>=0 ? `시험까지 ${dl}일 남았어요. ` : '시험일이 지났어요. ') : ''}3번 이상 맞힘 ${mastered} / ${tg} (${Math.min(100,Math.round(mastered/tg*100))}%)${pace?'<br>'+pace:''}${g.auto&&dl!==null&&dl>=0?`<br>오늘 복습량(자동): ${effDailyLimit()}문제`:''}</div></details>
 
   <div class="st-card"><p class="st-h">최근 7일</p>
     <div class="st-bars">${bars}</div>
@@ -10987,12 +11003,12 @@ function renderStatsView(){
 
   <div class="st-card"><p class="st-h">취약 단원 <small>최근 14일과 오답 기준</small></p>
     ${weak.length ? weak.map((e,i)=>`<div class="st-weak"><div class="nm">${i+1}. ${escapeHtml(e.cat)}</div>
-      <div class="sb">${e.acc!==null?`정답률 ${Math.round(e.acc*100)}% (${e.done}문제) · `:''}틀린 문제 ${e.wrong}개 / 전체 ${e.n}개 · 숙달 ${e.m}개</div>
+      <div class="sb">${e.acc!==null?`정답률 ${Math.round(e.acc*100)}% (${e.done}문제) · `:''}틀린 문제 ${e.wrong}개 / 전체 ${e.n}개 · 3번 이상 맞힘 ${e.m}개</div>
       <div class="st-pbar"><i style="width:${Math.round(Math.min(1,e.score)*100)}%"></i></div>
       <div class="btn-row" style="margin-top:8px;"><button class="btn outline st-weak-go" data-c="${escapeAttr(e.cat)}" style="padding:8px 12px;font-size:13px;">이 분야만 복습</button></div></div>`).join('')
       : '<div class="st-note">아직 분석할 만큼 쌓인 기록이 없어요. 문제를 푸는 대로 약한 분야가 여기에 나와요.</div>'}</div>
 
-  <details class="st-card st-acc" id="acc-cat" ${statsAcc.cat?'open':''}><summary><span>단원별 진행률</span><span class="sa-r">${data.questions.length?`${catN}개 분류 · 숙달 ${mastered} / ${data.questions.length}`:'항목 없음'}</span></summary><div id="cat-summary"></div></details>`;
+  <details class="st-card st-acc" id="acc-cat" ${statsAcc.cat?'open':''}><summary><span>단원별 진행률</span><span class="sa-r">${data.questions.length?`${catN}개 분류 · 맞힌 항목 ${hitDone(data.questions)} / ${data.questions.length}`:'항목 없음'}</span></summary><div id="cat-summary"></div></details>`;
   const goalPanel=body.querySelector('#acc-goal');
   Voyage.stats();
   goalPanel.addEventListener('toggle',()=>{statsAcc.goal=goalPanel.open;});
@@ -11009,7 +11025,7 @@ function renderStatsView(){
   });
   body.querySelector('#g-clear').addEventListener('click', ()=>confirmDelete(async ()=>{ data.goal = null; delete data.harborDaily; await saveData(); renderGoalChip(); renderStatsView(); }, '목표를 지울까요?'));
   body.querySelector('#st-copy').addEventListener('click', async ()=>{
-    const t = `[NOAH NOTE 주간 리포트]\n최근 7일 ${w1.done}문제 · ${w1.days}일 학습 · 정답률 ${a1===null?'-':a1+'%'}\n연속 학습 ${streak}일 · 숙달 ${mastered}개`+(g.name?`\n목표: ${g.name}${dl!==null&&dl>=0?' (D-'+dl+')':''}`:'');
+    const t = `[NOAH NOTE 주간 리포트]\n최근 7일 ${w1.done}문제 · ${w1.days}일 학습 · 정답률 ${a1===null?'-':a1+'%'}\n연속 학습 ${streak}일 · 3번 이상 맞힘 ${mastered}개`+(g.name?`\n목표: ${g.name}${dl!==null&&dl>=0?' (D-'+dl+')':''}`:'');
     try{ await navigator.clipboard.writeText(t); showToast('복사했어요'); }catch(_){ showToast('복사하지 못했어요'); }
   });
   body.querySelectorAll('.st-weak-go').forEach(b=>b.addEventListener('click', ()=>{
@@ -11649,7 +11665,7 @@ function renderWrongArchive(){
   if(!Object.hasOwn(groups,waOpenCat??'')){waOpenCat=null;waPageId=null;waSelCat=null;waSel.clear();}
   const palette=['#d9bca5','#a6b9ac','#b9cbd8','#d5c9dc','#d8cfaa','#b8bbb7'];
   const cardIcon='<span class="wa-mini-book" aria-hidden="true"><i></i><i></i><i></i></span>';
-  const overview='<section class="wa-overview"><div class="wa-overview-head"><div><p>'+cats.length+'개 단원 · '+items.length+'문제</p></div><label class="wa-search-label"><span class="wa-sr">단원 검색</span><input type="search" class="wa-search" placeholder="단원 검색"></label></div><div class="wa-shelf">'+cats.map((cat,i)=>{const list=groups[cat],bad=list.filter(q=>(q.wrongCount||0)>0).length,mastered=list.filter(q=>q.mastered).length;return '<button type="button" class="wa-book-card" data-wa-cat="'+escapeAttr(cat)+'" style="--wa-cover:'+palette[i%palette.length]+'">'+cardIcon+'<span class="wa-book-label"><strong>'+escapeHtml(cat)+'</strong><span>'+list.length+'문제'+(bad?' · 오답 '+bad:'')+'</span><span class="wa-meter" aria-label="숙달 '+mastered+'문제"><i style="width:'+Math.round(100*mastered/list.length)+'%"></i></span></span></button>'}).join('')+'</div><p class="wa-no-results" hidden>검색 결과가 없어요.</p></section>';
+  const overview='<section class="wa-overview"><div class="wa-overview-head"><div><p>'+cats.length+'개 단원 · '+items.length+'문제</p></div><label class="wa-search-label"><span class="wa-sr">단원 검색</span><input type="search" class="wa-search" placeholder="단원 검색"></label></div><div class="wa-shelf">'+cats.map((cat,i)=>{const list=groups[cat],bad=list.filter(q=>(q.wrongCount||0)>0).length;return '<button type="button" class="wa-book-card" data-wa-cat="'+escapeAttr(cat)+'" style="--wa-cover:'+palette[i%palette.length]+'">'+cardIcon+'<span class="wa-book-label"><strong>'+escapeHtml(cat)+'</strong><span>'+list.length+'문제'+(bad?' · 오답 '+bad:'')+'</span>'+hitBar(hitCounts(list),'wa-meter')+'</span></button>'}).join('')+'</div><p class="wa-no-results" hidden>검색 결과가 없어요.</p></section>';
   container.innerHTML = pendNote + overview+'<div class="wa-detail" hidden><button type="button" class="wa-back">‹ 단원 목록</button></div>'+cats.map(cat=>{
     const rows = groups[cat].slice().sort((a,b)=>(b.wrongCount||0)-(a.wrongCount||0) || String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
     return `<section class="memo-group wa-unit" data-cat="${escapeAttr(cat)}" hidden>
@@ -11658,7 +11674,7 @@ function renderWrongArchive(){
         <button class="memo-group-sel-btn" type="button">선택</button>
       </div>
       <div class="wa-spread">
-      <aside class="wa-index" aria-label="문제 색인"><div class="wa-index-grid">${rows.map((q,j)=>`<button type="button" data-wa-page="${j}" class="${q.mastered?'wa-mastered':(q.wrongCount||0)>0?'wa-missed':''}" aria-label="${j+1}번 문제${q.mastered?' · 숙달':(q.wrongCount||0)>0?' · 오답 기록 있음':''}">${j+1}</button>`).join('')}</div></aside>
+      <aside class="wa-index" aria-label="문제 색인"><div class="wa-index-grid">${rows.map((q,j)=>`<button type="button" data-wa-page="${j}" class="hit-${hitLevel(q)}${!hitLevel(q)&&(q.wrongCount||0)>0?' wa-missed':''}" aria-label="${j+1}번 문제 · ${hitText(q)}${(q.wrongCount||0)>0?' · 오답 기록 있음':''}">${j+1}</button>`).join('')}</div></aside>
       <div class="memo-group-rows wa-sheet">
       <div class="memo-toolbar">
         <span class="memo-sel-info" style="font-size:13px;"></span>
@@ -11670,7 +11686,7 @@ function renderWrongArchive(){
         const [sc, st] = statusOf(q);
         const ch = q.choices ? Object.keys(q.choices).map(k=>`<button type="button" class="wa-choice" data-k="${escapeAttr(k)}" aria-pressed="false"><span>${escapeHtml(k)}</span><span>${escapeHtml(q.choices[k])}</span></button>`).join('') : '';
         return `<article class="note-item wa-leaf" data-id="${escapeAttr(q.id)}">
-          <div class="wa-leaf-meta"><span>문제 ${String(idx+1).padStart(2,'0')}</span><span class="wa-status ${q.mastered?'wa-status-done':(q.wrongCount||0)>0?'wa-status-missed':''}">${(q.wrongCount||0)>0?'오답 '+q.wrongCount+'회 · ':''}${escapeHtml(st)}</span></div>
+          <div class="wa-leaf-meta"><span>문제 ${String(idx+1).padStart(2,'0')}</span><span class="wa-status ${(q.wrongCount||0)>0?'wa-status-missed':''}">${(q.wrongCount||0)>0?'오답 '+q.wrongCount+'회 ':''}<span class="status-tag ${sc}">${st}</span></span></div>
           <div class="note-item-head">
             <input type="checkbox" class="memo-sel-cb" data-id="${escapeAttr(q.id)}" aria-label="선택">
             <button type="button" class="note-item-title" aria-expanded="false"><span class="wa-number">${String(idx+1).padStart(2,'0')}</span><span class="wa-question-text">${escapeHtml(q.question)}</span></button>
@@ -12135,20 +12151,16 @@ function renderCatSummary(){
     groups[c].push(q);
   });
   const cats = Object.keys(groups).sort(naturalCompare);
-  summary.innerHTML = `<div class="cat-summary-legend"><span><i style="background:var(--green)"></i>숙달</span><span><i style="background:#F2C14E"></i>학습 진행중</span><span><i style="background:var(--paper);border:1px solid var(--line)"></i>미학습</span></div>` + cats.map(c=>{
+  summary.innerHTML = `${hitLegend(hitCounts(quizItems))}` + cats.map(c=>{
     const items = groups[c];
-    const masteredCount = items.filter(q=>q.mastered).length;
-    const total = items.length;
-    const pct = total ? Math.round(masteredCount/total*100) : 0;
-    const inProg = items.filter(q=>!q.mastered && (q.correctCount||0)>0).length;
-    const pctProg = total ? Math.round(inProg/total*100) : 0;
+    const counts = hitCounts(items), total = items.length;
     const rows = items.slice().sort((a,b)=>a.question.localeCompare(b.question,'ko'));
     return `<div class="cat-summary-row${catSumOpen.has(c)?' expanded':''}" data-cat="${escapeAttr(c)}">
       <div class="cat-summary-head">
         <span class="cat-summary-name"><span class="cat-summary-arrow">▸</span>${escapeHtml(c)}</span>
-        <span class="cat-summary-count mono">${masteredCount} / ${total} 숙달 (${pct}%)</span>
+        <span class="cat-summary-count mono">맞힌 항목 ${total-counts[0]} / ${total}</span>
       </div>
-      <div class="cat-summary-bar" title="숙달 ${masteredCount} · 학습 진행중 ${inProg} · 미학습 ${total-masteredCount-inProg}"><div class="cat-summary-fill" style="width:${pct}%;"></div><div class="cat-summary-fill prog" style="width:${pctProg}%;"></div></div>
+      ${hitBar(counts,'cat-summary-bar')}
       <div class="cat-summary-items">
         <table class="qlist">
           <thead><tr><th>내용</th><th>상태</th><th>다음 복습일</th><th></th></tr></thead>
@@ -12240,10 +12252,9 @@ function subjectSummary(name){
   const t = todayStr();
   const sd = (name===currentSubject) ? data : (allSubjects[name] || {});
   const qs = Array.isArray(sd.questions) ? sd.questions : [];
-  let due = 0, mastered = 0, next = '';
+  let due = 0, next = '';
   qs.forEach(q=>{
     if(!q)return;
-    if(q.mastered) mastered++;
     const d = q.nextReviewDate || '';
     if(d && d <= t) due++;
     else if(d && (!next || d < next)) next = d;
@@ -12254,7 +12265,7 @@ function subjectSummary(name){
     const done = Object.values(day||{}).reduce((n,c)=>n+(c?.done||0), 0);
     if(done > 0 && d > last) last = d;
   });
-  return { due, mastered, total: qs.length, next, last, notes:sd.notes?.length||0, drafts:sd.drafts?.length||0, journal:Object.keys(sd.journal||{}).length };
+  return { due, hits: hitCounts(qs), total: qs.length, next, last, notes:sd.notes?.length||0, drafts:sd.drafts?.length||0, journal:Object.keys(sd.journal||{}).length };
 }
 
 /* 동기화는 설정에서 암호를 넣어야 켜지는 opt-in 이라, 모르고 쓰면 데이터가 이 기기에만 남는다.
@@ -12334,7 +12345,7 @@ function renderSubjectList(){
   container.innerHTML = names.map(name=>{
     const s = sums[name];
     const prog = s.total
-      ? `${s.total.toLocaleString('ko-KR')}장 중 ${s.mastered.toLocaleString('ko-KR')}장 숙달`
+      ? `${s.total.toLocaleString('ko-KR')}장 중 ${(s.total-s.hits[0]).toLocaleString('ko-KR')}장 맞힘`
       : [s.notes?'요점 '+s.notes+'개':'',s.drafts?'임시 '+s.drafts+'개':'',s.journal?'일지 '+s.journal+'개':''].filter(Boolean).join(' · ')||'아직 비어 있어요';
     const right = s.due
       ? `<span class="subject-due">${s.due}</span><span class="subject-due-label">장 복습</span>`
@@ -12351,6 +12362,7 @@ function renderSubjectList(){
           ${right}
           <span class="subject-prog">${escapeHtml(prog)}</span>
         </span>
+        ${s.total ? hitBar(s.hits) : ''}
         ${pickerEditing ? `<button type="button" class="subject-del-btn" data-name="${escapeAttr(name)}">이 공책 삭제</button>` : ''}
       </span>
     </button>`;
@@ -15796,7 +15808,7 @@ const Voyage=(()=>{
    }).join('');
    const repeated=data.questions.filter(q=>coachLog(q).filter(([day,ok])=>day>=addDays(today(),-6)&&!ok).length>=2);
    const pattern='<details><summary>4주 정답률 추이</summary>'+weekly+'</details><details><summary>최근 7일 풀이 패턴</summary><p>두 번 이상 틀린 문제 '+repeated.length+'개<br>평소보다 오래 걸린 정답 '+a.slow.length+'개<br>서로 헷갈린 단어 '+a.pairs.length+'쌍</p>'+repeated.slice(0,5).map(q=>'<p>'+esc(q.question.slice(0,100))+'</p>').join('')+'</details>';
-   const html='<div id="v-calendar" class="v-card"></div><div class="v-card"><div class="v-row"><b>숙달 목표</b><span>'+master+' / '+target+'</span></div>'+meter(100*master/target)+'<p>망각 위험 '+a.risk.length+'개 · 찍은 정답 '+a.guessed.length+'개</p>'+pattern+'<details><summary>과목별 숙련도</summary>'+Object.entries(allSubjects).map(([name,v])=>{const qs=v.questions||[],m=qs.filter(q=>q.mastered).length;return '<div class="v-row"><b>'+esc(name)+'</b><span>'+m+' / '+qs.length+'</span></div>'+meter(m*100/(qs.length||1));}).join('')+'</details><details><summary>자주 틀린 문제 TOP 10</summary>'+(a.mistakes.slice(0,10).map(q=>'<div class="v-row"><span>'+esc(q.question.slice(0,86))+'</span><b>'+q.wrongCount+'회</b></div>').join('')||'<p>아직 오답이 없어요.</p>')+'</details></div>';
+   const html='<div id="v-calendar" class="v-card"></div><div class="v-card"><div class="v-row"><b>3번 이상 맞히기 목표</b><span>'+master+' / '+target+'</span></div>'+meter(100*master/target)+'<p>망각 위험 '+a.risk.length+'개 · 찍은 정답 '+a.guessed.length+'개</p>'+pattern+'<details><summary>과목별 맞힌 횟수</summary>'+Object.entries(allSubjects).map(([name,v])=>{const qs=v.questions||[];return '<div class="v-row"><b>'+esc(name)+'</b><span>'+hitDone(qs)+' / '+qs.length+'</span></div>'+hitBar(hitCounts(qs));}).join('')+'</details><details><summary>자주 틀린 문제 TOP 10</summary>'+(a.mistakes.slice(0,10).map(q=>'<div class="v-row"><span>'+esc(q.question.slice(0,86))+'</span><b>'+q.wrongCount+'회</b></div>').join('')||'<p>아직 오답이 없어요.</p>')+'</details></div>';
    el('st-body').firstElementChild.insertAdjacentHTML('afterend',html);
    const cal=el('v-calendar');let md=today().slice(0,7)+'-01';
    function month(){
