@@ -2738,6 +2738,27 @@ html[data-tone=black] #wrong-note-list .wa-index-grid button[aria-current=page]{
 html[data-tone=black] #wrong-note-list .wa-reveal{background:#222;border-color:#3A3A3A;border-left-color:#8E8E8E}
 html[data-tone=black] #wrong-note-list .wa-unit .note-item-body{background:#1B1B1B;border-left-color:#8E8E8E}html[data-tone=black] #wrong-note-list .wa-answer{background:#262626}
 html[data-tone=black] #study-diary .sd-primary{background:#EDEDED;border-color:#EDEDED;color:#111}
+/* 다크(남색) 일지: 블랙과 같은 규칙, 남색 톤 */
+html[data-theme=dark]:not([data-tone]) #study-diary{--sd-ink:#EEF1F7;--sd-muted:#A9B4CC;--sd-line:#35425F;--sd-paper:#18223A}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-paper{border-color:#303C59;background:#18223A;box-shadow:2px 3px 0 #121A2E,4px 6px 0 #0D1424}
+html[data-theme=dark]:not([data-tone]) #study-diary :is(button,input:not([type=checkbox]),textarea,select,.sd-card,.sd-custom,.sd-wizard,.sd-customizer,.sd-routine-form,.sd-plan-preview,.sd-plan-summary,.sd-layout-card,.sd-old-journal,details){background-color:#202C48;border-color:#3D4A6A;color:#EEF1F7}
+html[data-theme=dark]:not([data-tone]) #study-diary :is(.sd-routine-form label,.sd-plan-summary){color:#C3CCDF}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-nav button{box-shadow:0 2px 0 #303C59}html[data-theme=dark]:not([data-tone]) #study-diary .sd-nav button.active{background:#EEF1F7;color:#141C30}
+html[data-theme=dark]:not([data-tone]) #study-diary :is(.sd-pagehead button,.sd-calendar .sd-cell,.sd-blank,.sd-icon-tool){background-color:transparent}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-calendar>b{background:#26324F;color:#C3CCDF}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-calendar .sd-cell.today{background:#3D4A6A}
+html[data-theme=dark]:not([data-tone]) #study-diary h3{color:#EEF1F7;background:linear-gradient(transparent 62%,#4A5C86 62% 92%,transparent 92%)}
+html[data-theme=dark]:not([data-tone]) #study-diary textarea{background-image:repeating-linear-gradient(transparent 0 26px,#35425F 26px 27px)}
+html[data-theme=dark]:not([data-tone]) #study-diary :is(.sd-week-list,.sd-week-row,.sd-week-list.diary .sd-week-row,.sd-pagehead){border-color:#35425F}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-week-row>.sd-week-day{background:#26324F;border-color:#35425F;color:#EEF1F7}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-week-row p{color:#B7C1D6}
+html[data-theme=dark]:not([data-tone]) #study-diary :is(.sd-week-day,.sd-week-row) :is(small,span){color:#B7C1D6}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-routine-shelf{background:#1C2742;border-color:#35425F}html[data-theme=dark]:not([data-tone]) #study-diary .sd-rt-heading button{background:#2A3757;border-color:#3D4A6A;color:#EEF1F7}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-rt-track{background-image:repeating-linear-gradient(to bottom,#303C59 0 1px,transparent 1px 24px);border-color:#303C59}html[data-theme=dark]:not([data-tone]) #study-diary .sd-rt-slot{border-bottom-color:#303C59!important}
+html[data-theme=dark]:not([data-tone]) #study-diary :is(.sd-rt-tile,.sd-rt-event){background-color:var(--rt-color,#dce4ec);color:#1d1f1b}html[data-theme=dark]:not([data-tone]) #study-diary :is(.sd-rt-tile,.sd-rt-event) button{color:inherit}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-tape{opacity:.5}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-calendar>:nth-child(7n):not(.sd-blank){color:#EE9A8C}
+html[data-theme=dark]:not([data-tone]) #study-diary .sd-primary{background:#EEF1F7;border-color:#EEF1F7;color:#141C30}
 /* 작은 폰에서 잘리거나 겹치던 곳 (v20261224-B) */
 #note-list .sn-tool-row #v-all{flex:0 0 44px;width:44px}
 #note-list .note-item-title{box-sizing:border-box;padding:7px 0;line-height:1.45}
@@ -2755,6 +2776,17 @@ html[data-tone=black] #study-diary .sd-primary{background:#EDEDED;border-color:#
 .fl-stage .fl-term.xlong[style*="--fl-fit"]{font-size:min(clamp(22px,5.5vw,38px),var(--fl-fit))}
 html[data-tone=black] #fp-modal{background:#000000B8}html[data-tone=black]{--ni-strip:#0D0D0D;--ni-body:#1C1C1C;--ni-edge:#3A3A3A}
 @media(max-height:450px){#nn-flip{margin-bottom:0}.fl-stage{gap:12px;padding-block:4px}.fl-ctrl{padding-top:12px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}.fl-ctrl button{width:46px;height:46px}.fl-ctrl button#fl-pause{width:54px;height:54px}}
+/* 속지 줄: 모든 테마에서 한 변수로 선명하게 */
+html{--page-line:#8e826180}html[data-theme=dark]{--page-line:#8fa3cf5c}html[data-tone=black]{--page-line:#ffffff40}
+html[data-theme=cream]{--page-line:#a07c4cb8}html[data-theme=blue]{--page-line:#6f8db3b8}html[data-theme=green]{--page-line:#7d9c7cb8}html[data-theme=pink]{--page-line:#c08a97b8}
+html #app-shell#app-shell[data-na-paper=ruled] :is(.panel.active,#wrong-note-list .wa-sheet){background-image:repeating-linear-gradient(transparent 0 29px,var(--page-line) 29px 30px)}
+html #app-shell#app-shell[data-na-paper=grid] :is(.panel.active,#wrong-note-list .wa-sheet){background-image:linear-gradient(var(--page-line) 1px,transparent 1px),linear-gradient(90deg,var(--page-line) 1px,transparent 1px);background-size:22px 22px}
+html #app-shell#app-shell[data-na-paper=dot] :is(.panel.active,#wrong-note-list .wa-sheet){background-image:radial-gradient(color-mix(in srgb,var(--page-line) 100%,var(--ink) 25%) 1.1px,transparent 1.5px);background-size:19px 19px}
+#app-shell #panel-settings{--st-rule:var(--page-line)}
+html #app-shell #wrong-note-list .wa-sheet{--page-line:#8e826138}html[data-theme=dark] #app-shell #wrong-note-list .wa-sheet{--page-line:#8fa3cf2b}html[data-tone=black] #app-shell #wrong-note-list .wa-sheet{--page-line:#ffffff1f}
+#app-shell :is(#wrong-f-wrong,#f-wrong,#wrong-note-list .memo-group-sel-btn):not([aria-pressed=true],.active,.on){background-color:var(--card)}
+html[data-theme=dark] #study-diary .sd-icon-tools .sd-icon-tool{color:#dfe5f2}html[data-theme=dark] #study-diary .sd-icon-tools .sd-icon-tool[aria-expanded=true]{color:#fff;border-color:#8b98b5}
+html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatch)}html[data-theme=dark] .fl-cat{color:var(--ink)}
 /* 글씨를 크게 했을 때 */
 #cs-setup,#study-diary .sd-pagehead strong,#memo-list.mn-binder .mn-study-actions button{white-space:nowrap}
 #cs-preview{word-break:keep-all}.ni-strip small{word-break:keep-all}
@@ -3189,7 +3221,7 @@ html[data-tone=black] #fp-modal{background:#000000B8}html[data-tone=black]{--ni-
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT143-DARK-SHELF</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT145-CLEAR-LINES</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
