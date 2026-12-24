@@ -111,6 +111,20 @@ try:
                 assert '실패' not in page.locator('#pp-preview-progress').inner_text()
                 page.locator('#pp-go').click()
                 page.wait_for_function("scanFiles.length===4 && scanFiles[2].name.endsWith('-p74.jpg') && scanFiles[3].name.endsWith('-p75.jpg')",timeout=90000)
+            # A long PDF starts with nothing selected; a mistyped range must not import an old selection.
+            # Two PDFs open one after the other, and an unreadable page is left out by number.
+            page.locator('#scan-file').set_input_files([{'name':'broken.pdf','mimeType':'application/pdf','buffer':sample.replace(b'4 0 R]',b'9 0 R]',1)},{'name':'second.pdf','mimeType':'application/pdf','buffer':sample}])
+            page.locator('#pp-grid .pp').first.wait_for(timeout=60000)
+            page.locator('#pp-range').fill('9');page.locator('#pp-go').click()
+            assert '쪽까지 있어요' in page.locator('#pp-info').inner_text() and page.evaluate('scanFiles.length')==4
+            page.locator('#pp-none').click();page.locator('#pp-all').click();page.locator('#pp-go').click()
+            page.wait_for_function("document.querySelector('.pp-name b')?.textContent==='second.pdf'",timeout=60000)
+            page.locator('#pp-go').click()
+            page.wait_for_function("document.getElementById('aipanel').style.display==='none'",timeout=60000)
+            names=page.evaluate('scanFiles.slice(4).map(f=>f.name)')
+            assert names==['broken-p1.jpg','second-p1.jpg','second-p2.jpg'],names
+            assert 'broken.pdf 2쪽은 열지 못해서' in page.locator('#scan-notice').inner_text()
+            page.evaluate('scanFiles.length=4;renderScanThumbs()')
             page.locator('#scan-file').set_input_files({'name':'invalid.pdf','mimeType':'application/pdf','buffer':b'not a pdf file'})
             page.locator('#pp-retry').wait_for(timeout=20000)
             assert page.locator('#ai-body [role=alert]').inner_text()

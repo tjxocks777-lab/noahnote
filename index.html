@@ -3258,7 +3258,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT158-SCAN-INTAKE</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT159-PDF-INTAKE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -8503,10 +8503,9 @@ function scanReadable(f){
 }
 function addScanFiles(list){
   const all = Array.from(list||[]);
-  const pdf = all.find(f=>f.type==='application/pdf' || /\.pdf$/i.test(f.name||''));
-  if(pdf){ openPdfPick(pdf); }
+  const pdfs = all.filter(f=>f.type==='application/pdf' || /\.pdf$/i.test(f.name||''));   // 여러 개면 하나를 담을 때마다 다음 PDF 를 연다 (v20261225-C)
   const fs = all.filter(f=>f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name||'')&&scanReadable(f));
-  if(all.filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'')).length>1)showToast('PDF는 한 번에 한 파일씩 선택해 주세요.');
+  if(pdfs.length) void openPdfPick(pdfs[0], pdfs.slice(1));
   if(all.some(f=>!scanReadable(f)))showToast('사진과 PDF, TXT만 넣을 수 있어요. 문서는 PDF로 바꾸거나 글을 복사해 붙여넣어 주세요');
   if(!fs.length) return;
   if(scanBusy||scanQueue.length||niReview()){   // 저장 전 결과를 지우지 않고, 새 사진은 들고 있다가 이어서 보여 준다
@@ -9196,7 +9195,7 @@ function mergeScannedNotes(pages,cut=false){
 const SCAN_PAR = 3;   // 여러 장은 한 번에 이만큼씩 동시에 보낸다 (결과 순서는 사진 순서 그대로)
 async function scanAll(prompt, maxTokens, kind){
   const status = document.getElementById('scan-status');
-  const epoch=scanEpoch,owner=data,book=currentSubject,files=scanFiles.slice(),got=new Array(files.length),pdfBatch=files.some(f=>/-p\d+\.jpg$/i.test(f.name||''));
+  const epoch=scanEpoch,owner=data,book=currentSubject,files=scanFiles.slice(),got=new Array(files.length),pdfBatch=files.every(f=>/-p\d+\.jpg$/i.test(f.name||''));
   const controller=new AbortController();if(scanBatchController)scanBatchController.abort();scanBatchController=controller;
   const current=()=>scanEpoch===epoch&&data===owner&&currentSubject===book&&!controller.signal.aborted;
   let fail = 0, lastErr = null, done = 0, next = 0, limited = false;
@@ -9205,9 +9204,9 @@ async function scanAll(prompt, maxTokens, kind){
     if(!current())return;
     $id('read-progress').hidden=false;
     nnRead(got,kind,done,fail);
-    $id('read-count').textContent=done+' / '+files.length+'장';
+    $id('read-count').textContent=done+' / '+files.length+(pdfBatch?'쪽':'장');
     $id('read-fill').style.width=(100*done/files.length)+'%';
-    if(pdfBatch)status.textContent='PDF 페이지별 분석 중 · '+done+' / '+files.length;else if(files.length>1)status.textContent='사진 순서대로 정리할게요.';
+    if(pdfBatch)status.textContent='PDF를 한 쪽씩 나눠 읽고 있어요.';else if(files.length>1)status.textContent='사진 순서대로 정리할게요.';
   };
   const worker = async ()=>{
     while(next<files.length&&!limited&&current()){
@@ -9218,7 +9217,7 @@ async function scanAll(prompt, maxTokens, kind){
     }
   };
   tick();
-  try{await Promise.all(Array.from({length:Math.min(pdfBatch?1:SCAN_PAR,files.length)},worker));}
+  try{await Promise.all(Array.from({length:Math.min(SCAN_PAR,files.length)},worker));}
   finally{if(scanBatchController===controller)scanBatchController=null;if(current())$id('read-progress').hidden=true;}
   if(!current())throw aiRequestError('cancelled');
   const missing=Array.from({length:files.length},(_,i)=>{const r=got[i],v=r?.v;return !r||r.cut||!v||(Array.isArray(v)?!v.length:!Object.keys(v).length)||(kind==='object'&&(typeof v.content!=='string'||!v.content.trim()))?i+1:null;});
@@ -10330,8 +10329,8 @@ async function sharedShow(entries,index,owner,book){
 }
 
 /* ---------- PDF·교재: 페이지를 골라 스캔에 담기 ---------- */
-async function openPdfPick(file){
-  const body=aiPanel('PDF에서 고르기'),panel=document.getElementById('aipanel'),owner=data,book=currentSubject,K=window.NoahPdfQuick;
+async function openPdfPick(file,rest=[],missed=[]){
+  const body=aiPanel('PDF에서 고르기'+(rest.length?' · '+rest.length+'개 더 있어요':'')),panel=document.getElementById('aipanel'),owner=data,book=currentSubject,K=window.NoahPdfQuick;
   body.innerHTML='<div class="st-note" role="status">PDF를 불러오는 중이에요...</div>';
   let anchor=body.firstElementChild,job=null,pdf=null,closed=false,busy=false,previewEpoch=0,previewTask=null,previewWork=Promise.resolve();
   const current=()=>!closed&&data===owner&&currentSubject===book&&panel.style.display!=='none'&&body.contains(anchor);
@@ -10345,9 +10344,10 @@ async function openPdfPick(file){
     const lib=await loadPdfJs();if(!current()){dispose();return;}
     job=await K.openFileTask(lib,file,{current,progress:({loaded,total})=>{if(current()&&!pdf&&total>0)anchor.textContent='PDF 구조 읽는 중 · '+Math.min(100,Math.floor(100*loaded/total))+'%';}});
     if(!current()){await job.destroy();dispose();return;}pdf=await job.promise;if(!current()){dispose();return;}
-  }catch(e){if(current()){const message=(!file||file.size>K.MAX_BYTES)?'200MB 이하 PDF를 선택해 주세요.':e.message==='PDF 파일을 읽지 못했어요. 파일이 완전히 다운로드되었는지 확인해 주세요.'?e.message:K?.explainError(e)||'PDF 읽기 모듈을 다시 불러와 주세요.';body.innerHTML='<div class="st-note" role="alert"></div><div class="btn-row"><button type="button" class="btn" id="pp-retry">다시 열기</button></div>';body.querySelector('[role=alert]').textContent=message;body.querySelector('#pp-retry').onclick=()=>{if(data===owner&&currentSubject===book)void openPdfPick(file);};}dispose();return;}
+  }catch(e){if(current()){const message=(!file||file.size>K.MAX_BYTES)?'200MB 이하 PDF를 선택해 주세요.':e.message==='PDF 파일을 읽지 못했어요. 파일이 완전히 다운로드되었는지 확인해 주세요.'?e.message:K?.explainError(e)||'PDF 읽기 모듈을 다시 불러와 주세요.';body.innerHTML='<div class="st-note" role="alert"></div><div class="btn-row"><button type="button" class="btn" id="pp-retry">다시 열기</button>'+(rest.length?'<button type="button" class="btn outline" id="pp-skip">다음 PDF 열기</button>':'')+'</div>';body.querySelector('[role=alert]').textContent=message;body.querySelector('#pp-retry').onclick=()=>{if(data===owner&&currentSubject===book)void openPdfPick(file,rest,missed);};const skip=body.querySelector('#pp-skip');if(skip)skip.onclick=()=>{if(data===owner&&currentSubject===book)void openPdfPick(rest[0],rest.slice(1),missed);};}dispose();return;}
   const n=pdf.numPages,windowSize=12,sel=new Set();
-  let start=1;for(let i=1;i<=Math.min(5,n);i++)sel.add(i);
+  // 짧은 PDF 는 모두, 긴 PDF 는 아무 쪽도 고르지 않고 연다 — 표지·차례가 딸려 들어가 이용량을 쓰지 않게 (v20261225-C)
+  let start=1,badRange='';if(n<=5)for(let i=1;i<=n;i++)sel.add(i);
   const eco=scanMode()==='eco',won=v=>v.toLocaleString('ko-KR'),cost=k=>eco?'약 '+won(3*k)+'~'+won(5*k)+'원':'약 '+won(50*k)+'원';
   const ranges=list=>list.reduce((out,p)=>{const last=out.at(-1);if(last&&p===last[1]+1)last[1]=p;else out.push([p,p]);return out;},[]).map(([x,y])=>x===y?x:x+'-'+y).join(', ');
   body.innerHTML=`<div class="pp-wrap"><p class="pp-name"><b>${escapeHtml(file.name||'PDF')}</b><small>${n}쪽</small></p>
@@ -10360,7 +10360,7 @@ async function openPdfPick(file){
   const refresh=()=>{
     for(const d of grid.querySelectorAll('.pp'))d.setAttribute('aria-pressed',String(sel.has(+d.dataset.p)));
     if(document.activeElement!==q('pp-range'))q('pp-range').value=ranges([...sel].sort((a,b)=>a-b));
-    q('pp-count').textContent=sel.size+'쪽';info.textContent=sel.size?cost(sel.size):'';info.classList.toggle('pp-big',sel.size>100);go.disabled=busy||!sel.size;
+    q('pp-count').textContent=sel.size+'쪽';badRange='';info.textContent=sel.size?cost(sel.size):'넣을 쪽을 눌러 주세요';info.classList.toggle('pp-big',sel.size>100);go.disabled=busy;   // 비었을 때도 눌리게 둔다. 쪽 번호를 치고 곧바로 담기를 누르면 그 순간에 고른 쪽이 정해진다
   };
   const show=page=>{
     if(busy||!current())return;
@@ -10398,24 +10398,29 @@ async function openPdfPick(file){
     });
   };
   q('pp-prev').onclick=()=>show(Math.max(1,start-windowSize));q('pp-next').onclick=()=>show(Math.min(n,start+windowSize));
-  q('pp-range').onchange=()=>{if(busy||!current())return;try{const pages=K.pageSelection(q('pp-range').value,n,n);sel.clear();pages.forEach(p=>sel.add(p));show(pages[0]);}catch(e){info.textContent=e.message;}};
+  q('pp-range').onchange=()=>{if(busy||!current())return;const raw=q('pp-range').value;if(!raw.trim()){sel.clear();refresh();return;}try{const pages=K.pageSelection(raw,n,n);sel.clear();pages.forEach(p=>sel.add(p));show(pages[0]);}catch(e){badRange=e.message;info.textContent=badRange;}};
   q('pp-range').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();}};
   q('pp-none').onclick=()=>{if(!busy&&current()){sel.clear();refresh();}};
   q('pp-all').onclick=()=>{if(!busy&&current()){for(let i=1;i<=n;i++)sel.add(i);refresh();}};
   go.onclick=async()=>{
     if(busy||!current())return;const pages=[...sel].sort((a,b)=>a-b);
-    if(!pages.length||scanBusy)return;
+    if(badRange){info.textContent=badRange;q('pp-range').focus();return;}   // 잘못 적은 채로 담으면 예전에 고른 쪽이 들어간다
+    if(!pages.length){info.textContent='넣을 쪽을 먼저 골라 주세요';return;}
     busy=true;cancelPreview();refresh();q('pp-convert').hidden=false;q('pp-convert').max=pages.length;q('pp-convert').value=0;
     info.classList.remove('pp-big');info.textContent='미리보기 정리 중…';
     try{
       await previewWork;if(!current())return;clearCanvases();info.textContent='0 / '+pages.length+'쪽 변환 중…';
-      const rows=await K.capturePages(pdf,pages,{current,canvas:()=>document.createElement('canvas'),encode:cv=>canvasToJpeg(cv,.85),progress:(done,total,i)=>{if(current()){q('pp-convert').value=done;info.textContent=done+' / '+total+'쪽 변환 완료 · '+i+'쪽';}}});
+      const lost=[];
+      const rows=await K.capturePages(pdf,pages,{current,side:2000,failed:i=>lost.push(i),canvas:()=>document.createElement('canvas'),encode:cv=>canvasToJpeg(cv,.85),progress:(done,total,i)=>{if(current()){q('pp-convert').value=done;info.textContent=done+' / '+total+'쪽 변환 완료 · '+i+'쪽';}}});
       if(!current())return;
-      if(scanBusy)throw Error('지금 다른 자료를 읽고 있어요. 끝나면 다시 담아 주세요.');
-      const files=rows.map((row,i)=>new File([row.blob],(file.name||'pdf').replace(/\.pdf$/i,'')+'-p'+pages[i]+'.jpg',{type:'image/jpeg'}));
+      if(!rows.length)throw Error((pages.length>1?'고른 쪽을 모두':'이 쪽을')+' 열지 못했어요. 파일이 손상됐을 수 있으니 원본을 다시 내려받거나, 그 쪽을 캡처해서 넣어 주세요.');
+      const files=rows.map(row=>new File([row.blob],(file.name||'pdf').replace(/\.pdf$/i,'')+'-p'+row.page+'.jpg',{type:'image/jpeg'}));
       panel.style.display='none';dispose();addScanFiles(files);
+      if(lost.length)missed=missed.concat((file.name||'PDF')+' '+ranges(lost)+'쪽은 열지 못해서 빼고 담았어요. 필요하면 그 쪽을 캡처해서 넣어 주세요.');
+      missed.forEach(m=>scanNotice(m));
+      if(rest.length)void openPdfPick(rest[0],rest.slice(1),missed);
     }catch(e){if(current())info.textContent=e.message||'페이지 변환 실패 · 다시 시도해 주세요.';}
-    finally{busy=false;if(current())go.disabled=!sel.size;else dispose();}
+    finally{busy=false;if(current())go.disabled=false;else dispose();}
   };
   show(1);
 }
