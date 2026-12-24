@@ -72,6 +72,14 @@ try:
             assert page.locator('#rv-modes').evaluate("(e)=>getComputedStyle(e).display==='grid'")
             assert page.locator('#rv-modes .rv-mode').first.evaluate("(e)=>e.getBoundingClientRect().height>=100")
             page.locator('[data-na-tab=settings]').click()
+            # The iPhone home-screen app has its own storage, so an invite opened in Safari is pasted here.
+            page.locator('#beta-move-copy').wait_for();assert page.locator('#beta-join').is_hidden()
+            page.locator('#beta-leave').click();assert page.locator('#beta-move').is_hidden()
+            page.locator('#beta-join-link').fill(invite['link'][:-9]);page.locator('#beta-join-go').click()
+            assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')") is None
+            page.locator('#beta-join-link').fill('초대해요! '+invite['link']+' 여기로');page.locator('#beta-join-go').click()
+            page.locator('#beta-status').get_by_text('0/30',exact=False).wait_for()
+            assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==token and page.locator('#beta-join').is_hidden()
             page.locator('#beta-block .beta-admin summary').click()
             page.locator('#beta-admin-key').fill(fixture_key)
             page.locator('#beta-admin-list').click()

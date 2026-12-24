@@ -3278,9 +3278,11 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
     <div class="settings-block" id="beta-block">
       <h3>AI 이용권</h3>
       <div class="beta-usage">
-        <p id="beta-status" class="st-note" role="status">테스터는 개인 초대 링크로 AI를 이용할 수 있어요.</p>
+        <p id="beta-status" class="st-note" role="status">테스터는 받은 초대 링크를 붙여넣으면 AI를 쓸 수 있어요.</p>
         <div class="beta-actions"><button class="btn outline" type="button" id="beta-refresh">이용량 새로고침</button><button class="btn outline" type="button" id="beta-leave" hidden>이용권 연결 해제</button></div>
       </div>
+      <div class="beta-link-row" id="beta-join" style="margin-top:12px"><div class="beta-field"><label for="beta-join-link">받은 초대 링크</label><input type="text" id="beta-join-link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="초대 링크 붙여넣기"></div><button class="btn outline" type="button" id="beta-join-go">연결하기</button></div>
+      <div id="beta-move" style="margin-top:12px" hidden><p class="st-note" style="margin-bottom:8px">홈 화면 앱은 사파리와 저장 공간이 따로예요. 앱에서도 AI를 쓰려면 내 초대 링크를 복사해 앱의 이 자리에 붙여넣으세요.</p><button class="btn outline" type="button" id="beta-move-copy">내 초대 링크 복사</button></div>
       <details id="beta-feedback" hidden><summary>오류 · 개선 의견 보내기</summary>
         <div class="beta-field"><label for="beta-feedback-type">분류</label><select id="beta-feedback-type"><option value="onboarding">초대·시작</option><option value="ai">AI 학습</option><option value="sync">저장·동기화</option><option value="mobile">모바일 동작</option><option value="other">기타</option></select></div>
         <div class="beta-field"><label for="beta-feedback-text">어떤 문제가 있었나요?</label><textarea id="beta-feedback-text" maxlength="500" rows="3" placeholder="개인정보, 학습 내용, 비밀번호, 초대 링크 없이 작성"></textarea></div>
@@ -3720,7 +3722,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
     const t = document.getElementById('install-text'), b = document.getElementById('install-btn');
     if(!t || !b) return;
     if(standalone){ t.textContent = '지금 앱으로 실행 중이에요. 홈 화면의 NOAH NOTE 아이콘으로 열면 돼요.'; }
-    else if(isIOS){ t.innerHTML = '아이폰: 사파리에서 <b>공유 버튼 → 홈 화면에 추가</b>를 누르면 앱처럼 설치돼요.<br><b>주의:</b> 홈 화면 앱은 사파리와 저장공간이 따로예요. 설치한 앱을 처음 열면 비어 있으니, 사파리에서 <b>백업 파일 저장</b> → 설치한 앱에서 <b>백업 파일에서 복구</b>를 해주세요.'; }
+    else if(isIOS){ t.innerHTML = '아이폰: 사파리에서 <b>공유 버튼 → 홈 화면에 추가</b>를 누르면 앱처럼 설치돼요.<br><b>주의:</b> 홈 화면 앱은 사파리와 저장공간이 따로예요. 설치한 앱을 처음 열면 비어 있으니, 사파리에서 <b>백업 파일 저장</b> → 설치한 앱에서 <b>백업 파일에서 복구</b>를 해주세요. 테스터는 앱의 <b>AI 이용권</b>에 초대 링크도 한 번 붙여넣어 주세요.'; }
     b.addEventListener('click', async ()=>{
       if(!deferred) return;
       deferred.prompt(); try{ await deferred.userChoice; }catch(_){} deferred = null; b.style.display = 'none';
@@ -8924,6 +8926,14 @@ scanModelUI();
 const SCAN_CODE_KEY = 'noah-note-scan-code';
 function scanCode(){ try{ return localStorage.getItem(SCAN_CODE_KEY) || ''; }catch(_){ return ''; } }
 const BETA_KEY='noah-note-beta-access-v1';
+/* 초대 링크 붙여넣기. 아이폰 홈 화면 앱은 사파리와 저장 공간이 달라서, 사파리에서 연 초대 링크가 앱에는 없다 (v20261225-D) */
+function betaJoin(raw){   // 'ok' 연결함 · 'bad' 초대 링크 같은데 잘렸음 · '' 초대 링크가 아님
+  const v=String(raw||'').trim(),m=v.match(/(?:^|#beta=)([a-f0-9]{64})(?![a-f0-9])/i);
+  if(!m)return /^https?:|beta=|workers\.dev/i.test(v)?'bad':'';
+  try{localStorage.setItem(BETA_KEY,m[1].toLowerCase());}catch(_){return 'blocked';}
+  void betaRefresh();return 'ok';
+}
+const BETA_JOIN_HELP={bad:'초대 링크가 끝까지 복사되지 않았어요. 받은 메시지에서 링크를 통째로 복사해 주세요',blocked:'이 화면에서는 저장이 안 돼요','':'받은 초대 링크를 붙여넣어 주세요'};
 function betaToken(){try{return localStorage.getItem(BETA_KEY)||'';}catch{return '';}}
 async function betaRequest(op,body,admin=false){
  const h={'Content-Type':'application/json'};
@@ -8936,7 +8946,7 @@ async function betaRequest(op,body,admin=false){
  const d=await r.json();if(!r.ok)throw Error(d.message||(r.status===403?'권한을 확인해 주세요.':'이용량을 확인할 수 없어요.'));return d;
 }
 function betaDisplay(d){document.getElementById('beta-status').textContent='이번 달 크레딧 '+d.used+'/'+d.limit+' (남은 '+Math.max(0,d.limit-d.used)+') · 오늘 '+d.today+'/'+d.daily+'회 · 만료 '+new Date(d.expires).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'});}
-async function betaRefresh(){const e=document.getElementById('beta-status'),on=!!betaToken();document.getElementById('beta-leave').hidden=!on;document.getElementById('beta-feedback').hidden=!on;if(!on){e.textContent='테스터는 개인 초대 링크로 AI를 이용할 수 있어요.';return;}try{betaDisplay(await betaRequest('status'));}catch(err){e.textContent=err.message;}}
+async function betaRefresh(){const e=document.getElementById('beta-status'),on=!!betaToken();document.getElementById('beta-leave').hidden=!on;document.getElementById('beta-feedback').hidden=!on;document.getElementById('beta-join').hidden=on;document.getElementById('beta-move').hidden=!on;if(!on){e.textContent='테스터는 받은 초대 링크를 붙여넣으면 AI를 쓸 수 있어요.';return;}try{betaDisplay(await betaRequest('status'));}catch(err){e.textContent=err.message;}}
 function betaAdminMessage(t){document.getElementById('beta-admin-status').textContent=t;}
 async function betaList(){try{
  const d=await betaRequest('list',{},true);betaAdminMessage('이번 달 전체 '+d.total.credits+' 크레딧 · '+d.total.calls+'회 · 오늘 '+d.today.calls+'회');
@@ -8958,6 +8968,9 @@ async function betaList(){try{
  if(m){try{localStorage.setItem(BETA_KEY,m[1]);if(localStorage.getItem(BETA_KEY)===m[1])history.replaceState(null,'',location.pathname+location.search);}catch{}}
  const $=id=>document.getElementById(id);
  $('beta-refresh').onclick=betaRefresh;$('beta-leave').onclick=()=>{try{localStorage.removeItem(BETA_KEY);}catch{}betaRefresh();};
+ const join=()=>{const r=betaJoin($('beta-join-link').value);if(r==='ok')$('beta-join-link').value='';showToast(r==='ok'?'이용권을 연결했어요':BETA_JOIN_HELP[r]);};
+ $('beta-join-go').onclick=join;$('beta-join-link').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();join();}};
+ $('beta-move-copy').onclick=async()=>{const link=location.origin+'/start/#beta='+betaToken();try{await navigator.clipboard.writeText(link);showToast('복사했어요. 홈 화면 앱의 설정 > AI 이용권에 붙여넣으세요');}catch{showToast('복사하지 못했어요. 받은 메시지에서 초대 링크를 복사해 주세요');}};
  $('beta-admin-list').onclick=betaList;
  $('beta-feedback-send').onclick=async()=>{const b=$('beta-feedback-send'),msg=$('beta-feedback-text'),consent=$('beta-feedback-consent'),out=$('beta-feedback-status'),original=msg.value;
    if(!consent.checked||!original.trim()){out.textContent='내용과 전송 동의를 확인해 주세요.';return;}
@@ -8996,13 +9009,14 @@ function scanCodeSave(raw){
 /* 접근 코드에서 막히면 설정까지 가지 않고 그 자리에서 넣고 이어서 읽는다 (v20261224-W) */
 function scanCodeHint(el, e, retry){
   const wrong = e?.scanReason==='wrong' || (e?.scanStatus===403 && !!scanCode());   // 초대권이 끝났고 코드도 다를 때
-  if(!wrong && e?.scanReason!=='missing') return;
-  el.textContent = wrong ? '스캔 접근 코드가 서버와 달라요. 다시 넣어 주세요' : '이 기기에 스캔 접근 코드가 없어요';
+  const ended = e?.scanStatus===403 && !!betaToken() && !scanCode();
+  if(!wrong && !ended && e?.scanReason!=='missing') return;
+  el.textContent = ended ? '테스터 이용 기간이 끝났거나 해제됐어요. 새 초대 링크를 받아 붙여넣어 주세요' : wrong ? '스캔 접근 코드가 서버와 달라요. 테스터라면 코드 대신 받은 초대 링크를 붙여넣어 주세요' : '이 기기에 AI 이용권이 없어요. 테스터는 받은 초대 링크를 붙여넣어 주세요';
   const box = document.createElement('span'), input = document.createElement('input'), go = document.createElement('button');
   box.className = 'code-hint';
-  input.type = 'password'; input.autocomplete = 'off'; input.placeholder = '스캔 접근 코드'; input.setAttribute('aria-label','스캔 접근 코드');
+  input.type = 'password'; input.autocomplete = 'off'; input.placeholder = '초대 링크 또는 접근 코드'; input.setAttribute('aria-label','초대 링크 또는 스캔 접근 코드');
   go.type = 'button'; go.className = 'ni-flag'; go.textContent = '저장하고 계속';
-  const run = ()=>{ if(!input.value.trim()){ input.focus(); return; } if(scanCodeSave(input.value)) retry(); };
+  const run = ()=>{ if(!input.value.trim()){ input.focus(); return; } const r = betaJoin(input.value); if(r==='ok') return retry(); if(r) return showToast(BETA_JOIN_HELP[r]); if(scanCodeSave(input.value)) retry(); };
   go.onclick = run;
   input.onkeydown = ev=>{ if(ev.key==='Enter' && !ev.isComposing){ ev.preventDefault(); run(); } };
   box.append(input, go); el.append(box);
