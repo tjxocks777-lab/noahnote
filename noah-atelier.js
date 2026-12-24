@@ -627,7 +627,7 @@ const hushHead=(when,sub)=>'<header><svg viewBox="0 0 170 104" aria-hidden="true
 /* 아이폰과 갤럭시 안내를 한 창에서 고른다. 지금 쓰는 폰 것이 먼저 나오고, 누르면 바로 되는 버튼은 아이폰에서만 보인다. */
 function hushSheet(kind=/Android/i.test(navigator.userAgent)?'droid':'ios'){
  const ios=kind==='ios',here=hushCan(),on=hushOn(),tab=(k,t)=>'<button type="button" class="dp-btn" data-sd="kind-'+k+'" aria-pressed="'+(k===kind)+'">'+t+'</button>';
- const make=(k,n,t)=>hushRow(n,'<mark>'+hushNames[k]+'</mark> 만들기',(here?'':'단축어 앱에서 + 를 눌러요. ')+'‘집중 모드’를 검색해 ‘집중 모드 설정’을 넣고, 방해금지 모드를 '+t+'으로 바꿔요.'+(here?'':' 이름은 위와 똑같이 적어요.'),here?dpBtn('make-'+k,'이름 복사하고 만들기','pen'):'');
+ const make=(k,n,t)=>hushRow(n,'<mark>'+hushNames[k]+'</mark> 만들기',(here?'아래 버튼을 누르면 이름이 복사돼요. ':'단축어 앱에서 + 를 눌러요. ')+'‘집중 모드 설정’을 찾아 넣고, 방해금지 모드를 '+t+'으로 바꾼 뒤 '+(here?'이름을 붙여넣어요.':'이름을 위와 똑같이 적어요.'),here?dpBtn('make-'+k,'단축어 앱 열기','pen'):'');
  const steps=ios?make('on',1,'켬')+make('off',2,'끔')+(here?hushRow(3,'잘 되는지 보기','단축어 앱이 잠깐 열려요. 왼쪽 위 ◀ 를 누르면 돌아와요.',dpBtn('try','한번 켜 보기','play')):hushRow(3,'아이폰에서 <mark>같이 켜기</mark>','아이폰으로 NOAH NOTE를 열고, 이 창에서 ‘타이머와 같이 켜기’를 눌러요.')):
   hushRow(1,'설정에서 <mark>모드 및 루틴</mark> 열기','아래쪽 ‘루틴’에서 + 를 눌러요.')+
   hushRow(2,'조건은 <mark>앱 실행</mark>','NOAH NOTE를 골라요. 목록에 없으면 브라우저 메뉴에서 이 앱을 먼저 설치해 주세요.')+
@@ -637,7 +637,7 @@ function hushSheet(kind=/Android/i.test(navigator.userAgent)?'droid':'ios'){
  sheet('<section class="dp-hush">'+hushHead(ios?'타이머를 켜면':'앱을 열면',ios?'단축어를 한 번만 만들어 두면 돼요.':'루틴을 한 번만 만들어 두면 돼요.')+'<div class="kinds" role="group" aria-label="쓰는 폰">'+tab('ios','아이폰')+tab('droid','갤럭시')+'</div><ol>'+steps+'</ol>'+tips+acts+'</section>','방해금지 같이 켜기',a=>{
   if(a.startsWith('kind-')){const k=a.slice(5);if(k!==kind){hushSheet(k);document.querySelector('#dp-sheet [data-sd="'+a+'"]')?.focus({preventScroll:true});}return false;}
   if(a==='try'){hushRun('on');return false;}
-  if(a.startsWith('make-')){void navigator.clipboard?.writeText(hushNames[a.slice(5)]).catch(()=>{});openLink('shortcuts://create-shortcut');return false;}
+  if(a.startsWith('make-')){void navigator.clipboard?.writeText(hushNames[a.slice(5)]).catch(()=>showToast('이름을 복사하지 못했어요. 화면에 적힌 대로 적어 주세요.'));openLink('shortcuts://create-shortcut');return false;}
   if(a==='flip'){try{localStorage.setItem(HUSH_KEY,on?'0':'1');}catch(_){}showToast(on?'타이머만 켤게요.':'이제 타이머를 시작하면 방해금지도 같이 켜요.');if(timing)timerDraw(true);}
   return true;
  });
