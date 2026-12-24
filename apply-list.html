@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- 1차 테스터 신청 목록 (v20261225-G). 관리자 인증 키로만 볼 수 있고, 키는 이 화면을 닫으면 사라진다 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>1차 테스터 신청 목록</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap">
+<style>
+:root{--ink:#211f1c;--sub:#6a655c;--line:#ddd7c9;--blue:#1f3ec9}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+body{background:#fcfaf4;color:var(--ink);font:500 16px/1.6 'Gothic A1',sans-serif;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere;max-width:720px;margin:0 auto;padding:36px 24px 80px}
+h1{font-weight:900;font-size:32px;letter-spacing:-.05em;line-height:1.25}
+#n{display:inline-block;background:#ffde82;padding:0 14px;clip-path:polygon(4% 5%,100% 0,96% 97%,0 100%)}
+form{margin-top:26px}label{font-weight:700}
+input{width:100%;font:500 18px/1.5 'Gothic A1',sans-serif;color:var(--ink);background:none;border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:10px 2px;outline:0}input:focus{border-color:var(--blue)}
+button{font:700 16px/1.4 'Gothic A1',sans-serif;letter-spacing:-.02em;color:var(--ink);background:none;border:1.5px solid var(--ink);padding:10px 16px 9px;cursor:pointer}
+button.m{background:var(--blue);border-color:var(--blue);color:#fff6dc;margin-top:18px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 8px}
+#msg{margin-top:14px;color:#4b463e}
+article{border-top:2px solid var(--ink);padding:20px 0 24px;margin-top:20px}
+h2{font-weight:900;font-size:21px;letter-spacing:-.04em}h2 a{color:var(--blue);margin-left:8px;font-weight:700;font-size:17px}
+time{color:var(--sub);font-size:14px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:12px 0 14px}dt{color:var(--sub)}dd{white-space:pre-wrap}
+.del{border-color:#cdc6b7;color:#8c2f28;font-size:14px;padding:7px 12px 6px}
+</style>
+</head>
+<body>
+<h1>1차 테스터 신청 <span id="n" hidden></span></h1>
+<form><label for="k">관리자 인증 키</label><input type="password" id="k" autocomplete="off"><button class="m">신청 목록 보기</button></form>
+<p id="msg" role="status">앱 설정의 ‘관리자 · 테스터 초대’에서 쓰는 키와 같아요.</p>
+<div class="bar" hidden><button id="re">새로 고침</button><button id="csv">엑셀 파일로 받기</button></div>
+<div id="list"></div>
+<script>
+const $=s=>document.querySelector(s),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const NAMES={공부분야:'하는 공부',시험이름:'시험 이름',시험시기:'시험 시기',하루공부시간:'하루 공부',써본앱:'써 본 앱',다른앱:'다른 앱',아쉬웠던점:'아쉬웠던 점',써보고싶은기능:'궁금한 기능',쓰는기기:'기기',사용빈도:'쓰는 횟수',하고싶은말:'하고 싶은 말'};
+let key='',items=[];
+const when=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'});
+async function call(op,body){
+ const hex=Array.from(new TextEncoder().encode(key),b=>b.toString(16).padStart(2,'0')).join('');
+ const r=await fetch('/api/apply?op='+op,{method:'POST',headers:{'Content-Type':'application/json','x-beta-admin-utf8':hex},body:body?JSON.stringify(body):undefined});
+ if(!r.ok)throw r.status;return r.json()}
+const fail=x=>{$('#msg').textContent=x===403?'인증 키가 맞지 않아요. 다시 확인해 주세요.':'불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'};
+async function load(){
+ $('#msg').textContent='불러오는 중이에요.';
+ try{items=(await call('list')).items}catch(x){fail(x);return}
+ $('form').hidden=true;$('.bar').hidden=false;draw()}
+function draw(){
+ $('#n').hidden=false;$('#n').textContent=items.length+'명';$('#msg').textContent=items.length?'':'아직 들어온 신청이 없어요.';
+ $('#list').replaceChildren(...items.map(it=>{
+  const a=it.answers,b=el('article'),h=el('h2',a.이름),l=el('a','@'+a.인스타아이디),d=el('dl'),x=el('button','지우기','del');
+  l.href='https://www.instagram.com/'+encodeURIComponent(a.인스타아이디)+'/';l.target='_blank';l.rel='noopener noreferrer';h.append(l);
+  for(const k in NAMES)if(a[k])d.append(el('dt',NAMES[k]),el('dd',a[k]));
+  x.onclick=async()=>{if(!x.dataset.sure){x.dataset.sure=1;x.textContent='한 번 더 누르면 지워요';setTimeout(()=>{delete x.dataset.sure;x.textContent='지우기'},4000);return}
+   try{await call('delete',{id:it.id});items=items.filter(i=>i!==it);draw()}catch(e){x.textContent='지우지 못했어요'}};
+  b.append(h,el('time',when(it.created)),d,x);return b}))}
+$('form').onsubmit=e=>{e.preventDefault();key=$('#k').value;load()};
+$('#re').onclick=load;
+$('#csv').onclick=()=>{
+ // 신청자가 적은 글이 엑셀에서 수식으로 실행되지 않게 앞에 ' 를 붙인다
+ const q=v=>'"'+String(v||'').replace(/^(?=[=+\-@\t\r])/,"'").replace(/"/g,'""')+'"',K=['이름','인스타아이디',...Object.keys(NAMES)];
+ const t=[['신청한 때',...K].map(q),...items.map(i=>[when(i.created),...K.map(k=>i.answers[k])].map(q))].map(r=>r.join(',')).join('\r\n');
+ const a=el('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='노아노트-1차-테스터-신청.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+</script>
+</body>
+</html>

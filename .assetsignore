@@ -2,6 +2,8 @@
 /*
 !/_headers
 !/_redirects
+!/apply.html
+!/apply-list.html
 !/ark-chart.webp
 !/ark-core.js
 !/ark-harbor-core.js

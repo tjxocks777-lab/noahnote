@@ -1,6 +1,6 @@
 // Only used by isolated CI config. Production main remains worker/index.js.
-import worker,{AIQuotaLedger,StudyAlarm} from '../worker/index.js';
-export {AIQuotaLedger,StudyAlarm};
+import worker,{AIQuotaLedger,StudyAlarm,TesterApply} from '../worker/index.js';
+export {AIQuotaLedger,StudyAlarm,TesterApply};
 export default {
  ...worker,
  async fetch(request,env,ctx){

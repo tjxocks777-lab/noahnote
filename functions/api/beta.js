@@ -35,7 +35,7 @@ export async function reserveAlternativeAI(env,attempt){
   if(!d||!m||!c)return {status:503,body:{error:'usage_unavailable'}};
   try{return await ledger(env,'alternative',{attempt,d,m,c});}catch{return {status:503,body:{error:'usage_unavailable'}};}
 }
-async function isAdmin(request,env){
+export async function isAdmin(request,env){
   const key=env.BETA_ADMIN_KEY, utf8=request.headers.get('x-beta-admin-utf8'), legacy=request.headers.get('x-beta-admin');
   let given=legacy||'';
   // HTTP header strings cannot carry arbitrary Unicode. Decode bounded UTF-8

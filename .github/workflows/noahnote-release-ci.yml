@@ -20,7 +20,7 @@ jobs:
       - name: Exercise production release verifier failure paths without network
         run: node --test test/production-verifier-faults.test.mjs
       - name: Run isolated sync, scan and vault regression tests
-        run: node --test test/beta-credits.test.mjs test/sync-api.test.mjs test/scan-api.test.mjs test/scan-ingress.test.mjs test/noah-vault-enumeration.test.mjs test/noah-vault-pending.test.mjs test/noah-vault-registration-receipt.test.mjs test/noah-vault-restore-guard.test.mjs test/noah-vault-safety.test.mjs test/noah-int1.test.mjs test/noah-pwa-cache.test.mjs
+        run: node --test test/beta-credits.test.mjs test/sync-api.test.mjs test/scan-api.test.mjs test/scan-ingress.test.mjs test/noah-vault-enumeration.test.mjs test/noah-vault-pending.test.mjs test/noah-vault-registration-receipt.test.mjs test/noah-vault-restore-guard.test.mjs test/noah-vault-safety.test.mjs test/noah-int1.test.mjs test/noah-pwa-cache.test.mjs test/noah-tester-apply.test.mjs
       - name: Run tutor and learning record regression tests
         run: node --test test/noah-tutor-evidence.test.mjs test/noah-learning-records.test.mjs test/noah-tutor-learning.test.mjs
       - name: Run integrated priority learning regression tests
