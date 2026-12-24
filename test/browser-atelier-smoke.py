@@ -462,10 +462,14 @@ try:
             assert page.locator('#app-shell').is_visible()
             assert page.evaluate("Object.keys(allSubjects).join(',')")=='NEW'
             page.wait_for_function("!!JSON.parse(localStorage.getItem('noah-note-srs-data')||'{}').subjects?.NEW")
+            # Study time that was still adding up when the app was closed is written once after the next start.
+            page.evaluate("(()=>{const n=Date.now()-1200000;localStorage.setItem('noah-ark-study-v1',JSON.stringify({run:null,done:[{id:'closed-app',subject:'NEW',day:todayStr(),kind:'memo',spans:[[n-420000,n]],last:n}]}))})()")
             page.reload()
             page.wait_for_function('dataReady===true')
             if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
             assert page.evaluate("Object.hasOwn(allSubjects,'NEW')")
+            page.wait_for_function("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.NEW.arkFocus?.['closed-app']?.minutes===7",timeout=20000)
+            assert page.evaluate("[allSubjects.NEW.arkFocus['closed-app'].app,JSON.parse(localStorage.getItem('noah-ark-study-v1')).done.length].join()")=='memo,0'
             assert page.locator('#nn-tools-picker').is_visible()
             assert page.locator('#subject-list .na-book').count()==1
             page.close()
