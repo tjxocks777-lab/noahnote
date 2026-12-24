@@ -553,7 +553,7 @@ function timerDraw(all=false){
  (set?[['play','그냥 시작'],['cam','사진찍고 시작']]:[['check','그냥 끝내기'],['cam','사진찍고 끝내기']]).forEach(([i,t],k)=>{const g=$('.e'+k);g.querySelector('.ic').setAttribute('d',tmIcons[i]);g.querySelector('text').textContent=t;g.setAttribute('aria-label',t);});
  const hub=$('.tm-hub'),on=s==='run'||s==='pause';hub.style.display=on?'':'none';hub.querySelector('.ic').setAttribute('d',tmIcons[s==='run'?'pause':'play']);hub.setAttribute('aria-label',s==='run'?'잠깐 멈추기':'이어서 하기');
  const more=s==='done'&&!open;M.classList.toggle('can-more',more);$('.tm-clock').setAttribute('viewBox',more?'0 -20 360 418':'0 14 360 384');$('.tm-mid-text').textContent='이어서 하기';$('.tm-mid').setAttribute('aria-label','이어서 하기');
- $('[data-sd=tm-drop]').hidden=set;const hb=$('[data-sd=tm-hush]');hb.hidden=!set||!(hushCan()||hushDroid());hb.textContent=hushOn()?'방해금지도 같이 켜져요':'방해금지도 같이 켜기';const shot=run?.shots?.find(x=>x.k==='start'),fig=$('.tm-read figure');fig.hidden=!shot;fig.innerHTML=shot?'<img alt="시작 인증샷" data-shot="'+E(shot.id)+'"><figcaption>'+hm(shot.at)+' 시작</figcaption>':'';if(shot)hydrateShots(fig);
+ $('[data-sd=tm-drop]').hidden=set;const hb=$('[data-sd=tm-hush]');hb.hidden=!set;hb.textContent=hushOn()?'방해금지도 같이 켜져요':'방해금지도 같이 켜기';const shot=run?.shots?.find(x=>x.k==='start'),fig=$('.tm-read figure');fig.hidden=!shot;fig.innerHTML=shot?'<img alt="시작 인증샷" data-shot="'+E(shot.id)+'"><figcaption>'+hm(shot.at)+' 시작</figcaption>':'';if(shot)hydrateShots(fig);
  // 시간이 다 된 지 10분 안에 보고 있으면 종을 울린다. 한 번 끈 종은 다시 울리지 않는다.
  if(s==='done'&&TM.rung!==run.id&&(!run.running||Date.now()-run.startedAt-(run.duration-run.elapsed)<600000)){TM.rung=run.id;bell(true);}else if(s!=='done')bell(false);
 }
@@ -608,7 +608,6 @@ async function timerPhoto(file,k){
 /* 아이폰 방해금지 (v20261224-V). 웹앱은 방해금지를 직접 켤 수 없어서, 사용자가 한 번 만들어 둔 단축어 두 개를 이름으로 불러 준다.
    켜 둔 기기에서만 타이머를 시작하고 끝낼 때 단축어 앱이 잠깐 열린다. */
 const HUSH_KEY='noah-note-hush',hushNames={on:'노아 집중 켜기',off:'노아 집중 끄기'};
-const hushDroid=()=>/Android/i.test(navigator.userAgent);
 const hushCan=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 const hushOn=()=>{try{return hushCan()&&localStorage.getItem(HUSH_KEY)==='1';}catch(_){return false;}};
 const openLink=url=>{const a=document.createElement('a');a.href=url;document.body.append(a);a.click();a.remove();};
@@ -623,24 +622,26 @@ function hush(k){
 }
 /* 갤럭시는 '모드 및 루틴'이 앱을 여닫는 것에 맞춰 방해 금지를 켜고 끈다. 웹에서 부를 수는 없어서 만드는 법만 알려 준다. */
 const hushRow=(n,t,d,b='')=>'<li><b>'+n+'</b><div><strong>'+t+'</strong><span>'+d+'</span>'+b+'</div></li>',hushTip=(...a)=>'<ul class="tip">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
-/* 안내 머리: 타이머의 팻말과 겹쳐 보이지 않게, 끈 없이 잠든 탁상시계를 그린다 (v20261224-X) */
-const hushHead=(when,sub)=>'<header><svg viewBox="0 0 170 104" aria-hidden="true"><path class="gold" d="M143 13a20 20 0 1 0 16 31a17 17 0 0 1-16-31z" transform="translate(3 3)"/><path class="l" d="M143 13a20 20 0 1 0 16 31a17 17 0 0 1-16-31z"/><path class="l" d="M61 90l-6 8M101 90l6 8"/><g transform="rotate(-35 81 60)"><path class="gold" d="M66 23a16 16 0 0 1 32 0z"/><path class="l" d="M65 21a16 16 0 0 1 32 0z"/></g><g transform="rotate(35 81 60)"><path class="gold" d="M66 23a16 16 0 0 1 32 0z"/><path class="l" d="M65 21a16 16 0 0 1 32 0z"/></g><circle class="gold" cx="84" cy="63" r="35"/><circle class="l face" cx="81" cy="60" r="35"/><circle class="l thin" cx="81" cy="60" r="28"/><path class="l" d="M64 58q5 5 10 0M88 58q5 5 10 0M77 70q4 3 8 0"/><path class="l thin" d="M24 47h11l-11 13h11M8 26h8l-8 9h8"/></svg><h2>'+when+' <mark>방해금지</mark>도 같이</h2><p>'+sub+'</p></header>';
-function hushDroidSheet(){
- sheet('<section class="dp-hush">'+hushHead('앱을 열면','갤럭시에서 루틴을 한 번만 만들어 두면 돼요.')+'<ol>'+
+/* 안내 머리: 타이머의 팻말과 겹쳐 보이지 않게, 끈 없이 '쉿' 하는 폰을 그린다. 공부하는 동안 조용해지는 것은 시계가 아니라 폰이다 (v20261224-Y) */
+const hushHead=(when,sub)=>'<header><svg viewBox="0 0 170 104" aria-hidden="true"><g transform="rotate(-5 85 54)"><rect class="gold" x="62" y="10" width="54" height="90" rx="11"/><rect class="l face" x="58" y="6" width="54" height="90" rx="11"/><path class="l thin" d="M79 14h12"/><circle class="gold" cx="69" cy="57" r="5.500"/><circle class="gold" cx="101" cy="57" r="5.500"/><circle class="dot" cx="74" cy="46" r="3.600"/><circle class="dot" cx="96" cy="46" r="3.600"/><path class="l" d="M81 55l8 8M89 55l-8 8"/><path class="l thin" d="M78 88h14"/></g><g transform="rotate(-10 27 44)"><path class="gold" d="M17 55q4-4 4-14a9 9 0 0 1 18 0q0 10 4 14z"/><path class="l" d="M14 53q4-4 4-14a9 9 0 0 1 18 0q0 10 4 14zM23 58a4.500 4.500 0 0 0 8 0M27 30v-4"/><path class="cut" d="M10 28L46 60"/><path class="l" d="M10 28L46 60"/></g><text x="146" y="40">쉿!</text></svg><h2>'+when+' <mark>방해금지</mark>도 같이</h2><p>'+sub+'</p></header>';
+/* 아이폰과 갤럭시 안내를 한 창에서 고른다. 지금 쓰는 폰 것이 먼저 나오고, 누르면 바로 되는 버튼은 아이폰에서만 보인다. */
+function hushSheet(kind=/Android/i.test(navigator.userAgent)?'droid':'ios'){
+ const ios=kind==='ios',here=hushCan(),on=hushOn(),tab=(k,t)=>'<button type="button" class="dp-btn" data-sd="kind-'+k+'" aria-pressed="'+(k===kind)+'">'+t+'</button>';
+ const make=(k,n,t)=>hushRow(n,'<mark>'+hushNames[k]+'</mark> 만들기',(here?'':'단축어 앱에서 + 를 눌러요. ')+'‘집중 모드’를 검색해 ‘집중 모드 설정’을 넣고, 방해금지 모드를 '+t+'으로 바꿔요.'+(here?'':' 이름은 위와 똑같이 적어요.'),here?dpBtn('make-'+k,'이름 복사하고 만들기','pen'):'');
+ const steps=ios?make('on',1,'켬')+make('off',2,'끔')+(here?hushRow(3,'잘 되는지 보기','단축어 앱이 잠깐 열려요. 왼쪽 위 ◀ 를 누르면 돌아와요.',dpBtn('try','한번 켜 보기','play')):hushRow(3,'아이폰에서 <mark>같이 켜기</mark>','아이폰으로 NOAH NOTE를 열고, 이 창에서 ‘타이머와 같이 켜기’를 눌러요.')):
   hushRow(1,'설정에서 <mark>모드 및 루틴</mark> 열기','아래쪽 ‘루틴’에서 + 를 눌러요.')+
   hushRow(2,'조건은 <mark>앱 실행</mark>','NOAH NOTE를 골라요. 목록에 없으면 브라우저 메뉴에서 이 앱을 먼저 설치해 주세요.')+
-  hushRow(3,'실행은 <mark>방해 금지</mark> 켜기','저장하면 끝이에요.')+
-  '</ol>'+hushTip('NOAH NOTE를 열어 둔 동안 켜지고, 나가면 원래대로 돌아가요.','종료 알림도 받으려면 방해 금지 예외에 NOAH NOTE를 넣어 주세요.')+'<div class="dp-acts">'+dpBtn('close','알겠어요','check','main')+'</div></section>','갤럭시 방해금지 같이 켜기',()=>true);document.getElementById('dp-sheet').scrollTop=0;
-}
-function hushSheet(){
- if(!hushCan()){hushDroidSheet();return;}
- const on=hushOn(),make=(k,n,t)=>hushRow(n,'<mark>'+hushNames[k]+'</mark> 만들기','‘집중 모드’를 검색해 ‘집중 모드 설정’을 넣고, 방해금지 모드를 '+t+'으로 바꿔요.',dpBtn('make-'+k,'이름 복사하고 만들기','pen'));
- sheet('<section class="dp-hush">'+hushHead('타이머를 켜면','아이폰에서 단축어를 한 번만 만들어 두면 돼요.')+'<ol>'+make('on',1,'켬')+make('off',2,'끔')+hushRow(3,'잘 되는지 보기','단축어 앱이 잠깐 열려요. 왼쪽 위 ◀ 를 누르면 돌아와요.',dpBtn('try','한번 켜 보기','play'))+'</ol>'+hushTip('종료 알림도 받으려면 설정의 방해금지 모드에서 NOAH NOTE를 허용해 주세요.')+'<div class="dp-acts">'+dpBtn('flip',on?'이제 같이 켜지 않기':'타이머와 같이 켜기','check',on?'':'main')+'</div>'+'<button type="button" class="dp-quiet" data-sd="close">닫기</button></section>','방해금지 같이 켜기',a=>{
+  hushRow(3,'실행은 <mark>방해 금지</mark> 켜기','저장하면 끝이에요.');
+ const tips=ios?hushTip('타이머를 시작하면 켜지고, 끝내면 꺼져요.','종료 알림도 받으려면 설정의 방해금지 모드에서 NOAH NOTE를 허용해 주세요.'):hushTip('NOAH NOTE를 열어 둔 동안 켜지고, 나가면 원래대로 돌아가요.','종료 알림도 받으려면 방해 금지 예외에 NOAH NOTE를 넣어 주세요.');
+ const acts=ios&&here?'<div class="dp-acts">'+dpBtn('flip',on?'이제 같이 켜지 않기':'타이머와 같이 켜기','check',on?'':'main')+'</div><button type="button" class="dp-quiet" data-sd="close">닫기</button>':'<div class="dp-acts">'+dpBtn('close','알겠어요','check','main')+'</div>';
+ sheet('<section class="dp-hush">'+hushHead(ios?'타이머를 켜면':'앱을 열면',ios?'단축어를 한 번만 만들어 두면 돼요.':'루틴을 한 번만 만들어 두면 돼요.')+'<div class="kinds" role="group" aria-label="쓰는 폰">'+tab('ios','아이폰')+tab('droid','갤럭시')+'</div><ol>'+steps+'</ol>'+tips+acts+'</section>','방해금지 같이 켜기',a=>{
+  if(a.startsWith('kind-')){const k=a.slice(5);if(k!==kind){hushSheet(k);document.querySelector('#dp-sheet [data-sd="'+a+'"]')?.focus({preventScroll:true});}return false;}
   if(a==='try'){hushRun('on');return false;}
   if(a.startsWith('make-')){void navigator.clipboard?.writeText(hushNames[a.slice(5)]).catch(()=>{});openLink('shortcuts://create-shortcut');return false;}
   if(a==='flip'){try{localStorage.setItem(HUSH_KEY,on?'0':'1');}catch(_){}showToast(on?'타이머만 켤게요.':'이제 타이머를 시작하면 방해금지도 같이 켜요.');if(timing)timerDraw(true);}
   return true;
  });
+ document.getElementById('dp-sheet').scrollTop=0;
 }
 function timerBegin(file=null){
  const t=window.Ark.timer.start(TM.goal,TM.task);if(!t)return;TM.rung=null;timerDraw();void alarmSync();if(!file)hush('on');
