@@ -345,7 +345,7 @@ try:
                     assert page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")==before
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
-                    # 하루 계획: 루틴을 먼저 적고, 빈 시간을 칠하고, 할 일을 골라 채운다. 다음 날은 묻기만 한다 (v20261225-O)
+                    # 하루 계획: 루틴을 먼저 적고, 빈 시간에 할 일 블록을 놓아 채운다. 다음 날은 묻기만 한다 (v20261225-O)
                     plan_day=page.evaluate("addDays(todayStr(),20)");next_day=page.evaluate("addDays(todayStr(),21)")
                     diary.locator('.dp-date input').fill(plan_day)
                     diary.locator('.dp-ask [data-sd=wizard]').click()
@@ -355,17 +355,27 @@ try:
                     page.wait_for_function("data.studyDiary['pref:routines'].events.some(r=>r.title==='저녁'&&r.repeat==='daily'&&r.duration===60)",timeout=90000)
                     plan.locator('.pl-rt').filter(has_text='저녁').wait_for()
                     plan.locator('.pl-foot [data-pl=go]').click()
-                    # 17:30 부터 20:30 까지 밀면 18:30~19:30 저녁은 건너뛴다
-                    cell=lambda m:page.evaluate("m=>{const g=document.querySelector('.pl-grid.live'),r=g.children[Math.floor(m/60)-g.dataset.from].lastElementChild.getBoundingClientRect();return [r.left+r.width*(m%60+5)/60,r.top+r.height/2]}",m)
-                    page.mouse.move(*cell(1050));page.mouse.down();page.mouse.move(*cell(1140),steps=4);page.mouse.move(*cell(1220),steps=4);page.mouse.up()
-                    assert '공부 17:30부터 18:30, 공부 19:30부터 20:30' in plan.locator('.pl-grid').get_attribute('aria-label')
-                    plan.locator('.pl-foot [data-pl=go]').click()
-                    plan.locator('.pl-what section').last.locator('[data-job="오답 다시 보기"]').click()
+                    # 블록을 끌어다 놓고, 톡 눌러 놓고, 이름을 적어 놓는다. 저녁 자리에 놓으면 옆 빈칸으로 비켜난다 (v20261225-Q)
+                    hour=lambda h:page.evaluate("h=>{const e=[...document.querySelectorAll('#dp-plan .pl-tick span')].find(e=>e.textContent===String(h)).parentElement.getBoundingClientRect();return [e.left+e.width/2,e.top]}",h)
+                    plan.locator('.pl-tick span').first.wait_for()
+                    tile=plan.locator('.pl-tray [data-job="오답 다시 보기"]').bounding_box();x,y=hour(21)
+                    page.mouse.move(tile['x']+40,tile['y']+20);page.mouse.down();page.mouse.move(tile['x']+60,tile['y']-20,steps=3);page.mouse.move(x,y+22,steps=6);page.mouse.up()
+                    block=plan.locator('.pl-board .pl-bk')
+                    assert block.count()==1 and plan.locator('.pl-board .sel').count()==1
+                    block.first.focus();page.keyboard.press('Shift+ArrowDown')
+                    plan.locator('[data-pl=own]').click();plan.locator('.nm').fill('RC 모의고사');plan.locator('[data-pl=make]').click()
+                    plan.locator('.pl-tray [data-job="단어 외우기"]').click()
+                    assert block.count()==3
+                    plan.locator('[data-pl=pull]').click()
+                    assert block.count()==2
                     assert page.evaluate("document.querySelector('#dp-plan').scrollWidth<=innerWidth")
+                    placed=page.evaluate("[...document.querySelectorAll('#dp-plan .pl-board .pl-bk')].map(e=>[e.firstChild.textContent,e.children[1].textContent.slice(0,5)]).sort((a,b)=>a[1]<b[1]?-1:1)")
                     plan.locator('[data-pl=fill]').click()
                     plan.wait_for(state='detached')
                     bands="d=>(data.studyDiary['day:'+d]?.events||[]).filter(e=>e.band).map(e=>[e.title,e.time,e.duration])"
-                    assert page.evaluate(bands,plan_day)==[['단어 외우기','17:30',60],['오답 다시 보기','19:30',60]]
+                    filled=page.evaluate(bands,plan_day)
+                    assert [x[:2] for x in filled]==placed and dict((x[0],x[2]) for x in filled)=={'오답 다시 보기':50,'RC 모의고사':60}
+                    assert all(int(x[1][:2])*60+int(x[1][3:])+x[2]<=1110 or int(x[1][:2])*60+int(x[1][3:])>=1170 for x in filled)
                     assert diary.locator('.dp-list .sd-task').count()==2 and diary.locator('.dp-hour i.rt').count()>=2
                     diary.locator('[data-sd=next]').click()
                     diary.locator('[data-sd=plan-same]').click()

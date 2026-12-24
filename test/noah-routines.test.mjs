@@ -17,9 +17,9 @@ test('custom weekday selection and direct placement are distinct',()=>{const a=a
 
 /* 하루 계획: 루틴을 뺀 빈 시간, 칠한 시간 적기, 다음 날 (v20261225-O) */
 const block=src.split('/* Study diary —')[1],code=block.slice(block.indexOf('const modes='),block.indexOf('function decorateHtml'));
-const planner=(data,today=day,now='00:00')=>{class Now extends Date{constructor(...a){a.length?super(...a):super(today+'T'+now+':00');}}return new Function('data','todayStr','Date','updateStatus',code+';selected="'+today+'";owner=data;return {planSlots,planApply,planAgain,effectiveEvents,record,flush(){for(const [k,x] of drafts)data.studyDiary[k]=clone(x.value);drafts.clear();}};')(data,()=>today,Now,()=>{});};
+const planner=(data,today=day,now='00:00')=>{class Now extends Date{constructor(...a){a.length?super(...a):super(today+'T'+now+':00');}}return new Function('data','todayStr','Date','updateStatus',code+';selected="'+today+'";owner=data;return {planSlots,planGaps,planRoom,planStretch,planFit,planApply,planAgain,effectiveEvents,record,flush(){for(const [k,x] of drafts)data.studyDiary[k]=clone(x.value);drafts.clear();}};')(data,()=>today,Now,()=>{});};
 const sleep={id:'z',title:'잠',time:'23:00',duration:450,repeat:'none',sleep:true,since:day};
-test('sleep only trims the day, and routines and past minutes cannot be painted',()=>{
+test('sleep only trims the day, and routines and past minutes are not free',()=>{
  const a=planner(fixture([],[r,sleep]),day,'07:25'),s=a.planSlots(day);
  assert.deepEqual([s.from,s.to],[6,23]);assert.ok(!a.effectiveEvents(day).some(e=>e.title==='잠'));
  assert.deepEqual(s.cut(360,1080),[{a:450,b:540},{a:1020,b:1080}]);assert.match(s.why(600),/출근/);assert.match(s.why(360),/잠/);assert.match(s.why(440),/지난/);
@@ -43,4 +43,21 @@ test('the next day offers the last bands around that day only, and a shortened d
  a.planApply(next,x.bands,[],null);a.flush();assert.equal(data.studyDiary['pref:bands'].bands[0].duration,60);assert.equal(data.studyDiary['pref:bands'].day,next);
  assert.equal(a.planAgain('2026-12-22'),null);assert.equal(planner(data,next,'20:00').planAgain(next),null);
  data.studyDiary['pref:bands'].on=false;assert.equal(a.planAgain('2026-12-25'),null);
+});
+/* 블록 놓기: 자리 만들기, 늘리기, 다시 맞추기 (v20261225-Q) */
+test('dropping a block makes room inside one gap and never enters a routine',()=>{
+ const a=planner(fixture([],[r,sleep]),day,'07:25'),gaps=a.planGaps(a.planSlots(day));assert.deepEqual(gaps,[{a:450,b:540},{a:1020,b:1380}]);
+ const x={k:1,a:1020,b:1080},y={k:2,a:1080,b:1140},at=l=>l.map(b=>[b.k,b.a,b.b]);
+ assert.deepEqual(at(a.planRoom([x,y],{k:3,a:1060,b:1100},gaps[1]).list),[[1,1020,1080],[3,1080,1120],[2,1120,1180]]);
+ assert.deepEqual(at(a.planRoom([],{k:3,a:500,b:560},gaps[0]).list),[[3,480,540]]);
+ assert.deepEqual(at(a.planRoom([{k:4,a:450,b:510}],{k:3,a:500,b:560},gaps[0]).list),[[4,450,510],[3,510,540]]);
+ assert.equal(a.planRoom([{k:4,a:450,b:530}],{k:3,a:500,b:560},gaps[0]),null);assert.deepEqual([x.a,y.a],[1020,1080]);
+});
+test('stretching pushes the blocks below until the gap is full, and a moved routine refits blocks',()=>{
+ const a=planner(fixture([],[])),g={a:1020,b:1200},x={k:1,a:1020,b:1080},y={k:2,a:1090,b:1130},at=l=>l.map(b=>[b.k,b.a,b.b]);
+ assert.deepEqual(at(a.planStretch([x,y],x,1110,g).list),[[1,1020,1110],[2,1110,1150]]);
+ assert.deepEqual(at(a.planStretch([x,y],x,1400,g).list),[[1,1020,1160],[2,1160,1200]]);
+ assert.deepEqual(at(a.planStretch([x,y],x,1000,g).list),[[1,1020,1040],[2,1090,1130]]);
+ assert.deepEqual(at(a.planFit([x,y],[{a:480,b:540},{a:1060,b:1200}])),[[1,1060,1120],[2,1120,1160]]);
+ assert.deepEqual(at(a.planFit([x,y],[{a:480,b:540}])),[[1,480,540]]);
 });
