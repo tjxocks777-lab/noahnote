@@ -360,49 +360,46 @@
      if(alive())lab([String(note.id)]);
    });
  }
- /* Timed focus voyages — completion can be logged once, independent of learning events. */
- const TIMER_KEY='noah-ark-focus-v1';let activeTimer=safeStorage.get(TIMER_KEY);
- if(!activeTimer||typeof activeTimer.id!=='string'||!Number.isFinite(activeTimer.duration)||activeTimer.duration<60000||activeTimer.duration>7200000)activeTimer=null;
- let timerTick=null;
+ /* 공부 타이머 (v20261224-T): 잰 시간과 기록만 맡는다. 화면은 일지의 탁상시계(noah-atelier.js)가 그린다.
+    timer = {id, subject, duration, elapsed, running, startedAt, spans, task?:{id,title,day}, shots?:[{id,ar,at,k}]} */
+ const TIMER_KEY='noah-ark-focus-v1',MAX_FOCUS=8*3600000;
+ const validTimer=t=>!!t&&typeof t.id==='string'&&typeof t.subject==='string'&&Number.isFinite(t.duration)&&t.duration>=60000&&t.duration<=MAX_FOCUS;
+ let activeTimer=safeStorage.get(TIMER_KEY),timerSaving=false;
+ if(!validTimer(activeTimer))activeTimer=null;
  function timerPut(value){if(value){if(!safeStorage.set(TIMER_KEY,value)){showToast('타이머를 이 기기에 저장하지 못했어요. 화면을 유지해 주세요.');}activeTimer=value;}else{safeStorage.del(TIMER_KEY);activeTimer=null;}updateChip();}
- function clock(ms){const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
- function updateChip(){const chip=D('ark-focus-chip');if(!chip)return;const on=activeTimer&&D('app-shell')?.style.display!=='none';chip.classList.toggle('on',!!on);if(on){chip.textContent='◷ '+clock(C.remaining(activeTimer,Date.now()))+(activeTimer.running?' · 항해 중':' · 대기');}}
- function focus(){
-   if(!selected())return requireBook('focus');
-   const currentName=currentSubject,owner=data;
-   if(activeTimer&&!Object.hasOwn(books(),activeTimer.subject)){timerPut(null);}
-   const timer=activeTimer,timerBook=timer?books()[timer.subject]||owner:owner,v=C.voyage(timerBook),s=C.focusStats(timerBook),remaining=timer?C.remaining(timer,Date.now()):25*60000;
-   show('집중 타이머', '<div class="ark-focus-scene '+(['night','storm'].includes(timer?.weather)?timer.weather:'')+'" id="ark-focus-scene"><div class="ark-eyebrow">'+E(timer?.subject||currentName)+' · LV. '+v.level+'</div><div><div class="ark-time" id="ark-clock">'+clock(remaining)+'</div><div class="ark-focus-sub" id="ark-focus-description">'+(timer?'계획한 시간 동안 집중하세요':'항해 시간을 선택하세요')+'</div></div><div class="ark-row">'+btn('ark-focus-toggle',timer?.running?'일시정지':timer?'계속 항해':'항해 시작','gold')+(timer?btn('ark-focus-finish','기록하고 종료','ghost'):'')+'</div></div>'+card('<h3>항해 설정</h3><div class="ark-grid-two"><label>집중 시간<select id="ark-focus-min" '+(timer?'disabled':'')+'>'+[10,15,25,40,50,60,90,120].map(n=>'<option value="'+n+'" '+((timer?timer.duration/60000:25)===n?'selected':'')+'>'+n+'분</option>').join('')+'</select></label><label>바다 분위기<select id="ark-weather"><option value="">새벽</option><option value="night">별빛 밤</option><option value="storm">안개바다</option></select></label></div><p>타이머는 화면을 닫거나 백그라운드로 이동해도 흐릅니다. 중지할 때만 일시정지하세요. 1분 이상 경과한 세션은 기록할 수 있어요. 실제 학습 여부를 확인하는 감시 기능은 없습니다.</p><div id="ark-focus-status" role="status" class="ark-status"></div>'+(timer?btn('ark-focus-discard','기록 없이 종료'):''))+card('<h3>이 공책의 항해 기록</h3><div class="ark-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+metric('누적 시간',fmt(s.minutes),'분')+metric('집중 세션',fmt(s.sessions),'회')+metric('항해 거리',fmt(s.nm),'NM')+'</div><p class="ark-hint">5분당 1 해리 · 1분당 2XP. 직접 기록한 세션만 반영됩니다.</p>'));
-   const scene=D('ark-focus-scene');const sail=document.createElement('div');sail.className='ark-focus-boat';sail.setAttribute('aria-hidden','true');sail.innerHTML=Voyage.vessel(2,owner.boat||{});scene.prepend(sail);const status=D('ark-focus-status'),toggle=D('ark-focus-toggle'),weather=D('ark-weather');
-   weather.value=timer?.weather||'';weather.onchange=()=>{scene.classList.remove('night','storm');if(weather.value)scene.classList.add(weather.value);if(activeTimer)timerPut({...activeTimer,weather:weather.value});};
-   D('ark-focus-min').onchange=()=>{if(!activeTimer)D('ark-clock').textContent=clock(+D('ark-focus-min').value*60000);};
-   function tick(){
-     if(!scene.isConnected){clearInterval(timerTick);timerTick=null;return;}
-     if(!activeTimer)return;
-     const left=C.remaining(activeTimer,Date.now()),running=activeTimer.running&&left>0;
-     D('ark-clock').textContent=clock(left);scene.classList.toggle('running',!!running);
-     toggle.textContent=left===0?'완료 기록':running?'일시정지':'계속 항해';
-     D('ark-focus-description').textContent=left===0?'목적지에 도착했어요. 항해를 기록하세요.':running?'항해 중 · 학습에 집중하세요':'잠시 정박 중';
-     updateChip();
-   }
-   click('ark-focus-toggle',()=>{
-     if(!activeTimer){const duration=+D('ark-focus-min').value*60000;if(!Number.isFinite(duration)||duration<60000||duration>7200000)return;timerPut({id:uuid(),subject:currentName,duration,elapsed:0,running:true,startedAt:Date.now(),weather:weather.value});focus();return;}
-     const t=activeTimer,now=Date.now();if(C.remaining(t,now)===0){finish();return;}
-     timerPut(t.running?{...t,elapsed:C.elapsed(t,now),running:false}:{...t,startedAt:now,running:true});tick();
-   });
-   let saving=false;
-   async function finish(){
-     if(saving||!activeTimer)return;const t=activeTimer,now=Date.now(),r=C.focusReward(t,now),target=books()[t.subject];
-     if(!target||r.minutes<1){status.textContent='1분 이상 집중한 후 기록할 수 있어요.';return;}
-     saving=true;const paused={...t,elapsed:C.elapsed(t,now),running:false};timerPut(paused);
-     if(!target.arkFocus)target.arkFocus={};const had=Object.hasOwn(target.arkFocus,t.id);
-     if(!had)target.arkFocus[t.id]={day:day(),minutes:r.minutes,complete:r.complete,plannedMinutes:t.duration/60000};
-     try{const ok=await persistBlob();if(!ok)throw Error('저장에 실패했어요. 기록을 유지하고 다시 시도해 주세요.');timerPut(null);queueRefresh();if(scene.isConnected){showToast('집중 항해 '+r.minutes+'분을 기록했어요.');focus();}}catch(e){if(!had)delete target.arkFocus[t.id];if(status.isConnected)status.textContent=e.message;}finally{saving=false;}
-   }
-   click('ark-focus-finish',finish);
-   click('ark-focus-discard',()=>showConfirmModal('지금 항해를 기록 없이 종료할까요?',()=>{timerPut(null);focus();}));
-   if(timerTick)clearInterval(timerTick);tick();timerTick=setInterval(tick,500);
+ function clock(ms){const s=Math.ceil(ms/1000),h=Math.floor(s/3600),two=n=>String(n).padStart(2,'0');return (h?h+':':'')+two(Math.floor(s/60)%60)+':'+two(s%60);}
+ function updateChip(){const chip=D('ark-focus-chip');if(!chip)return;const on=activeTimer&&D('app-shell')?.style.display!=='none'&&!D('dp-timer')?.getClientRects().length;chip.classList.toggle('on',!!on);if(on){const left=C.remaining(activeTimer,Date.now());chip.textContent=left?'◷ '+clock(left)+(activeTimer.running?' · 공부 중':' · 쉬는 중'):'◷ 시간을 다 채웠어요';}}
+ function timerStart(minutes,task){
+   const duration=Math.round(minutes)*60000;if(activeTimer||!selected()||!Number.isFinite(duration)||duration<60000||duration>MAX_FOCUS)return null;
+   timerPut({id:uuid(),subject:currentSubject,duration,elapsed:0,running:true,startedAt:Date.now(),spans:[],...(task?{task}:{})});return activeTimer;
  }
+ function timerPause(){const t=activeTimer,now=Date.now();if(t?.running)timerPut({...t,elapsed:C.elapsed(t,now),running:false,spans:focusSpans(t,now)});}
+ function timerResume(){const t=activeTimer;if(t&&!t.running&&C.remaining(t,Date.now())>0)timerPut({...t,startedAt:Date.now(),running:true});}
+ /* 시간이 다 된 뒤 이어서 하기: 끝난 때까지를 한 토막으로 접고, 지금부터 minutes 만큼 더 잰다 */
+ function timerMore(minutes){const ms=Math.round(minutes)*60000;if(!activeTimer||C.remaining(activeTimer,Date.now())>0||!(ms>=60000)||activeTimer.duration+ms>MAX_FOCUS)return false;timerPause();timerPut({...activeTimer,duration:activeTimer.duration+ms,startedAt:Date.now(),running:true});return true;}
+ /* 사진은 재는 동안 타이머에 달아 두었다가, 끝낼 때 기록과 함께 저장한다 */
+ function timerShot(id,shot){if(activeTimer?.id!==id)return false;timerPut({...activeTimer,shots:[...(activeTimer.shots||[]).filter(x=>x.k!==shot.k),shot]});return true;}
+ function timerDiscard(){const shots=activeTimer?.shots||[];timerPut(null);for(const x of shots)void AttDB.del(x.id);}
+ /* 저장이 끝나야 타이머를 지운다. 실패하면 멈춘 채로 남겨 두어 다시 끝낼 수 있다. */
+ async function timerFinish(){
+   const t=activeTimer,target=t&&books()[t.subject];if(timerSaving||!target)return null;
+   timerSaving=true;timerPause();
+   const p=activeTimer,r=C.focusReward(p,Date.now()),old=target.arkFocus,had=!!old&&Object.hasOwn(old,t.id);
+   if(r.minutes<1){timerSaving=false;return null;}
+   if(!had)target.arkFocus={...old,[t.id]:{day:day(),minutes:r.minutes,complete:r.complete,plannedMinutes:t.duration/60000,spans:p.spans||[],...(p.task?{title:p.task.title}:{}),...(p.shots?.length?{att:p.shots}:{})}};
+   try{if(!await persistBlob())throw Error('save');timerPut(null);queueRefresh();return {id:t.id,minutes:target.arkFocus[t.id].minutes,task:t.task||null};}
+   catch(_){if(!had&&target.arkFocus)delete target.arkFocus[t.id];return null;}finally{timerSaving=false;}
+ }
+ /* 일간 플래너의 10분 표에 칠할 실제 시각 [시작, 끝] (v20261224-O). 멈춘 동안과 정한 시간을 넘긴 뒤는 빼고, 분 기록은 그대로 둔다. */
+ function focusSpans(t,now){const old=Array.isArray(t.spans)?t.spans:[];if(!t.running)return old;const end=t.startedAt+C.elapsed(t,now)-(t.elapsed||0);return end>t.startedAt?[...old,[t.startedAt,end]]:old;}
+ function focus(task=null){
+   if(activeTimer&&!Object.hasOwn(books(),activeTimer.subject))timerDiscard();
+   // 다른 공책에서 재고 있으면 그 공책을 펴서 보여 준다
+   if(activeTimer&&(!selected()||currentSubject!==activeTimer.subject)){close();selectSubject(activeTimer.subject);}
+   if(!selected())return requireBook('focus');
+   close();window.NoahDiary.timer(task);updateChip();
+ }
+
  /* Voyage world: real mastery islands + durable room unlocks + local friend card exchange. */
  const roomArt={deck:'⛵⚓',library:'📚🕯️',cabin:'🧭🪟',observation:'🔭🌙',garden:'🪴🌿'};const decorArt={'고전 목재':'🪵⚓','흰 돛':'⛵☁️','청록 돛':'⛵🌊','참나무 책장':'📚🪵','지도 책상':'🗺️📖','황동 램프':'📚🪔','남색 침구':'🛏️🌙','별빛 창문':'🪟✨','앤티크 나침반':'🧭📜','망원경':'🔭🌙','별자리 차트':'🗺️🌟','등대 모형':'🏝️💡','작은 올리브':'🪴🌿','허브 정원':'🌱🌿','꽃바구니':'🌷🪴'};
  function ship(){
@@ -410,7 +407,7 @@
    const owner=data,v=C.voyage(owner),units=C.units(owner,day()),roomList=C.rooms(v.level),boat=data.boat||{},shipName=boat.name||'방주';
    const ports=['종이배','나룻배','돛단배','탐험선','범선','방주 호','대양 탐험선','전설의 항해사'],stages=[1,5,10,20,30,50,75,100],i=stages.filter(n=>v.level>=n).length-1;
    show('나의 항해 · 지도','<div class="ark-ship-card"><div class="ark-eyebrow">'+E(currentSubject)+'</div>'+Voyage.vessel(i,boat)+'<h2>'+E(shipName)+'</h2><small>Lv.'+v.level+' · '+ports[i]+' · '+fmt(v.xp)+' XP</small>'+bar(v.level===100?100:v.xp%200/2)+'<small>'+(v.level===100?'모든 레벨에 도달했어요.':'다음 레벨까지 '+(200-v.xp%200)+' XP')+'</small><div class="ark-row" style="justify-content:center;margin-top:16px">'+btn('ark-ship-edit','배 꾸미기','gold')+btn('ark-ship-focus','집중 항해','ghost')+'</div></div>'+card('<div class="ark-title-row"><h3>지식의 섬</h3><small>'+units.filter(u=>u.learned||u.mastered).length+' / '+units.length+' 발견</small></div><p>각 단원에서 문제를 학습하면 섬이 발견됩니다. 숙달할수록 섬의 달성률이 올라가요. 기존 성과를 잃는 벌칙은 없어요.</p><div class="ark-voyage-map">'+(units.length?units.slice(0,60).map((u,k)=>'<button class="ark-island '+(!u.learned&&!u.mastered?'locked':'')+'" data-island="'+k+'"><i aria-hidden="true">'+(u.mastered===u.questions.length&&u.questions.length?'🏝️':u.learned?'⛵':'◌')+'</i><b>'+E(u.name)+'</b><small>'+(u.learned||u.mastered?'숙달 '+percent(u.mastered,u.questions.length)+'%':'탐험 대기')+'</small></button>').join(''):'<p style="grid-column:1/-1;color:white!important">공책에 자료를 담으면 단원별 섬이 나타나요.</p>')+'</div>'+(units.length>60?'<p>나머지 섬은 지식의 바다에서 확인할 수 있어요.</p>':'')+btn('ark-ship-graph','개념 지도 보기'))+card('<h3>나의 선실</h3><p>학습과 집중을 통해 레벨을 올리고 선실을 잠금 해제해 보세요.</p><div class="ark-grid-two">'+roomList.map(r=>'<section class="ark-room '+(!r.unlocked?'locked':'')+'"><div class="ark-room-art" aria-hidden="true">'+(decorArt[owner.arkCabin?.[r.id]]||roomArt[r.id])+'</div><h3>'+r.name+'</h3><small>'+(r.unlocked?'개방됨':'Lv.'+r.level+'부터 개방')+'</small><label>꾸미기<select class="ark-cabin-select" data-room="'+r.id+'" '+(!r.unlocked?'disabled':'')+'><option value="">기본 장식</option>'+r.items.map(item=>'<option value="'+A(item)+'" '+(owner.arkCabin?.[r.id]===item?'selected':'')+'>'+E(item)+'</option>').join('')+'</select></label></section>').join('')+'</div><p role="status" id="ark-rooms-status" class="ark-status"></p>')+card('<h3>수집한 항해 기록</h3><div class="ark-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+metric('최장 연속',v.best,'일')+metric('집중 시간',v.focus.nm,'NM')+metric('누적 정답',v.correct,'개')+'</div><div class="ark-row" style="margin-top:13px">'+btn('ark-achievements','기존 항해 훈장')+btn('ark-visit','친구의 방주 · 항구')+'</div>'));
-   click('ark-ship-edit',()=>Voyage.voyageView());click('ark-ship-focus',focus);click('ark-achievements',()=>Voyage.voyageView());click('ark-ship-graph',graph);click('ark-visit',port);
+   click('ark-ship-edit',()=>Voyage.voyageView());click('ark-ship-focus',()=>focus());click('ark-achievements',()=>Voyage.voyageView());click('ark-ship-graph',graph);click('ark-visit',port);
    content().querySelectorAll('[data-island]').forEach(b=>b.onclick=()=>{const u=units[+b.dataset.island];show('지식의 섬 · '+u.name,card('<h2>'+E(u.name)+'</h2><p>'+u.notes.length+'개의 요점, '+u.questions.length+'개의 문제</p>'+bar(percent(u.mastered,u.questions.length))+'<p>숙달 '+u.mastered+'개 · 복습 예정 '+u.due+'개</p>'+btn('ark-island-study','단원 연습','primary')+' '+btn('ark-island-lab','단원 자료에서 출제')),ship);D('ark-island-study').disabled=!u.questions.length;D('ark-island-lab').disabled=!u.notes.length;click('ark-island-study',()=>Voyage.practice(u.questions.slice(0,30),0,0,ship));click('ark-island-lab',()=>lab(u.notes.map(n=>String(n.id))));});
    content().querySelectorAll('[data-room]').forEach(s=>s.onchange=async()=>{
      if(data!==owner)return;const id=s.dataset.room,old={...owner.arkCabin},select=s,value=s.value;owner.arkCabin={...owner.arkCabin,[id]:value};select.disabled=true;
@@ -433,13 +430,13 @@
    content().querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>{const x=cards[+b.dataset.visit];show('친구의 방주','<div class="ark-ship-card">'+Voyage.vessel([1,5,10,20,30,50,75,100].filter(n=>x.level>=n).length-1,x)+'<h2>'+E(x.name)+'</h2><small>Lv.'+x.level+' · 공유 카드</small></div>'+card('<h3>선실 장식</h3>'+x.cabin.map(([k,val])=>'<p>'+E(C.rooms(100).find(r=>r.id===k)?.name||'장식')+' · '+E(val||'기본 장식')+'</p>').join('')+btn('ark-remove-card','방문 목록에서 제거')),port);click('ark-remove-card',()=>{safeStorage.set(CARD_KEY,getCards().filter(v=>v.id!==x.id));port();});});
  }
  // Integrate without replacing the existing tab, recovery, review or sync event listeners.
- window.Ark={refresh:queueRefresh,tools,overview,graph,lab,focus,ship,port,dispatch};
+ window.Ark={timer:{get:()=>activeTimer,left:()=>activeTimer?C.remaining(activeTimer,Date.now()):0,text:clock,start:timerStart,pause:timerPause,resume:timerResume,more:timerMore,shot:timerShot,discard:timerDiscard,finish:timerFinish,max:MAX_FOCUS/60000},refresh:queueRefresh,tools,overview,graph,lab,focus,ship,port,dispatch};
  for(const id of ['nn-tools-picker','nn-tools-settings'])click(id,tools);
  const chip=document.createElement('button');chip.type='button';chip.id='ark-focus-chip';chip.onclick=()=>focus();document.body.append(chip);
  const ob=new MutationObserver(queueRefresh);
  for(const el of [D('subject-list'),D('v-home')])ob.observe(el,{childList:true});
  for(const el of [D('subject-picker'),D('app-shell')])ob.observe(el,{attributes:true,attributeFilter:['style']});
- setInterval(updateChip,1000);window.addEventListener('storage',e=>{if(e.key===TIMER_KEY){const t=safeStorage.get(TIMER_KEY);activeTimer=t&&typeof t.id==='string'&&Number.isFinite(t.duration)?t:null;updateChip();}});
+ setInterval(updateChip,1000);window.addEventListener('storage',e=>{if(e.key===TIMER_KEY){const t=safeStorage.get(TIMER_KEY);activeTimer=validTimer(t)?t:null;updateChip();window.NoahDiary?.timerChanged();}});
  // Keep older stored names and all technical storage identifiers; migrate only the old default display name.
  try{const p=prefsGet();if(p.name==='방주'){p.name='NOAH NOTE';prefsSet(p);prefsApply();}}catch{}
  queueRefresh();

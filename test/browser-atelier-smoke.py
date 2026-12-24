@@ -4,11 +4,13 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
-import os, shutil
+import base64
+import os, shutil, tempfile
 root = Path(__file__).resolve().parents[1]
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root)))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{server.server_port}'
+RAW_BLOB="""()=>new Promise(done=>{const q=indexedDB.open('blob-check',1);q.onupgradeneeded=()=>q.result.createObjectStore('a');q.onerror=()=>done('open '+q.error);q.onsuccess=()=>{try{const t=q.result.transaction('a','readwrite');t.objectStore('a').put(new Blob(['x']),'x');t.oncomplete=()=>done('ok');t.onabort=()=>done('abort '+t.error);}catch(e){done('throw '+e);}};})"""
 try:
     with sync_playwright() as p:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
@@ -84,12 +86,16 @@ try:
                     assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
                 if tab=='journal':
                     diary=page.locator('#study-diary')
-                    assert diary.locator('.sd-calendar').is_visible()
-                    assert diary.locator('.sd-nav button').all_inner_texts()==['월간','주간','일간']
+                    # An untouched day is one note, never an empty form.
+                    assert diary.locator('.dp-ask').is_visible()
+                    assert diary.locator('.sd-paper.day textarea,.dp-grid').count()==0
+                    assert diary.locator('.sd-nav button').all_inner_texts()==['일','주','월']
                     assert diary.locator('.sd-icon-tools button').count()==2
                     assert diary.locator('.sd-icon-tools button').all_inner_texts()==['','']
                     assert diary.locator('.sd-customizer').count()==0
                     assert diary.locator('.sd-wizard').count()==0
+                    diary.locator('[data-sd=mode][data-id=month]').click()
+                    assert diary.locator('.sd-calendar').is_visible()
                     # Preserve existing notes, questions and legacy journal while switching all nine layouts.
                     page.evaluate("data.journal={[todayStr()]:{text:'기존 일지 보존',at:123}}; renderJournal()")
                     original_journal=page.evaluate('JSON.stringify(data.journal)')
@@ -197,6 +203,99 @@ try:
                     assert diary.locator('.sd-old-journal .sd-old-text').inner_text()=='기존 일지 보존'
                     assert diary.locator('[data-field=memo]').input_value()=='플래너 기록'
                     assert diary.locator('[data-sd=legacy-edit]').is_visible()
+                    assert page.evaluate('JSON.stringify(data.journal)')==original_journal
+                    # Study planner: the same records redrawn. Pale band = planned, full highlighter = timer spans only.
+                    diary.locator('.sd-icon-tools [data-sd=layout]').click()
+                    diary.locator('[data-sd=layout-select][data-id=A]').click()
+                    before=page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")
+                    assert diary.locator('.dp-list .sd-task').count()==2
+                    assert diary.locator('.dp-hour i.plan').count()>=3
+                    assert diary.locator('.dp-hour i.real').count()==0
+                    assert diary.locator('.dp-now').count()==1
+                    assert diary.locator('[data-field=memo]').input_value()=='플래너 기록'
+                    assert diary.locator('.sd-old-journal .sd-old-text').inner_text()=='기존 일지 보존'
+                    assert diary.locator('.dp-film').count()==0
+                    diary.locator('[data-fold=more]>summary').click()
+                    assert '직접 적은 우선순위' in diary.locator('[data-field=goal]').input_value()
+                    page.evaluate("(()=>{const d=new Date();d.setHours(8,0,0,0);data.arkFocus={old:{day:todayStr(),minutes:15,complete:false,plannedMinutes:25},timed:{day:todayStr(),minutes:25,complete:true,plannedMinutes:25,spans:[[+d,+d+1500000]]}};NoahDiary.render()})()")
+                    assert diary.locator('.dp-hour i.real').count()==1
+                    assert '40분' in diary.locator('.dp-total').inner_text()
+                    assert '15분' in diary.locator('.dp-grid>small').inner_text()
+                    # The timer button opens a timer that really starts, and leaves no record when discarded.
+                    diary.locator('[data-sd=planner-timer]').click()
+                    timer=page.locator('#dp-timer');timer.wait_for()
+                    assert timer.get_attribute('data-s')=='set'
+                    assert timer.evaluate("e=>{const r=e.getBoundingClientRect();return Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2&&e.contains(document.elementFromPoint(innerWidth/2,4))}")
+                    timer.locator('.e0').click()
+                    page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='run'")
+                    assert page.evaluate("JSON.parse(localStorage.getItem('noah-ark-focus-v1')).running")
+                    # Under a minute there is nothing to record: it asks, and discarding leaves no trace.
+                    timer.locator('.e0').click()
+                    page.locator('#confirm-modal-yes').click()
+                    page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='set'")
+                    assert page.evaluate("localStorage.getItem('noah-ark-focus-v1')") is None
+                    assert page.evaluate('Object.keys(data.arkFocus).length')==2
+                    # Start with a photo, let the time run out, go on for ten more minutes, finish with a photo.
+                    photo={'name':'a.png','mimeType':'image/png','buffer':base64.b64decode(page.evaluate("(()=>{const c=document.createElement('canvas');c.width=c.height=40;c.getContext('2d').fillRect(5,5,20,20);return c.toDataURL().split(',')[1]})()"))}
+                    with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
+                    # WebKit cannot keep a Blob in the throw-away storage of a test window (a real Safari can: see the end).
+                    # There the photo is dropped with a message, and the time must still be recorded.
+                    why=page.evaluate(RAW_BLOB)
+                    print('blob storage',engine,width,why)
+                    kept=why=='ok'
+                    assert kept or engine=='webkit',why
+                    chooser.value.set_files(photo)
+                    page.wait_for_function("JSON.parse(localStorage.getItem('noah-ark-focus-v1'))?.shots?.length===1" if kept else "document.querySelector('#toast').textContent.includes('사진을 저장하지 못했어요')&&document.querySelector('#dp-timer').dataset.s==='run'")
+                    assert not timer.locator('.tm-mid').is_visible()
+                    page.evaluate("Ark.timer.pause();(()=>{const k='noah-ark-focus-v1',t=JSON.parse(localStorage.getItem(k)),n=Date.now();t.elapsed=t.duration;t.spans=[[n-t.duration,n]];localStorage.setItem(k,JSON.stringify(t));dispatchEvent(new StorageEvent('storage',{key:k}))})()")
+                    page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='done'")
+                    planned=page.evaluate('Ark.timer.get().duration/60000')
+                    timer.locator('.tm-mid').dispatch_event('click')
+                    page.wait_for_function("document.querySelector('#dp-timer').dataset.s==='run'")
+                    assert page.evaluate('Ark.timer.get().duration/60000')==planned+10
+                    with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
+                    chooser.value.set_files(photo)
+                    page.wait_for_function("!document.querySelector('.dp-shield,.dp-fly,#dp-timer')&&document.querySelectorAll('.dp-shots img[src]').length==="+('2' if kept else '0'),timeout=30000)
+                    made=page.evaluate("Object.entries(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.arkFocus).find(([k])=>k!=='old'&&k!=='timed')")
+                    assert made[1]['minutes']==planned and [x['k'] for x in made[1].get('att') or []]==(['start','end'] if kept else [])
+                    assert set(x['id'] for x in made[1].get('att') or [])<=set(page.evaluate('ArkHarborCore.attachmentRefs(allSubjects)'))
+                    assert diary.locator('[data-run="'+made[0]+'"]').count()>=1
+                    assert page.evaluate("localStorage.getItem('noah-ark-focus-v1')") is None
+                    assert page.evaluate("(t=>data.studyDiary['day:'+todayStr()].tasks.find(x=>x.title===t).done)",made[1]['title'])
+                    # Put the page back for the checks below.
+                    page.evaluate("([id,title])=>{delete data.arkFocus[id];data.studyDiary['day:'+todayStr()].tasks.find(x=>x.title===title).done=false;data={...data};allSubjects[currentSubject]=data;return saveData().then(()=>NoahDiary.render())}",[made[0],made[1]['title']])
+                    page.wait_for_timeout(1500)
+                    if page.locator('#dp-sheet').count():page.locator('#dp-sheet .dp-quiet').click()
+                    # A plan that is already late is asked about once, on the same clock: turning it puts the plan off.
+                    page.evaluate("(()=>{const n=new Date(),v=data.studyDiary['day:'+todayStr()];window.lateKept=JSON.stringify(v);const m=n.getHours()*60+n.getMinutes();window.lateRoom=m>=20&&m<1200;if(!lateRoom)return;const a=m-20,t=String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0');v.tasks.push({id:'late-t',title:'늦은 일',done:false});v.events=[...(v.events||[]),{id:'late-e',title:'늦은 일',time:t,duration:30}];data={...data};allSubjects[currentSubject]=data;NoahDiary.render()})()")
+                    if page.evaluate('lateRoom'):
+                        page.wait_for_selector('#dp-sheet .dp-late')
+                        assert page.locator('#dp-sheet').evaluate("e=>Math.abs(e.getBoundingClientRect().height-innerHeight)<2")
+                        assert page.locator('.dp-late .e1 text').text_content()=='지금 하기'
+                        for _ in range(3):page.locator('.dp-late [data-sd=later]').click()
+                        chosen=page.locator('.dp-late .tm-read b').text_content()
+                        page.locator('.dp-late .e1').dispatch_event('click')
+                        assert page.locator('#dp-sheet').count()==0
+                        page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                        assert page.evaluate("data.studyDiary['day:'+todayStr()].events.find(e=>e.title==='늦은 일').time")==chosen
+                        page.evaluate("(()=>{data.studyDiary['day:'+todayStr()]=JSON.parse(lateKept);data={...data};allSubjects[currentSubject]=data;return saveData().then(()=>NoahDiary.render())})()")
+                    # A start time chosen on a task becomes a diary event; the alarm stays off until the user turns it on.
+                    sent=[]
+                    page.on('request',lambda r:sent.append(r.url) if '/api/alarm' in r.url else None)
+                    assert diary.locator('[data-sd=alarm]').get_attribute('aria-checked')=='false'
+                    diary.locator('.dp-time input').first.fill('23:10')
+                    diary.locator('.dp-time input').first.blur()
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    assert diary.locator('.dp-time span').first.inner_text()=='23:10'
+                    assert page.evaluate("(()=>{const v=data.studyDiary['day:'+todayStr()];return v.events.filter(e=>e.title===v.tasks[0].title&&e.time==='23:10').length})()")==1
+                    assert not sent
+                    before=page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")
+                    diary.locator('[data-sd=planner-done]').click()
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    assert diary.locator('.dp-finish').is_visible() and diary.locator('.dp-now').count()==0
+                    assert page.evaluate("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].tasks.every(t=>t.done)")
+                    assert page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")==before
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
                 if tab=='memo':
                     assert page.locator('.mn-head h2:visible,.mn-root-head .mn-summary').count()==0
@@ -371,6 +470,14 @@ try:
             assert page.locator('#subject-list .na-book').count()==1
             page.close()
         b.close()
+        if engine=='webkit':
+            # The installed app has lasting storage: there a timer photo must be compressed, kept and read back.
+            with tempfile.TemporaryDirectory() as folder:
+                c=p.webkit.launch_persistent_context(folder,service_workers='block')
+                page=c.new_page();page.goto(base);page.wait_for_function('dataReady===true')
+                print('blob storage lasting',page.evaluate(RAW_BLOB))
+                assert page.evaluate("""async()=>{const c=document.createElement('canvas');c.width=c.height=40;c.getContext('2d').fillRect(5,5,20,20);const f=new File([await new Promise(r=>c.toBlob(r))],'a.png',{type:'image/png'}),x=await neCompressImage(f,1200);return await AttDB.put('shot-check',x.blob)&&(await AttDB.get('shot-check'))?.size===x.blob.size}""")
+                c.close()
 finally:
     server.shutdown()
 print('V7 notebook creation, seven tabs, workbook navigation and filters, paper/font persistence and learning data preservation passed.')

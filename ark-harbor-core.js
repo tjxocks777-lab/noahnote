@@ -153,7 +153,7 @@
        if(!Number.isSafeInteger(total+r.done))continue;
        x.done+=r.done;x.correct+=r.correct;total+=r.done;
      }
-     for(const s of Object.values(obj(b?.arkFocus))){if(!s||!Number.isFinite(s.minutes)||s.minutes<1||s.minutes>120)continue;const x=map.get(s.day);if(x)x.focus+=s.minutes;}
+     for(const s of Object.values(obj(b?.arkFocus))){if(!s||!Number.isFinite(s.minutes)||s.minutes<1||s.minutes>480)continue;const x=map.get(s.day);if(x)x.focus+=s.minutes;}
    }
    return days;
  }
@@ -179,7 +179,7 @@
  function visitAttachments(books,visit){
    const walk=x=>{if(!x||typeof x!=='object')return;for(const y of arr(x.att))if(y&&typeof y.id==='string'&&y.id&&!invalidKey(y.id))visit(y);};
    for(const b of Object.values(obj(books))){
-     for(const n of [...arr(b?.notes),...arr(b?.questions),...arr(b?.drafts),...Object.values(obj(b?.journal)),...arr(b?.trash).map(t=>t?.item)]){walk(n);walk(n?.exp);walk(n?.explanation);}
+     for(const n of [...arr(b?.notes),...arr(b?.questions),...arr(b?.drafts),...Object.values(obj(b?.journal)),...Object.values(obj(b?.arkFocus)),...arr(b?.trash).map(t=>t?.item)]){walk(n);walk(n?.exp);walk(n?.explanation);}
    }
  }
  function attachmentRefs(books){const ids=new Set();visitAttachments(books,a=>ids.add(a.id));return [...ids].sort();}

@@ -1730,3 +1730,259 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #study-diary .sd-customizer .sd-custom{background:transparent;border:none;border-top:1px dashed #c8bea6;padding:12px 0 0;margin:0}
 #study-diary .sd-customizer .sd-layouts{margin-bottom:12px}
 @media(max-width:360px){#study-diary .sd-date-tools{gap:3px}#study-diary .sd-icon-tools{gap:1px}#study-diary .sd-date-tools>input{font-size:12px;padding-inline:3px}}
+/* 일지 · 작은 일·주·월과 일간 공부 플래너 (v20261224-O) · 형광펜 한 가지로 통일 (v20261224-S)
+   규칙은 셋뿐이다.
+   1. 누를 수 있는 것은 모두 형광펜 자국 위에 있다. 진한 자국은 지금 할 일, 연한 자국은 나머지.
+   2. 과목 색은 하나. 연하게 깔리면 계획, 그 위를 진하게 덮으면 공부한 시간, 글자에 그어지면 끝낸 일.
+   3. 펜글씨는 제목에만 쓰고, 읽을 글은 고운돋움으로 또렷하게 쓴다. */
+:is(#study-diary,#dp-sheet,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-real:color-mix(in srgb,var(--pen,var(--dp-yellow)) var(--dp-strong),var(--dp-base));--dp-plan:color-mix(in srgb,var(--pen,var(--dp-yellow)) var(--dp-pale),var(--dp-base));--dp-gold:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base))}
+/* 공부한 시간: 계획과 같은 색을 진하게. 색을 풀어 쓰지 못하는 오래된 브라우저에서는 먹을 섞는다 */
+:is(#study-diary,#dp-sheet,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,color-mix(in srgb,var(--pen,var(--dp-yellow)) 82%,#3b2f12) var(--dp-deepen),var(--dp-base))}
+@supports(color:oklch(from red l c h)){:is(#study-diary,#dp-sheet,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,oklch(from var(--pen,var(--dp-yellow)) calc(l*.9) calc(c*1.5) h) var(--dp-deepen),var(--dp-base))}}
+:is(#study-diary,#dp-sheet,.dp-fly){--c:var(--dp-dab);--dp-base:var(--page-bg,#fffefb);--dp-pale:42%;--dp-strong:100%;--dp-deepen:100%;--dp-line:#e6e2d9;--dp-dab:#f1ede3;--dp-ink:#23211e;--dp-soft:#625d54;--dp-text:'Gowun Dodum',var(--font-body,system-ui);--dp-title:'Nanum Pen Script','Gowun Dodum',var(--font-body,system-ui);--dp-yellow:#ffdf85;--dp-shape:polygon(3px 6%,42% 2%,100% 0,calc(100% - 4px) 96%,55% 98%,0 100%)}
+html[data-theme=dark] :is(#study-diary,#dp-sheet,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:74%;--dp-line:#2d3a59;--dp-dab:#26324f;--dp-ink:#f4f1ea;--dp-soft:#b9c0d2}
+html[data-tone=black] :is(#study-diary,#dp-sheet,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:74%;--dp-line:#2c2c2c;--dp-dab:#262626;--dp-ink:#f4f1ea;--dp-soft:#bdbab4}
+/* 일간 화면에서는 뒤의 줄과 겹종이를 걷어 한 장으로 보이게 한다 */
+html #app-shell .panel.active:has(#study-diary .dp-top){background-image:none!important}
+#study-diary .sd-paper.day.layout-A{--na-body:var(--dp-text);--na-head:var(--dp-title);--sd-muted:var(--dp-soft);--sd-ink:var(--dp-ink);padding:14px 6px 20px;border:0;border-radius:0;box-shadow:none;font-family:var(--dp-text);font-size:16px;line-height:1.55;color:var(--dp-ink);background:none}
+#study-diary .sd-paper.day.layout-A :is(h3,strong){font-family:var(--dp-title)!important;font-weight:400;letter-spacing:0}
+#study-diary .sd-paper.day.layout-A :is(p,label,small,span,b,button,input,select,textarea,summary){-webkit-text-stroke:.2px currentColor}
+#study-diary .sd-paper.day.layout-A~.sd-savebar .sd-primary:disabled{visibility:hidden}
+/* 버튼: 모두 같은 형광펜 자국. --c 만 바꾼다 */
+#study-diary :is(.dp-btn,.dp-top button,.day.layout-A .sd-pagehead>button,.dp-back button,.dp-list .sd-add button,.day.layout-A .sd-wizard button,.day.layout-A .dp-fold :is(.sd-add button,.sd-rt-heading button,.sd-rt-placed button),.day.layout-A~.sd-savebar button),#study-diary .sd-nav button:nth-child(n){position:relative;isolation:isolate;min-height:44px;border:0;border-radius:0;background:none!important;box-shadow:none!important;transform:none;color:var(--dp-ink)!important;font:400 16px/1.25 var(--dp-text)!important;-webkit-text-stroke:.2px currentColor;text-decoration:none}
+#study-diary :is(.dp-btn,.dp-top button,.day.layout-A .sd-pagehead>button,.dp-back button,.dp-list .sd-add button,.day.layout-A .sd-wizard button,.day.layout-A .dp-fold :is(.sd-add button,.sd-rt-heading button,.sd-rt-placed button),.day.layout-A~.sd-savebar button):before,#study-diary .dp-time:before,#study-diary .dp-fold>summary:after{content:'';position:absolute;z-index:-1;inset:3px 0;background:var(--c);clip-path:var(--dp-shape);transition:transform .15s}
+#study-diary :is(.dp-btn,.dp-top button,.day.layout-A .sd-pagehead>button,.dp-list .sd-add button,.day.layout-A .sd-wizard button):active:before{transform:scale(.97,.9)}
+#study-diary :is(.dp-btn,.dp-top button,.sd-pagehead>button,.dp-list .sd-add button,.sd-wizard button,.dp-switch):focus-visible{outline:2px solid var(--dp-ink);outline-offset:2px}
+#study-diary .dp-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;word-break:keep-all}
+#study-diary .dp-btn svg{flex:none}
+#study-diary .dp-btn.main{--c:color-mix(in srgb,var(--pen,var(--dp-yellow)) var(--dp-strong),var(--dp-base));min-height:56px;font-size:18px!important}
+/* 위쪽 줄 */
+#study-diary .sd-nav{justify-content:flex-end;gap:4px;margin:0 4px 8px}
+#study-diary .sd-nav button:nth-child(n){flex:0 0 42px;height:44px;padding:0}
+#study-diary .sd-nav button.active:nth-child(n){--c:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base))}
+#study-diary .sd-nav:not(.dp-top *) button:before{content:'';position:absolute;z-index:-1;inset:3px 0;background:var(--c);clip-path:var(--dp-shape)}
+#study-diary .dp-top{display:flex;justify-content:space-between;align-items:center;margin:0 4px 6px}
+#study-diary .dp-top .sd-nav{margin:0}
+#study-diary .dp-top .sd-icon-tools{margin:0;gap:4px}
+#study-diary .dp-top .sd-icon-tools .sd-icon-tool{width:42px;height:44px;padding:0}
+#study-diary .sd-paper.day.layout-A .sd-pagehead{border:0;margin:0 0 28px;padding:0}
+#study-diary .sd-paper.day.layout-A .sd-pagehead>button{display:grid;place-items:center;width:42px;height:44px;padding:0 0 3px;font-size:22px!important}
+#study-diary .dp-date{--ink:color-mix(in srgb,var(--dp-yellow) calc(var(--dp-pale) + 38%),var(--dp-base));--pool:color-mix(in srgb,var(--ink) 90%,#d98a5a);position:relative;flex:none;padding:0 12px;background:linear-gradient(97deg,transparent 7%,color-mix(in srgb,var(--ink) 60%,transparent) 9% 88%,transparent 91%) 0 92%/100% 20% no-repeat,linear-gradient(103deg,transparent 2px,var(--pool) 3px,var(--ink) 9px calc(100% - 11px),var(--pool) calc(100% - 4px),transparent calc(100% - 3px)) 0 74%/100% 54% no-repeat}
+#study-diary .sd-paper.day.layout-A .dp-date strong{display:block;font-size:42px;line-height:1.05;white-space:nowrap}
+#study-diary .dp-date input[type=date]{position:absolute;inset:-6px 0;width:100%;max-width:none;height:auto;padding:0;opacity:0;cursor:pointer}
+#study-diary .dp-date:focus-within{outline:2px solid var(--dp-ink);outline-offset:4px}
+#study-diary .dp-back{margin:-16px 0 22px;text-align:center}
+#study-diary .dp-back button{padding:0 16px}
+/* 빈 날 */
+#study-diary .dp-ask{max-width:330px;margin:0 auto;padding:40px 0 50px;text-align:center}
+#study-diary .dp-ask strong{display:block;font-size:43px;line-height:1.12;word-break:keep-all}
+#study-diary .dp-ask p{margin:14px 0 36px;color:var(--dp-soft);word-break:keep-all;text-wrap:balance}
+#study-diary .dp-ask>div{display:grid;gap:10px}
+#study-diary .dp-links{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-12px 0 22px;color:var(--dp-soft)}
+#study-diary .dp-links span{overflow-wrap:anywhere}
+/* 지금 할 것 */
+#study-diary .dp-finish strong{display:block;margin:2px 0 6px;font-size:46px;line-height:1.05;word-break:keep-all;overflow-wrap:anywhere}
+#study-diary .dp-finish p{display:flex;flex-wrap:wrap;gap:2px 14px;margin:0;color:var(--dp-soft);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#study-diary .dp-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#study-diary .dp-acts .dp-btn{flex:1 1 118px;min-height:56px;padding:0 8px}
+#study-diary .dp-acts .dp-btn.main{flex-grow:1.6}
+/* 구역 제목 */
+#study-diary .sd-paper.day.layout-A :is(.dp-list,.dp-keep,.dp-grid) .dp-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;margin:0 0 10px}
+#study-diary .sd-paper.day.layout-A :is(.dp-list h3,.dp-keep h3,.dp-grid h3,.dp-line>span){margin:0;padding:0;background:none!important;font:400 31px/1.2 var(--dp-title)!important;-webkit-text-stroke:0;white-space:nowrap}
+#study-diary .dp-head>span{color:var(--dp-soft);font-size:15px;font-variant-numeric:tabular-nums;text-align:right;word-break:keep-all}
+#study-diary .dp-head>span b{color:var(--dp-ink);font-weight:400;font-size:17px}
+/* 시간표: 연한 바탕은 계획, 그 위를 덮은 진한 색은 공부한 시간 */
+#study-diary .dp-grid{margin-top:40px}
+#study-diary .dp-hour{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;color:var(--dp-soft);font-variant-numeric:tabular-nums}
+#study-diary .dp-hour>span{text-align:right}
+#study-diary .dp-hour>div{position:relative;height:38px;overflow:hidden;border-top:1px solid var(--dp-line)}
+#study-diary .dp-hour.free>div{height:24px}
+#study-diary .dp-hour:last-child>div{border-bottom:1px solid var(--dp-line)}
+#study-diary .dp-hour i{position:absolute;top:3px;bottom:3px;font-style:normal}
+#study-diary i.plan{background:var(--dp-plan);clip-path:polygon(3px 5%,100% 0,calc(100% - 3px) 96%,0 100%)}
+#study-diary i.real{background:var(--dp-deep);clip-path:polygon(3px 5%,100% 0,calc(100% - 3px) 96%,0 100%)}
+#study-diary .dp-hour em{position:absolute;top:0;bottom:0;padding:0 9px;overflow:hidden;text-overflow:ellipsis;line-height:37px;color:var(--dp-ink);font-size:15px;font-style:normal;white-space:nowrap;pointer-events:none}
+#study-diary .dp-key{display:flex;flex-wrap:wrap;gap:0 16px;margin:10px 0 0 32px;font-size:14px;color:var(--dp-soft)}
+#study-diary .dp-key{--pen:#ffdf85}
+#study-diary .dp-key span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+#study-diary .dp-key i{width:22px;height:13px}
+#study-diary .dp-grid>small{display:block;margin:6px 0 0 32px;font-size:14px;color:var(--dp-soft);word-break:keep-all}
+#study-diary .layout-A.day progress{display:block;appearance:none;width:100%;height:10px;border:0;border-radius:0;background:var(--dp-dab);clip-path:var(--dp-shape)}
+#study-diary .layout-A.day progress::-webkit-progress-bar{background:var(--dp-dab)}
+#study-diary .layout-A.day progress::-webkit-progress-value{background:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base))}
+#study-diary .layout-A.day progress::-moz-progress-bar{background:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base))}
+/* 할 일: 끝내면 형광펜이 그어진다 */
+#study-diary .dp-list{margin-top:44px}
+#study-diary .dp-list .sd-task{gap:6px;min-height:56px;margin:0;padding:0;border:0;border-top:1px solid var(--dp-line);border-radius:0;background:none}
+#study-diary .dp-list .sd-task>label:first-child{gap:13px;padding:9px 0;font-size:17px;line-height:1.5;word-break:keep-all;overflow-wrap:break-word;cursor:pointer}
+#study-diary .dp-list .sd-task input[type=checkbox]{appearance:none;display:grid;place-items:center;width:26px;height:26px;flex:0 0 26px;margin:0;border:0;border-radius:0;background:color-mix(in srgb,var(--pen) calc(var(--dp-pale) + 22%),var(--dp-base));clip-path:polygon(3px 2px,100% 0,calc(100% - 2px) 100%,0 calc(100% - 2px))}
+#study-diary .dp-list .sd-task input[type=checkbox]:checked{background:color-mix(in srgb,var(--pen) var(--dp-strong),var(--dp-base))}
+#study-diary .dp-list .sd-task input[type=checkbox]:checked:after{content:'';width:6px;height:13px;margin-top:-4px;border:solid var(--dp-ink);border-width:0 2.5px 2.5px 0;transform:rotate(40deg)}
+#study-diary .dp-list .sd-task>label:first-child:focus-within{outline:2px solid var(--dp-ink);outline-offset:-3px}
+#study-diary .dp-list .sd-task>label:first-child:has(input:not(:focus-visible)){outline:0}
+#study-diary .dp-list .sd-task b{margin-right:7px;font-weight:400;color:var(--dp-soft)}
+#study-diary .dp-list .sd-task .done{padding:0 5px;margin-left:-5px;color:var(--dp-ink);text-decoration:none;background:linear-gradient(97deg,transparent 2px,color-mix(in srgb,var(--pen) calc(var(--dp-pale) + 26%),var(--dp-base)) 3px calc(100% - 4px),transparent calc(100% - 3px)) 0 76%/100% 56% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#study-diary .dp-list .sd-task .done b{color:inherit}
+@keyframes dp-swipe{from{background-size:0 56%}}
+@media(prefers-reduced-motion:no-preference){#study-diary .dp-list .done.fresh{animation:dp-swipe .55s cubic-bezier(.3,.1,.3,1) both}}
+#study-diary .dp-list .sd-task .dp-time{--c:var(--dp-dab);position:relative;isolation:isolate;flex:none;display:grid;place-items:center;min-width:62px;min-height:44px;padding:0;font-size:15px;color:var(--dp-ink);font-variant-numeric:tabular-nums}
+#study-diary .dp-time:before{inset:7px 0}
+#study-diary .dp-time.none span{color:var(--dp-soft)}
+#study-diary .dp-list .sd-task .dp-time input{position:absolute;inset:0;display:block;width:100%;min-width:0;height:100%;padding:0;border:0;opacity:0;cursor:pointer}
+#study-diary .dp-time:focus-within{outline:2px solid var(--dp-ink);outline-offset:-3px}
+#study-diary .dp-list button.sd-remove{width:34px;min-height:44px;border:0;background:none!important;color:var(--dp-soft);font-weight:400}
+#study-diary .dp-list .sd-add{gap:8px;margin:0;border:solid var(--dp-line);border-width:1px 0}
+#study-diary .dp-list .sd-add input{min-height:58px;padding:8px 0 8px 39px;border:0;border-radius:0;background:none!important;color:var(--dp-ink);font-size:17px}
+#study-diary .dp-list .sd-add input::placeholder{color:var(--dp-soft);opacity:1}
+#study-diary .dp-list .sd-add button{--c:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base));flex:0 0 46px;height:44px;margin:7px 0;padding:0;font-size:23px!important}
+/* 공부 시작 알람 (v20261224-R) */
+#study-diary .dp-alarm{display:flex;align-items:flex-start;gap:14px;margin-top:20px;padding:10px 0}
+#study-diary .dp-alarm>svg{flex:none;margin:1px 2px 0}
+#study-diary .dp-alarm>div{flex:1 1 0;min-width:0}
+#study-diary .dp-alarm b{display:block;font-weight:400;font-size:17px;word-break:keep-all}
+#study-diary .dp-alarm small{display:block;font-size:15px;line-height:1.45;color:var(--dp-soft);word-break:keep-all}
+#study-diary .dp-alarm select{width:auto;min-height:44px;margin:2px 0 0 -4px;padding:0 4px;border:0;border-radius:0;background:none!important;color:var(--dp-ink);font:400 16px var(--dp-text)}
+#study-diary .dp-switch{position:relative;flex:none;width:60px;height:44px;min-height:44px;padding:0;border:0;background:none!important}
+#study-diary .dp-switch:before{content:'';position:absolute;inset:7px 0;background:var(--dp-dab);clip-path:var(--dp-shape)}
+#study-diary .dp-switch:after{content:'';position:absolute;top:12px;left:9px;width:20px;height:20px;background:var(--dp-soft);clip-path:polygon(2px 1px,100% 0,calc(100% - 2px) 100%,0 calc(100% - 1px));transition:transform .18s}
+#study-diary .dp-switch[aria-checked=true]:before{background:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base))}
+#study-diary .dp-switch[aria-checked=true]:after{background:var(--dp-ink);transform:translateX(22px)}
+/* 필름과 한 줄 */
+#study-diary .dp-keep{margin-top:44px;background:none!important;border:0}
+#study-diary .dp-keep>h3{margin-bottom:10px!important}
+#study-diary .dp-film{padding:17px 8px;border-radius:2px;background:repeating-linear-gradient(90deg,#f3f0e8 0 7px,transparent 7px 16px) 5px 6px/calc(100% - 10px) 5px no-repeat,repeating-linear-gradient(90deg,#f3f0e8 0 7px,transparent 7px 16px) 5px calc(100% - 6px)/calc(100% - 10px) 5px no-repeat,#201f1d;overflow:hidden}
+#study-diary .dp-film .nv{border-radius:1px;background:#fffefb;overflow:hidden}
+#study-diary .dp-photo{margin-top:24px}
+#study-diary .dp-photo .dp-btn{width:100%}
+#study-diary .dp-keep>.dp-btn{margin-top:12px}
+#study-diary .dp-line{display:block;margin:44px 0 40px}
+#study-diary .dp-line small{margin-left:6px;font:400 15px var(--dp-text);color:var(--dp-soft)}
+#study-diary .dp-line textarea{min-height:46px;margin-top:4px;padding:8px 0;border:0;border-bottom:2px solid var(--dp-dab);border-radius:0;background:none!important;color:var(--dp-ink);resize:none;line-height:28px;font-size:17px;field-sizing:content}
+#study-diary .dp-line textarea:focus-visible{outline:0;border-bottom-color:var(--dp-ink)}
+/* 접힌 칸 */
+#study-diary .dp-fold{margin:0!important;padding:0;border:0!important;border-top:1px solid var(--dp-line)!important;border-radius:0;background:none!important}
+#study-diary .dp-fold:last-of-type{border-bottom:1px solid var(--dp-line)!important}
+#study-diary .dp-fold>summary{--c:var(--dp-dab);position:relative;isolation:isolate;display:flex;align-items:center;min-height:58px;padding:0 54px 0 0;cursor:pointer;font:400 17px var(--dp-text);list-style:none}
+#study-diary .dp-fold>summary::-webkit-details-marker{display:none}
+#study-diary .dp-fold>summary:after{inset:10px 0 10px auto;width:42px}
+#study-diary .dp-fold>summary:before{content:'+';position:absolute;right:0;width:42px;text-align:center;font-size:21px}
+#study-diary .dp-fold[open]>summary:before{content:'−'}
+#study-diary .sd-paper.day.layout-A .dp-fold h3{padding:0;background:none!important;font-size:27px}
+#study-diary .dp-fold :is(small,.sd-field span,.sd-event>span:first-child){font-size:15px;color:var(--dp-soft)}
+#study-diary .dp-fold .sd-rt-clock span{font-size:13px;color:var(--dp-soft)}
+#study-diary .dp-fold .sd-routine-shelf{padding-inline:0;border:0;border-radius:0;background:none!important;box-shadow:none}
+#study-diary .dp-fold :is(input:not([type=checkbox]):not([type=color]),textarea,select){border:0;border-bottom:2px solid var(--dp-dab);border-radius:0;background-color:transparent!important;color:var(--dp-ink)}
+#study-diary .day.layout-A .dp-fold :is(.sd-add button,.sd-rt-heading button,.sd-rt-placed button){padding:0 14px}
+#study-diary .dp-fold .sd-rt-event.manual{border:0;border-radius:2px;background:color-mix(in srgb,var(--dp-yellow) calc(var(--dp-pale) + 14%),var(--dp-base));color:var(--dp-ink);box-shadow:none}
+#study-diary .dp-fold .sd-mood button{border:0;background:none!important;color:var(--dp-ink);font-size:27px}
+#study-diary .day.layout-A~.sd-savebar button{--c:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base));padding:0 20px}
+/* 질문으로 계획 짜기 */
+#study-diary .layout-A.day .sd-wizard{padding:0 0 10px;border:0;background:none!important}
+#study-diary .layout-A.day .sd-wizard .sd-wiz-head b{font:400 16px var(--dp-text);color:var(--dp-soft)}
+#study-diary .layout-A.day .sd-wizard button{padding:0 16px}
+#study-diary .layout-A.day .sd-wizard .sd-primary{--c:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base))}
+#study-diary .layout-A.day .sd-wizard h3{margin:20px 0 18px;padding:0;background:none!important;font-size:36px;line-height:1.12;word-break:keep-all}
+#study-diary .layout-A.day .sd-wizard :is(small,label,.sd-plan-preview span,.sd-plan-notice){font-size:15px;color:var(--dp-soft)}
+#study-diary .layout-A.day .sd-wizard :is(.sd-plan-summary,.sd-plan-preview,details){border:0;border-radius:0;box-shadow:none;background:var(--dp-dab);color:var(--dp-ink)}
+#study-diary .layout-A.day .sd-wiz-options button{--c:color-mix(in srgb,var(--w,#ffb8a9) calc(var(--dp-pale) + 16%),var(--dp-base));min-height:60px;font-size:17px!important}
+#study-diary .layout-A.day .sd-wiz-options button:nth-child(4n+2){--w:#ffdf85}
+#study-diary .layout-A.day .sd-wiz-options button:nth-child(4n+3){--w:#a9cffa}
+#study-diary .layout-A.day .sd-wiz-options button:nth-child(4n){--w:#a5dfbb}
+@media(max-width:430px){html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary .sd-paper.day.layout-A .dp-date strong{font-size:34px}html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary :is(.dp-ask,.dp-finish) strong{font-size:38px}}
+@media(max-width:360px){html[style*="--fs: 1.25"] #study-diary .sd-paper.day.layout-A{padding-inline:2px}html[style*="--fs: 1.25"] #study-diary .sd-paper.day.layout-A .dp-date strong{font-size:29px}html[style*="--fs: 1.25"] #study-diary .dp-top :is(.sd-nav button:nth-child(n),.sd-icon-tools .sd-icon-tool){width:36px;flex-basis:36px}html[style*="--fs: 1.25"] #study-diary .dp-top :is(.sd-nav,.sd-icon-tools){gap:3px}html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task{position:relative}html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task>label:first-child{padding-bottom:46px}html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task .dp-time{position:absolute;left:39px;bottom:3px}}
+#study-diary .dp-finish strong span{white-space:nowrap}
+/* 목표 팻말 (v20261224-T): 못에 끈으로 건다. 일간 화면의 '지금 할 것'과 타이머가 같이 쓴다 */
+.dp-sign{position:relative;isolation:isolate;box-sizing:border-box;width:min(100%,360px);margin:42px auto 0;padding:9px 16px 10px;text-align:center;color:var(--dp-ink);transform-origin:50% -32px}
+.dp-sign:before,.dp-sign:after{content:'';position:absolute;z-index:-1;inset:0;border-radius:10px}
+.dp-sign:before{background:var(--dp-real);transform:translate(4px,4px)}
+.dp-sign:after{border:2.6px solid var(--dp-ink);background:radial-gradient(circle at 18px 15px,var(--dp-ink) 3.5px,transparent 4px),radial-gradient(circle at calc(100% - 18px) 15px,var(--dp-ink) 3.5px,transparent 4px),var(--dp-base)}
+.dp-sign svg{position:absolute;z-index:1;left:18px;top:-32px;width:calc(100% - 36px);height:47px;overflow:visible;pointer-events:none}
+.dp-sign svg path{fill:none;stroke:var(--dp-ink);stroke-width:2.6;stroke-linecap:round}
+.dp-sign>i{position:absolute;z-index:1;left:50%;top:-38px;box-sizing:border-box;width:12px;height:12px;margin-left:-6px;border:2.6px solid var(--dp-ink);border-radius:50%;background:var(--dp-gold)}
+:is(#study-diary,#dp-sheet) .dp-sign small{display:block;margin:0;font:400 15px/1.3 var(--dp-text)!important;color:var(--dp-soft)}
+.dp-sign strong,#study-diary .sd-paper.day.layout-A .dp-sign strong{display:block;margin:0;font:400 46px/1.05 var(--dp-title)!important;letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;-webkit-text-stroke:0}
+.dp-sign p{margin:2px 0 0;font:400 16px/1.4 var(--dp-text);color:var(--dp-soft);font-variant-numeric:tabular-nums}
+#study-diary .dp-now>.dp-sign{margin-top:62px}
+#study-diary .dp-now .dp-acts{max-width:360px;margin:20px auto 0}
+/* 탁상시계 타이머 */
+/* 화면 전체를 덮는 공책 한 장. 시계가 남는 자리를 모두 쓴다 */
+#study-diary .sd-paper.timer{position:fixed;z-index:80;inset:0;box-sizing:border-box;container-type:inline-size;display:flex;flex-direction:column;align-items:center;overflow:hidden auto;max-width:none;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));border:0!important;border-radius:0;box-shadow:none!important;background:var(--dp-base);color:var(--dp-ink);font:400 16px/1.5 var(--dp-text);-webkit-user-select:none;user-select:none}
+#study-diary .timer>*{box-sizing:border-box;width:100%;max-width:440px}
+#app-shell[data-na-paper=ruled] .sd-paper.timer{background-image:repeating-linear-gradient(transparent 0 29px,#9c927b28 29px 30px)}
+#app-shell[data-na-paper=grid] .sd-paper.timer{background-image:linear-gradient(#9c927b20 1px,transparent 1px),linear-gradient(90deg,#9c927b20 1px,transparent 1px);background-size:22px 22px}
+#app-shell[data-na-paper=dot] .sd-paper.timer{background-image:radial-gradient(#9c927b55 .7px,transparent .9px);background-size:19px 19px}
+html:has(.panel.active #dp-timer){overflow:hidden}
+.timer :is(p,small,span,button,figcaption){-webkit-text-stroke:.2px currentColor}
+#study-diary .timer .tm-back{position:absolute!important;z-index:2;left:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:0}
+.timer .dp-sign{flex:none;margin-top:42px}
+#study-diary .timer>.tm-clock{display:block;flex:1 1 0;min-height:216px;max-width:620px;margin:14px auto 0;overflow:visible;touch-action:manipulation}
+.tm-clock text{font:400 28px var(--dp-title);text-anchor:middle;dominant-baseline:central;fill:var(--dp-ink)}
+.tm-clock .tm-ear text{font-size:36px;text-anchor:start}.tm-clock .e1 text{text-anchor:end}
+.tm-clock .l{fill:none;stroke:var(--dp-ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.tm-clock .thin{stroke-width:1.5}.tm-clock .ic{stroke-width:2.2}
+.tm-clock .gold{fill:var(--dp-gold)}.tm-clock .face{fill:var(--dp-base)}.tm-clock .dot{fill:var(--dp-ink)}
+.tm-plan{fill:var(--dp-plan)}.tm-real{fill:var(--dp-deep)}.tm-clock .l.tm-grip,.tm-ear.e1 .bell{fill:var(--dp-real)}.tm-ear.e0 .bell{fill:color-mix(in srgb,var(--dp-real) 48%,var(--dp-base))}
+.tm-dial{outline:0;cursor:default}[data-s=set] .tm-dial{touch-action:none;cursor:grab}[data-s=set] .tm-dial:active{cursor:grabbing}.tm-dial:focus-visible .l.tm-grip{fill:var(--dp-gold);stroke-width:4}
+.press{cursor:pointer;outline:0;touch-action:manipulation}.press:focus-visible .l{stroke-width:4.5}
+.press .mv,.tm-body{transition:transform .32s cubic-bezier(.25,2.4,.45,1)}.tm-body{transform-box:view-box;transform-origin:180px 392px}
+.down .mv{transform:translateY(9px);transition-duration:.05s}.tm-body:has(.down){transform:scaleY(.972) scaleX(1.012);transition-duration:.05s}
+.timer[data-s=set] .e1 .mv{animation:tm-nudge 3.6s ease-in-out infinite}
+.tm-hours{display:flex;justify-content:center;gap:4px;height:18px;margin-top:10px}.tm-hours[hidden]{display:none}
+.tm-hours i{background:var(--dp-plan);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%);outline:0}.tm-hours b{display:block;height:100%;background:var(--dp-deep)}
+.tm-read{display:grid;grid-template-columns:clamp(50px,22cqi,76px) minmax(0,1fr) clamp(50px,22cqi,76px);align-items:center;margin-top:8px;text-align:center}
+.tm-read>div{grid-column:2;grid-row:1}.tm-read>.tm-step:last-child{grid-column:3}.tm-read>:is(.tm-step:first-child,figure){grid-column:1;grid-row:1}
+.timer:not([data-s=set],.can-more) .tm-step{visibility:hidden}.can-more .tm-read figure{display:none}
+.tm-mid,.tm-mid-text{display:none}.can-more .tm-mid{display:inline}.can-more .tm-clock .tm-mid-text{display:inline;font-size:36px}
+#study-diary .tm-step{min-width:0;padding:0;font-size:18px!important}#study-diary .tm-step svg{display:none}
+.tm-read div span{display:block;font-size:15px;line-height:1.2;color:var(--dp-soft)}
+.tm-read b{display:block;font:400 min(62px,20cqi)/.95 var(--dp-title);font-variant-numeric:tabular-nums;white-space:nowrap;-webkit-text-stroke:0}.tm-read b.long{font-size:min(46px,13cqi)}
+.tm-read figure{margin:0;font-size:13px;line-height:1.35;color:var(--dp-soft);white-space:nowrap;text-align:left}.tm-read figure[hidden]{display:none}
+.tm-read img{display:block;width:100%;aspect-ratio:1;margin:0 auto 3px;object-fit:cover;background:var(--dp-dab);clip-path:polygon(2% 1.5%,100% 0,98.5% 98.5%,0 100%)}
+.timer p{margin:0;text-align:center;color:var(--dp-soft);word-break:keep-all;text-wrap:balance}.timer .tm-note{padding-top:8px;font-size:15px}
+:is(#dp-timer,#dp-sheet) .dp-quiet{display:block;min-height:44px;margin:0 auto;padding:0 14px;border:0;background:none!important;color:var(--dp-soft);font:400 15px var(--dp-text)!important;text-decoration:underline;text-underline-offset:4px;cursor:pointer;box-shadow:none}:is(#dp-timer,#dp-sheet) .dp-quiet[hidden]{display:none}.dp-quiet:focus-visible{outline:2px solid var(--dp-ink)}
+.leave>*{transition:opacity .38s,transform .42s cubic-bezier(.5,0,.9,.5);opacity:0;transform:translateY(-34px) scale(.95)}.leave .dp-sign strong{visibility:hidden}
+.dp-shield{position:fixed;z-index:2147483000;inset:0;touch-action:none}
+.dp-fly{position:fixed;z-index:2147483001;pointer-events:none;color:var(--dp-ink);will-change:transform}.dp-fly>i{position:absolute;inset:0;border-radius:50%}.dp-fly>.dot{background:var(--dp-deep);opacity:0}
+.dp-fly svg{width:100%;height:100%;overflow:visible}.dp-fly .ln{fill:none;stroke:var(--dp-ink);stroke-width:2.6;stroke-linejoin:round}.dp-fly .wood{fill:var(--dp-gold)}.dp-fly .ink{fill:var(--dp-deep)}
+.dp-fly img{display:block;width:100%;height:100%;object-fit:cover;clip-path:polygon(2% 1.5%,100% 0,98.5% 98.5%,0 100%)}
+#study-diary .dp-total b{display:inline-block}
+/* 종 울리기: 망치가 양쪽 종을 번갈아 때리고, 맞은 종이 튀고, 시계와 팻말이 들썩인다 */
+.tm-all,.tm-ham,.tm-ear{transform-box:view-box}.tm-all{transform-origin:180px 380px}.tm-ham{transform-origin:180px 110px}.tm-ear{transform-origin:180px 235px}
+.tm-wave path{opacity:0;transform-box:view-box;transform-origin:180px 160px}.ring .tm-clock{cursor:pointer}
+.d0 .tm-ham{animation:tm-h0 .5s ease-out}.d1 .tm-ham{animation:tm-h1 .5s ease-out}.d0 .e0,.d1 .e1{animation:tm-hit .5s ease-out}.d0 .tm-wave path,.d1 .tm-wave path{animation:tm-wave .5s ease-out}
+.ring .tm-all{animation:tm-all 1.7s linear infinite}.ring .tm-ham{animation:tm-ham 1.7s linear infinite}.ring .e0{animation:tm-b0 1.7s linear infinite}.ring .e1{animation:tm-b1 1.7s linear infinite}
+.ring .tm-wave path{animation:tm-wave .43s ease-out infinite}.ring .tm-wave path+path{animation-delay:.14s}.ring .tm-wave{animation:tm-hush 1.7s step-end infinite}.ring .dp-sign{animation:tm-sway .85s ease-in-out infinite alternate}
+@keyframes tm-nudge{0%,78%,to{transform:none}84%{transform:translateY(6px)}90%{transform:translateY(-3px)}95%{transform:translateY(1px)}}
+@keyframes tm-sway{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+@keyframes tm-wave{0%{opacity:0;transform:scale(.97)}35%{opacity:1}to{opacity:0;transform:scale(1.04)}}
+@keyframes tm-hush{0%{opacity:1}70%,to{opacity:0}}
+@keyframes tm-h0{25%{transform:rotate(-32deg)}55%{transform:rotate(9deg)}80%{transform:rotate(-4deg)}}
+@keyframes tm-h1{25%{transform:rotate(32deg)}55%{transform:rotate(-9deg)}80%{transform:rotate(4deg)}}
+@keyframes tm-hit{25%{transform:none}38%{transform:rotate(3.5deg)}52%{transform:rotate(-3deg)}68%{transform:rotate(1.6deg)}84%{transform:rotate(-.8deg)}}
+@keyframes tm-ham{0.0%{transform:rotate(0deg)}4.2%{transform:rotate(-30deg)}8.4%{transform:rotate(30deg)}12.6%{transform:rotate(-30deg)}16.8%{transform:rotate(30deg)}21.0%{transform:rotate(-30deg)}25.2%{transform:rotate(30deg)}29.4%{transform:rotate(-30deg)}33.6%{transform:rotate(30deg)}37.8%{transform:rotate(-30deg)}42.0%{transform:rotate(30deg)}46.2%{transform:rotate(-30deg)}50.4%{transform:rotate(30deg)}54.6%{transform:rotate(-30deg)}58.8%{transform:rotate(30deg)}63.0%{transform:rotate(-30deg)}67.2%{transform:rotate(0deg)}72%,to{transform:none}}
+@keyframes tm-b0{0.0%{transform:rotate(0deg)}4.2%{transform:rotate(-3.2deg)}8.4%{transform:rotate(0deg)}12.6%{transform:rotate(-3.2deg)}16.8%{transform:rotate(0deg)}21.0%{transform:rotate(-3.2deg)}25.2%{transform:rotate(0deg)}29.4%{transform:rotate(-3.2deg)}33.6%{transform:rotate(0deg)}37.8%{transform:rotate(-3.2deg)}42.0%{transform:rotate(0deg)}46.2%{transform:rotate(-3.2deg)}50.4%{transform:rotate(0deg)}54.6%{transform:rotate(-3.2deg)}58.8%{transform:rotate(0deg)}63.0%{transform:rotate(-3.2deg)}67.2%{transform:rotate(0deg)}72%,to{transform:none}}
+@keyframes tm-b1{0.0%{transform:rotate(0.0deg)}4.2%{transform:rotate(0deg)}8.4%{transform:rotate(3.2deg)}12.6%{transform:rotate(0deg)}16.8%{transform:rotate(3.2deg)}21.0%{transform:rotate(0deg)}25.2%{transform:rotate(3.2deg)}29.4%{transform:rotate(0deg)}33.6%{transform:rotate(3.2deg)}37.8%{transform:rotate(0deg)}42.0%{transform:rotate(3.2deg)}46.2%{transform:rotate(0deg)}50.4%{transform:rotate(3.2deg)}54.6%{transform:rotate(0deg)}58.8%{transform:rotate(3.2deg)}63.0%{transform:rotate(0deg)}67.2%{transform:rotate(0.0deg)}72%,to{transform:none}}
+@keyframes tm-all{0.0%{transform:translateY(0px) rotate(-0.0deg)}4.2%{transform:translateY(-5px) rotate(1.5deg)}8.4%{transform:translateY(-5px) rotate(-1.5deg)}12.6%{transform:translateY(0px) rotate(1.5deg)}16.8%{transform:translateY(0px) rotate(-1.5deg)}21.0%{transform:translateY(-5px) rotate(1.5deg)}25.2%{transform:translateY(-5px) rotate(-1.5deg)}29.4%{transform:translateY(0px) rotate(1.5deg)}33.6%{transform:translateY(0px) rotate(-1.5deg)}37.8%{transform:translateY(-5px) rotate(1.5deg)}42.0%{transform:translateY(-5px) rotate(-1.5deg)}46.2%{transform:translateY(0px) rotate(1.5deg)}50.4%{transform:translateY(0px) rotate(-1.5deg)}54.6%{transform:translateY(-5px) rotate(1.5deg)}58.8%{transform:translateY(-5px) rotate(-1.5deg)}63.0%{transform:translateY(0px) rotate(1.5deg)}67.2%{transform:translateY(0px) rotate(-0.0deg)}72%,to{transform:none}}
+@media(prefers-reduced-motion:reduce){.tm-clock *,.timer .dp-sign{animation:none!important}.press .mv,.tm-body{transition:none}.ring .tm-wave path{opacity:1}}
+/* 오늘의 사진 */
+#study-diary .dp-shots>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px}
+#study-diary .dp-shots button{min-width:0;padding:0;border:0;background:none;color:var(--dp-soft);font:400 15px/1.4 var(--dp-text);text-align:left;cursor:pointer}
+#study-diary .dp-shots button:focus-visible{outline:2px solid var(--dp-ink);outline-offset:3px}
+#study-diary .dp-shots img{display:block;width:100%;aspect-ratio:1;margin-bottom:4px;object-fit:cover;background:var(--dp-dab);clip-path:polygon(2% 1.5%,100% 0,98.5% 98.5%,0 100%)}
+#study-diary .dp-shots .gone span:after{content:' · 아직 못 받음'}
+/* 물음 종이: 미룬 계획, 사진 크게 보기 */
+#dp-sheet{box-sizing:border-box;width:min(420px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:14px 18px 10px;overflow:auto;border:2.6px solid var(--dp-ink);border-radius:12px;background:var(--dp-base);color:var(--dp-ink);font:400 16px/1.5 var(--dp-text);text-align:center;word-break:keep-all}
+#dp-sheet::backdrop{background:#1b1a1866}
+#dp-sheet h3{margin:20px 0 10px;font:400 38px/1.1 var(--dp-title);letter-spacing:0}#dp-sheet p{margin:14px 0 8px;color:var(--dp-soft)}
+#dp-sheet .dp-btn{--c:var(--dp-dab);position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:56px;padding:0 8px;border:0;background:none;color:inherit;font:400 17px/1.25 var(--dp-text);cursor:pointer}
+#dp-sheet .dp-btn:before{content:'';position:absolute;z-index:-1;inset:2px 0;background:var(--c);clip-path:var(--dp-shape)}#dp-sheet .dp-btn:active:before{transform:scale(.97,.9)}
+#dp-sheet .dp-btn.main{--c:var(--dp-real);width:100%;font-size:18px}#dp-sheet{outline:0}#dp-sheet :is(.dp-btn:focus-visible,label.dp-btn:focus-within){outline:2px solid var(--dp-ink);outline-offset:2px}
+/* 늦은 계획도 타이머처럼 화면 전체를 덮는다 */
+#dp-sheet.late{width:100vw;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0}
+#dp-sheet .dp-late{box-sizing:border-box;container-type:inline-size;position:relative;display:flex;flex-direction:column;align-items:center;min-height:100%;height:100%;padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(8px + env(safe-area-inset-bottom,0px));-webkit-user-select:none;user-select:none}
+.dp-late>*{box-sizing:border-box;flex:none;width:100%;max-width:440px}.dp-late .dp-sign{margin-top:42px}
+.dp-late>.tm-clock{display:block;flex:1 1 0;min-height:216px;max-width:620px;margin:14px auto 0;overflow:visible}
+#dp-sheet .dp-late p{margin:0;text-wrap:balance}#dp-sheet .dp-late .tm-note{min-height:32px;padding-top:8px;font-size:15px}
+#dp-sheet .dp-late .tm-back{position:absolute;z-index:2;left:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;min-height:44px;padding:0}
+.dp-late .tm-hub{display:none}.dp-late .tm-step{min-width:0;padding:0}.dp-late .tm-step svg{display:none}.dp-late .tm-step:disabled{opacity:.4}
+.dp-late[data-s=set] .e1 .mv{animation:tm-nudge 3.6s ease-in-out infinite}
+#dp-sheet.dp-look img{display:block;width:100%;max-height:62dvh;object-fit:contain;background:var(--dp-dab)}#dp-sheet .dp-acts{display:flex;gap:8px;margin-bottom:8px}#dp-sheet .dp-acts .dp-btn{flex:1;width:auto}

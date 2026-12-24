@@ -6,7 +6,7 @@
  const finite=n=>Number.isFinite(+n)?Math.max(0,+n):0;
  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
  function focusStats(book,day){
-   const list=Object.values(obj(book?.arkFocus)).filter(x=>x&&typeof x==='object'&&Number.isFinite(x.minutes)&&x.minutes>=1&&x.minutes<=120&&typeof x.day==='string');
+   const list=Object.values(obj(book?.arkFocus)).filter(x=>x&&typeof x==='object'&&Number.isFinite(x.minutes)&&x.minutes>=1&&x.minutes<=480&&typeof x.day==='string');
    const selected=day?list.filter(x=>x.day===day):list,minutes=selected.reduce((n,x)=>n+x.minutes,0);
    return {minutes,sessions:selected.length,nm:Math.round(minutes*2)/10,xp:Math.floor(minutes*2)};
  }

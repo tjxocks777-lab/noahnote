@@ -6,7 +6,7 @@
 - `index.html` — 앱 전체(HTML·CSS·JS 한 파일, 9천 줄 넘음). 외부 라이브러리·빌드 단계 없음. 구역은 `/* ---------- 이름 ---------- */` 주석으로 나뉘어 있으니 `grep -n "^/\* ----------" index.html` 로 찾는다.
 - `sw.js` — 서비스워커(오프라인 껍데기, 공유 받기, 푸시). `SHELL` 목록을 바꾸면 `VER` 도 올린다.
 - `worker/index.js` — Cloudflare Worker 진입점. `/api/*` 를 `functions/api/*.js` 로 보낸다.
-- `functions/api/` — `sync`(기기 간 동기화, KV), `scan`(AI 인식 프록시: Claude·Gemini), `group`, `push`, `push-run`.
+- `functions/api/` — `sync`(기기 간 동기화, KV), `scan`(AI 인식 프록시: Claude·Gemini), `group`, `push`, `push-run`, `alarm`(공부 시작 알람: 기기마다 Durable Object 하나가 정한 시각에 푸시).
 - `functions/_lib/` — KV·웹푸시 공용 코드.
 - `legacy-netlify/` — 쓰지 않는 옛 코드. 고치지 않는다.
 - 배포: `main` 에 push 하면 Cloudflare 가 자동 배포(`CLOUDFLARE.md`). 직접 `wrangler deploy` 하지 않는다.

@@ -57,11 +57,11 @@ export async function vapidHeader(endpoint, vapid, subject) {
 }
 
 // 보내기. 실패하면 statusCode 가 붙은 Error (404/410 이면 구독이 사라진 것)
-export async function sendWebPush(sub, payload, vapid, subject, ttl = 3600) {
+export async function sendWebPush(sub, payload, vapid, subject, ttl = 3600, urgency = 'normal') {
   const body = await encryptPayload(sub, enc.encode(JSON.stringify(payload)));
   const r = await fetch(sub.endpoint, {
     method: 'POST',
-    headers: { Authorization: await vapidHeader(sub.endpoint, vapid, subject), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl) },
+    headers: { Authorization: await vapidHeader(sub.endpoint, vapid, subject), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl), Urgency: urgency },
     body,
   });
   if (!r.ok) { const e = new Error('push ' + r.status); e.statusCode = r.status; throw e; }
