@@ -1993,9 +1993,10 @@ html:has(.panel.active #dp-timer){overflow:hidden}
 /* 안내가 열린 동안 뒤 팻말은 숨긴다: 끈이 창 위로 비죽 나와 두 겹으로 보인다 (v20261224-X) */
 html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 .dp-hush{--pen:var(--dp-yellow)}.dp-hush header svg{display:block;width:170px;height:104px;margin:4px auto 2px;overflow:visible}
-.dp-hush svg .l{fill:none;stroke:var(--dp-ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.dp-hush svg .thin{stroke-width:1.6}.dp-hush svg .gold{fill:var(--dp-gold)}.dp-hush svg .face{fill:var(--dp-base)}
+.dp-hush svg .l{fill:none;stroke:var(--dp-ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.dp-hush svg .thin{stroke-width:1.6}.dp-hush svg .gold{fill:var(--dp-gold)}.dp-hush svg .face{fill:var(--dp-base)}.dp-hush svg .dot{fill:var(--dp-ink)}.dp-hush svg .cut{stroke:var(--dp-base);stroke-width:9}.dp-hush svg text{font:400 40px var(--dp-title);text-anchor:middle;fill:var(--dp-ink)}
 #dp-sheet .dp-hush :is(h2,header p){text-wrap:balance}#dp-sheet .dp-hush h2{margin:0;font:400 40px/1.1 var(--dp-title);letter-spacing:0;color:var(--dp-ink)}#dp-sheet .dp-hush header p{margin:4px 0 0;font-size:15px;color:var(--dp-soft)}
 .dp-hush mark{padding:0 .16em;color:#23211e;background:var(--dp-yellow);clip-path:var(--dp-shape);white-space:nowrap}
+#dp-sheet .dp-hush .kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}#dp-sheet .dp-hush .kinds .dp-btn{min-height:46px}#dp-sheet .dp-hush .kinds [aria-pressed=true]{--c:var(--dp-yellow);color:#23211e;-webkit-text-stroke:.35px currentColor}
 .dp-hush ol,.dp-hush ul{margin:0;padding:0;list-style:none;text-align:left}.dp-hush ol{margin-top:18px}
 .dp-hush ol>li{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding-bottom:18px}
 .dp-hush ol>li:not(:last-child):before{content:'';position:absolute;left:17px;top:38px;bottom:-2px;border-left:2.6px dotted var(--dp-ink);opacity:.45}
