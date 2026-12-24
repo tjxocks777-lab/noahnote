@@ -5,6 +5,7 @@ from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
 import base64
+from datetime import datetime
 import os, shutil, tempfile
 root = Path(__file__).resolve().parents[1]
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root)))
@@ -20,6 +21,10 @@ try:
             if width==390: page.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
             page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
             page.add_init_script("localStorage.setItem('noah-note-prefs', JSON.stringify({font:"+repr('hand' if width==390 else 'round')+",theme:'default',fs:'1'}))")
+            # The planner below is filled with plans from 08:00 on. Later in the day the app rightly asks about a late plan, and on a
+            # slow runner that question opens in the middle of the wizard. Start the page's own clock at 07:00, before any of them;
+            # the late question has its own check further down.
+            page.clock.install(time=datetime.now().replace(hour=7,minute=0,second=0,microsecond=0))
             page.goto(base)
             page.wait_for_function('dataReady===true')
             assert page.locator('html').get_attribute('data-font') is None
@@ -73,13 +78,14 @@ try:
                     assert page.locator('.wa-general-title').count()==0
                 if tab=='note':
                     assert page.locator('#note-list .sn-folder:visible').count()==2
-                    assert page.locator('#note-list .note-item:visible').count()==0
+                    assert page.locator('#note-list .note-item:visible').count()==2
                     page.locator('#note-list .sn-folder').first.click()
-                    assert page.locator('#note-list .sn-folder:visible').count()==1
-                    page.locator('#note-list .note-item-title:visible').click()
+                    assert page.locator('#note-list .note-item:visible').count()==1
+                    page.locator('#note-list .sn-folder').first.click()
+                    page.locator('#note-list .note-item-title:visible').first.click()
                     assert page.locator('#note-list .note-item-body:visible').inner_text()=='In and on'
                     assert page.locator('#note-list .note-edit-btn:visible').is_visible()
-                    page.locator('#note-list .sn-back').click()
+                    page.locator('#note-list .note-item-title:visible').first.click()
                     assert page.locator('#note-list .sn-folder:visible').count()==2
                     assert page.locator('#v-find').is_hidden()
                     page.locator('#sn-tools-toggle').click()
