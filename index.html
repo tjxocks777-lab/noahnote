@@ -1626,12 +1626,8 @@ html[data-theme="dark"] #memo-list.mn-binder [data-mn-color="2"]{--mn-tab:#30455
 html[data-theme="dark"] #memo-list.mn-binder [data-mn-color="3"]{--mn-tab:#43384f;--mn-edge:#b6a5ce}
 html[data-theme="dark"] #memo-list.mn-binder [data-mn-color="4"]{--mn-tab:#513a3b;--mn-edge:#d4a296}
 html[data-theme="dark"] #memo-list.mn-binder [data-mn-color="5"]{--mn-tab:#39445d;--mn-edge:#a0b5dc}
-/* 단어 / 문법·개념 나누기 (v20261225-H) */
-.mn-sides{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 10px;padding:4px;background:var(--mn-rail);border-radius:14px}
-.mn-sides button{min-height:46px;padding:8px 6px;border:0;border-radius:11px;background:transparent;color:var(--mn-ink-soft);font:650 15px/1.3 var(--font-body);cursor:pointer}
-.mn-sides button small{font-size:12px;font-weight:500;margin-left:3px;font-variant-numeric:tabular-nums}
-.mn-sides button[aria-pressed="true"]{background:var(--mn-page);color:var(--mn-ink);font-weight:780;box-shadow:0 1px 4px #302b2426}
-.fp-side{margin:14px 0 2px;color:var(--ink);font:750 14px/1.4 var(--font-body)}
+/* 암기에서 요점의 문법으로 가는 줄 (v20261225-L) */
+.mn-rule-link{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:48px;margin:12px 0 0;padding:8px 12px;border:0;background:none;color:var(--mn-ink-soft);font:600 14px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .um-sides{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}.um-sides>span{margin-right:auto}
 #unit-manager .um-sides button[aria-pressed="true"]{background:var(--ink);color:var(--card)}
 .mn-binder-shell{display:grid;grid-template-columns:112px minmax(0,1fr);min-width:0;background:var(--mn-board);border:1px solid var(--mn-rule);border-radius:18px;padding:12px 12px 17px 0;align-items:start;box-shadow:0 5px 14px #342b1810}
@@ -2344,7 +2340,7 @@ html[data-tone=black] .kp{--k-ink:#f4f1ea;--k-soft:#bdbab4;--k-line:#2c2c2c;--k-
 .kp :is(button,summary,input,textarea):focus-visible{outline:2px solid var(--k-ink);outline-offset:-3px}
 .kp-two{display:flex;gap:10px}.kp-two .kp-btn{flex:1 1 0;min-width:0}
 /* 요점 탭 · 글 뒤로 지나가는 공책 줄은 일간 화면처럼 걷는다 */
-html #app-shell .panel.active:is(#panel-memo[data-view=note]:has(.kp-note,.kp-again),#panel-scaninput:has(.kp-scan)){background-image:none!important}
+html #app-shell .panel.active:is(#panel-memo[data-view=note]:has(.kp-note,.kp-again,.kp-rule),#panel-scaninput:has(.kp-scan)){background-image:none!important}
 #panel-memo #note-list .memo-group-title{padding:0}
 #note-list .kp-again{margin:0 4px 30px}#note-list .kp-again[hidden]{display:none}
 #note-list .kp-again #kp-start{width:100%;margin-top:10px}
@@ -2367,6 +2363,24 @@ html #app-shell .panel.active:is(#panel-memo[data-view=note]:has(.kp-note,.kp-ag
 #note-list .note-item.expanded .note-item-body{border:0;padding:12px 0 18px;font-family:var(--k-text);color:var(--k-ink)}
 #note-list .kp-note.expanded .note-item-body{white-space:normal}
 #note-list .note-item:not(.expanded) .kp-photo{display:none}
+/* 문법 한 장: 왼쪽은 표현, 오른쪽은 가려 둔 뜻 (v20261225-L) */
+#note-list .kp-rule.expanded .note-item-body{white-space:normal}
+#note-list .kp-rule:not(.expanded) .note-item-body{display:none}
+.kp-words{margin-top:14px}
+#note-list .kp-words .memo-row{margin:0;padding:0;border:0;border-top:1px solid var(--k-line);border-radius:0;background:none;box-shadow:none}
+#note-list .kp-words .memo-click-area{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:14px;width:100%;min-height:60px;padding:9px 0;border:0;background:none;color:var(--k-ink);text-align:left;cursor:pointer}
+#note-list .kp-words .memo-term{font:400 18px/1.4 var(--k-text);color:var(--k-ink)}
+#note-list .kp-words .memo-def{display:block;visibility:visible;box-sizing:border-box;min-height:42px;padding:9px 12px;background:var(--k-g);clip-path:var(--k-shape);color:var(--k-ink);font:400 16px/1.45 var(--k-text);text-align:left;white-space:pre-wrap}
+#note-list .kp-words .memo-row:not(.revealed) .memo-def{font-size:0;color:transparent}
+#note-list .kp-words .memo-row:not(.revealed) .memo-def::after{content:'눌러서 보기';font-size:15px;line-height:24px;color:var(--k-ink)}
+#note-list .kp-words .memo-row.revealed .memo-def{padding-left:0;background:none;clip-path:none}
+#note-list .kp-words .memo-row:not(.revealed) .kp-more{display:none}
+.kp-more p{margin:0 0 4px;font-size:15px;line-height:1.5;color:var(--k-soft)}
+#note-list .kp-more .kp-memo{margin:6px 0 12px}
+#note-list .kp-more .memo-meta-row{display:flex;align-items:center;gap:4px;margin:0 0 8px}
+#note-list .kp-more button{min-width:44px;min-height:44px;padding:0 10px;border:0;background:none;color:var(--k-ink);font:400 15px var(--k-text);cursor:pointer}
+#note-list .kp-more .memo-fav-btn{font-size:20px;padding:0;margin-left:-13px}#note-list .kp-more .status-tag{margin-right:auto;border:0;padding:0;font:400 14px var(--k-text);color:var(--k-soft)}#note-list .kp-more .memo-del-btn{color:var(--red)}
+.kp-manage{min-height:44px;margin-top:6px;padding:0;border:0;background:none;color:var(--k-soft);font:400 15px var(--k-text);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .kp-photo{border-top:1px solid var(--k-line);margin-bottom:10px}.kp summary{min-height:44px;display:flex;align-items:center;font-size:15px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;list-style:none}.kp summary::-webkit-details-marker{display:none}
 #note-list .note-item.expanded .row-actions button{min-height:44px;margin:0;padding:0 14px;border:0;border-radius:0;background:var(--k-dab);clip-path:var(--k-shape);color:var(--k-ink);font:400 15px var(--k-text);text-decoration:none}
 #note-list .note-item.expanded .row-actions .note-del-btn{color:var(--red)}
@@ -2554,6 +2568,14 @@ html[data-theme=dark]{--ni-body:#26324f;--ni-ink:#eef1f7;--ni-edge:#3a4767;--ni-
 #app-shell .top-ico::after{content:"";position:absolute;inset:-5px -3px}
 #app-shell #hdr-stats{--f:var(--ni-y)}#app-shell #hdr-grp{--f:var(--ni-g)}
 #app-shell .top-ico svg{width:18px;height:18px}
+/* 공책 이름 옆 시험 디데이 띠지. 시험일이 있을 때만 보인다 (v20261225-M) */
+.top-book{display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin-right:10px}
+.top-book .switch-subject-btn{max-width:none;min-width:0;flex:0 1 auto}
+#current-subject-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hdr-dday{--f:var(--ni-1);position:relative;flex:none;display:grid;place-items:center;height:30px;padding:0 10px 0 16px;border:0;border-radius:2px 5px 5px 2px;background:linear-gradient(90deg,var(--f) 0 7px,var(--ni-body) 7px);color:var(--ni-ink);box-shadow:1px 2px 0 #00000024,inset 0 0 0 1px var(--ni-edge);cursor:pointer;white-space:nowrap}
+#hdr-dday[hidden]{display:none}
+#hdr-dday::after{content:"";position:absolute;inset:-7px -3px}
+#hdr-dday b{font:700 18px/1 InteriorDM,var(--font-body);font-variant-numeric:tabular-nums}
 
 /* 어두운 화면의 색인 */
 html[data-theme=dark] #na-tabs button{border-color:#ffffff1f}
@@ -2817,6 +2839,7 @@ html[data-tone=black] #study-diary :is(.sd-rt-tile,.sd-rt-event){background-colo
 html[data-tone=black] #study-diary .sd-tape{opacity:.5}
 html[data-tone=black] #study-diary .sd-calendar>:nth-child(7n):not(.sd-blank){color:#EE9A8C}
 html[data-tone=black] .top-ico:is(#v-search,#hdr-stats){background:linear-gradient(90deg,var(--tk,#6A6A6A) 0 5px,#1C1C1C 5px)!important;border-color:#303030;color:#EDEDED}
+html[data-tone=black] #hdr-dday{background:linear-gradient(90deg,#e6b98f 0 7px,#1C1C1C 7px);box-shadow:inset 0 0 0 1px #303030;color:#EDEDED}
 html[data-tone=black] #v-search{--tk:#b4cadb}html[data-tone=black] #hdr-stats{--tk:#f3dc92}
 html[data-tone=black] #ni-head{background:#0D0D0D;box-shadow:-12px 0 #0D0D0D,12px 0 #0D0D0D}
 html[data-tone=black] #panel-scaninput .ni-card{--b:#181818}
@@ -3006,7 +3029,8 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
 <div class="wrap">
   <header class="top">
     <div class="top-head-row">
-      <button class="switch-subject-btn" id="switch-subject-btn" title="과목 바꾸기"><span id="current-subject-label"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="top-book"><button class="switch-subject-btn" id="switch-subject-btn" title="과목 바꾸기"><span id="current-subject-label"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button id="hdr-dday" type="button" hidden></button></div>
       <h1>NOAH NOTE</h1>
       <div class="top-actions">
         <button class="top-ico" id="v-search" aria-label="공책 통합 검색"></button>
@@ -3356,7 +3380,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT172-ROUTINE-PLAN</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT175-ROUTINE-PLAN</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3774,7 +3798,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
     <div id="um-list"></div>
     <label class="um-label">카테고리<select id="um-target"></select></label>
     <div class="um-actions"><button id="um-move" type="button">선택 단원 이동</button><button id="um-reset" type="button">자동 분류 복원</button></div>
-    <div class="um-sides" role="group" aria-label="이 카테고리를 보여 줄 곳"><span>보여 줄 곳</span><button id="um-word" type="button">단어</button><button id="um-rule" type="button">문법·개념</button></div>
+    <div class="um-sides" role="group" aria-label="이 카테고리를 보여 줄 곳"><span>보여 줄 곳</span><button id="um-word" type="button">암기</button><button id="um-rule" type="button">요점</button></div>
     <label class="um-label">통합 단원 이름<input id="um-label" maxlength="80" placeholder="예: 형용사 빈출 단어"></label>
     <button id="um-merge" type="button">선택 단원 합치기</button>
     <div class="um-report"><span id="um-duplicates"></span><button id="um-csv" type="button">중복 단어 CSV 저장</button></div>
@@ -6201,12 +6225,8 @@ function kpRecall(){
 const KP_FILL=8,KP_FILL_OUT=4000,KP_FILL_MAX=40;   // 한 번에 보낼 장수, 답 길이, 한 번에 고를 수 있는 장수
 function kpTargets(owner){   // 예문이 없는 요점과, 암기에 저장된 문법
   const out=owner.notes.filter(kpNeeds).map(n=>({ref:n,title:n.title,part:n.part||'기타',core:kpCore(n.content),text:n.content}));
-  const memos=owner.questions.filter(q=>q.type==='memo'),org=unitOrgRead(owner.unitOrg),by=new Map();
-  for(const q of memos){const c=q.part||'기타';if(!by.has(c))by.set(c,[]);by.get(c).push(q);}
-  for(const g of unitGroups([...by].map(([c,l])=>[c,l.length]),org)){
-    const list=g.rows.flatMap(([c])=>by.get(c)||[]);if(unitSide(g.name,list,org)!=='rule')continue;
-    for(const q of list)if(!unitWordLike(q)&&kpMemoNeeds(q))out.push({ref:q,memo:true,title:q.question,part:q.part||'기타',core:q.answer,text:[q.answer,q.explanation].filter(Boolean).join('\n')});
-  }
+  const {groups,rules}=unitSplit(owner.questions,owner.unitOrg);
+  for(const q of rules.flatMap(g=>g.rows.flatMap(([c])=>groups[c])))if(!unitWordLike(q)&&kpMemoNeeds(q))out.push({ref:q,memo:true,title:q.question,part:q.part||'기타',core:q.answer,text:[q.answer,q.explanation].filter(Boolean).join('\n')});
   return out;
 }
 const kpSame=(t,x)=>t.memo?kpMemoNeeds(x)&&x.question===t.title&&[x.answer,x.explanation].filter(Boolean).join('\n')===t.text:x.content===t.text;
@@ -6920,9 +6940,35 @@ function kpQueue(notes,today,max=10){
 /* ---------- 요점 카드 · 순수 함수 끝 ---------- */
 function kpFonts(){if(document.getElementById('dp-fonts'))return;const l=document.createElement('link');l.id='dp-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap';document.head.append(l);}   // 일지와 같은 글씨
 
+/* 암기에 담긴 문법을 단원 한 장으로 보여 준다 (v20261225-L). 항목을 요점 글로 바꿔 저장하지 않아서 복습 기록과 고치기가 그대로 이어진다. */
+function ruleUnits(){
+  const {org,groups,rules}=unitSplit(data.questions,data.unitOrg);
+  return rules.flatMap(g=>unitAliases(g.rows,org).map(a=>{
+    const items=a.rows.flatMap(([c])=>groups[c]);
+    return {id:'rule:'+g.name+'\n'+a.key,part:g.name,title:a.label,items,get pins(){return items.filter(q=>q.favorite).map(q=>q.question);},content:items.map(q=>[q.question,q.answer,q.explanation,String(q.kpx||'').replace(/\*\*/g,'')].filter(Boolean).join(' ')).join('\n')};
+  }));
+}
+function ruleRow(q){
+  const [cls,text]=statusOf(q),id=escapeAttr(String(q.id));
+  return `<div class="memo-row" data-id="${id}"><button type="button" class="memo-click-area" aria-expanded="false"><span class="memo-term">${escapeHtml(q.question)}</span><span class="memo-def" aria-hidden="true">${escapeHtml(q.answer)}</span></button>
+    <div class="kp-more">${q.explanation?`<p>${escapeHtml(q.explanation)}</p>`:''}${kpMemoEx(q)}<div class="memo-meta-row"><button type="button" class="memo-fav-btn ${q.favorite?'active':''}" data-id="${id}" aria-label="즐겨찾기">${q.favorite?'★':'☆'}</button><span class="status-tag ${cls}">${text}</span><button type="button" class="memo-edit-btn" data-id="${id}">수정</button><button type="button" class="memo-del-btn" data-id="${id}">삭제</button></div></div></div>`;
+}
+function ruleOpen(el,unit){   // 펼칠 때 한 번만 그린다
+  if(el.dataset.ready)return;el.dataset.ready='1';
+  const body=el.querySelector('.note-item-body');
+  body.innerHTML='<div class="kp-two"><button type="button" class="kp-btn" data-rule-all>모두 보기</button><button type="button" class="kp-btn main" data-rule-flash>플래시 학습</button></div><div class="kp-words">'+unit.items.map(ruleRow).join('')+'</div><button type="button" class="kp-manage" data-rule-manage>분류 바꾸기</button>';
+  const rows=[...body.querySelectorAll('.memo-row')],all=body.querySelector('[data-rule-all]');
+  const sync=()=>{for(const r of rows){const on=r.classList.contains('revealed');r.querySelector('.memo-click-area').setAttribute('aria-expanded',String(on));r.querySelector('.memo-def').setAttribute('aria-hidden',String(!on));}all.textContent=rows.every(r=>r.classList.contains('revealed'))?'모두 가리기':'모두 보기';};
+  attachMemoRowHandlers(body,renderNotesListView,false);
+  rows.forEach(r=>r.querySelector('.memo-click-area').addEventListener('click',sync));
+  all.onclick=()=>{const on=!rows.every(r=>r.classList.contains('revealed'));rows.forEach(r=>r.classList.toggle('revealed',on));sync();};
+  const cards=unit.items.filter(flOk),flash=body.querySelector('[data-rule-flash]');flash.disabled=!cards.length;flash.onclick=()=>flOpen(cards,'');
+  body.querySelector('[data-rule-manage]').onclick=()=>{unitManagerOpen();const t=$id('um-target');if([...t.options].some(o=>o.value===unit.part)){t.value=unit.part;unitManagerSelection();}};
+}
 function renderNotesListView(){
-  const container = document.getElementById('note-list');
-  if(data.notes.length===0){
+  const container = document.getElementById('note-list'), units=ruleUnits(), unitMap=new Map(units.map(u=>[u.id,u]));
+  container._kpRules=unitMap;
+  if(data.notes.length===0&&!units.length){
     container.innerHTML = `<div class="empty"><span class="display">아직 요점이 없어요</span><button type="button" class="ni-tape" data-first-add>첫 요점 넣기</button></div>`;
     return;
   }
@@ -6933,18 +6979,19 @@ function renderNotesListView(){
     groups[cat].push(n);
   });
   const catNames = Object.keys(groups).sort(naturalCompare);
+  for(const u of units)if(!catNames.includes(u.part))catNames.push(u.part);
 
   kpFonts();container.classList.add('kp');
   const weak=data.notes.filter(n=>kpWeak(n)&&kpParse(n.content)).sort((a,b)=>b.kp.m-a.kp.m).slice(0,5),cards=data.notes.some(n=>kpParse(n.content)),needs=kpTargets(data).length;
   const opened=new Set(Array.from(container.querySelectorAll('.note-item.expanded'),x=>x.dataset.id));
   const folded=container._kpFold||(container._kpFold=new Map()),bookKey=c=>currentSubject+'\n'+c;
-  const isOpen=c=>folded.get(bookKey(c))??data.notes.length<=40;   // 요점이 많으면 단원을 접어 두고 시작한다
+  const isOpen=c=>folded.get(bookKey(c))??data.notes.length+units.length<=40;   // 요점이 많으면 단원을 접어 두고 시작한다
   container.innerHTML = (cards||needs?'<section class="kp-again">'+(weak.length?'<div class="kp-head"><h3>자꾸 잊는 요점</h3><span>'+weak.length+'개</span></div>'+weak.map(n=>'<button type="button" class="kp-row" data-kp-go="'+escapeAttr(String(n.id))+'"><span><b>'+escapeHtml(n.title)+'</b><small>'+escapeHtml(kpCore(n.content))+'</small></span><i>'+n.kp.m+'번 잊음</i></button>').join(''):'')+(cards?'<button type="button" class="kp-btn main" id="kp-start">가리고 떠올리기</button>':'')+(needs?'<button type="button" class="kp-btn" id="kp-fill">예문 없는 요점 '+needs+'장 채우기</button>':'')+'</section>':'')+'<div class="sn-folders">'+catNames.map(cat=>{
-    const rows = groups[cat].slice().sort((a,b)=>(a.noteOrder||1e7)-(b.noteOrder||1e7)||a.title.localeCompare(b.title,'ko'));
+    const mine=units.filter(u=>u.part===cat), rows = (groups[cat]||[]).slice().sort((a,b)=>(a.noteOrder||1e7)-(b.noteOrder||1e7)||a.title.localeCompare(b.title,'ko'));
     return `<div class="memo-group${isOpen(cat)?' expanded':''}" data-cat="${escapeAttr(cat)}">
-      <button type="button" class="memo-group-title sn-folder" aria-expanded="${isOpen(cat)}"><span class="sn-folder-label">${escapeHtml(cat.split('/').join(' › '))}</span><span class="memo-group-count">${rows.length}</span></button>
+      <button type="button" class="memo-group-title sn-folder" aria-expanded="${isOpen(cat)}"><span class="sn-folder-label">${escapeHtml(cat.split('/').join(' › '))}</span><span class="memo-group-count">${rows.length+mine.length}</span></button>
       <div class="memo-group-rows">
-      ${rows.map(n=>{const card=!!kpParse(n.content),open=opened.has(n.id);return `<div class="note-item${card?' kp-note':''}${open?' expanded':''}" data-id="${escapeAttr(String(n.id))}">
+      ${mine.map(u=>`<div class="note-item kp-rule${opened.has(u.id)?' expanded':''}" data-id="${escapeAttr(u.id)}"><div class="note-item-head"><button class="note-item-title" type="button" aria-expanded="${opened.has(u.id)}"><span class="kp-name">${escapeHtml(u.title)}</span><small>${u.items.length}개 · ${escapeHtml(u.items.slice(0,3).map(q=>q.question).join(', '))}</small></button></div><div class="note-item-body"></div></div>`).join('')}${rows.map(n=>{const card=!!kpParse(n.content),open=opened.has(n.id);return `<div class="note-item${card?' kp-note':''}${open?' expanded':''}" data-id="${escapeAttr(String(n.id))}">
         <div class="note-item-head">
           <button class="note-item-title" type="button" aria-expanded="${open}"><span class="kp-name">${escapeHtml(n.title)}</span>${card?`<small>${escapeHtml(kpCore(n.content))}</small>${kpFirst(n.content)?`<small class="kp-eg">${escapeHtml(kpFirst(n.content))}</small>`:''}`:''}</button>
         </div>
@@ -6978,9 +7025,11 @@ function renderNotesListView(){
   Voyage.noteList(container);
   container.querySelectorAll('.note-item-title').forEach(t=>{
     t.addEventListener('click', ()=>{
-      t.setAttribute('aria-expanded',String(t.closest('.note-item').classList.toggle('expanded')));
+      const row=t.closest('.note-item'),unit=unitMap.get(row.dataset.id);if(unit)ruleOpen(row,unit);
+      t.setAttribute('aria-expanded',String(row.classList.toggle('expanded')));
     });
   });
+  container.querySelectorAll('.kp-rule.expanded').forEach(row=>ruleOpen(row,unitMap.get(row.dataset.id)));
   container.querySelectorAll('.note-edit-btn').forEach(b=>{
     b.addEventListener('click', (e)=>{ e.stopPropagation(); openNoteEdit(b.dataset.id); });
   });
@@ -7122,7 +7171,7 @@ function attachMemoSelect(container){
   });
   applyMemoSelUI(container);
 }
-const MN={book:null,side:'word',folder:null,alias:null,favorite:false,page:0};
+const MN={book:null,folder:null,alias:null,favorite:false,page:0};
 function mnIcon(type){
  const paths={star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',settings:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2H3z"/><path d="M3 11h19l-2 7a2 2 0 0 1-2 1H5a2 2 0 0 1-2-2z"/>',book:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M12 8h5M12 12h5"/>',back:'<path d="M15 6l-6 6 6 6"/>',play:'<path d="m9 5 11 7-11 7z"/>',check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'};
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[type]+'</svg>';
@@ -7139,32 +7188,20 @@ function mnNavigate(folder,alias=null,favorite=false){
 }
 function renderMemoList(){
  const container=document.getElementById('memo-list');
- if(MN.book!==currentSubject){container.innerHTML='';MN.book=currentSubject;MN.side='word';MN.folder=null;MN.alias=null;MN.favorite=false;MN.page=0;memoSelCat=null;memoSel.clear();}
+ if(MN.book!==currentSubject){container.innerHTML='';MN.book=currentSubject;MN.folder=null;MN.alias=null;MN.favorite=false;MN.page=0;memoSelCat=null;memoSel.clear();}
  const revealed=new Set([...container.querySelectorAll('.memo-row.revealed')].map(el=>el.dataset.id));
  const editing=new Set([...container.querySelectorAll('.mn-admin[open]')].map(el=>el.closest('.memo-group').dataset.cat));
- const org=unitOrgRead(data.unitOrg),items=data.questions.filter(q=>q.type==='memo');
- const groups=Object.create(null);
- for(const q of items){const cat=q.part||'기타';(groups[cat]??=[]).push(q);}
- let catNames=Object.keys(groups).sort(naturalCompare),parents=unitGroups(catNames.map(cat=>[cat,groups[cat].length]),org);
- for(const k of Object.keys(org)){if(k.startsWith('f:')&&!parents.some(g=>g.name===k.slice(2)))parents.push({name:k.slice(2),rows:[],total:0});}
- const sideOf=new Map(parents.map(g=>[g.name,unitSide(g.name,g.rows.flatMap(([c])=>groups[c]||[]),org)]));
- const split=Object.keys(UNIT_SIDES).every(k=>[...sideOf.values()].includes(k)),other=[];
- if(split){
-   if(sideOf.get(MN.folder))MN.side=sideOf.get(MN.folder);
-   other.push(...parents.filter(g=>sideOf.get(g.name)&&sideOf.get(g.name)!==MN.side));
-   parents=parents.filter(g=>!other.includes(g));
-   const shown=new Set(parents.flatMap(g=>g.rows.map(([c])=>c)));catNames=catNames.filter(c=>shown.has(c));
- }
- const sideCount=k=>items.length-(k===MN.side?other:parents).reduce((n,g)=>n+g.total,0);
- const unitWord=folderName=>sideOf.get(folderName)==='rule'?'개 항목':'개 단어';
- const sideTabs=split?'<div class="mn-sides" role="group" aria-label="암기 종류">'+Object.entries(UNIT_SIDES).map(([k,label])=>'<button type="button" data-mn-side="'+k+'" aria-pressed="'+(k===MN.side)+'">'+label+' <small>'+sideCount(k)+'</small></button>').join('')+'</div>':'';
+ const {org,groups,parents:every,rules}=unitSplit(data.questions,data.unitOrg);
+ const parents=every.filter(g=>g.side!=='rule'),catNames=parents.flatMap(g=>g.rows.map(([c])=>c)).sort(naturalCompare),items=catNames.flatMap(c=>groups[c]);
+ for(const k of Object.keys(org)){if(k.startsWith('f:')&&org['s:'+k.slice(2)]!=='rule'&&!every.some(g=>g.name===k.slice(2)))parents.push({name:k.slice(2),rows:[],total:0});}
+ const ruleCount=rules.reduce((n,g)=>n+g.total,0),ruleLink=ruleCount?'<button type="button" class="mn-rule-link" data-mn-rules>문법 '+ruleCount+'개는 요점에 있어요<span aria-hidden="true"> ›</span></button>':'';
  let folder=parents.find(g=>g.name===MN.folder);
  if(!folder){MN.folder=null;MN.alias=null;}
  const aliases=folder?unitAliases(folder.rows,org):[];
  let alias=aliases.find(a=>a.key===MN.alias);if(!alias)MN.alias=null;
  const validIds=new Set(items.map(q=>q.id));for(const id of memoSel)if(!validIds.has(id))memoSel.delete(id);
  const scope=alias?alias.rows:folder?folder.rows:catNames.map(c=>[c,groups[c].length]);
- const scoped=MN.favorite?catNames.flatMap(c=>groups[c]).filter(q=>q.favorite):scope.flatMap(([c])=>groups[c]||[]),mastered=scoped.filter(q=>q.mastered).length;
+ const scoped=MN.favorite?items.filter(q=>q.favorite):scope.flatMap(([c])=>groups[c]||[]),mastered=scoped.filter(q=>q.mastered).length;
  const progress=(rows)=>{const qs=rows.flatMap(([c])=>groups[c]||[]),done=qs.filter(q=>q.mastered).length;return {done,total:qs.length,pct:qs.length?Math.round(done/qs.length*100):0};};
  const meter=({done,total,pct})=>'<div class="mn-meter" role="progressbar" aria-label="숙달" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+pct+'%"></span></div><span class="mn-small">숙달 '+done+'/'+total+'</span>';
  const manage='<button type="button" class="mn-tool" data-unit-manage aria-label="카테고리 관리" title="카테고리 관리">'+mnIcon('settings')+'</button>';
@@ -7173,10 +7210,10 @@ function renderMemoList(){
  const reader=!!alias, paged=reader||MN.favorite;
  const pageNav=paged&&scoped.length?'<nav class="mn-leaf-nav" aria-label="속지 넘기기"><button type="button" class="mn-turn" data-mn-prev aria-label="이전 장">'+mnIcon('back')+'</button><label class="mn-page-counter"><input type="number" min="1" step="1" inputmode="numeric" data-mn-page aria-label="페이지 번호"><span data-mn-page-total></span></label><button type="button" class="mn-jump" data-mn-jump>이동</button><button type="button" class="mn-turn" data-mn-next aria-label="다음 장">'+mnIcon('back')+'</button></nav>':'';
  const actions=(folder||MN.favorite)?'<div class="mn-study-actions"><button class="mn-primary" type="button" data-mn-flash>'+mnIcon('play')+' 플래시 학습</button><button class="mn-secondary" type="button" data-mn-test>'+mnIcon('check')+' 단어시험</button></div>':'';
- const header=(folder||MN.favorite)?'<header class="mn-head">'+(breadcrumb?'<div class="mn-top">'+breadcrumb+'</div>':'')+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+(folder?'<div class="mn-summary">'+(alias?'':aliases.length+'개 단원 · ')+scoped.length+unitWord(folder.name)+'</div>':'')+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>':'';
+ const header=(folder||MN.favorite)?'<header class="mn-head">'+(breadcrumb?'<div class="mn-top">'+breadcrumb+'</div>':'')+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+(folder?'<div class="mn-summary">'+(alias?'':aliases.length+'개 단원 · ')+scoped.length+'개 단어'+'</div>':'')+ (folder?meter({done:mastered,total:scoped.length,pct:scoped.length?Math.round(mastered/scoped.length*100):0}):'')+actions+'</header>':'';
  let content='';
  if(MN.favorite){
-   content=scoped.length?'<div class="mn-note-tools"><button type="button" class="mn-quiet" data-mn-reveal>뜻 모두 보기</button></div>'+catNames.filter(c=>groups[c].some(q=>q.favorite)).map(c=>'<div class="memo-group expanded" data-cat="'+escapeAttr(c)+'"><div class="memo-group-title-row"><p class="memo-group-title">'+escapeHtml(unitTitle(c,org))+'</p></div><div class="memo-group-rows"><div class="mn-word-grid">'+groups[c].filter(q=>q.favorite).slice().sort((a,b)=>a.question.localeCompare(b.question,'ko')).map(buildMemoRowHtml).join('')+'</div></div></div>').join(''):'<div class="empty">'+(split?UNIT_SIDES[MN.side]+'에서 ':'')+'☆를 누르면 여기에 담겨요.</div>';
+   content=scoped.length?'<div class="mn-note-tools"><button type="button" class="mn-quiet" data-mn-reveal>뜻 모두 보기</button></div>'+catNames.filter(c=>groups[c].some(q=>q.favorite)).map(c=>'<div class="memo-group expanded" data-cat="'+escapeAttr(c)+'"><div class="memo-group-title-row"><p class="memo-group-title">'+escapeHtml(unitTitle(c,org))+'</p></div><div class="memo-group-rows"><div class="mn-word-grid">'+groups[c].filter(q=>q.favorite).slice().sort((a,b)=>a.question.localeCompare(b.question,'ko')).map(buildMemoRowHtml).join('')+'</div></div></div>').join(''):'<div class="empty">단어의 ☆를 누르면 여기에 담겨요.</div>';
  }else if(!folder||!alias){
    const list=folder?aliases:parents;
    const cards=list.map((g,i)=>{const stats=progress(g.rows),label=folder?g.label:g.name;
@@ -7209,9 +7246,9 @@ function renderMemoList(){
 
  }
  const indexTabs='<nav class="mn-index" aria-label="카테고리 색인"><button type="button" class="mn-index-tab mn-index-favorite" data-mn-index="-2" '+(MN.favorite?'aria-current="page"':'')+'>'+mnIcon('star')+'<span>즐겨찾기</span></button><button type="button" class="mn-index-tab mn-index-all" data-mn-index="-1" '+(!folder&&!MN.favorite?'aria-current="page"':'')+'>'+mnIcon('book')+'<span>전체 노트</span></button>'+parents.map((g,i)=>'<button type="button" class="mn-index-tab" data-mn-color="'+mnColor(g.name)+'" data-mn-index="'+i+'" '+(folder?.name===g.name?'aria-current="page"':'')+'>'+mnIcon('folder')+'<span>'+escapeHtml(g.name)+'</span></button>').join('')+'</nav>';
- container.classList.add('mn-view','mn-binder');container.innerHTML=(reader?'':sideTabs)+'<div class="mn-binder-shell'+(reader?' mn-reader':'')+'"><div class="mn-rail-box"'+(reader?' inert aria-hidden="true"':'')+'>'+indexTabs+'<div class="mn-toolbox" aria-label="카테고리 도구"><button type="button" class="mn-tool" data-mn-search-toggle aria-label="'+(folder?'단원 검색':'카테고리 검색')+'" title="검색" aria-expanded="false">'+mnIcon('search')+'</button>'+manage+'<div class="mn-search-pop" hidden><input class="mn-search" type="search" placeholder="'+(folder?'단원 검색':'카테고리 검색')+'" aria-label="'+(folder?'단원 검색':'카테고리 검색')+'"></div></div></div><section class="mn-page" aria-label="학습 노트" data-mn-color="'+mnColor(folder?.name||'전체')+'">'+header+pageNav+content+'</section></div>';
+ container.classList.add('mn-view','mn-binder');container.innerHTML='<div class="mn-binder-shell'+(reader?' mn-reader':'')+'"><div class="mn-rail-box"'+(reader?' inert aria-hidden="true"':'')+'>'+indexTabs+'<div class="mn-toolbox" aria-label="카테고리 도구"><button type="button" class="mn-tool" data-mn-search-toggle aria-label="'+(folder?'단원 검색':'카테고리 검색')+'" title="검색" aria-expanded="false">'+mnIcon('search')+'</button>'+manage+'<div class="mn-search-pop" hidden><input class="mn-search" type="search" placeholder="'+(folder?'단원 검색':'카테고리 검색')+'" aria-label="'+(folder?'단원 검색':'카테고리 검색')+'"></div></div></div><section class="mn-page" aria-label="학습 노트" data-mn-color="'+mnColor(folder?.name||'전체')+'">'+header+pageNav+content+'</section></div>'+(reader?'':ruleLink);
  container.querySelectorAll('[data-mn-index]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.mnIndex;if(i===-2)mnNavigate(null,null,true);else if(i===-1)mnNavigate(null);else if(parents[i])mnNavigate(parents[i].name);});
- container.querySelectorAll('[data-mn-side]').forEach(btn=>btn.onclick=()=>{MN.side=btn.dataset.mnSide;mnNavigate(null,null,MN.favorite);container.querySelector('[data-mn-side="'+MN.side+'"]').focus({preventScroll:true});});
+ const toRules=container.querySelector('[data-mn-rules]');if(toRules)toRules.onclick=()=>{document.querySelector('[data-na-tab=note]')?.click();window.scrollTo(0,0);};
  const index=container.querySelector('.mn-index'),active=index.querySelector('[aria-current="page"]');
  if(active&&index.scrollWidth>index.clientWidth){index.scrollLeft=Math.max(0,active.offsetLeft-index.offsetLeft-(index.clientWidth-active.offsetWidth)/2);}
 
@@ -7221,7 +7258,7 @@ function renderMemoList(){
  const closeSearch=()=>{searchPop.hidden=true;searchToggle.setAttribute('aria-expanded','false');search.value='';search.dispatchEvent(new Event('input'));};
  searchToggle.onclick=()=>{if(alias||MN.favorite){mnNavigate(null);document.querySelector('#memo-list [data-mn-search-toggle]').click();return;}if(searchPop.hidden){searchPop.hidden=false;searchToggle.setAttribute('aria-expanded','true');search.focus();}else closeSearch();};
  search.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();searchToggle.focus();}});
- if(search)search.oninput=()=>{const needle=search.value.trim(),cards=[...container.querySelectorAll('[data-mn-card]')];cards.forEach((card,i)=>{const g=(folder?aliases:parents)[i];card.hidden=!!needle&&!unitMatches(folder?g.label:g.name,needle)&&!g.rows.some(([n])=>unitMatches(unitTitle(n,org),needle));});const empty=container.querySelector('.mn-no-results');if(empty){empty.hidden=cards.some(c=>!c.hidden);const there=!folder&&needle&&other.some(g=>unitMatches(g.name,needle)||g.rows.some(([n])=>unitMatches(unitTitle(n,org),needle)));empty.textContent=there?'‘'+UNIT_SIDES[MN.side==='word'?'rule':'word']+'’ 쪽에 있어요.':'검색 결과가 없어요.';}};
+ if(search)search.oninput=()=>{const needle=search.value.trim(),cards=[...container.querySelectorAll('[data-mn-card]')];cards.forEach((card,i)=>{const g=(folder?aliases:parents)[i];card.hidden=!!needle&&!unitMatches(folder?g.label:g.name,needle)&&!g.rows.some(([n])=>unitMatches(unitTitle(n,org),needle));});const empty=container.querySelector('.mn-no-results');if(empty){empty.hidden=cards.some(c=>!c.hidden);const there=!folder&&needle&&rules.some(g=>unitMatches(g.name,needle)||g.rows.some(([n])=>unitMatches(unitTitle(n,org),needle)));empty.textContent=there?'요점 탭에 있어요.':'검색 결과가 없어요.';}};
  container.querySelectorAll('[data-mn-card]').forEach(btn=>btn.onclick=()=>{const item=(folder?aliases:parents)[+btn.dataset.mnCard];if(item)mnNavigate(folder?folder.name:item.name,folder?item.key:null);});
  const flash=container.querySelector('[data-mn-flash]'),test=container.querySelector('[data-mn-test]');
  if(flash){flash.disabled=!scoped.some(flOk);flash.onclick=()=>flOpen(scoped.filter(flOk),'');}
@@ -8189,13 +8226,13 @@ function renderReviewHome(){
   st.textContent = due ? '바로 복습하기' : (done > 0 ? '오늘 복습 완료' : '복습할 문제가 없어요');
   st.classList.toggle('rv-idle', !due);
   renderRecentUnits();
-  const memoCats = flCats(), memoN = memoCats.reduce((n,c)=>n+c[1], 0);
+  const memoCats = flWordCats(), wordSet = new Set(memoCats.map(([c])=>c)), memoN = memoCats.reduce((n,c)=>n+c[1], 0);
   $id('rv-sub-quiz').textContent = `${data.questions.length.toLocaleString()}문제`;
   $id('rv-sub-test').textContent = '4지선다와 게임 4종';
   $id('rv-sub-flash').textContent = `암기 단원 ${memoCats.length}개`;
   const show = (m, on)=>{ const b = document.querySelector(`.rv-mode[data-mode="${m}"]`); if(b) b.style.display = on ? '' : 'none'; };
   show('quiz', data.questions.length > 0);
-  show('test', memoN >= 2||data.questions.some(q=>flOk(q)&&miniLetters(q)));
+  show('test', memoN >= 2||data.questions.some(q=>flOk(q)&&wordSet.has(q.part||'기타')&&miniLetters(q)));
   show('flash', memoN > 0);
 }
 /* ---------- 최근 공부한 단원 (v20261225-J) ----------
@@ -8218,10 +8255,10 @@ function recentMark(items){
   log[t] = Object.fromEntries(day);
   lsSet(recentKey(), JSON.stringify(log));
 }
-// 암기 노트에서 뜻을 펼쳐 본 단어. 펼치는 처리가 끝난 뒤에 센다
+// 암기 노트의 단어와 요점의 문법(v20261225-L)에서 뜻을 펼쳐 본 것. 펼치는 처리가 끝난 뒤에 센다
 document.addEventListener('click', e=>{
-  const hit = e.target.closest?.('#memo-list .memo-click-area,#memo-list [data-mn-reveal],#memo-list .memo-reveal-all-btn'); if(!hit) return;
-  const box = hit.closest('.memo-row') || hit.closest('.memo-group') || $id('memo-list');
+  const hit = e.target.closest?.('#memo-list .memo-click-area,#memo-list [data-mn-reveal],#memo-list .memo-reveal-all-btn,#note-list .kp-rule .memo-click-area,#note-list [data-rule-all]'); if(!hit) return;
+  const box = hit.closest('.memo-row') || hit.closest('.kp-rule') || hit.closest('.memo-group') || $id('memo-list');
   const ids = new Set([box, ...box.querySelectorAll('.memo-row')].filter(el=>el.matches('.memo-row.revealed')).map(el=>el.dataset.id));
   if(ids.size) recentMark(data.questions.filter(q=>ids.has(String(q.id))));
 });
@@ -10893,7 +10930,22 @@ function effDailyLimit(){
   return Math.max(5, Math.min(300, per));
 }
 function goalTarget(){ const g=data.goal||{}; return Math.max(1, +g.target || data.questions.length || 1); }
+// 머리글의 디데이: 어느 탭에서든 보이고, 누르면 시험일을 바꾸는 칸이 열린다. 시험일이 없거나 지났으면 아무것도 보이지 않는다 (v20261225-M)
+function renderDday(){
+  const el = document.getElementById('hdr-dday'); if(!el) return;
+  const dl = daysToExam(), on = Number.isFinite(dl) && dl>=0;
+  el.hidden = !on; if(!on) return;
+  el.innerHTML = '<b>'+(dl ? 'D-'+dl : 'D-DAY')+'</b>';
+  el.setAttribute('aria-label', (dl ? `시험까지 ${dl}일 남음` : '오늘이 시험일')+'. 시험일 바꾸기');
+}
+// 새 공책이나 계획 짜기에서 들은 시험일은 학습 목표의 시험일이 되어 머리글 디데이로 보인다. 앞으로 볼 시험이 이미 정해져 있으면 그대로 둔다 (v20261225-M)
+function takeExam(day, title=''){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day||'') || day<todayStr() || data.goal?.examDate>=todayStr()) return false;
+  data.goal = { ...data.goal, name:data.goal?.name||title, examDate:day }; delete data.harborDaily;
+  renderDday(); return true;
+}
 function renderGoalChip(){
+  renderDday();
   const GOAL_CHIP_SHOW = false;
   const el = document.getElementById('goal-chip'); if(!el) return;
   const g = data.goal;
@@ -10997,6 +11049,8 @@ function openStats(){ document.getElementById('stats-view').style.display='flex'
 function closeStats(){ document.getElementById('stats-view').style.display='none'; }
 document.getElementById('st-close').addEventListener('click', closeStats);
 document.getElementById('hdr-stats').addEventListener('click', openStats);
+document.getElementById('hdr-dday').addEventListener('click', ()=>{ statsAcc.goal = true; openStats(); document.getElementById('acc-goal').scrollIntoView({block:'center'}); });
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && currentSubject) renderDday(); });   // 자정을 넘겨 돌아와도 날짜가 맞게
 document.getElementById('hdr-grp').addEventListener('click', ()=>openGroup());
 
 /* ---------- 노트 분류 이름 · 빈칸 학습 목록 ---------- */
@@ -12776,7 +12830,7 @@ function ieRefresh(renamed){
   });
   if(renamed) open.forEach(o=>{ if(o){ o.groups = o.groups.map(n=>n===renamed.from ? renamed.to : n); } });
   const sy = window.NoahViewport?.scrollY() ?? window.scrollY;
-  [renderMemoList, renderFavoritesList, renderWrongQuestions, renderWrongArchive, renderCatSummary, renderStatStrip].forEach(fn=>{ try{ fn(); }catch(e){ console.error(e); } });
+  [renderMemoList, ()=>{ if($id('panel-memo').dataset.view==='note') renderNotesListView(); }, renderFavoritesList, renderWrongQuestions, renderWrongArchive, renderCatSummary, renderStatStrip].forEach(fn=>{ try{ fn(); }catch(e){ console.error(e); } });
   if(statsViewOpen()) { try{ renderStatsView(); }catch(e){ console.error(e); } }
   ids.forEach((i,k)=>{
     const c = ieEl(i), o = open[k]; if(!c || !o) return;
@@ -12890,7 +12944,7 @@ function flCats(){
   return Array.from(m.entries()).sort((a,b)=>naturalCompare(a[0], b[0]));
 }
 function flSelInfo(){
-  const off = flOffGet(), cats = flCats();
+  const off = flOffGet(), cats = flWordCats();
   let n = 0, items = 0;
   cats.forEach(([c,k])=>{ if(!off.has(c)){ n++; items += k; } });
   return { n, total: cats.length, items };
@@ -12905,7 +12959,7 @@ function flItems(scope, cat, fav){
   let a = data.questions.filter(flOk);
   if(scope==='fav' || fav) a = a.filter(q=>q.favorite);
   if(scope==='cat') a = a.filter(q=>(q.part||'기타')===cat);
-  if(scope==='all'){ const off = flOffGet(); if(off.size) a = a.filter(q=>!off.has(q.part || '기타')); }
+  if(scope==='all'){ const off = flOffGet(), words = new Set(flWordCats().map(([c])=>c)); a = a.filter(q=>words.has(q.part || '기타') && !off.has(q.part || '기타')); }
   return a;
 }
 
@@ -13074,9 +13128,8 @@ function unitGroups(cats,rawOrg){
   const rank=k=>k==='기타 단원'?100:order.includes(k)?order.indexOf(k):50;
   return [...m].sort(([a],[b])=>rank(a)-rank(b)||a.localeCompare(b,'ko')).map(([name,rows])=>({name,rows,total:rows.reduce((n,r)=>n+r[1],0)}));
 }
-/* 단어와 문법·개념 나누기 (v20261225-H): 화면에서만 나눈다. 단어, 원본 분류, 복습 기록은 고치지 않는다.
-   직접 정한 쪽(unitOrg 의 's:카테고리') → 이름 → 담긴 내용 순서로 정한다. 비어 있고 이름으로도 모르면 ''(양쪽에 보임). */
-const UNIT_SIDES={word:'단어',rule:'문법·개념'};
+/* 암기의 문법은 요점에서 보기 (v20261225-L): 보여 주는 곳만 다르다. 항목은 그대로 data.questions 에 있어 원본 분류, 복습 기록, 즐겨찾기가 이어진다.
+   직접 정한 곳(unitOrg 의 's:카테고리') → 이름 → 담긴 내용 순서로 정한다. 'rule' 은 요점, 'word' 는 암기. 확실한 문법만 요점으로 보낸다. */
 function unitWordLike(q){
   const term=String(q?.question||'').trim(),answer=String(q?.answer||'').trim();
   const foreign=t=>/\p{L}/u.test(t)&&!/[가-힣+=→]|_{2,}/.test(t)&&t.length<=40&&t.split(/\s+/).length<=4;
@@ -13086,18 +13139,21 @@ function unitSide(name,items,org){
   const set=org?.['s:'+name];if(set)return set;
   const t=String(name||'').normalize('NFKC');
   if(/단어|어휘|숙어|보카|표현|다의어|사진묘사|vocab|\bwords?\b|idiom/i.test(t))return 'word';
-  if(/문법|구문|개념|공식|이론|grammar/i.test(t)||['동사','준동사','명사','형용사','보어','부사','전치사','접속사','대명사','관사·한정사'].includes(unitCategory(t)))return 'rule';
-  const list=items||[];if(!list.length)return '';
-  return list.filter(unitWordLike).length*2>=list.length?'word':'rule';
+  if(/문법|구문|개념|grammar/i.test(t)||['동사','준동사','명사','형용사','보어','부사','전치사','접속사','대명사','관사·한정사'].includes(unitCategory(t)))return 'rule';
+  const list=items||[],term=/주어|목적어|보어|동사|명사|형용사|부사|전치사|접속사|관계사|분사|시제|수식|어순|문장 ?(?:앞|끝|성분)/;
+  const rules=list.filter(q=>!unitWordLike(q)&&term.test((String(q?.question||'')+' '+String(q?.answer||'')).replace(/[[(]?(?:동사|명사|형용사|부사|전치사|접속사)[\])]/g,'')));
+  return list.length&&rules.length*2>list.length?'rule':'word';
 }
+function unitSplit(questions,rawOrg){   // 암기 항목을 카테고리로 묶고 보여 줄 곳을 붙인다
+  const org=unitOrgRead(rawOrg),groups=Object.create(null);
+  for(const q of questions||[])if(q?.type==='memo')(groups[q.part||'기타']??=[]).push(q);
+  const parents=unitGroups(Object.keys(groups).map(c=>[c,groups[c].length]),org).map(g=>({...g,side:unitSide(g.name,g.rows.flatMap(([c])=>groups[c]),org)}));
+  return {org,groups,parents,rules:parents.filter(g=>g.side==='rule')};
+}
+function flWordCats(){const off=new Set(unitSplit(data.questions,data.unitOrg).rules.flatMap(g=>g.rows.map(([c])=>c)));return flCats().filter(([c])=>!off.has(c));}   // 문법은 요점에서 본다 (v20261225-L)
 function unitMatches(name,query){return String(name).normalize('NFKC').toLowerCase().replace(/\s+/g,'').includes(String(query).normalize('NFKC').toLowerCase().replace(/\s+/g,''));}
 function unitSelection(rows,sel){const selected=rows.filter(([cat])=>sel.has(cat));return {units:selected.length,count:selected.reduce((sum,[,k])=>sum+k,0),checked:rows.length>0&&selected.length===rows.length,mixed:selected.length>0&&selected.length<rows.length};}
 const FP = { on:false, player:false, mode:'flash', sel:new Set(), wasPaused:false, groups:[], expanded:new Set(), flat:false, aliases:[],org:Object.create(null) };
-// 단어를 먼저, 문법·개념을 뒤에 모은다 (v20261225-H)
-function fpSides(groups){
-  const list=groups.map(g=>{const names=new Set(g.rows.map(([n])=>n));return {...g,side:unitSide(g.name,data.questions.filter(q=>q.type==='memo'&&names.has(q.part||'기타')),FP.org)||'word'};});
-  return ['word','rule'].flatMap(k=>list.filter(g=>g.side===k));
-}
 function fpRender(){
   const list=flEl('fp-list'),query=flEl('fp-search').value.trim(),groups=FP.groups,flat=FP.flat||groups.every(g=>g.name==='기타 단원');
   FP.aliases=[];
@@ -13108,12 +13164,11 @@ function fpRender(){
   };
   const matches=a=>unitMatches(a.label,query)||a.rows.some(([c])=>unitMatches(c,query));
   if(flat){list.innerHTML=groups.flatMap(g=>unitAliases(g.rows,FP.org)).filter(matches).sort((a,b)=>naturalCompare(a.label,b.label)).map(row).join('');}
-  else{let side='';const split=new Set(groups.map(g=>g.side)).size>1;list.innerHTML=groups.map((g,i)=>{
+  else list.innerHTML=groups.map((g,i)=>{
     const aliases=unitAliases(g.rows,FP.org),rows=unitMatches(g.name,query)?aliases:aliases.filter(matches);if(!rows.length)return '';
     const open=!!query||FP.expanded.has(g.name),id='fp-group-rows-'+i;
-    const head=split&&g.side!==side?`<p class="fp-side">${UNIT_SIDES[g.side]}</p>`:'';side=g.side;
-    return `${head}<section class="fp-group"><div class="fp-group-head"><input type="checkbox" data-fp-group="${i}" aria-label="${escapeAttr(g.name+' 전체 선택')}"><button type="button" data-fp-expand="${i}" aria-expanded="${open}" aria-controls="${id}"><span class="fp-group-name">${escapeHtml(g.name)}<small>${aliases.length}개 단원</small></span><span class="fp-group-count" data-fp-count="${i}"></span><span class="fp-chevron" aria-hidden="true"></span></button></div><div id="${id}" class="fp-group-rows"${open?'':' hidden'}>${rows.map(row).join('')}</div></section>`;
-  }).join('');}
+    return `<section class="fp-group"><div class="fp-group-head"><input type="checkbox" data-fp-group="${i}" aria-label="${escapeAttr(g.name+' 전체 선택')}"><button type="button" data-fp-expand="${i}" aria-expanded="${open}" aria-controls="${id}"><span class="fp-group-name">${escapeHtml(g.name)}<small>${aliases.length}개 단원</small></span><span class="fp-group-count" data-fp-count="${i}"></span><span class="fp-chevron" aria-hidden="true"></span></button></div><div id="${id}" class="fp-group-rows"${open?'':' hidden'}>${rows.map(row).join('')}</div></section>`;
+  }).join('');
   if(!list.innerHTML)list.innerHTML='<p class="fp-empty">검색 결과가 없어요.</p>';
   flEl('fp-view-mode').textContent=FP.flat?'카테고리별 보기':'단원별 보기';flEl('fp-view-mode').hidden=groups.every(g=>g.name==='기타 단원');
   fpSelectionUI();
@@ -13130,7 +13185,7 @@ function fpSelectionUI(){
   fpFoot();
 }
 
-function fpCount(){ let n = 0; flCats().forEach(([c,k])=>{ if(FP.sel.has(c)) n += k; }); return n; }
+function fpCount(){ let n = 0; flWordCats().forEach(([c,k])=>{ if(FP.sel.has(c)) n += k; }); return n; }
 function fpFoot(){
   $id('word-error').textContent='';
   const n=fpCount(),b=flEl('fp-go'),test=FP.mode==='test';
@@ -13156,7 +13211,7 @@ $id('word-tabs').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
   fpFoot();
 });
 function fpOpen(player, mode){
-  const cats = flCats(); if(!cats.length){ showToast('넣기에서 암기 단어를 먼저 추가해 주세요'); return; }
+  const cats = flWordCats(); if(!cats.length){ showToast('넣기에서 암기 단어를 먼저 추가해 주세요'); return; }
   const off = flOffGet();
   FP.mode = mode === 'test' ? 'test' : 'flash';
   $id('word-setup').hidden=FP.mode!=='test';
@@ -13170,7 +13225,7 @@ function fpOpen(player, mode){
   FP.on = true; FP.player = !!player; FP.sel = new Set(cats.filter(([c])=>!off.has(c)).map(([c])=>c));
   FP.wasPaused = FL.paused;
   if(player){ flSetPause(true); flPanel(false); }
-  FP.org=unitOrgRead(data.unitOrg); FP.groups=fpSides(unitGroups(cats,FP.org)); FP.expanded=new Set(); FP.flat=false; flEl('fp-search').value='';
+  FP.org=unitOrgRead(data.unitOrg); FP.groups=unitGroups(cats,FP.org); FP.expanded=new Set(); FP.flat=false; flEl('fp-search').value='';
   fpRender();
   fpFoot();
   flEl('fp-modal').classList.add('show');
@@ -13225,7 +13280,7 @@ async function unitManagerSave(kind){
     if(!saved)throw Error('저장하지 못했어요. 기존 학습 데이터는 유지됩니다.');
     if(!valid())return;try{Voyage.saved(true);Voyage.onSave(true);syncMarkDirty();}catch(_){}
     if(kind==='create')flEl('um-new').value='';else if(kind!=='word'&&kind!=='rule')UM.sel.clear();
-    renderMemoList();unitManagerRender('저장 완료 · 기존 단어와 복습 기록 유지');if(kind==='create')flEl('um-target').value=String(folder).trim();
+    renderMemoList();if($id('panel-memo')?.dataset.view==='note')renderNotesListView();unitManagerRender('저장 완료 · 기존 단어와 복습 기록 유지');if(kind==='create')flEl('um-target').value=String(folder).trim();
   }catch(e){if(valid())flEl('um-status').textContent=e.message||'저장 실패';}
   finally{UM.busy=false;for(const id of ['um-close','um-create','um-find','um-new','um-target','um-label','um-all','um-none','um-csv'])flEl(id).disabled=false;flEl('um-list').inert=false;if(valid()){flEl('um-csv').disabled=!unitDuplicateRows(owner.questions,unitOrgRead(owner.unitOrg)).length;unitManagerSelection();}}
 }
@@ -13252,7 +13307,7 @@ flEl('um-csv').onclick=unitManagerExport;
 flEl('fp-manage').onclick=()=>{fpClose(true);unitManagerOpen();};
 function fpGo(){
   if(!fpCount()) return;
-  const off = new Set(); flCats().forEach(([c])=>{ if(!FP.sel.has(c)) off.add(c); });
+  const off = new Set(); flWordCats().forEach(([c])=>{ if(!FP.sel.has(c)) off.add(c); });
   flOffSet(off); flTopRefresh();
   const list = flItems('all'), player = FP.player, was = FP.wasPaused;
   if(FP.mode==='test'){
@@ -13998,7 +14053,7 @@ flEl('fl-pick').addEventListener('click', ()=>fpOpen(true));
 flEl('fp-cancel').addEventListener('click', ()=>fpClose(true));
 flEl('fp-go').addEventListener('click', fpGo);
 flEl('fp-modal').addEventListener('click', e=>{ if(e.target === flEl('fp-modal')) fpClose(true); });
-flEl('fp-all').addEventListener('click', ()=>{ FP.sel = new Set(flCats().map(([c])=>c)); fpSelectionUI(); });
+flEl('fp-all').addEventListener('click', ()=>{ FP.sel = new Set(flWordCats().map(([c])=>c)); fpSelectionUI(); });
 flEl('fp-none').addEventListener('click', ()=>{ FP.sel = new Set(); fpSelectionUI(); });
 flEl('fp-search').addEventListener('input',fpRender);
 flEl('fp-view-mode').addEventListener('click',()=>{FP.flat=!FP.flat;fpRender();});
@@ -16106,6 +16161,7 @@ const Voyage=(()=>{
    const box=document.createElement('div');container.prepend(box);box.className='v-tools';
    const paths=new Set();
    data.notes.forEach(n=>{const arr=(n.part||'기타').split('/');for(let i=1;i<=Math.min(arr.length,12);i++)paths.add(arr.slice(0,i).join('/'));});
+   container._kpRules.forEach(u=>paths.add(u.part));
    box.innerHTML='<div class="sn-tool-row"><button type="button" id="sn-tools-toggle" class="mn-tool" aria-label="요점 검색 및 폴더 선택" title="요점 검색 및 폴더 선택" aria-expanded="false">'+mnIcon('search')+'</button><button type="button" class="mn-tool" id="v-pins" aria-label="북마크" title="북마크" aria-pressed="false">'+mnIcon('star')+'</button><button type="button" class="mn-tool" id="v-all" aria-label="공책 통합 검색" title="공책 통합 검색">'+mnIcon('book')+mnIcon('search')+'</button></div><div class="sn-tool-panel" hidden><input type="search" placeholder="제목 · 본문 · 북마크 검색" aria-label="요점 검색" id="v-find"><select id="v-folders" aria-label="폴더"><option value="">모든 폴더</option>'+[...paths].sort(naturalCompare).map(p=>'<option value="'+attr(p)+'">'+esc(p.split('/').join(' › '))+'</option>').join('')+'</select></div>';
    const toggle=el('sn-tools-toggle'),panel=box.querySelector('.sn-tool-panel');
    toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)el('v-find').focus();};
@@ -16120,7 +16176,7 @@ const Voyage=(()=>{
        if(!container.classList.contains('sn-was'))group.dataset.open=group.classList.contains('expanded')?'1':'';
        let n=0;
        for(const row of group.querySelectorAll('.note-item')){
-         const q=bank.get(row.dataset.id),folder=q.part||'기타';
+         const q=bank.get(row.dataset.id)||container._kpRules.get(row.dataset.id),folder=q.part||'기타';
          row.hidden=!!((filter.value&&folder!==filter.value&&!folder.startsWith(filter.value+'/'))||(only&&!q.pins?.length)||![q.title,q.content,folder,...(q.pins||[])].join(' ').toLowerCase().includes(text));
          if(!row.hidden)n++;
        }
