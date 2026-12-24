@@ -57,6 +57,31 @@ test('코드가 틀리거나 없으면 401', async () => {
   }
 });
 
+test('401 은 까닭을 구분해 알려 준다 (안 넣음 · 다름 · 서버에 없음)', async () => {
+  const env = baseEnv(makeKV(), { SCAN_CODE: 'my-secret' });
+  assert.equal((await (await call(env)).json()).reason, 'missing');
+  assert.equal((await (await call(env, BODY, { 'x-scan-code': 'nope' })).json()).reason, 'wrong');
+  const unset = await call(baseEnv(makeKV(), { AI_LEDGER: {} }), BODY, { 'x-scan-code': 'any' });
+  assert.equal(unset.status, 401);
+  assert.equal((await unset.json()).reason, 'unset');
+});
+
+test('서버 코드 앞뒤의 공백·줄바꿈은 무시하고, 공백뿐이면 없는 것으로 본다', async () => {
+  await withFetch(async () => {
+    assert.equal((await call(baseEnv(makeKV(), { SCAN_CODE: ' my-secret\n' }), BODY, { 'x-scan-code': 'my-secret' })).status, 200);
+  });
+  assert.equal((await (await call(baseEnv(makeKV(), { SCAN_CODE: ' \n', AI_LEDGER: {} }))).json()).reason, 'unset');
+});
+
+test('한글 코드는 UTF-8 16진수로 받고, 망가진 값은 거절한다', async () => {
+  const env = baseEnv(makeKV(), { SCAN_CODE: '비밀 코드' });
+  const hex = Buffer.from('비밀 코드').toString('hex');
+  await withFetch(async () => {
+    assert.equal((await call(env, BODY, { 'x-scan-code-utf8': hex })).status, 200);
+  });
+  for (const bad of ['', 'zz', 'ff', hex.slice(2), 'ab'.repeat(2000)]) assert.equal((await call(env, BODY, { 'x-scan-code-utf8': bad })).status, 401, bad.slice(0, 8));
+});
+
 test('코드가 틀리면 바깥 API 를 부르지 않는다 (요금 0)', async () => {
   const kv = makeKV();
   await withFetch(async (calls) => {

@@ -2483,6 +2483,9 @@ html[data-theme=dark] .ni-tile svg{filter:brightness(.88)}
 #ni-draft-n{position:absolute;left:calc(50% + 22px);top:18px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:4px 6px 4px 3px;transform:rotate(5deg);background:var(--ni-y);color:#3a2f14;font:800 12px/22px var(--font-body);text-align:center}
 .ni-foot{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
 #scan-status:not(:empty){width:fit-content;margin-inline:auto;padding:2px 8px;background:var(--page-bg);word-break:keep-all}
+.code-hint{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:10px}
+.code-hint input{flex:1 1 150px;min-width:0;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--page-bg);color:var(--ink);font:400 16px/1.2 var(--font-body)}
+.code-hint .ni-flag{height:44px}
 #panel-scaninput .credit-hint{min-height:44px;padding:4px 10px;border:0;background:none;color:var(--ink);font:700 15px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 #panel-scaninput #tut-help{margin:0 0 0 auto}
 
@@ -3255,7 +3258,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT156-DAY-PLANNER</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT158-SCAN-INTAKE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3264,9 +3267,9 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
         <button class="btn" id="scanmodel-eco">절약 (Gemini)</button>
         <button class="btn outline" id="scanmodel-pro">정확 (Sonnet)</button>
       </div>
-      <p style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin:14px 0 8px;">스캔 주소는 누구나 부를 수 있어서, 서버에 접근 코드를 정해 두면 코드를 아는 기기에서만 스캔돼요. Cloudflare 설정에 <b>SCAN_CODE</b> 를 넣었다면 같은 값을 여기에도 적어주세요. 안 넣었으면 비워 두면 돼요.</p>
+      <p style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin:14px 0 8px;">접근 코드를 아는 기기에서만 AI를 쓸 수 있어요. Cloudflare 설정의 <b>SCAN_CODE</b> 와 같은 값을 적어 주세요. 코드는 기기마다 따로 저장되고, 사파리와 홈 화면 앱에도 각각 넣어야 해요. 초대 링크로 쓰는 테스터는 비워 두면 돼요.</p>
       <p class="st-note" id="scan-usage" role="status"></p>
-      <input type="password" id="scan-code" placeholder="스캔 접근 코드 (서버에 설정했을 때만)" autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid var(--line,#ccd);border-radius:10px;font-size:15px;margin-bottom:10px;box-sizing:border-box;">
+      <input type="password" id="scan-code" placeholder="스캔 접근 코드" autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid var(--line,#ccd);border-radius:10px;font-size:15px;margin-bottom:10px;box-sizing:border-box;">
       <div class="btn-row" style="gap:8px;">
         <button class="btn outline" id="scan-code-save">코드 저장</button>
       </div>
@@ -4408,7 +4411,7 @@ function niSheet(rows){   // rows: [이름, 누르면 할 일, 색, 덧붙임]
   });
   s.showModal();
 }
-function niRedo(){ showConfirmModal('인식 결과를 지우고 사진으로 돌아갈까요?', ()=>{ discardScans(); refreshScanAction(); }, null, '돌아가기', '취소'); }
+function niRedo(){ showConfirmModal('인식 결과를 지우고 사진으로 돌아갈까요?', ()=>{ discardScans(); refreshScanAction(); scanTakeLater(); }, null, '돌아가기', '취소'); }
 function niTally(label,n){ if(n) NI.tally[label] = (NI.tally[label]||0) + n; }
 function niShowSaved(){
   const rows = Object.entries(NI.tally); if(!rows.length) return;
@@ -4543,7 +4546,7 @@ async function niTopicMake(topic,kind,n){
   $id('ni-topic').close(); discardScans();
   const epoch = scanEpoch, owner = data, book = currentSubject, memo = kind==='memo';
   const current = ()=>epoch===scanEpoch && data===owner && currentSubject===book;
-  NI.tally = {}; scanBusy = true; let error = '';
+  NI.tally = {}; scanBusy = true; let error = '', failed = null;
   $id('read-progress').hidden = false; $id('nn-original').removeAttribute('src');
   $id('nn-stage').textContent = NI_KIND[kind][0]+' 만드는 중'; $id('read-count').textContent = n+'개'; $id('read-fill').style.width = '60%'; $id('nn-counts').textContent = '';
   niGo('work'); refreshScanAction();
@@ -4557,10 +4560,10 @@ async function niTopicMake(topic,kind,n){
       .filter(r=>r && (memo ? r.term && r.meaning : r.question && [...'ABCD'].every(k=>r[k]) && new Set([...'ABCD'].map(k=>r[k])).size===4 && /^[A-D]$/.test(r.answer)));
     if(!rows.length) error = '이 주제로는 만들지 못했어요. 더 자세히 적어 주세요';
     else { scanQueue = [[kind,rows]]; showNextScan(); }
-  }catch(e){ if(current()) error = scanErrText(e); }
+  }catch(e){ if(current()){ error = scanErrText(e); failed = e; } }
   finally{
-    scanBusy = false; $id('read-progress').hidden = true; refreshScanAction();
-    if(error && current() && $id('panel-scaninput').classList.contains('active')) niTopicOpen(topic,error);
+    scanBusy = false; $id('read-progress').hidden = true; refreshScanAction(); if(current()) scanTakeLater();
+    if(error && current() && $id('panel-scaninput').classList.contains('active')){ niTopicOpen(topic,error); scanCodeHint($id('ni-topic-e'),failed,()=>$id('ni-topic-form').requestSubmit()); }
   }
 }
 $id('ni-idea').addEventListener('submit', e=>{ e.preventDefault(); niTopicOpen($id('ni-idea-q').value.trim()); });
@@ -8485,13 +8488,32 @@ function renderScanThumbs(){
   if(scanFiles.length){ const add=document.createElement('label'); add.className='scan-thumb ni-add'; add.htmlFor='scan-file'; add.setAttribute('aria-label','사진 더 넣기'); add.textContent='+'; box.appendChild(add); }
   refreshScanAction();
 }
+/* 저장 전 결과가 있을 때 더 넣은 사진 (v20261224-W) */
+let scanLater = [];
+function scanTakeLater(){
+  if(!scanLater.length || scanBusy || scanQueue.length || niReview()) return false;
+  const n = scanLater.length;
+  scanFiles = scanFiles.concat(scanLater); scanLater = [];
+  renderScanThumbs(); scanNotice('기다리던 새 사진 '+n+'장을 담았어요.'); niGo('work');
+  return true;
+}
+function scanReadable(f){
+  const name = f.name||'';
+  return f.type ? f.type.startsWith('image/')||f.type==='application/pdf' : !/\.[a-z0-9]{1,5}$/i.test(name)||/\.(pdf|jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(name);
+}
 function addScanFiles(list){
   const all = Array.from(list||[]);
   const pdf = all.find(f=>f.type==='application/pdf' || /\.pdf$/i.test(f.name||''));
   if(pdf){ openPdfPick(pdf); }
-  const fs = all.filter(f=>f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name||'')&&(!f.type||f.type.startsWith('image/')));
+  const fs = all.filter(f=>f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name||'')&&scanReadable(f));
   if(all.filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'')).length>1)showToast('PDF는 한 번에 한 파일씩 선택해 주세요.');
+  if(all.some(f=>!scanReadable(f)))showToast('사진과 PDF, TXT만 넣을 수 있어요. 문서는 PDF로 바꾸거나 글을 복사해 붙여넣어 주세요');
   if(!fs.length) return;
+  if(scanBusy||scanQueue.length||niReview()){   // 저장 전 결과를 지우지 않고, 새 사진은 들고 있다가 이어서 보여 준다
+    scanLater = scanLater.concat(fs);
+    showToast('새 사진 '+scanLater.length+'장은 지금 결과를 저장한 뒤 이어서 읽을게요');
+    niGo('work'); if(CAM.on) camCount(); return;
+  }
   discardScans();
   scanFiles = scanFiles.concat(fs);
   document.getElementById('scan-results').innerHTML = '';
@@ -8509,10 +8531,10 @@ function resetScan(){
 const CAM = { on:false, stream:null, busy:false, tok:0 };
 const camEl = id => document.getElementById(id);
 function camCount(){
-  const n = scanFiles.length;
+  const n = scanFiles.length+scanLater.length, last = scanLater[scanLater.length-1];
   camEl('cam-count').textContent = n || '';
   camEl('cam-stack').hidden = camEl('cam-done').hidden = !n;
-  if(n) camEl('cam-last').src = scanThumbUrls[n-1]; else camEl('cam-last').removeAttribute('src');
+  if(n) { const im = camEl('cam-last'), u = last ? URL.createObjectURL(last) : scanThumbUrls[n-1]; if(last) im.onload = im.onerror = ()=>URL.revokeObjectURL(u); im.src = u; } else camEl('cam-last').removeAttribute('src');
 }
 function camStop(){ if(CAM.stream){ CAM.stream.getTracks().forEach(t=>t.stop()); CAM.stream = null; } const v = camEl('cam-video'); if(v) v.srcObject = null; }
 function camFail(e){
@@ -8874,6 +8896,12 @@ async function dsConfirm(again){
     if(id==='scan-cam' && fs.length===1 && (!fs[0].type || fs[0].type.startsWith('image/'))) dsOpen(fs[0]);
     else{
       const txt=fs.find(f=>f.type==='text/plain'||/\.txt$/i.test(f.name||''));
+      const rest=fs.filter(f=>f!==txt);
+      if(txt&&rest.length){   // 섞어 고르면 사진부터 담고, 빠진 글 파일은 알려 준다
+        const other=rest.filter(f=>f.type!=='text/plain'&&!/\.txt$/i.test(f.name||''));
+        if(other.length)addScanFiles(other);
+        showToast(other.length?'TXT 파일은 빼고 담았어요. TXT는 따로 골라 주세요':'TXT는 한 번에 한 파일씩 골라 주세요');return;
+      }
       if(txt){   // 글 파일은 AI 없이 바로 넣는다
         if(bulkBusy){showToast('앞의 파일을 넣는 중이에요');return;}
         niPasteDone(false);niGo('paste');void runBulkImport(txt,true);return;
@@ -8884,7 +8912,7 @@ async function dsConfirm(again){
 });
 const SCAN_MODELS = { eco:'gemini-3.1-flash-lite', pro:'claude-sonnet-4-6' };
 function scanMode(){ let m=null; try{ m=localStorage.getItem('noah-note-scan-mode'); }catch(_){} return m==='pro' ? 'pro' : 'eco'; }
-function scanModel(){ if(betaToken())return SCAN_MODELS.eco;const m = SCAN_MODELS[scanMode()]; return (/^gemini/.test(m) && SCAN_ENDPOINT.indexOf('/api/')!==0) ? 'claude-haiku-4-5-20251001' : m; }
+function scanModel(){ if(betaToken()&&!scanCode())return SCAN_MODELS.eco;const m = SCAN_MODELS[scanMode()]; return (/^gemini/.test(m) && SCAN_ENDPOINT.indexOf('/api/')!==0) ? 'claude-haiku-4-5-20251001' : m; }
 function scanModelUI(){
   const m = scanMode();
   const eco=document.getElementById('scanmodel-eco'), pro=document.getElementById('scanmodel-pro');
@@ -8945,31 +8973,51 @@ async function betaList(){try{
 function scanHeaders(){
   const h = { 'Content-Type': 'application/json' };
   const token=betaToken();
-  if(token)h['x-beta-token']=token;else {const c=scanCode();if(c)h['x-scan-code']=c;}
+  // 둘 다 보낸다. 만료된 초대권이 남아 있어도 맞는 접근 코드가 막히지 않는다 (v20261224-W)
+  if(token)h['x-beta-token']=token;
+  const c=scanCode();
+  if(/^[\x21-\x7e]+$/.test(c))h['x-scan-code']=c;
+  else if(c)h['x-scan-code-utf8']=Array.from(new TextEncoder().encode(c),b=>b.toString(16).padStart(2,'0')).join('');
   return h;
 }
 (function initScanCode(){
   const el = document.getElementById('scan-code'), btn = document.getElementById('scan-code-save');
   if(!el || !btn) return;
   el.value = scanCode();
-  btn.addEventListener('click', ()=>{
-    const v = el.value.trim();
-    try{
-      if(v) localStorage.setItem(SCAN_CODE_KEY, v); else localStorage.removeItem(SCAN_CODE_KEY);
-      showToast(v ? '스캔 코드를 저장했어요' : '스캔 코드를 지웠어요');
-    }catch(_){ showToast('이 화면에서는 저장이 안 돼요'); }
-  });
+  btn.addEventListener('click', ()=>scanCodeSave(el.value));
 })();
+function scanCodeSave(raw){
+  const v = raw.trim();
+  try{
+    if(v) localStorage.setItem(SCAN_CODE_KEY, v); else localStorage.removeItem(SCAN_CODE_KEY);
+    document.getElementById('scan-code').value = v;
+    showToast(v ? '스캔 코드를 저장했어요' : '스캔 코드를 지웠어요'); return true;
+  }catch(_){ showToast('이 화면에서는 저장이 안 돼요'); return false; }
+}
+/* 접근 코드에서 막히면 설정까지 가지 않고 그 자리에서 넣고 이어서 읽는다 (v20261224-W) */
+function scanCodeHint(el, e, retry){
+  const wrong = e?.scanReason==='wrong' || (e?.scanStatus===403 && !!scanCode());   // 초대권이 끝났고 코드도 다를 때
+  if(!wrong && e?.scanReason!=='missing') return;
+  el.textContent = wrong ? '스캔 접근 코드가 서버와 달라요. 다시 넣어 주세요' : '이 기기에 스캔 접근 코드가 없어요';
+  const box = document.createElement('span'), input = document.createElement('input'), go = document.createElement('button');
+  box.className = 'code-hint';
+  input.type = 'password'; input.autocomplete = 'off'; input.placeholder = '스캔 접근 코드'; input.setAttribute('aria-label','스캔 접근 코드');
+  go.type = 'button'; go.className = 'ni-flag'; go.textContent = '저장하고 계속';
+  const run = ()=>{ if(!input.value.trim()){ input.focus(); return; } if(scanCodeSave(input.value)) retry(); };
+  go.onclick = run;
+  input.onkeydown = ev=>{ if(ev.key==='Enter' && !ev.isComposing){ ev.preventDefault(); run(); } };
+  box.append(input, go); el.append(box);
+}
 function scanErrText(e){
   const m = (e && e.message) || '';
   if(e?.aiRequestCode)return m;
   if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return '서버에 연결하지 못했어요. 인터넷이나 배포를 확인하세요';
   if(e && e.scanStatus===404) return '스캔 서버가 배포되지 않았어요 (404)';
   if(e && e.scanStatus===500 && /API_KEY/.test(m)) return '서버에 '+(/GEMINI/.test(m)?'GEMINI_API_KEY':'ANTHROPIC_API_KEY')+'가 설정되지 않았어요';
-  if(e && e.scanStatus===401 && /scan_code|접근 코드/.test(m)) return '스캔 접근 코드가 맞지 않아요. 설정 > 스캔 정확도 / 비용에서 코드를 확인하세요';
+  if(e && e.scanStatus===401 && /scan_code|접근 코드/.test(m)) return m.replace(/^서버 응답 401:\s*/,'');
   if(e && e.scanStatus===429) return m.replace(/^서버 응답 429:\s*/,'') || '오늘 스캔 횟수를 다 썼어요';
   if(e && e.scanStatus===413) return m || '사진이 너무 커요. 한 번에 한 장씩 올려보세요';
-  if(e && e.scanStatus===403 && betaToken())return '테스터 이용권이 만료되었거나 해제됐어요.';
+  if(e && e.scanStatus===403 && betaToken())return scanCode() ? '스캔 접근 코드가 서버와 달라요. 설정 > 스캔 정확도 / 비용에서 다시 넣어 주세요.' : '테스터 이용권이 만료되었거나 해제됐어요.';
   if(e && (e.scanStatus===401 || /authentication|x-api-key|invalid/i.test(m))) return 'API 키가 올바르지 않아요 ('+m+')';
   if(/credit|billing|balance/i.test(m)) return 'API 크레딧이 부족해요 ('+m+')';
   if(e && e.scanCut) return '한 장에 내용이 너무 많아 중간에 끊겼어요. 반으로 나눠서 찍어 보세요';
@@ -9097,7 +9145,7 @@ function aiResponseData(response){
   let d=null;try{d=JSON.parse(response.raw);}catch(_){}
   if(!response.ok||!Array.isArray(d?.content)){
     const em=(typeof d?.message==='string'?d.message:typeof d?.error==='string'?d.error:typeof d?.error?.message==='string'?d.error.message:'');
-    const err=new Error('서버 응답 '+response.status+(em?': '+em.slice(0,300):': 응답 형식이 올바르지 않아요'));err.scanStatus=response.status;throw err;
+    const err=new Error('서버 응답 '+response.status+(em?': '+em.slice(0,300):': 응답 형식이 올바르지 않아요'));err.scanStatus=response.status;err.scanReason=d?.reason;throw err;
   }
   return d;
 }
@@ -9114,6 +9162,7 @@ async function scanOne(file,prompt,maxTokens,parent=null,current=()=>true,report
       if(signal.aborted)throw aiRequestError('cancelled');valid();
       const base64=await fileToBase64(blob);if(signal.aborted)throw aiRequestError('cancelled');valid();return {blob,base64};
     },AI_PREP_TIMEOUT,parent);
+    if(!/^(?:image\/(?:jpeg|png|webp|gif))?$/.test(blob.type))throw Error('이 사진 형식은 읽을 수 없어요. JPG나 PNG로 바꿔서 넣어 주세요');
     valid();sent=true;
     response=await scanRequest(SCAN_ENDPOINT,{method:'POST',headers:scanHeaders(),body:JSON.stringify({model:requestedModel,max_tokens:maxTokens,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:blob.type||'image/jpeg',data:base64}},{type:'text',text:prompt}]}]})},parent);
     valid();
@@ -9164,7 +9213,7 @@ async function scanAll(prompt, maxTokens, kind){
     while(next<files.length&&!limited&&current()){
       const i = next++;
       try{let cut=false;const v=await scanOne(files[i],prompt,maxTokens,controller.signal,current,m=>{cut=m.cut;});got[i]={v,cut};}
-      catch(e){ got[i]=null; fail++; lastErr = e; if(e?.scanStatus===429&&/한도에 도달|번 다 썼어요/.test(e.message))limited = true; }   // 이용 한도면 남은 장은 보내지 않고 남겨 둔다
+      catch(e){ got[i]=null; fail++; lastErr = e; if(e?.scanStatus===429&&/한도에 도달|번 다 썼어요/.test(e.message))limited = true; if(e?.scanStatus===401)next = files.length; }   // 이용 한도면 남은 장은 보내지 않고 남겨 둔다
       done++; tick();
     }
   };
@@ -9180,7 +9229,11 @@ async function scanAll(prompt, maxTokens, kind){
   else if(fail&&kind!=='paged') showToast(`${fail}장은 인식에 실패해서 제외했어요`);
   if(kind==='raw')return results;
   if(kind==='paged'){
-    if(unreadFiles.length&&!limited)scanNotice('인식이 완료되지 않은 사진 · 원본을 다시 확인해 주세요.',missing.filter(Boolean));
+    if(unreadFiles.length&&!limited){
+      // 다 읽었지만 학습 내용이 없던 사진은 startScan 이 따로 알려 준다
+      const undone=missing.filter(p=>p&&!(got[p-1]&&!got[p-1].cut&&Array.isArray(got[p-1].v)));
+      if(undone.length)scanNotice('인식이 완료되지 않은 사진 · 원본을 다시 확인해 주세요.',undone);
+    }
     return Array.from({length:files.length},(_,i)=>got[i]?.v??null);
   }
   if(kind==='array') return results.reduce((a,r)=>a.concat(scanToArray(r)), []);
@@ -9318,7 +9371,8 @@ function finishScanGroup(){
   if(pending.length){
     scanFiles=pending;renderScanThumbs();
     scanNotice('인식이 완료되지 않은 사진 '+pending.length+'장을 남겼어요. 다시 인식하면 기존 저장 자료와 중복되는지 확인해 주세요.');
-  }else niShowSaved();
+    scanTakeLater();
+  }else if(!scanTakeLater())niShowSaved();
 }
 $id('scan-next').addEventListener('click',showNextScan);
 $id('scan-kind').addEventListener('change',()=>{discardScans();refreshScanAction();});
@@ -9343,16 +9397,17 @@ async function startScan(mindmap=false){
       scanQueue=groups.filter(([k])=>kind==='auto'||k===kind);
       if(groups.unmatched.length)scanNotice('연결할 수 없는 정답표 항목 '+groups.unmatched.length+'개 · 문제지와 번호가 맞는지 확인하세요.',[...new Set(groups.unmatched.map(r=>r.page))]);
       const empty=pages.flatMap((page,i)=>page&&Array.isArray(page)&&!page.length?[i+1]:[]);
-      if(empty.length)scanNotice('읽은 항목이 없는 사진',empty);
+      if(empty.length&&empty.length<pages.length)scanNotice('읽은 항목이 없는 사진',empty);
       if(scanQueue.length)showNextScan();
       else $id('scan-status').textContent='읽을 수 있는 학습 자료가 없어요. 사진을 확인하거나 인식 방식을 골라 주세요.';
     }
-  }catch(e){if(epoch===scanEpoch){$id('scan-status').textContent=scanErrText(e);if(e?.scanStatus===429)creditHint($id('scan-status'));}}
+  }catch(e){if(epoch===scanEpoch){$id('scan-status').textContent=scanErrText(e);if(e?.scanStatus===429)creditHint($id('scan-status'));scanCodeHint($id('scan-status'),e,()=>kind==='document'?$id('ni-doc-btn').click():startScan(mindmap));}}
   finally{
     if(epoch!==scanEpoch)discardScans();
     scanBusy=false;refreshScanAction();
     $id('read-progress').hidden=true;
     $id('nn-original').removeAttribute('src');
+    if(epoch===scanEpoch)scanTakeLater();
     if(epoch===scanEpoch&&$id('panel-scaninput').classList.contains('active')){
       requestAnimationFrame(()=>{if(!scanBusy&&epoch===scanEpoch&&$id('panel-scaninput').classList.contains('active'))window.NoahViewport ? window.NoahViewport.scrollTo(0) : window.scrollTo(0,0);});
     }
@@ -9399,7 +9454,7 @@ async function runNoteScan(){
       renderNotePreview(parsed.title || '', parsed.content || '', qs,typeof parsed.uncertain==='string'?parsed.uncertain:'');
     }
   } catch(e){
-    if(current()){const st=document.getElementById('scan-status');st.textContent = '정리에 실패했어요. 원인: '+scanErrText(e);if(e?.scanStatus===429)creditHint(st);}
+    if(current()){const st=document.getElementById('scan-status');st.textContent = '정리에 실패했어요. 원인: '+scanErrText(e);if(e?.scanStatus===429)creditHint(st);scanCodeHint(st,e,()=>startScan());}
   } finally {
     if(epoch===scanEpoch)btn.disabled = false;
   }
@@ -10706,7 +10761,7 @@ async function runMindmapScan(){
     document.getElementById('scan-status').textContent = '';
     await renderMindmapPreview(title, hidden);
   }catch(e){
-    if(current()){const st=document.getElementById('scan-status');st.textContent = '정리에 실패했어요. 원인: '+scanErrText(e);if(e?.scanStatus===429)creditHint(st);}
+    if(current()){const st=document.getElementById('scan-status');st.textContent = '정리에 실패했어요. 원인: '+scanErrText(e);if(e?.scanStatus===429)creditHint(st);scanCodeHint(st,e,()=>startScan(true));}
   }finally{
     btn.disabled = false;
   }
@@ -10898,7 +10953,7 @@ function scanReview(list,memo){
       draw();
     };
   });
-  $id('scan-clear-results').onclick=()=>{showNextScan();showToast('인식 결과를 지웠어요');};
+  $id('scan-clear-results').onclick=()=>{showNextScan();showToast('인식 결과를 지웠어요');scanTakeLater();};
   async function commit(draftOnly){
     if(busy||owner!==currentSubject||data!==ownerBook||scanEpoch!==reviewEpoch||!button.isConnected||loadFailed||storageBlocked||Rescue.lock())return;
     read();
@@ -11973,7 +12028,7 @@ async function purgeBlankQuestions(){
 function selectSubject(name){
   if($id('rescue').open)$id('rescue').open=false;
   if(currentSubject!==name){Voyage.flushDraft();clearNoteForm();}
-  discardScans(); resetScan(); $id('scan-kind').value='auto'; NI.blank=null; NI.tally={}; NI.view='home';
+  scanLater=[]; discardScans(); resetScan(); $id('scan-kind').value='auto'; NI.blank=null; NI.tally={}; NI.view='home';
   currentSubject = name;
   if(!allSubjects[name]){ allSubjects[name] = emptySubjectData(); }
   data = allSubjects[name];
@@ -16296,7 +16351,7 @@ const Voyage=(()=>{
        for(const i of selected){savedPages.add(i);const row=rows[i];row.querySelector('input').checked=false;for(const c of row.querySelectorAll('input,textarea,button'))c.disabled=true;row.querySelector('p').textContent='요점에 저장됨';}
        renderNotesListView();showToast('요점에 '+selected.length+'쪽을 저장했어요.');
        niTally('요점',1);
-       if(savedPages.size===files.length){discardScans();resetScan();niShowSaved();}
+       if(savedPages.size===files.length){discardScans();resetScan();if(!scanTakeLater())niShowSaved();}
        else info.textContent='남은 쪽은 그대로 있어요';
      }catch(e){if(source())info.textContent=e.message;}
      finally{saving=false;if(b.isConnected)b.disabled=false;}
