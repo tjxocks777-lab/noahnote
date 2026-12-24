@@ -161,6 +161,7 @@ try:
             page.wait_for_function('data.notes.length===2',timeout=60000)
             assert page.evaluate("data.questions.length===1&&data.questions[0].answer==='B'&&data.questions[0].part==='문법/가정법'")
             if engine!='webkit':assert page.evaluate('data.notes.every(n=>n.att.length===1)&&data.notes[0].att[0].id!==data.notes[1].att[0].id')
+            page.locator('[data-na-tab=study]').click()
             page.locator('[data-na-tab=note]').click()
             page.locator('#kp-start').click()
             assert page.locator('#kp-recall .kp-body:visible').count()==0

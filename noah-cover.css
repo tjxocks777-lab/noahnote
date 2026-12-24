@@ -1,4 +1,4 @@
-/* 공책 꾸미기 (v20261225-Q): 내 그림 + 색 조합 + 속지 + 글씨체 */
+/* 공책 꾸미기 (v20261225-R): 내 그림 + 색 조합 + 속지 + 글씨체 */
 .nc-bk{position:relative;display:block;width:100%;aspect-ratio:.72;container-type:inline-size;-webkit-user-select:none;user-select:none;text-align:left}
 .nc-tb{position:absolute;right:-2.4cqw;top:12cqw;display:grid;gap:1.4cqw}.nc-tb i{width:7cqw;height:11cqw;border-radius:0 2cqw 2cqw 0}
 .nc-pg{position:absolute;inset:1.6cqw -1.2cqw -1.4cqw 2cqw;border-radius:1cqw 3cqw 3cqw 1cqw;background:repeating-linear-gradient(90deg,#fff 0 1px,#e4dfd6 1px 2px)}
