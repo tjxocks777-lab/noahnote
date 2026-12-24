@@ -48,6 +48,17 @@ try:
             page.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='TEST'")
+            # 머리글 디데이: 처음에는 시험일 정하기, 정하면 남은 날, 지나면 다시 정하기 (v20261225-M)
+            dday=page.locator('#hdr-dday')
+            assert dday.inner_text().strip()=='+ 시험일'
+            dday.click()
+            page.locator('#g-date').fill(page.evaluate("addDays(todayStr(),30)"))
+            page.locator('#g-save').click()
+            page.wait_for_function("document.getElementById('hdr-dday').innerText.trim()==='D-30'")
+            page.locator('#st-close').click()
+            for off,want in [(0,'D-DAY'),(-1,'+ 시험일')]:
+                assert page.evaluate("o=>{data.goal.examDate=addDays(todayStr(),o);renderDday();return document.getElementById('hdr-dday').innerText.trim()}",off)==want
+            page.evaluate("async()=>{data.goal=null;await saveData();renderDday()}")
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='grid'
             page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'동사',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0}, {id:'q3',type:'quiz',part:'RC5',question:'Second RC5 question',answer:'C',wrongCount:0});")
             page.evaluate("data.notes.push({id:'n1',part:'Grammar',title:'Prepositions',content:'In and on',att:[]},{id:'n2',part:'Vocabulary',title:'Verbs',content:'Make and do',att:[]}); data.questions[0].favorite=true")

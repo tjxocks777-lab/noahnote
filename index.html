@@ -2523,6 +2523,16 @@ html[data-theme=dark]{--ni-body:#26324f;--ni-ink:#eef1f7;--ni-edge:#3a4767;--ni-
 #app-shell .top-ico::after{content:"";position:absolute;inset:-5px -3px}
 #app-shell #hdr-stats{--f:var(--ni-y)}#app-shell #hdr-grp{--f:var(--ni-g)}
 #app-shell .top-ico svg{width:18px;height:18px}
+/* 공책 이름 옆 시험 디데이 띠지. 시험일이 없으면 점선 띠지로 정하기를 권한다 (v20261225-M) */
+.top-book{display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin-right:10px}
+.top-book .switch-subject-btn{max-width:none;min-width:0;flex:0 1 auto}
+#current-subject-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hdr-dday{--f:var(--ni-1);position:relative;flex:none;display:grid;place-items:center;height:30px;padding:0 10px 0 16px;border:0;border-radius:2px 5px 5px 2px;background:linear-gradient(90deg,var(--f) 0 7px,var(--ni-body) 7px);color:var(--ni-ink);box-shadow:1px 2px 0 #00000024,inset 0 0 0 1px var(--ni-edge);cursor:pointer;white-space:nowrap}
+#hdr-dday[hidden]{display:none}
+#hdr-dday::after{content:"";position:absolute;inset:-7px -3px}
+#hdr-dday b{font:700 18px/1 InteriorDM,var(--font-body);font-variant-numeric:tabular-nums}
+#hdr-dday.none{padding:0 10px;background:none;box-shadow:none;border:1px dashed currentColor;border-radius:5px;color:var(--ink-soft)}
+#hdr-dday.none b{font:600 13px/1 var(--font-body);letter-spacing:0}
 
 /* 어두운 화면의 색인 */
 html[data-theme=dark] #na-tabs button{border-color:#ffffff1f}
@@ -2786,6 +2796,7 @@ html[data-tone=black] #study-diary :is(.sd-rt-tile,.sd-rt-event){background-colo
 html[data-tone=black] #study-diary .sd-tape{opacity:.5}
 html[data-tone=black] #study-diary .sd-calendar>:nth-child(7n):not(.sd-blank){color:#EE9A8C}
 html[data-tone=black] .top-ico:is(#v-search,#hdr-stats){background:linear-gradient(90deg,var(--tk,#6A6A6A) 0 5px,#1C1C1C 5px)!important;border-color:#303030;color:#EDEDED}
+html[data-tone=black] #hdr-dday:not(.none){background:linear-gradient(90deg,#e6b98f 0 7px,#1C1C1C 7px);box-shadow:inset 0 0 0 1px #303030;color:#EDEDED}
 html[data-tone=black] #v-search{--tk:#b4cadb}html[data-tone=black] #hdr-stats{--tk:#f3dc92}
 html[data-tone=black] #ni-head{background:#0D0D0D;box-shadow:-12px 0 #0D0D0D,12px 0 #0D0D0D}
 html[data-tone=black] #panel-scaninput .ni-card{--b:#181818}
@@ -2975,7 +2986,8 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
 <div class="wrap">
   <header class="top">
     <div class="top-head-row">
-      <button class="switch-subject-btn" id="switch-subject-btn" title="과목 바꾸기"><span id="current-subject-label"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="top-book"><button class="switch-subject-btn" id="switch-subject-btn" title="과목 바꾸기"><span id="current-subject-label"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button id="hdr-dday" type="button" hidden></button></div>
       <h1>NOAH NOTE</h1>
       <div class="top-actions">
         <button class="top-ico" id="v-search" aria-label="공책 통합 검색"></button>
@@ -3324,7 +3336,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT162-WORD-RULE</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT168-EXAM-DDAY</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -10687,7 +10699,16 @@ function effDailyLimit(){
   return Math.max(5, Math.min(300, per));
 }
 function goalTarget(){ const g=data.goal||{}; return Math.max(1, +g.target || data.questions.length || 1); }
+// 머리글의 디데이: 어느 탭에서든 보이고, 누르면 시험일을 정하는 칸이 열린다. 지난 시험은 다음 시험일을 정하게 비운다 (v20261225-M)
+function renderDday(){
+  const el = document.getElementById('hdr-dday'); if(!el) return;
+  const dl = daysToExam(), on = Number.isFinite(dl) && dl>=0;
+  el.hidden = false; el.classList.toggle('none', !on);
+  el.innerHTML = '<b>'+(on ? (dl ? 'D-'+dl : 'D-DAY') : '+ 시험일')+'</b>';
+  el.setAttribute('aria-label', on ? (dl ? `시험까지 ${dl}일 남음` : '오늘이 시험일')+'. 시험일 바꾸기' : '시험일 정하기');
+}
 function renderGoalChip(){
+  renderDday();
   const GOAL_CHIP_SHOW = false;
   const el = document.getElementById('goal-chip'); if(!el) return;
   const g = data.goal;
@@ -10791,6 +10812,8 @@ function openStats(){ document.getElementById('stats-view').style.display='flex'
 function closeStats(){ document.getElementById('stats-view').style.display='none'; }
 document.getElementById('st-close').addEventListener('click', closeStats);
 document.getElementById('hdr-stats').addEventListener('click', openStats);
+document.getElementById('hdr-dday').addEventListener('click', ()=>{ statsAcc.goal = true; openStats(); document.getElementById('acc-goal').scrollIntoView({block:'center'}); });
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && currentSubject) renderDday(); });   // 자정을 넘겨 돌아와도 날짜가 맞게
 document.getElementById('hdr-grp').addEventListener('click', ()=>openGroup());
 
 /* ---------- 노트 분류 이름 · 빈칸 학습 목록 ---------- */
