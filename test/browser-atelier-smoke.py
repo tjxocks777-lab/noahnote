@@ -41,6 +41,7 @@ try:
             page.locator('[data-na-design="7"]').click()
             assert page.locator('[data-na-color]').count()==24
             page.locator('#na-dialog [name=name]').fill('TEST')
+            page.locator('#na-dialog [name=exam]').fill(page.evaluate("addDays(todayStr(),30)"))
             page.locator('[data-na-more]').click()
             page.locator('#na-dialog [name=paper][value=grid]').check()
             # The first-run tour opens half a second after a blank book is made and blocks the page. A slow runner loses that
@@ -48,16 +49,19 @@ try:
             page.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
             page.locator('.na-submit').click()
             page.wait_for_function("currentSubject==='TEST'")
-            # 머리글 디데이: 처음에는 시험일 정하기, 정하면 남은 날, 지나면 다시 정하기 (v20261225-M)
+            # 머리글 디데이: 시험일이 없으면 안 보이고, 공책을 만들 때 적은 시험일이 있으면 남은 날이 보인다 (v20261225-M)
             dday=page.locator('#hdr-dday')
-            assert dday.inner_text().strip()=='+ 시험일'
+            assert dday.inner_text().strip()=='D-30'
             dday.click()
-            page.locator('#g-date').fill(page.evaluate("addDays(todayStr(),30)"))
+            page.locator('#g-date').fill(page.evaluate("addDays(todayStr(),7)"))
             page.locator('#g-save').click()
-            page.wait_for_function("document.getElementById('hdr-dday').innerText.trim()==='D-30'")
+            page.wait_for_function("document.getElementById('hdr-dday').innerText.trim()==='D-7'")
             page.locator('#st-close').click()
-            for off,want in [(0,'D-DAY'),(-1,'+ 시험일')]:
-                assert page.evaluate("o=>{data.goal.examDate=addDays(todayStr(),o);renderDday();return document.getElementById('hdr-dday').innerText.trim()}",off)==want
+            assert page.evaluate("()=>{data.goal.examDate=todayStr();renderDday();return document.getElementById('hdr-dday').innerText.trim()}")=='D-DAY'
+            page.evaluate("()=>{data.goal.examDate=addDays(todayStr(),-1);renderDday()}")
+            assert dday.is_hidden()
+            assert page.evaluate("takeExam(addDays(todayStr(),20),'토익')") and dday.inner_text().strip()=='D-20'
+            assert not page.evaluate("takeExam(addDays(todayStr(),9),'마감')") and dday.inner_text().strip()=='D-20'
             page.evaluate("async()=>{data.goal=null;await saveData();renderDday()}")
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='grid'
             page.evaluate("data.questions.push({id:'fixture',type:'memo',part:'동사',question:'test',answer:'시험'}, {id:'q1',type:'quiz',part:'RC5',question:'If you have any questions, please contact the customer support representative at the following address for more information.',choices:{A:'yes',B:'no'},answer:'A',wrongCount:2,explanation:'fixture explanation'}, {id:'q2',type:'quiz',part:'RC6',question:'Another question',answer:'B',wrongCount:0}, {id:'q3',type:'quiz',part:'RC5',question:'Second RC5 question',answer:'C',wrongCount:0});")

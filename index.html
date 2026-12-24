@@ -2530,7 +2530,7 @@ html[data-theme=dark]{--ni-body:#26324f;--ni-ink:#eef1f7;--ni-edge:#3a4767;--ni-
 #app-shell .top-ico::after{content:"";position:absolute;inset:-5px -3px}
 #app-shell #hdr-stats{--f:var(--ni-y)}#app-shell #hdr-grp{--f:var(--ni-g)}
 #app-shell .top-ico svg{width:18px;height:18px}
-/* 공책 이름 옆 시험 디데이 띠지. 시험일이 없으면 점선 띠지로 정하기를 권한다 (v20261225-M) */
+/* 공책 이름 옆 시험 디데이 띠지. 시험일이 있을 때만 보인다 (v20261225-M) */
 .top-book{display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin-right:10px}
 .top-book .switch-subject-btn{max-width:none;min-width:0;flex:0 1 auto}
 #current-subject-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2538,8 +2538,6 @@ html[data-theme=dark]{--ni-body:#26324f;--ni-ink:#eef1f7;--ni-edge:#3a4767;--ni-
 #hdr-dday[hidden]{display:none}
 #hdr-dday::after{content:"";position:absolute;inset:-7px -3px}
 #hdr-dday b{font:700 18px/1 InteriorDM,var(--font-body);font-variant-numeric:tabular-nums}
-#hdr-dday.none{padding:0 10px;background:none;box-shadow:none;border:1px dashed currentColor;border-radius:5px;color:var(--ink-soft)}
-#hdr-dday.none b{font:600 13px/1 var(--font-body);letter-spacing:0}
 
 /* 어두운 화면의 색인 */
 html[data-theme=dark] #na-tabs button{border-color:#ffffff1f}
@@ -2803,7 +2801,7 @@ html[data-tone=black] #study-diary :is(.sd-rt-tile,.sd-rt-event){background-colo
 html[data-tone=black] #study-diary .sd-tape{opacity:.5}
 html[data-tone=black] #study-diary .sd-calendar>:nth-child(7n):not(.sd-blank){color:#EE9A8C}
 html[data-tone=black] .top-ico:is(#v-search,#hdr-stats){background:linear-gradient(90deg,var(--tk,#6A6A6A) 0 5px,#1C1C1C 5px)!important;border-color:#303030;color:#EDEDED}
-html[data-tone=black] #hdr-dday:not(.none){background:linear-gradient(90deg,#e6b98f 0 7px,#1C1C1C 7px);box-shadow:inset 0 0 0 1px #303030;color:#EDEDED}
+html[data-tone=black] #hdr-dday{background:linear-gradient(90deg,#e6b98f 0 7px,#1C1C1C 7px);box-shadow:inset 0 0 0 1px #303030;color:#EDEDED}
 html[data-tone=black] #v-search{--tk:#b4cadb}html[data-tone=black] #hdr-stats{--tk:#f3dc92}
 html[data-tone=black] #ni-head{background:#0D0D0D;box-shadow:-12px 0 #0D0D0D,12px 0 #0D0D0D}
 html[data-tone=black] #panel-scaninput .ni-card{--b:#181818}
@@ -10823,13 +10821,19 @@ function effDailyLimit(){
   return Math.max(5, Math.min(300, per));
 }
 function goalTarget(){ const g=data.goal||{}; return Math.max(1, +g.target || data.questions.length || 1); }
-// 머리글의 디데이: 어느 탭에서든 보이고, 누르면 시험일을 정하는 칸이 열린다. 지난 시험은 다음 시험일을 정하게 비운다 (v20261225-M)
+// 머리글의 디데이: 어느 탭에서든 보이고, 누르면 시험일을 바꾸는 칸이 열린다. 시험일이 없거나 지났으면 아무것도 보이지 않는다 (v20261225-M)
 function renderDday(){
   const el = document.getElementById('hdr-dday'); if(!el) return;
   const dl = daysToExam(), on = Number.isFinite(dl) && dl>=0;
-  el.hidden = false; el.classList.toggle('none', !on);
-  el.innerHTML = '<b>'+(on ? (dl ? 'D-'+dl : 'D-DAY') : '+ 시험일')+'</b>';
-  el.setAttribute('aria-label', on ? (dl ? `시험까지 ${dl}일 남음` : '오늘이 시험일')+'. 시험일 바꾸기' : '시험일 정하기');
+  el.hidden = !on; if(!on) return;
+  el.innerHTML = '<b>'+(dl ? 'D-'+dl : 'D-DAY')+'</b>';
+  el.setAttribute('aria-label', (dl ? `시험까지 ${dl}일 남음` : '오늘이 시험일')+'. 시험일 바꾸기');
+}
+// 새 공책이나 계획 짜기에서 들은 시험일은 학습 목표의 시험일이 되어 머리글 디데이로 보인다. 앞으로 볼 시험이 이미 정해져 있으면 그대로 둔다 (v20261225-M)
+function takeExam(day, title=''){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day||'') || day<todayStr() || data.goal?.examDate>=todayStr()) return false;
+  data.goal = { ...data.goal, name:data.goal?.name||title, examDate:day }; delete data.harborDaily;
+  renderDday(); return true;
 }
 function renderGoalChip(){
   renderDday();
