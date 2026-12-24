@@ -255,7 +255,18 @@ try:
                     assert page.evaluate('[Ark.timer.get().open/60000,Ark.timer.left()>12*3600000]')==[planned,True]
                     with page.expect_file_chooser() as chooser:timer.locator('.e1').click()
                     chooser.value.set_files(photo)
-                    page.wait_for_function("!document.querySelector('.dp-shield,.dp-fly,#dp-timer')&&document.querySelectorAll('.dp-shots img[src]').length==="+('2' if kept else '0'),timeout=30000)
+                    page.wait_for_function("!document.querySelector('.dp-shield,.dp-fly,#dp-timer')&&document.querySelectorAll('.dp-shots img[src]').length==="+('1' if kept else '0'),timeout=30000)
+                    # The proof card opens by itself: two story-size pictures and one see-through sticker, made on the device.
+                    if kept:
+                        page.wait_for_selector('#dp-sheet .dp-card:not([aria-busy])',timeout=30000)
+                        sizes=page.evaluate("Promise.all([...document.querySelectorAll('.dp-card img')].map(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]}))")
+                        assert sizes==[[1080,1920]]*2+[[1080,800]],sizes
+                        page.locator('#dp-sheet [data-sd=kind-paper]').click()
+                        page.wait_for_function("document.querySelector('#dp-sheet [data-sd=kind-paper]').getAttribute('aria-pressed')==='true'")
+                        page.locator('#dp-sheet [data-sd=close]').click()
+                        # Closing pastes the chosen card into the day page, and the choice is saved with the page.
+                        page.wait_for_function("!document.querySelector('#dp-sheet,.dp-fly')&&document.querySelector('.dp-shots [data-card][data-kind=paper]')?.src")
+                        assert page.evaluate("Object.values(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].cards)")==['paper']
                     made=page.evaluate("Object.entries(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.arkFocus).find(([k])=>k!=='old'&&k!=='timed')")
                     assert made[1]['minutes']==planned and [x['k'] for x in made[1].get('att') or []]==(['start','end'] if kept else [])
                     assert set(x['id'] for x in made[1].get('att') or [])<=set(page.evaluate('ArkHarborCore.attachmentRefs(allSubjects)'))
