@@ -382,6 +382,20 @@ try:
             assert page.locator('.wa-unit:visible .wa-answer:visible').count()==0
             page.locator('.wa-unit:visible .wa-reveal:visible').click()
             assert page.locator('.wa-unit:visible .wa-answer:visible').is_visible()
+            page.locator('.wa-unit:visible .wa-reveal:visible').click()
+            assert page.locator('.wa-unit:visible .wa-answer:visible').count()==0
+            # Tapping a choice shows the verdict, answer and explanation at once and records nothing.
+            page.locator('.wa-unit:visible .wa-choice[data-k=B]:visible').click()
+            leaf=page.locator('.wa-unit:visible .note-item:visible')
+            assert leaf.locator('.wa-verdict').inner_text()=='오답'
+            assert leaf.locator('.wa-answer').is_visible() and 'fixture explanation' in leaf.locator('.note-item-body').inner_text()
+            assert leaf.locator('.wa-miss').get_attribute('data-k')=='B' and leaf.locator('.wa-right').get_attribute('data-k')=='A'
+            page.evaluate('renderWrongArchive()')
+            assert leaf.locator('.wa-verdict').inner_text()=='오답'
+            leaf.locator('.wa-reveal').click()
+            assert leaf.locator('.wa-answer').is_hidden() and leaf.locator('.wa-right,.wa-miss,.wa-picked').count()==0
+            leaf.locator('.wa-choice[data-k=A]').click()
+            assert leaf.locator('.wa-verdict').inner_text()=='정답' and leaf.locator('.wa-miss').count()==0
             assert page.locator('.wa-unit:visible .wa-edit:visible').is_visible()
             assert page.locator('.wa-unit:visible .wa-del:visible').is_visible()
             page.locator('.wa-unit:visible .wa-next').click()
