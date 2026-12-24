@@ -2765,7 +2765,7 @@ html[data-tone=black] #fp-modal{background:#000000B8}html[data-tone=black]{--ni-
 #tut{position:static}.tu-only>*:not(.tu-scene){display:none!important}#ni-home.tu-only>:is(.ni-card){display:grid!important}
 .tu-ring{position:fixed;z-index:310;box-sizing:border-box;border:3px solid #d9793a;border-radius:12px;box-shadow:0 0 0 5px #e8a86f55;pointer-events:none}
 .tu-tip{position:fixed;z-index:311;box-sizing:border-box;width:max-content;max-width:min(290px,calc(100vw - 24px));padding:12px 44px 13px 15px;border-radius:2px 3px 12px 3px;background:#f6e3a1;color:#3a2f14;box-shadow:1px 4px 9px #0003;font:700 15px/1.45 var(--font-body);word-break:keep-all;animation:tu-in .22s ease-out}
-.tu-tip::after{content:"";position:absolute;left:var(--x,30px);top:-6px;width:14px;height:14px;background:inherit;transform:rotate(45deg)}.tu-tip.up::after{top:auto;bottom:-6px}
+.tu-tip::after{content:"";position:absolute;left:var(--x,30px);top:-6px;width:14px;height:14px;background:inherit;transform:rotate(45deg)}.tu-tip.up::after{top:auto;bottom:-6px}.tu-tip.side::after{display:none}
 .tu-tip>b{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:7px;border-radius:50%;background:#3a2f14;color:#f6e3a1;font-size:13px}.tu-tip small{display:block;margin-top:4px;font-size:13px;font-weight:500;color:#5f4f22}
 .tu-tip .tut-skip,.tu-slip .tu-x{position:absolute;right:0;top:0;width:44px;height:44px;padding:0;border:0;background:none;color:#5f4f22;font-size:15px;cursor:pointer}
 @keyframes tu-in{from{opacity:0;transform:translateY(6px)}}
@@ -2789,17 +2789,22 @@ html[data-tone=black] #fp-modal{background:#000000B8}html[data-tone=black]{--ni-
 .tu-slip{position:relative;display:flex;align-items:center;gap:14px;box-sizing:border-box;margin:4px 0 22px;padding:10px 48px 10px 16px;border-radius:2px 3px 12px 3px;background:#f6e3a1;color:#3a2f14;box-shadow:1px 3px 6px #0002}.tu-slip b{flex:1;font:700 15px/1.4 var(--font-body)}.tu-slip .tu-x{top:50%;margin-top:-22px}
 .empty .ni-tape{display:block;margin:16px auto 0}
 @media(prefers-reduced-motion:reduce){.tu-tip,.tu-stamp{animation:none}}
-.tu-tip .tu-nx{display:block;min-height:44px;margin:4px -34px -8px auto;padding:0 12px;border:0;background:none;color:#8a4413;font:800 15px var(--font-body);cursor:pointer}.tu-tip .tu-nx::after{content:" →"}
+.tu-nav{display:flex;align-items:center;margin:2px -34px -8px 0}.tu-tip .tu-pv{min-height:44px;margin-left:-8px;padding:0 8px;border:0;background:none;color:#5f4f22;font:600 14px var(--font-body);cursor:pointer}
+.tu-dots{display:flex;gap:5px;margin-top:9px}.tu-dots u{width:16px;height:4px;border-radius:2px;background:#3a2f1430}.tu-dots .on{background:#b0602a}
+.tu-tip .tu-nx{display:block;min-height:44px;margin:0 0 0 auto;padding:0 12px;border:0;background:none;color:#8a4413;font:800 15px var(--font-body);cursor:pointer}.tu-tip .tu-nx::after{content:" →"}
 .tu-tag{display:table;margin-top:7px;padding:2px 8px;border-radius:2px;background:#cfe0c4;color:#2c4a22;font:700 12.5px/1.5 var(--font-body)}.tu-tag.use{background:#f3c9a5;color:#6d3208}
 .tu-card .tu-x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;color:#5d574b;font-size:16px;cursor:pointer}
 .tu-menu{display:grid;gap:12px;margin-top:20px}.tu-row{padding:12px 16px;border:0;border-left:7px solid #edcf9c;border-radius:2px 5px 5px 2px;background:#fff;box-shadow:1px 2px 0 #00000022,inset 0 0 0 1px #e6dfd0;color:#2c2a25;text-align:left;cursor:pointer}.tu-row:nth-of-type(3){border-color:#b4cadb}.tu-row:nth-of-type(4){border-color:#bcd2ae}.tu-row b{display:block;font:700 16px/1.4 var(--font-body)}.tu-row small{display:block;margin-top:2px;font:500 13.5px/1.4 var(--font-body);color:#5d574b}
 .tu-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.tu-vs span{padding:12px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);word-break:keep-all}.tu-vs b{font:700 14px/1.4 var(--font-body)}
 .tu-pre{margin:12px 0 14px;white-space:pre-wrap;overflow-wrap:anywhere;font:500 14px/1.65 var(--font-body);color:var(--ink)}.tu-pre.tu-line{line-height:28px;margin-top:0;background:repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px)}.tu-paper>.ni-tape{display:block;margin-left:auto}
 .tu-chat{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}.tu-chat header{margin-bottom:16px;text-align:center;font:600 13px var(--font-body);color:var(--ink-soft)}
-.tu-me{display:grid;gap:8px;width:fit-content;max-width:86%;margin:0 0 12px auto;padding:12px 14px;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--ink) 9%,var(--card));font:500 14px/1.55 var(--font-body)}.tu-pic{display:grid;place-items:center;width:84px;height:64px;border:1px solid var(--line);border-radius:6px;background:repeating-linear-gradient(transparent 0 9px,#8e826155 9px 10px),#fffdf6;color:#3a2f14;font:700 12px var(--font-body)}
+.tu-me{display:grid;gap:8px;width:fit-content;max-width:86%;margin:0 0 12px auto;padding:12px 14px;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--ink) 9%,var(--card));font:500 14px/1.55 var(--font-body)}.tu-pic{box-sizing:border-box;display:block;overflow:hidden;width:92px;height:70px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:repeating-linear-gradient(transparent 0 9px,#8e826155 9px 10px),#fffdf6;color:#3a2f14;font:500 9.5px/1.5 var(--font-body);white-space:nowrap}.tu-pic b{display:block;font-size:11px}
+.tu-fold{max-height:min(250px,34dvh);overflow:auto;overscroll-behavior:contain;border-bottom:1px dashed var(--line)}
+.tu-wait{display:flex;gap:6px;padding:14px 6px}.tu-wait i{width:9px;height:9px;border-radius:50%;background:var(--ink-soft);animation:tu-dot .9s infinite alternate}.tu-wait i:nth-child(2){animation-delay:.2s}.tu-wait i:nth-child(3){animation-delay:.4s}@keyframes tu-dot{to{opacity:.2}}
 .tu-send{display:block;min-height:44px;margin:0 0 4px auto;padding:0 20px;border:0;border-radius:99px;background:var(--ink);color:var(--card);font:700 15px var(--font-body);cursor:pointer}.tu-ai{padding:4px 2px 0}.tu-ai .tu-send{margin-left:0}
 #ni-ask-how{float:right;min-width:44px;height:44px;margin:-10px -8px -10px 0;border:0;background:none;color:inherit;font:600 14px var(--font-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .tu-slip b{white-space:nowrap}@media(max-width:360px){.tu-slip{gap:6px;padding:10px 40px 10px 10px}.tu-slip b{font-size:14px}.tu-slip .tu-x{width:40px}.tu-slip .ni-tape{padding:0 15px!important;font-size:14px}}.tu-slip .ni-tape{min-width:0;padding:0 20px}.tu-paper .rv-start{border-radius:6px}
+@media(max-height:450px){.tu-card{transform:translateY(-50%);padding-block:22px 20px}.tu-menu{gap:8px;margin-top:10px}.tu-card .tu-row{padding-block:8px}}
 /* 줄 위에 바로 놓이는 글자는 속지 색으로 줄을 가린다 */
 html{--page-bg:#fbfaf4}html[data-theme=dark]{--page-bg:#18223a}html[data-tone=black]{--page-bg:#0D0D0D}html:is([data-theme=cream],[data-theme=blue],[data-theme=green],[data-theme=pink]){--page-bg:var(--t-page)}
 .tu-h,#rv-date,.panel .empty .display{background:var(--page-bg);box-shadow:0 0 0 4px var(--page-bg)}.tu-h{display:table}.panel .empty .display{display:table;margin-inline:auto}#memo-list .empty .display{background:none;box-shadow:none}
@@ -3248,7 +3253,7 @@ html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatc
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT147-FIRST-PAGE</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261224-INT148-FIRST-PAGE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -16915,10 +16920,11 @@ const Rescue=(()=>{
     if(solo) panel.classList.add('tu-only');
     return n;
   }
-  function tip(node,num,title,sub,next,label){
+  function tip(node,num,title,sub,next,label,prev,of){
     root?.remove(); target=node;
-    root=el('div','',(node?'<div class="tu-ring"></div>':'')+'<div class="tu-tip" role="status"><button type="button" class="tut-skip" aria-label="연습 그만하기">✕</button><b>'+num+'</b>'+title+(sub?'<small>'+sub+'</small>':'')+(next?'<button type="button" class="tu-nx">'+(label||'다음')+'</button>':'')+'</div>');
-    root.id='tut'; root.querySelector('.tut-skip').onclick=end; if(next) root.querySelector('.tu-nx').onclick=next; document.body.append(root);
+    root=el('div','',(node?'<div class="tu-ring"></div>':'')+'<div class="tu-tip" role="status"><button type="button" class="tut-skip" aria-label="연습 그만하기">✕</button><b>'+num+'</b>'+title+(sub?'<small>'+sub+'</small>':'')+(of?'<i class="tu-dots" aria-label="'+of+'단계 중 '+num+'단계">'+Array.from({length:of},(_,k)=>'<u'+(k<num?' class="on"':'')+'></u>').join('')+'</i>':'')
+      +(next?'<span class="tu-nav">'+(prev?'<button type="button" class="tu-pv">이전</button>':'')+'<button type="button" class="tu-nx">'+(label||'다음')+'</button></span>':'')+'</div>');
+    root.id='tut'; root.querySelector('.tut-skip').onclick=end; if(next) root.querySelector('.tu-nx').onclick=next; if(prev) root.querySelector('.tu-pv').onclick=prev; document.body.append(root);
     const r=node.getBoundingClientRect(); if(r.bottom>innerHeight-90&&!node.closest('.ni-strip')) node.scrollIntoView({block:'center'});
     else if(r.top<0) node.scrollIntoView({block:'center'});
     place(); if(next) root.querySelector('.tu-nx').focus({preventScroll:true});
@@ -16931,6 +16937,9 @@ const Rescue=(()=>{
     const up=r.bottom+t.offsetHeight+24>innerHeight, left=Math.max(12,Math.min(innerWidth-t.offsetWidth-12,r.left+r.width/2-t.offsetWidth/2));
     t.classList.toggle('up',up); t.style.left=left+'px';
     t.style.top=(up?r.top-t.offsetHeight-18:r.bottom+18)+'px';
+    // 위아래 모두 자리가 없으면(가로로 눕힌 폰) 옆에 붙인다
+    const side=up&&r.top-t.offsetHeight-18<6; t.classList.toggle('side',side);
+    if(side){ const w=t.offsetWidth; t.style.left=(innerWidth-r.right>w+20?r.right+14:r.left>w+20?r.left-w-14:innerWidth-w-12)+'px'; t.style.top=Math.max(6,Math.min(innerHeight-t.offsetHeight-6,r.top+r.height/2-t.offsetHeight/2))+'px'; }
     t.style.setProperty('--x',Math.max(16,Math.min(t.offsetWidth-30,r.left+r.width/2-left-7))+'px');
   }
   function modal(html){
@@ -16949,7 +16958,7 @@ const Rescue=(()=>{
     on=true;
     const n=scene('scaninput','<div class="ni-idea"><b>연습 문제지</b><p>'+Q[0][0]+'<br>외 2문제</p><button type="button" class="ni-tape" id="tu-put">넣어 보기</button></div>',false,$('ni-idea'));
     $('ni-home').classList.add('tu-only');
-    $('tu-put').onclick=check; tip($('tu-put'),1,'눌러서 넣어 보세요','내 자료는 위 사진 · 파일로 넣어요'); n.querySelector('button').focus({preventScroll:true});
+    $('tu-put').onclick=check; tip($('tu-put'),1,'눌러서 넣어 보세요','내 자료는 위 사진 · 파일로 넣어요',null,'',null,3); n.querySelector('button').focus({preventScroll:true});
   }
   function check(){
     const n=scene('scaninput','<h3 class="tu-h">저장 전 확인</h3>'+Q.map((q,i)=>'<article class="tu-item ni-paper"><input type="checkbox" checked aria-label="문제 '+(i+1)+' 선택"><div><header>문제 '+(i+1)+'<button type="button" class="tu-edit">수정</button></header><p class="tu-q">'+q[0]+'</p><small>'+q[1].map((c,k)=>L[k]+'. '+c).join(' ')+'<br>정답 '+L[q[2]]+'</small></div></article>').join('')
@@ -16959,11 +16968,11 @@ const Rescue=(()=>{
     rows.forEach(r=>{ r.querySelector('input').onchange=count; const b=r.querySelector('.tu-edit'), q=r.querySelector('.tu-q');
       b.onclick=()=>{ const open=q.isContentEditable; q.contentEditable=open?'false':'true'; b.textContent=open?'수정':'완료'; if(!open) q.focus(); }; });
     $('tu-save').onclick=()=>{ items=Q.map((q,i)=>[rows[i].querySelector('.tu-q').textContent.trim()||q[0],q[1],q[2],q[3]]).filter((_,i)=>rows[i].querySelector('input').checked); pos=0; review(); };
-    tip($('tu-save'),2,'맞는지 보고 저장','틀린 글자는 수정에서 고쳐요');
+    tip($('tu-save'),2,'맞는지 보고 저장','틀린 글자는 수정에서 고쳐요',null,'',null,3);
   }
   function review(){
     scene('review','<div class="tu-paper ni-paper"><span class="tu-badge">오늘 할 것</span><h3>새 학습 '+items.length+'개</h3><p>방금 넣은 연습 문제예요</p><button type="button" class="rv-start" id="tu-go">학습 시작 →</button></div>',true);
-    $('tu-go').onclick=solve; tip($('tu-go'),3,'매일 여기만 누르면 돼요','복습할 날은 앱이 정해 줘요');
+    $('tu-go').onclick=solve; tip($('tu-go'),3,'매일 여기만 누르면 돼요','복습할 날은 앱이 정해 줘요',null,'',null,3);
   }
   function solve(){
     const q=items[pos], n=scene('review','<div class="tu-paper ni-paper"><span class="tu-badge">연습 '+(pos+1)+' / '+items.length+'</span><p class="tu-ask"></p></div><div class="tu-opts">'+q[1].map((c,k)=>'<button type="button" data-k="'+k+'"><i>'+L[k]+'</i>'+c+'</button>').join('')+'</div><div class="tu-res" role="status"></div>',true);
@@ -16995,35 +17004,39 @@ const Rescue=(()=>{
       ['카메라','책을 바로 찍어요. 테두리를 맞추고 담으면 AI가 읽어요.'+USE],
       ['직접 쓰기','문제 · 암기 · 요점을 하나씩 적어요. 몇 개만 넣을 때 편해요.'+FREE],
       ['붙여넣기','글로 된 문제를 한꺼번에 넣어요. 다른 AI가 정리해 준 답도 여기에 넣어요.'+FREE]];
-    if(i===0){ clear(); on=true; go('scaninput'); }
+    if(!on||i===0||document.querySelector('.tu-scene,.tu-modal')){ clear(); on=true; go('scaninput'); }
     const last=i===W.length-1;
-    tip(document.querySelectorAll('#ni-home .ni-tile')[i],i+1,W[i][0],W[i][1],last?ask:()=>ways(i+1),last?'크레딧 아끼는 법':'다음');
+    tip(document.querySelectorAll('#ni-home .ni-tile')[i],i+1,W[i][0],W[i][1],last?ask:()=>ways(i+1),last?'크레딧 아끼는 법':'다음',i?()=>ways(i-1):null,4);
   }
   // 다른 AI에게 읽기를 맡기는 연습. 글은 진짜 주문서·진짜 형식 그대로 쓴다
   function ask(){
     on=true;
     scene('scaninput','<h3 class="tu-h">다른 AI로 크레딧 아끼기</h3><div class="tu-vs"><span><b>노아노트가 읽으면</b>'+USE+'</span><span><b>다른 AI가 읽으면</b>'+FREE+'</span></div><div class="tu-paper ni-paper"><span class="tu-badge">AI 주문서</span><pre class="tu-pre"></pre><button type="button" class="ni-tape" id="tu-copy">주문서 복사</button></div>',true)
       .querySelector('.tu-pre').textContent=niAskText('quiz').split('\n').slice(0,6).join('\n')+'\n…';
-    $('tu-copy').onclick=chat; tip($('tu-copy'),1,'주문서를 복사해요','노아노트가 읽을 수 있는 모양으로 답해 달라는 부탁 글이에요');
+    $('tu-copy').onclick=chat; tip($('tu-copy'),1,'주문서를 복사해요','노아노트가 읽을 수 있는 모양으로 답해 달라는 부탁 글이에요',null,'',null,4);
   }
   const answer=()=>Q.slice(0,2).map(q=>'파트: 문법\n문제: '+q[0]+'\n'+q[1].map((c,k)=>L[k]+': '+c).join('\n')+'\n정답: '+L[q[2]]+'\n해설: '+q[3]).join('\n---\n');
   function chat(){
-    const n=scene('scaninput','<div class="tu-chat"><header>ChatGPT · Gemini · Claude</header><div class="tu-me"><span class="tu-pic">교재 사진</span><span>첨부한 자료에 있는 문제를 하나도 빠뜨리지 말고 옮겨 주세요…</span></div><button type="button" class="tu-send" id="tu-send">보내기</button></div>',true);
+    const n=scene('scaninput','<div class="tu-chat"><header>ChatGPT · Gemini · Claude</header><div class="tu-me"><span class="tu-pic"><b>Unit 1</b>1. She ____ to<br>2. The report</span><span>첨부한 자료에 있는 문제를 하나도 빠뜨리지 말고 옮겨 주세요…</span></div><button type="button" class="tu-send" id="tu-send">보내기</button></div>',true);
     $('tu-send').onclick=()=>{
       $('tu-send').remove();
-      const a=el('div','tu-ai','<pre class="tu-pre"></pre><button type="button" class="tu-send" id="tu-ans">답 복사</button>'); a.querySelector('pre').textContent=answer(); n.querySelector('.tu-chat').append(a);
-      $('tu-ans').onclick=paste; tip($('tu-ans'),3,'답을 통째로 복사해요','답이 중간에 끊기면 “계속”이라고 보내서 이어 받아요');
+      root?.remove(); root=null; target=null;
+      const w=el('div','tu-wait','<i></i><i></i><i></i>'); w.setAttribute('aria-label','답 쓰는 중'); n.querySelector('.tu-chat').append(w);
+      setTimeout(()=>{ if(!on||!n.isConnected) return; w.remove();
+      const a=el('div','tu-ai','<pre class="tu-pre tu-fold"></pre><button type="button" class="tu-send" id="tu-ans">답 복사</button>'); a.querySelector('pre').textContent=answer(); n.querySelector('.tu-chat').append(a);
+      $('tu-ans').onclick=paste; tip($('tu-ans'),3,'답을 통째로 복사해요','답이 중간에 끊기면 “계속”이라고 보내서 이어 받아요',null,'',null,4);
+      },matchMedia('(prefers-reduced-motion:reduce)').matches?0:900);
     };
-    tip($('tu-send'),2,'사진이랑 같이 보내요','쓰던 AI 앱에 주문서를 붙여넣고, 교재 사진이나 PDF를 붙여요');
+    tip($('tu-send'),2,'사진이랑 같이 보내요','쓰던 AI 앱에 주문서를 붙여넣고, 교재 사진이나 PDF를 붙여요',null,'',null,4);
   }
   function paste(){
-    scene('scaninput','<h3 class="tu-h">붙여넣기</h3><div class="tu-paper ni-paper"><pre class="tu-pre tu-line"></pre><button type="button" class="ni-tape" id="tu-in">넣기</button></div>',true).querySelector('.tu-pre').textContent=answer();
+    scene('scaninput','<h3 class="tu-h">붙여넣기</h3><div class="tu-paper ni-paper"><pre class="tu-pre tu-line tu-fold"></pre><button type="button" class="ni-tape" id="tu-in">넣기</button></div>',true).querySelector('.tu-pre').textContent=answer();
     $('tu-in').onclick=()=>{
       mark();
       modal('<div class="tu-stamp">크레딧 0</div><h3 id="tu-h">이렇게 넣으면 돼요</h3><p>AI가 틀릴 때도 있으니<br>넣은 뒤 한 번 훑어보세요</p><div class="tu-go"><button type="button" class="ni-flag tut-skip">닫기</button><button type="button" class="ni-tape" id="tu-real">진짜로 해 보기</button></div>');
-      $('tu-real').onclick=()=>{ end(); go('scaninput'); $('ni-go-paste').click(); $('ni-ask').scrollIntoView({block:'center'}); };
+      $('tu-real').onclick=()=>{ end(); go('scaninput'); $('ni-go-paste').click(); on=true; const b=document.querySelector('#ni-ask [data-ask=quiz]'); b.scrollIntoView({block:'center'}); tip(b,'!','여기서 진짜 주문서를 복사해요','단어를 넣을 땐 옆의 암기를 눌러요'); };
     };
-    tip($('tu-in'),4,'붙여넣고 넣기','한꺼번에 들어가요. ---가 문제와 문제 사이를 나눠요');
+    tip($('tu-in'),4,'붙여넣고 넣기','한꺼번에 들어가요. ---가 문제와 문제 사이를 나눠요',null,'',null,4);
   }
   // 초대받은 사람의 화면은 막지 않는다. 메모지로만 권한다
   function slip(){
