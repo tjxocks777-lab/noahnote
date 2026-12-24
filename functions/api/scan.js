@@ -29,6 +29,19 @@ function sameSecret(a, b) {
   return diff === 0;
 }
 
+// 헤더에는 한글을 그대로 담을 수 없어서, 앱은 그런 코드를 UTF-8 16진수로 보낸다 (v20261224-W)
+function givenCode(request) {
+  const hex = request.headers.get('x-scan-code-utf8');
+  if (hex === null) return (request.headers.get('x-scan-code') || '').trim();
+  if (hex.length > 2048 || !/^(?:[a-f0-9]{2})+$/.test(hex)) return '';
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(hex.match(/../g), v => parseInt(v, 16))).trim(); } catch (_) { return ''; }
+}
+const SCAN_CODE_HELP = {
+  unset: '서버에 스캔 접근 코드(SCAN_CODE)가 아직 없어요. Cloudflare 설정에 먼저 넣어 주세요.',
+  missing: '이 기기에 스캔 접근 코드가 없어요. 설정 > 스캔 정확도 / 비용에서 넣어 주세요.',
+  wrong: '스캔 접근 코드가 서버와 달라요. 설정 > 스캔 정확도 / 비용에서 다시 넣어 주세요.'
+};
+
 const CLAUDE = ['claude-haiku-4-5-20251001', 'claude-sonnet-4-6'];
 const GEMINI = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 const FALLBACK = 'claude-haiku-4-5-20251001';
@@ -188,12 +201,14 @@ export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return J(405, { error: 'Method not allowed' });
 
   // 1) 접근 코드 — 설정돼 있을 때만 검사한다 (없으면 예전처럼 동작)
-  const code = env.SCAN_CODE;
+  const code = String(env.SCAN_CODE ?? '').trim();   // 붙여넣다 섞인 앞뒤 공백·줄바꿈은 무시한다
+  const given = givenCode(request);
   const token=request.headers.get('x-beta-token')||'';
-  const owner=!!code&&sameSecret(request.headers.get('x-scan-code')||'',String(code));
+  const owner=!!code&&sameSecret(given,code);
   const beta=!!env.AI_LEDGER&&!!token&&!owner;
   if ((code||env.AI_LEDGER) && !owner && !beta) {
-    return J(401, { error: 'scan_code_invalid', message: '스캔 접근 코드가 맞지 않아요. 설정 > 스캔 정확도 / 비용에서 코드를 확인하세요.' });
+    const reason = !code ? 'unset' : given ? 'wrong' : 'missing';
+    return J(401, { error: 'scan_code_invalid', reason, message: SCAN_CODE_HELP[reason] });
   }
 
   // 2) 본문 크기 — 파싱하기 전에 막는다
