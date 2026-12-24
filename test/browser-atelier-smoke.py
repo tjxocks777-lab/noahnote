@@ -267,12 +267,10 @@ try:
                             page.wait_for_selector('#dp-sheet .dp-card[data-kind='+look+']:not([aria-busy])',timeout=30000)
                             assert page.evaluate("(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]})(document.querySelector('.dp-card .cards img'))")==size,look
                         page.locator('#dp-sheet [data-sd=close]').click()
-                        # Closing pastes the chosen card into the day page, and the choice is saved with the page.
-                        page.wait_for_function("!document.querySelector('#dp-sheet,.dp-fly')&&document.querySelector('.dp-shots [data-card][data-kind=wine]')?.src")
+                        # Closing pastes the card into the day page, then the card moves to its day in the month and the choice is saved.
+                        page.wait_for_function("!document.querySelector('#dp-sheet,.dp-fly,.dp-shield')&&document.querySelector('.sd-cell.today.proof:not(.wait) img')?.src&&document.querySelectorAll('.dp-month img[src]').length===1")
                         assert page.evaluate("Object.values(JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].cards)")==['wine']
-                        # The month keeps every card on its own day, and opens it from there.
-                        diary.locator('[data-sd=mode][data-id=month]').click()
-                        page.wait_for_function("document.querySelector('.sd-cell.today.proof img')?.src&&document.querySelectorAll('.dp-month img[src]').length===1")
+                        assert page.locator('.dp-month [data-kind=wine]').count()==1
                         page.locator('.dp-month button').click()
                         page.locator('#dp-sheet .dp-card[data-kind=wine]:not([aria-busy]) [data-sd=close]').click()
                         diary.locator('[data-sd=mode][data-id=day]').click()
