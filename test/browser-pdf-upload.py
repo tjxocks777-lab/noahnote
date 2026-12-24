@@ -193,6 +193,15 @@ try:
             page.wait_for_function("!document.querySelector('#kp-filling')")
             assert page.evaluate("(()=>{const n=data.notes.find(n=>n.id==='e1'),g=data.questions.find(q=>q.id==='g1');return kpParse(n.content).map(x=>x.head).join()==='한 줄 핵심,AI 예문,자주 틀려요'&&g.kpx.includes('delivery')&&g.answer==='[관사 _____ 전치사]는 명사'&&g.explanation==='메모'&&g.box===2&&g.correctCount===3&&data.questions.filter(q=>q.src==='ai').length===3&&kpTargets(data).length===0})()")
             assert 'The annual report' in page.locator('.note-item[data-id=e1] .kp-eg').inner_text()
+            # Grammar stored as memos is read on the key point tab, with its example under the revealed answer, also in a book without key points.
+            page.evaluate("window.keptNotes=data.notes;data.notes=[];data.questions.push({id:'g2',type:'memo',part:'명사',question:'주어 자리',answer:'동사 앞은 명사',explanation:''});renderNotesListView()")
+            assert page.locator('#kp-fill').is_visible() and page.locator('.kp-rule').count()==1
+            page.locator('.kp-rule .note-item-title').click()
+            rule=page.locator('.kp-rule .memo-row[data-id=g1]');assert rule.locator('.kp-memo').is_hidden()
+            rule.locator('.memo-click-area').click();assert 'delivery' in rule.locator('.kp-memo').inner_text()
+            assert page.evaluate("Object.values(recentLog()[todayStr()]||{}).reduce((a,b)=>a+b,0)")==1  # 요점에서 본 문법도 최근 공부한 단원에 센다
+            page.locator('#sn-tools-toggle').click();page.fill('#v-find','the delivery of');assert page.locator('.kp-rule:visible').count()==1;page.fill('#v-find','')
+            page.evaluate("data.notes=window.keptNotes;data.questions=data.questions.filter(q=>q.id!=='g2');renderNotesListView()")
             page.reload();page.wait_for_function('dataReady===true')
             assert page.evaluate("Object.values(allSubjects).flatMap(b=>b.notes.concat(b.questions)).filter(n=>/AI 예문/.test(n.content)||n.kpx).length")==2
             assert page.evaluate("Object.values(allSubjects).flatMap(b=>b.notes).filter(n=>n.kp).length")==2
