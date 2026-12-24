@@ -7,7 +7,7 @@ src=(root/'index.html').read_text()
 modal=src[src.index('<div id="fp-modal"'):src.index('<div id="ie-modal"')]
 picker=src[src.index('function unitPublisher('):src.index('/* ---------- 단어시험')]
 listeners=src[src.index("flEl('fp-cancel').addEventListener"):src.index('function renderJournal',src.index("flEl('fp-cancel').addEventListener"))]
-memo=src[src.index('function buildMemoRowHtml(q)'):src.index('function renderFavoritesList(){')]
+memo=src[src.index('/* ---------- 요점 카드 · 순수 함수 ('):src.index('/* ---------- 요점 카드 · 순수 함수 끝')]+src[src.index('function buildMemoRowHtml(q)'):src.index('function renderFavoritesList(){')]
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
     for width in [390,1280]:

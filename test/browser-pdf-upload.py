@@ -133,8 +133,9 @@ try:
             # Concept cards: two PDF pages become one key point per concept, with the page image kept, then recalled.
             answers=[[{'kind':'note','category':'문법 / 가정법','title':'가정법 과거','core':'지금 사실과 반대로 말할 때 써요.','shape':'formula','body':['If + 과거동사, would + 동사원형'],'example':'If I were you, I would go.','gloss':'내가 너라면 갈 텐데.','trap':[]},
                       {'kind':'note','category':'','title':'during과 while','core':'뒤에 오는 말이 달라요.','shape':'compare','body':[{'name':'during','rule':'+ 명사'},{'name':'while','rule':'+ 주어 + 동사'}]}],
-                     [{'kind':'note','category':'','title':'조선 건국','core':'새 나라를 세웠어요.','shape':'order','body':[{'mark':'1392','name':'조선 건국','desc':'왕위에 올랐어요.'}]},
-                      {'kind':'practice','question':'If I _____ you','A':'am','B':'were','C':'be','D':'is','answer':'B','explanation':'were'}]]
+                     [{'kind':'note','category':'','title':'조선 건국','core':'새 나라를 세웠어요.','shape':'order','body':[{'mark':'1392','name':'조선 건국','desc':'왕위에 올랐어요.'}]}]]
+            answers[0][0]['quiz']={'question':'If I _____ you','A':'am','B':'were','C':'be','D':'is','answer':'B','explanation':'were'}
+            answers[0][1].update(made=[{'en':'He slept **during** the movie.','ko':'그는 영화를 보는 동안 잤어요.'}],quiz={'question':'He slept _____ the movie.','A':'during','B':'while','C':'because','D':'although','answer':'A','explanation':'뒤가 명사예요.'})
             asked=[]
             def scan(r):
                 asked.append(r.request.post_data_json['messages'][0]['content'][1]['text'])
@@ -145,18 +146,20 @@ try:
             page.evaluate("scanFiles.length=2;renderScanThumbs();document.getElementById('scan-kind').value='note';refreshScanAction()")
             page.evaluate('startScan()')
             page.locator('.kp-paper').nth(2).wait_for(timeout=60000)
-            assert len(asked)==2 and all('practice' in x for x in asked)
+            assert len(asked)==2 and all('이번에는 note만' in x for x in asked)
             assert page.locator('.kp-paper h3').all_inner_texts()==['가정법 과거','during과 while','조선 건국']
             assert page.locator('.kp-part').all_inner_texts()==['문법 › 가정법']*3
             assert page.locator('.kp-q').is_visible()
+            assert page.locator('.kp-paper').nth(1).locator('.kp-key').inner_text()=='during' and page.locator('.kp-qrow').count()==2
             page.locator('.kp-paper').nth(1).locator('.kp-top input').uncheck()
-            assert page.locator('#kp-save').inner_text()=='요점 2장 저장'
+            assert page.locator('.kp-qrow').count()==1 # a question leaves together with its key point
+            assert page.locator('#kp-save').inner_text()=='요점 2장과 문제 1개 저장'
             page.locator('#kp-save').click();assert page.evaluate('data.notes.length')==0 # must confirm against the source first
             page.locator('#kp-verified').check()
             if engine=='webkit':page.locator('#kp-original').uncheck() # ephemeral WebKit cannot store Blobs
             page.locator('#kp-save').click()
             page.wait_for_function('data.notes.length===2',timeout=60000)
-            assert page.evaluate("data.questions.length===1&&data.questions[0].answer==='B'")
+            assert page.evaluate("data.questions.length===1&&data.questions[0].answer==='B'&&data.questions[0].part==='문법/가정법'")
             if engine!='webkit':assert page.evaluate('data.notes.every(n=>n.att.length===1)&&data.notes[0].att[0].id!==data.notes[1].att[0].id')
             page.locator('[data-na-tab=note]').click()
             page.locator('#kp-start').click()
@@ -170,7 +173,28 @@ try:
             assert page.locator('.kp-row').count()==1 and '1번 잊음' in page.locator('.kp-row').inner_text()
             page.locator('.kp-row').click()
             assert page.locator('.kp-note.expanded .kp-tag').first.is_visible()
+            # Saved key points without an example, and grammar kept in the memo tab, get examples from text alone. Nothing changes until saved.
+            page.evaluate("data.questions.push({id:'g1',type:'memo',part:'명사',question:'명사 자리',answer:'[관사 _____ 전치사]는 명사',explanation:'메모',box:2,correctCount:3,nextReviewDate:todayStr()});data.notes.push({id:'e1',part:'형용사',title:'형용사 자리',content:'■ 한 줄 핵심\\n명사 앞은 형용사예요.\\n■ 자주 틀려요\\n부사는 안 돼요.',createdAt:todayStr()});saveData().then(()=>renderNotesListView())")
+            before=page.evaluate("JSON.stringify([data.notes,data.questions])")
+            def fill(r):
+                ask=r.request.post_data_json['messages'][0]['content'];assert len(ask)==1
+                rows=json.loads(ask[0]['text'].split('\n')[-1]);filled.append([x['이름'] for x in rows])
+                made={'조선 건국':[], '형용사 자리':[{'en':'The **annual** report is ready.','ko':'연례 보고서가 준비됐어요.'}],'명사 자리':[{'en':'the **delivery** of goods','ko':'물건의 배송'}]}
+                quiz={'question':'The _____ report is ready.','A':'annual','B':'annually','C':'annuals','D':'annualize','answer':'A','explanation':'명사 앞이에요.'}
+                r.fulfill(json={'content':[{'type':'text','text':json.dumps([{'n':x['n'],'made':made[x['이름']],'quiz':None if x['이름']=='조선 건국' else quiz} for x in rows],ensure_ascii=False)}],'stop_reason':'end_turn'})
+            filled=[];page.unroute('**/api/scan*',scan);page.route('**/api/scan*',fill)
+            page.locator('#kp-fill').click();assert page.locator('#kp-filling [data-kp-pick]').count()==3
+            page.locator('#kp-filling [data-kp-do]').click()
+            page.locator('#kp-filling article').first.wait_for()
+            assert filled==[['조선 건국','형용사 자리','명사 자리']] and page.locator('#kp-filling article').count()==2
+            assert page.evaluate("JSON.stringify([data.notes,data.questions])")==before
+            page.locator('#kp-filling [data-kp-x]').click();assert page.locator('#kp-filling').count()==1 # unsaved work asks once more
+            page.locator('#kp-filling [data-kp-do]').click()
+            page.wait_for_function("!document.querySelector('#kp-filling')")
+            assert page.evaluate("(()=>{const n=data.notes.find(n=>n.id==='e1'),g=data.questions.find(q=>q.id==='g1');return kpParse(n.content).map(x=>x.head).join()==='한 줄 핵심,AI 예문,자주 틀려요'&&g.kpx.includes('delivery')&&g.answer==='[관사 _____ 전치사]는 명사'&&g.explanation==='메모'&&g.box===2&&g.correctCount===3&&data.questions.filter(q=>q.src==='ai').length===3&&kpTargets(data).length===0})()")
+            assert 'The annual report' in page.locator('.note-item[data-id=e1] .kp-eg').inner_text()
             page.reload();page.wait_for_function('dataReady===true')
+            assert page.evaluate("Object.values(allSubjects).flatMap(b=>b.notes.concat(b.questions)).filter(n=>/AI 예문/.test(n.content)||n.kpx).length")==2
             assert page.evaluate("Object.values(allSubjects).flatMap(b=>b.notes).filter(n=>n.kp).length")==2
             page.close()
             print('PDF upload passed',engine,width,'2 pages, text+raster, invalid file, no AI credits, concept cards')
