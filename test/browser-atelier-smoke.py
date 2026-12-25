@@ -99,14 +99,17 @@ try:
                     assert page.locator('.wa-general-title').count()==0
                 if tab=='note':
                     assert page.locator('#note-list .sn-folder:visible').count()==2
-                    assert page.locator('#note-list .note-item:visible').count()==2
+                    assert page.locator('#note-list .note-item:visible').count()==0
                     page.locator('#note-list .sn-folder').first.click()
+                    assert page.locator('#note-list .sn-folder:visible').count()==1
                     assert page.locator('#note-list .note-item:visible').count()==1
+                    page.locator('#kp-back').click()
                     page.locator('#note-list .sn-folder').first.click()
                     page.locator('#note-list .note-item-title:visible').first.click()
                     assert page.locator('#note-list .note-item-body:visible').inner_text()=='In and on'
                     assert page.locator('#note-list .note-edit-btn:visible').is_visible()
                     page.locator('#note-list .note-item-title:visible').first.click()
+                    page.locator('#note-list .sn-folder:visible').click()
                     assert page.locator('#note-list .sn-folder:visible').count()==2
                     assert page.locator('#v-find').is_hidden()
                     page.locator('#sn-tools-toggle').click()

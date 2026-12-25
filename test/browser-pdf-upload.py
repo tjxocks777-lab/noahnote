@@ -170,10 +170,11 @@ try:
             page.locator('#kp-recall [data-kp-g="0"]').click();page.locator('#kp-recall [data-kp-next]').click()
             page.locator('#kp-recall [data-kp-g="1"]').click();page.locator('#kp-recall [data-kp-next]').click()
             page.locator('#kp-recall .kp-end [data-kp-x]').click()
-            page.locator('.kp-row').first.wait_for()
+            page.locator('.kp-again .sn-folder').click();page.locator('.kp-row').first.wait_for()
             assert page.locator('.kp-row').count()==1 and '1번 잊음' in page.locator('.kp-row').inner_text()
             page.locator('.kp-row').click()
             assert page.locator('.kp-note.expanded .kp-tag').first.is_visible()
+            page.locator('#kp-back').click()
             # Saved key points without an example, and grammar kept in the memo tab, get examples from text alone. Nothing changes until saved.
             page.evaluate("data.questions.push({id:'g1',type:'memo',part:'명사',question:'명사 자리',answer:'[관사 _____ 전치사]는 명사',explanation:'메모',box:2,correctCount:3,nextReviewDate:todayStr()});data.notes.push({id:'e1',part:'형용사',title:'형용사 자리',content:'■ 한 줄 핵심\\n명사 앞은 형용사예요.\\n■ 자주 틀려요\\n부사는 안 돼요.',createdAt:todayStr()});saveData().then(()=>renderNotesListView())")
             before=page.evaluate("JSON.stringify([data.notes,data.questions])")
@@ -197,7 +198,7 @@ try:
             # Grammar stored as memos is read on the key point tab, with its example under the revealed answer, also in a book without key points.
             page.evaluate("window.keptNotes=data.notes;data.notes=[];data.questions.push({id:'g2',type:'memo',part:'명사',question:'주어 자리',answer:'동사 앞은 명사',explanation:''});renderNotesListView()")
             assert page.locator('#kp-fill').is_visible() and page.locator('.kp-rule').count()==1
-            page.locator('.kp-rule .note-item-title').click()
+            page.locator('.kp-file .sn-folder').click();page.locator('.kp-rule .note-item-title').click()
             rule=page.locator('.kp-rule .memo-row[data-id=g1]');assert rule.locator('.kp-memo').is_hidden()
             rule.locator('.memo-click-area').click();assert 'delivery' in rule.locator('.kp-memo').inner_text()
             assert page.evaluate("Object.values(recentLog()[todayStr()]||{}).reduce((a,b)=>a+b,0)")==1  # 요점에서 본 문법도 최근 공부한 단원에 센다
