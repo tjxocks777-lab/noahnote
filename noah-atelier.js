@@ -570,7 +570,7 @@ function weekPaper(v){
    '<div class="dw-more">'+btn('quick','+ 추가','dp-btn','data-date="'+d+'" aria-label="'+dayNames[i]+'요일에 할 일이나 일정 추가"')+btn('date',(now?'오늘':'이날')+' 일지 열기','dp-btn','data-date="'+d+'"')+'</div></div></div>';
  };
  const memo=String(v.memo||'');
- const seen=!!v.rvAt,tags=array(v.rvTags).filter(k=>rvTags[k]),look=first<=today&&reviewDue()!==first?'<section class="dw-look">'+(tags.length?'<p>'+tags.map(k=>'<span style="--pen:'+penShow(pens[rvTags[k][1]])+'">'+rvTags[k][0]+'</span>').join(' ')+'</p>':'')+dpBtn('review',seen?'돌아본 것 다시 보기':(thisWeek?'이번 주':'이 주')+' 돌아보기',seen?'check':'pen','','data-date="'+first+'"')+'</section>':'';
+ const seen=!!v.rvAt,tags=array(v.rvTags).filter(k=>rvTags[k]),again=first<=today&&reviewDay()&&reviewDue()!==first,look=again||tags.length?'<section class="dw-look">'+(tags.length?'<p>'+tags.map(k=>'<span style="--pen:'+penShow(pens[rvTags[k][1]])+'">'+rvTags[k][0]+'</span>').join(' ')+'</p>':'')+(again?dpBtn('review',seen?'돌아본 것 다시 보기':(thisWeek?'이번 주':'이 주')+' 돌아보기',seen?'check':'pen','','data-date="'+first+'"'):'')+'</section>':'';
  return vowSign(v,first)+goal+'<section class="dw-week'+(fresh?' fresh':'')+'"><div class="dw-sum">'+(total||!ended?'<small>'+(thisWeek?'이번 주':'이 주에')+' 공부한 시간</small>':'')+'<strong>'+(total?spanText(total):ended?'기록이 없어요':'아직 0분')+'</strong>'+(aim?'<span>목표 '+spanText(aim)+'</span>':'')+'</div>'+days.map(row).join('')+'</section>'+
   '<label class="dp-line"><span>주간 회고 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea></label>'+look+
   '<div class="sd-icon-tools dw-tools" role="group" aria-label="일지 도구">'+dpBtn('wizard','계획 짜기','plan','','aria-expanded="'+!!wizard+'"')+dpBtn('layout','속지 바꾸기','pen','','aria-expanded="'+layoutPicker+'"')+'</div>';
@@ -759,7 +759,7 @@ function render(){
  const plan=planner(),wk=weekly();let header=wk?weekHead():(plan?'<div class="dp-top">'+diaryTools():'')+diaryNav()+(plan?'</div>':'');
  const v=page().value,l=layout(),title=mode==='month'?date(selected).getFullYear()+'년 '+(date(selected).getMonth()+1)+'월':mode==='week'?week(selected).slice(5).replace('-','.')+' – '+shift(week(selected),6).slice(5).replace('-','.'):(date(selected).getMonth()+1)+'월 '+date(selected).getDate()+'일 '+dayNames[(date(selected).getDay()+6)%7];
  host.innerHTML=header+
- '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'">'+(wk?'':'<div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>'))+diaryCustomizer(v,l)+wizardHtml()+(plan||wk?reviewAsk():'')+(plan?vowLine():'')+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>'+quickFab();typing();if(plan)window.NoahKind?.day(host);
+ '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'">'+(wk?'':'<div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>'))+diaryCustomizer(v,l)+wizardHtml()+reviewAsk()+(plan?vowLine():'')+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>'+quickFab();typing();if(plan)window.NoahKind?.day(host);
  if(mode==='day'){hydrateNV(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}if(mode==='month')void cardFonts();hydrateCards(host);updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
 }
 const planner=()=>mode==='day'&&layout()==='A';
@@ -791,9 +791,10 @@ function click(e){const pick=e.target.closest('.dp-date input,.dp-time input');i
  if(a==='alarm'){void alarmToggle();return;}
  /* 요일을 펴고 접을 때는 다시 그리지 않는다. 쓰던 회고와 누른 자리가 그대로 남는다 */
  if(a==='week-day'){const d=b.dataset.date,on=b.getAttribute('aria-expanded')!=='true';weekOpen={week:week(selected),day:on?d:''};host.querySelectorAll('.dw-row').forEach(x=>{const y=on&&x===b;x.setAttribute('aria-expanded',String(y));x.nextElementSibling.hidden=!y;});return;}
+ const planDay=a==='wizard'&&!wizard?(mode==='month'?shift(todayStr(),1):selected<todayStr()?todayStr():selected):['plan-paint','plan-same','planner-write'].includes(a)||(a==='week-write'&&weekWrite!==week(selected))?selected:'';
+ if(planDay&&holdPlan(planDay,()=>click({target:b})))return;
  if(a==='week-write'){weekWrite=weekWrite===week(selected)?null:week(selected);render();host.querySelector(weekWrite?'.dw-goal form[data-form=task] input':'[data-sd=week-write]')?.focus();return;}
- if(a==='review'){reviewOpen(b.dataset.date);return;}
- if(a==='review-skip'){try{localStorage.setItem(RV_SKIP,rvKey(b.dataset.date));}catch(_){}render();return;}
+ if(a==='review'){if(!reviewDay()&&b.dataset.date!==reviewDue()){render();return;}reviewOpen(b.dataset.date);return;}
  if(a==='vow-edit'){vowSheet(week(selected));return;}
  if(a==='quick'){quickSheet(b.dataset.date||quickDay());return;}
  if(a==='quick-more'){quickSheet(selected,'',b.form?.elements.title.value.trim());return;}
@@ -809,7 +810,7 @@ function click(e){const pick=e.target.closest('.dp-date input,.dp-time input');i
  else if(a==='wizard-close'){wizard=null;}
  else if(a==='wizard-back'){wizard.step=Math.max(0,wizard.step-1);}
  else if(a==='wizard-answer'){const q=wizardQuestions(wizard)[wizard.step];if(q.id==='scope')wizard.scope=id;wizard.answers[q.id]=q.id==='topic'&&id!=='all'?q.topics[Number(id.slice(1))]:q.id==='exam'?null:id;wizard.step++;}
- else if(a==='wizard-apply'){const p=makePlan(wizard);if(!p.days.length)return;applyPlan(p);if(p.exam)takeExam(p.exam.day,p.exam.title);mode=wizard.scope;selected=p.days[0].day;wizard=null;render();void save();return;}
+ else if(a==='wizard-apply'){const p=makePlan(wizard);if(!p.days.length||holdPlan(p.days.at(-1).day,()=>click({target:b})))return;applyPlan(p);if(p.exam)takeExam(p.exam.day,p.exam.title);mode=wizard.scope;selected=p.days[0].day;wizard=null;render();void save();return;}
  else if(a==='today'){selected=todayStr();}
  else if(a==='date'){const d=b.dataset.date;if(mode==='month'&&daySheet(d)){selected=d;host.querySelectorAll('.sd-cell.selected').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');return;}selected=d;setMode('day');return;}
  else if(a==='prev'||a==='next'){const n=a==='prev'?-1:1;if(mode==='month'){const d=date(month(selected));d.setMonth(d.getMonth()+n);selected=dstr(d);}else selected=shift(selected,n*(mode==='week'?7:1));}
@@ -827,6 +828,7 @@ function click(e){const pick=e.target.closest('.dp-date input,.dp-time input');i
 function input(e){if(saving)return;const el=e.target;if(el.dataset.field){const k=el.dataset.field;change(v=>v[k]=k==='minutes'?Math.min(1440,Math.max(0,Number(el.value)||0)):el.value);}}
 function changed(e){if(saving)return;const el=e.target;if(el.dataset.dateSelect!==undefined){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value)){selected=el.value;render();}}else if(el.dataset.taskTime){if(el.value&&!Number.isFinite(timeMins(el.value)))return;setTaskTime(el.dataset.taskTime,el.value);const s=el.parentElement.querySelector('span');s.textContent=el.value||'시각';s.parentElement.classList.toggle('none',!el.value);timeLater(2500);}else if(el.dataset.alarmLead!==undefined){alarmNote='';alarmStore({...alarmState(),lead:Number(el.value)||0});render();void alarmSync();}else if(el.dataset.custom){change(v=>v[el.dataset.custom]=el.value);render();}else if(el.dataset.task){change(v=>v.tasks=array(v.tasks).map(x=>x.id===el.dataset.task?{...x,done:el.checked}:x));justDone=el.checked?{id:el.dataset.task,at:Date.now()}:null;render();if(planner()||weekly())void save();}}
 function submit(e){const f=e.target;if(!f.dataset.form)return;e.preventDefault();if(saving)return;const fd=new FormData(f);if(f.dataset.form.startsWith('routine')){routineSubmit(f,fd);return;}if(f.dataset.form==='wizard-topic'){const topic=text(fd.get('topic'),80).trim();if(topic&&wizard){wizard.answers.topic=topic;wizard.step++;render();}return;}if(f.dataset.form==='wizard-exam'){const title=text(fd.get('title'),80).trim(),day=text(fd.get('day'),10);if(title&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=todayStr()&&wizard){wizard.answers.exam={title,day};wizard.step++;render();}return;}const title=text(fd.get('title'),180).trim();if(!title)return;
+ if(f.dataset.form==='task'&&mode!=='month'&&holdPlan(selected,()=>submit({target:f,preventDefault(){}})))return;
  if(f.dataset.form==='task')change(v=>v.tasks=[...array(v.tasks),{id:uid(),title,done:false}]);
  else {const when=text(fd.get('when'),20);if(!when)return;change(v=>v.events=[...array(v.events),{id:uid(),title,...(mode==='day'?{time:when}:{day:when})}]);}render();if(weekly())void save().then(()=>{if(weekly()&&weekWrite)host.querySelector('.dw-goal form[data-form='+f.dataset.form+'] input[name=title]')?.focus();});else if(planner())void save();
 }
@@ -1054,20 +1056,25 @@ function planOpen(day,step=1,from=[]){
    모두 그 주의 쪽(week:월요일)에 적는다. rvTags(고른 말)·rvVow(다짐을 지켰는지)·rvAt(마친 때)·memo(주간 회고)는 돌아본 주에,
    vow(다짐)와 이어 가는 목표는 다음 주에 들어간다. 이어 가는 목표의 id 는 'rv-'로 시작해서 다시 돌아봐도 두 번 들어가지 않는다. */
 const rvTags={steady:['꾸준히 했어요',2],deep:['집중이 잘 됐어요',1],plan:['계획대로 했어요',4],much:['계획이 많았어요',0],short:['시간이 모자랐어요',3],late:['자꾸 미뤘어요',7]};
-const rvKept=['잘 지켰어요','반쯤 지켰어요','못 지켰어요'],RV_SKIP='noah-note-review-skip',rvKey=first=>book+'|'+first;
+const rvKept=['잘 지켰어요','반쯤 지켰어요','못 지켰어요'],rvKey=first=>book+'|'+first;
 let rvDraft=null,vowFresh='';
 /* 다짐 칸은 적은 만큼만 높아진다 */
 const vowGrow=el=>{if(el){el.style.height='auto';el.style.height=el.scrollHeight+'px';}};
 const weekDays=first=>Array.from({length:7},(_,i)=>shift(first,i));
-/* 물어볼 주: 일요일 저녁 6시부터는 이번 주, 월·화·수요일에는 지난주. 적은 것이 없는 주와 이미 돌아본 주는 묻지 않는다 */
+/* 돌아보기는 일요일에 열린다 (v20261226-H). 마칠 때까지 남아 있고, 마치기 전에는 그다음 주의 계획을 세울 수 없다.
+   RV_FROM 은 이 규칙이 시작된 주. 그전 주를 안 돌아봤다고 막지 않는다. 다짐과 고른 말은 늘 보인다 */
+const RV_FROM='2026-12-21';
+const reviewDay=()=>date(todayStr()).getDay()===0;
+/* 아직 안 마친 돌아보기: 일요일에는 이번 주, 다른 날에는 지난주. 적은 것이 없는 주는 묻지도 막지도 않는다 */
 function reviewDue(){
- const t=todayStr(),n=(date(t).getDay()+6)%7,first=n===6&&new Date().getHours()>=18?week(t):n<3?shift(week(t),-7):'';if(!first||record('week',first).rvAt)return '';
- try{if(localStorage.getItem(RV_SKIP)===rvKey(first))return '';}catch(_){}
+ const now=week(todayStr()),first=reviewDay()?now:shift(now,-7);if(first<RV_FROM||record('week',first).rvAt)return '';
  return array(record('week',first).tasks).length||weekDays(first).some(d=>stats(d).minutes>0||array(record('day',d).tasks).length)?first:'';
 }
+/* 돌아보기를 안 마쳤는데 그 뒤의 주에 계획을 넣으려 하면 돌아보기를 먼저 열고, 마치면 하려던 일(go)로 이어 간다 */
+function holdPlan(day,go){const first=reviewDue();if(!first||week(day)<=first)return false;reviewOpen(first,go);return true;}
 function reviewAsk(){
- const first=reviewDue();if(!first||(mode==='day'?selected!==todayStr():week(selected)!==first&&week(selected)!==week(todayStr())))return '';
- return '<section class="dw-ask"><strong>'+weekName(first)+', 어땠나요?</strong><p>한 주를 돌아보고 새 다짐을 적어요.</p>'+dpBtn('review','한 주 돌아보기','pen','main','data-date="'+first+'"')+btn('review-skip','이번에는 넘길게요','dp-quiet','data-date="'+first+'"')+'</section>';
+ const first=reviewDue();if(!first||mode==='month'||selected<first||(mode==='day'&&selected<todayStr()))return '';
+ return '<section class="dw-ask"><strong>'+weekName(first)+', 어땠나요?</strong><p>돌아보고 나면 '+vowWhen(shift(first,7))+' 계획을 짤 수 있어요.</p>'+dpBtn('review','한 주 돌아보기','pen','main','data-date="'+first+'"')+'</section>';
 }
 const vowWhen=first=>{const now=week(todayStr());return first===now?'이번 주':first===shift(now,7)?'다음 주':'이 주의';};
 /* 다짐은 타이머와 같은 팻말에 걸린다. 주간에서는 맨 위에, 일간에서는 한 줄로 보인다. 누르면 고친다 */
@@ -1102,7 +1109,7 @@ function vowIdeas(tags,s,carried){
  if(s.min&&s.on.length)out.push('하루 '+spanText(Math.min(600,Math.floor(s.min/s.on.length/10)*10+10))+' 채우기');
  out.push('매일 10분이라도 펴 보기','자기 전에 5분 복습하기');return out.slice(0,3);
 }
-function reviewOpen(first){
+function reviewOpen(first,go){
  own();plannerFonts();if(document.getElementById('dp-plan'))return;
  const name=book,next=shift(first,7),can=next>=week(todayStr()),last=can?3:2,v=record('week',first),nv=record('week',next),s=weekSum(first),before=Math.round(weekDays(shift(first,-7)).reduce((n,d)=>n+stats(d).minutes,0)),nextWord=vowWhen(next);
  const had=new Set(array(nv.tasks).map(t=>t.id)),items=[...s.goals.map(({t,g})=>({id:'rv-'+t.id,from:t.id,title:String(t.title??''),name:g.name,pen:penOf(String(t.title??'')),done:!!t.done,g})),...s.left.slice(0,5).map(x=>({id:'rv-'+x.name.slice(0,80),title:x.name,name:x.name,pen:x.pen}))];
@@ -1112,10 +1119,11 @@ function reviewOpen(first){
  const $=q=>d.querySelector(q),say=t=>{const e=$('.pl-toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200);};
  const bar=()=>'<div class="pl-bar">'+planBtn(st.step===1?'close':'back',planIcon(st.step===1?'<path d="M6 6l12 12M18 6L6 18"/>':dpIcons.back),'','aria-label="'+(st.step===1?'닫기':'이전')+'"')+'<div class="pl-steps" role="img" aria-label="'+last+'단계 중 '+st.step+'단계">'+Array.from({length:last},(_,i)=>'<i class="'+(i<st.step?'on':'')+'"></i>').join('')+'</div></div>';
  const press=(a,id,label,yes,extra='')=>planBtn(a,label,yes?'on':'','data-id="'+E(id)+'" aria-pressed="'+!!yes+'" '+extra);
+ const why=go?'<p>돌아보기를 마치면 하던 계획으로 이어져요.</p>':'';
  const one=()=>{
   const gap=s.min-before,top=s.jobs.slice(0,5),most=top[0]?.min||1,fact=[s.best&&'가장 많이 한 날은 <b>'+dayNames[weekDays(first).indexOf(s.best.d)]+'요일, '+spanText(Math.round(s.best.min))+'</b>',s.on.length&&'공부한 날은 <b>'+s.on.length+'일</b>',s.quiz&&'복습은 <b>'+s.quiz+'문제</b>, 맞힌 것은 <b>'+Math.round(s.right/s.quiz*100)+'%</b>'].filter(Boolean);
-  if(!s.min&&!s.quiz)return '<h2>'+weekName(first)+'에는<br>공부 기록이 없어요</h2><p>'+(can?'괜찮아요. '+nextWord+' 다짐부터 적어 봐요.':'어땠는지만 짧게 남겨 봐요.')+'</p>';
-  return '<h2>'+weekName(first)+',<br>이만큼 했어요</h2><div class="rv-sum"><strong>'+(s.min?spanText(s.min):s.quiz+'문제')+'</strong>'+(s.min&&before?'<span>지난주'+(gap?'보다 '+spanText(Math.abs(gap))+(gap>0?' 더 했어요':' 적어요'):'와 똑같아요')+'</span>':'')+'</div>'+
+  if(!s.min&&!s.quiz)return '<h2>'+weekName(first)+'에는<br>공부 기록이 없어요</h2><p>'+(can?'괜찮아요. '+nextWord+' 다짐부터 적어 봐요.':'어땠는지만 짧게 남겨 봐요.')+'</p>'+why;
+  return '<h2>'+weekName(first)+',<br>이만큼 했어요</h2>'+why+'<div class="rv-sum"><strong>'+(s.min?spanText(s.min):s.quiz+'문제')+'</strong>'+(s.min&&before?'<span>지난주'+(gap?'보다 '+spanText(Math.abs(gap))+(gap>0?' 더 했어요':' 적어요'):'와 똑같아요')+'</span>':'')+'</div>'+
    '<div class="rv-jobs">'+top.map((j,i)=>'<div style="--pen:'+j.pen+';--w:'+Math.max(6,j.min/most*100).toFixed(1)+'%;--i:'+i+'"><i></i><span>'+E(j.name)+'</span><time>'+spanText(j.min)+'</time></div>').join('')+'</div>'+(fact.length?'<ul class="rv-fact">'+fact.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'');
  };
  const two=()=>'<h2>어떤 한 주였나요?</h2>'+(v.vow?'<h3>이번에 걸어 둔 다짐</h3><p class="rv-old"><span>'+E(v.vow)+'</span></p><div class="rv-three" role="group" aria-label="다짐을 지켰나요">'+rvKept.map((t,i)=>press('kept',i,t,st.kept===i)).join('')+'</div>':'')+
@@ -1141,10 +1149,10 @@ function reviewOpen(first){
      for(const x of [...kept(),...st.add])if(!list.some(t=>t.id===x.id||rvName(weekGoal(t,[]).name)===rvName(x.name||x.title)))list.push({id:x.id,title:x.title,done:false});
      if(list.length||v.tasks)v.tasks=list;
     });
-    mode='week';selected=next===week(todayStr())?todayStr():next;weekWrite=weekOpen=null;layoutPicker=decorate=false;wizard=null;
+    if(!go){mode='week';selected=next===week(todayStr())?todayStr():next;weekWrite=weekOpen=null;layoutPicker=decorate=false;wizard=null;}
    });busy=false;
    if(!ok){say('저장하지 못했어요. 다시 눌러 주세요.');return;}
-   rvDraft=null;d.close();vowFresh=can&&vow?name+next:'';render();window.scrollTo(0,0);if(!vow||!can)showToast('한 주 돌아보기를 마쳤어요');
+   rvDraft=null;d.close();vowFresh=can&&vow?name+next:'';render();if(go){d.remove();go();return;}window.scrollTo(0,0);if(!vow||!can)showToast('한 주 돌아보기를 마쳤어요');
   }
  };
  d.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)void acts[b.dataset.pl](b.dataset.id);});
@@ -1199,6 +1207,7 @@ function quickSheet(day,id,typed=''){
  const commit=(fn,say)=>void planCommit(name,fn).then(ok=>showToast(ok?say:'저장하지 못했어요. 저장하기를 다시 눌러 주세요.'));
  function put(){const title=text(nm.value,120).trim();if(!title){$('.err').textContent='이름을 적어 주세요.';nm.focus();return false;}
   if(q.time&&q.len<10){$('.err').textContent='걸리는 시간을 10분 이상 적어 주세요.';d.scrollTo(0,0);return false;}
+  if(!old&&q.kind==='task'&&holdPlan(q.day,()=>{if(put())d.close();}))return false;
   commit(()=>quickPut({...q,title},old),old?'고쳤어요':(q.day===todayStr()?'오늘':dayText(q.day))+(q.time?' '+q.time:'')+'에 넣었어요');return true;}
  function draw(){
   const t=todayStr(),other=q.day!==t&&q.day!==shift(t,1),on=(e,y)=>{e.classList.toggle('on',y);if(e.matches('button'))e.setAttribute('aria-pressed',String(y));};

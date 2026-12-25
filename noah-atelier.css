@@ -2248,7 +2248,7 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #dp-plan .pl-job .pl-bk span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 /* ── 한 주 돌아보기와 새 다짐 (v20261226-F) ── 계획 짜는 화면(#dp-plan)의 종이와 버튼을 그대로 쓴다. 형광펜은 곧은 한 줄 */
 #study-diary .dw-ask{margin:6px 0 34px;padding:0 0 10px;border-bottom:1px solid var(--dp-line);text-align:center}
-#study-diary .dw-ask strong{display:block;font-size:calc(38px*var(--dp-k,1));line-height:1.15}
+#study-diary .dw-ask strong{display:block;font:var(--dp-w,400) calc(38px*var(--dp-k,1))/1.15 var(--dp-title);word-break:keep-all}
 #study-diary .dw-ask p{margin:4px 0 16px;color:var(--dp-soft)}
 #study-diary .dw-ask .dp-btn{width:100%}
 #study-diary :is(.dw-ask,.dw-look) .dp-quiet{min-height:44px;border:0;background:none;box-shadow:none;color:var(--dp-soft);font:400 15px var(--dp-text);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
