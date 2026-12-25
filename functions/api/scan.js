@@ -7,7 +7,9 @@
 //   1) SCAN_CODE   — 설정해 두면 x-scan-code 헤더가 맞아야 통과. 메모리 검사라 KV 를 안 쓴다.
 //   2) SCAN_MAX_BYTES — 본문 크기 상한(기본 6MB). 호출 1번의 최대 비용에 천장을 씌운다.
 //   3) SCAN_DAILY_LIMIT — 하루 횟수(기본 30). 여기서 처음 KV 를 쓴다.
-import { reserveAI, scanCreditCost, settleAI, reserveAlternativeAI } from './beta.js';
+// 그리고 장부(AI_LEDGER)가 있으면 제공자를 부를 때마다 한 달 비용 울타리(_lib/ai-cost.js)를 지난다 (v20261226-A).
+import { reserveAI, scanCreditCost, settleAI, reserveAlternativeAI, holdCost, settleCost } from './beta.js';
+import { MONTHLY_WON, worstCost, actualCost } from '../_lib/ai-cost.js';
 import { store } from '../_lib/kv.js';
 import { readSyncBody } from './sync.js';
 
@@ -120,8 +122,28 @@ function validScanMessages(messages){
 }
 const outputTokens=value=>{const n=typeof value==='number'||typeof value==='string'?Number(value):NaN;return Number.isFinite(n)&&n>0?Math.max(1,Math.min(Math.floor(n),MAX_OUT_TOKENS)):1000;};
 
-async function callClaude(model, b, key, deadline) {
-  const r = await boundedProviderFetch('https://api.anthropic.com/v1/messages', {
+// 제공자가 분명히 거절해서 요금이 없는 답인지. 모르겠으면 false — 잡아 둔 돈을 쓴 것으로 둔다.
+const GEMINI_REJECT = {400:'INVALID_ARGUMENT',401:'UNAUTHENTICATED',403:'PERMISSION_DENIED',404:'NOT_FOUND',429:'RESOURCE_EXHAUSTED',503:'UNAVAILABLE'};
+const geminiRejected = r => r.data?.error?.code === r.status && !!GEMINI_REJECT[r.status] && GEMINI_REJECT[r.status] === r.data.error.status;
+const claudeRejected = r => [400,401,403,404,413,429].includes(r.status) && r.data?.type === 'error';
+
+// 돈이 나가는 호출은 모두 여기를 지난다: 가장 비싼 경우를 먼저 잡고, 답이 오면 실제 쓴 만큼으로 고친다.
+async function paidFetch(meter, model, b, url, options, deadline) {
+  if (!meter) return boundedProviderFetch(url, options, deadline);
+  const held = await holdCost(meter.env, worstCost(model, b.messages, outputTokens(b.max_tokens)));
+  if (held.status !== 200) throw Error(held.status === 429 ? 'monthly_budget' : 'cost_unavailable');
+  meter.spent = held.body.spent;
+  const r = await boundedProviderFetch(url, options, deadline);   // 끊기면 잡아 둔 돈이 그대로 남는다
+  const cost = r.ok ? actualCost(model, r.data) : (model.startsWith('gemini-') ? geminiRejected(r) : claudeRejected(r)) ? 0 : null;
+  if (cost !== null) {
+    const done = await settleCost(meter.env, held.body.hold, cost);
+    if (done.status === 200) meter.spent = done.body.spent;
+  }
+  return r;
+}
+
+async function callClaude(model, b, key, deadline, meter) {
+  const r = await paidFetch(meter, model, b, 'https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({ model, max_tokens: outputTokens(b.max_tokens), messages: b.messages })
@@ -143,10 +165,10 @@ function toGeminiParts(messages) {
   return parts;
 }
 
-async function callGemini(model, b, key, deadline, retry=true) {
+async function callGemini(model, b, key, deadline, retry=true, meter=null) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
   const gen = { maxOutputTokens: outputTokens(b.max_tokens), temperature: 0.1, responseMimeType: 'application/json' };
-  const send = (cfg) => boundedProviderFetch(url, {
+  const send = (cfg) => paidFetch(meter, model, b, url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({ contents: [{ role: 'user', parts: toGeminiParts(b.messages) }], generationConfig: cfg })
@@ -157,7 +179,7 @@ async function callGemini(model, b, key, deadline, retry=true) {
   const d = r.data;
   if (!r.ok) return { ok: false, status: r.status,
     // Only an explicit, matching provider rejection is safe to refund or reroute.
-    rejected: d?.error?.code===r.status && ({400:'INVALID_ARGUMENT',401:'UNAUTHENTICATED',403:'PERMISSION_DENIED',404:'NOT_FOUND',429:'RESOURCE_EXHAUSTED',503:'UNAVAILABLE'})[r.status]===d.error.status,
+    rejected: geminiRejected(r),
     message: 'AI 제공자가 요청을 처리하지 못했어요.' };
   const cand = (d.candidates || [])[0];
   const text = cand && cand.content && cand.content.parts ? cand.content.parts.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('\n') : '';
@@ -245,10 +267,12 @@ export async function onRequest({ request, env }) {
       if(beta&&quota)response.headers.set('X-Beta-Credits',quota.body.used+'/'+quota.body.limit);
       response.headers.set('X-Scan-Day', day.day);
       response.headers.set('X-Scan-Usage', day.used + '/' + limit);
+      if (owner && meter?.spent) response.headers.set('X-AI-Won', Math.ceil(meter.spent / 1000) + '/' + MONTHLY_WON);
       if (day.monthly) response.headers.set('X-Scan-Month', day.monthUsed + '/' + day.monthly);
     }
     return response;
   }
+  const meter = env.AI_LEDGER ? {env, spent:0} : null;
   const deadline = Date.now() + 65000;
   async function finishBeta(outcome,response){
     const r=await settleAI(env,quota.body.attempt,outcome);
@@ -259,13 +283,13 @@ export async function onRequest({ request, env }) {
   }
   try {
     if(beta){
-      let g=await callGemini(want,b,gKey,deadline,false);
+      let g=await callGemini(want,b,gKey,deadline,false,meter);
       if(g.ok)return finishBeta('success',J(200,g.body));
       if(g.rejected&&[404,429,503].includes(g.status)){
         const extra=await reserveAlternativeAI(env,quota.body.attempt);
         if(extra.status===200){
           day.used=extra.body.globalToday;day.monthUsed=extra.body.globalMonth;
-          g=await callGemini(GEMINI[0],b,gKey,deadline,false);
+          g=await callGemini(GEMINI[0],b,gKey,deadline,false,meter);
           if(g.ok)return finishBeta('success',J(200,g.body));
         }
       }
@@ -273,19 +297,26 @@ export async function onRequest({ request, env }) {
     }
     if (GEMINI.includes(want)) {
       if (gKey) {
-        const g = await callGemini(want, b, gKey, deadline,!beta);
+        const g = await callGemini(want, b, gKey, deadline,!beta,meter);
         if (g.ok) return report(J(200, g.body));
         // 5xx/unknown outcomes may already have incurred cost; do not fall back.
         if (beta || spoken || !aKey || ![400,401,403,404,429].includes(g.status)) return report(J(g.status || 502, { error: g.message }));
         // Gemini가 실패하면 Claude로 대신 처리해서 스캔이 끊기지 않게 한다
-        return report(await callClaude(FALLBACK, b, aKey, deadline));
+        return report(await callClaude(FALLBACK, b, aKey, deadline, meter));
       }
-      if (aKey) return report(await callClaude(FALLBACK, b, aKey, deadline));   // Gemini 키가 아직 없으면 Claude로 대체
+      if (aKey) return report(await callClaude(FALLBACK, b, aKey, deadline, meter));   // Gemini 키가 아직 없으면 Claude로 대체
       return J(500, { error: 'GEMINI_API_KEY가 설정되어 있지 않습니다.' });
     }
     if (!aKey) return J(500, { error: 'ANTHROPIC_API_KEY가 설정되어 있지 않습니다.' });
-    return report(await callClaude(want, b, aKey, deadline));
+    return report(await callClaude(want, b, aKey, deadline, meter));
   } catch (err) {
+    // 비용 울타리에 걸리면 제공자를 부르지 않았으므로 개인 크레딧은 돌려준다
+    if (err.message === 'monthly_budget' || err.message === 'cost_unavailable') {
+      const stopped = err.message === 'monthly_budget'
+        ? J(429, {error:'monthly_budget', message:'이번 달 AI 이용 한도에 도달했어요. 다음 달 1일부터 다시 쓸 수 있고, 복습과 암기는 그대로 돼요.'})
+        : J(503, {error:'usage_unavailable', message:'이번 달 AI 비용을 확인할 수 없어 요청을 멈췄어요. 잠시 뒤 다시 시도해 주세요.'});
+      return beta ? finishBeta('rejected', stopped) : report(stopped);
+    }
     const timedOut = err.message === 'provider_timeout';
     const failed=J(timedOut ? 504 : 502, {error:timedOut ? 'AI 응답 시간이 초과됐어요. 자동 재전송하지 않았어요.' : 'AI 응답을 확인하지 못했어요. 자동 재전송하지 않았어요.'});
     return beta?finishBeta('unknown',failed):report(failed);

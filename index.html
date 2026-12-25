@@ -1497,7 +1497,6 @@ body:has(#wt-view.show){overflow:hidden}
 .audit-top,.audit-bottom,.audit-wrap .audit{display:block;background:var(--card);border-radius:18px;padding:15px;margin:10px 0;border:1px solid transparent}
 .audit-wrap .audit.needs{border-color:#cb8f2b}
 .audit-top h3{font:700 19px/1.4 var(--font-body);margin:0;letter-spacing:-.4px}
-#audit-count{margin:3px 0 12px;color:var(--ink-soft);font-size:14px}
 .audit-top label,.audit-fields label{font-size:13px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--ink-soft);margin:0}
 .audit-default input{max-width:60%}
 .audit-wrap input[type=text],.audit-wrap textarea{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font:400 16px/1.45 var(--font-body);color:var(--ink);width:100%;min-width:0}
@@ -2565,6 +2564,26 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
 #rv-home .rv-date{margin:0 0 10px}
 .wa-overview-head p{margin:0}
 </style>
+<style id="nn-door-css">
+/* 초대받고 처음 연 화면: 인스타·카톡에서 꺼내 주고, 홈 화면에 넣는 순서를 보여 준다 (v20261226-A) */
+#nn-door{position:fixed;z-index:9000;inset:0;overflow:auto;background:var(--paper);color:var(--ink);font-family:var(--font-body)}#nn-door[hidden]{display:none}
+.nd-in{box-sizing:border-box;display:flex;flex-direction:column;min-height:100%;max-width:440px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top,0px)) 22px calc(22px + env(safe-area-inset-bottom,0px))}
+.nd-in h2{margin:0;font:700 25px/1.35 var(--font-body);word-break:keep-all}
+.nd-in>p{margin:10px 0 0;font:400 15px/1.6 var(--font-body);color:var(--ink-soft);word-break:keep-all}
+.nd-steps{list-style:none;margin:26px 0 0;padding:4px 18px 4px 16px;counter-reset:nd}
+.nd-steps li{counter-increment:nd;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:66px;padding:10px 0;box-sizing:border-box;font:600 16px/1.45 var(--font-body);word-break:keep-all}
+.nd-steps li+li{border-top:1px solid var(--line)}
+.nd-steps li::before{content:counter(nd);font:700 19px/1 var(--font-body);color:#b4552f;text-align:center}html[data-theme=dark] .nd-steps li::before{color:#eeb08e}
+.nd-steps small{display:block;margin-top:2px;font:400 13.5px/1.5 var(--font-body);color:var(--ink-soft)}
+.nd-key{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}.nd-key svg{width:22px;height:22px}.nd-key img{width:44px;height:44px;border-radius:11px}
+.nd-q{white-space:nowrap}.nd-two{display:flex;gap:6px}.nd-two .nd-key{width:36px}
+.nd-go{display:flex;justify-content:center;margin-top:30px}
+.nd-foot{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:auto;padding-top:26px}
+.nd-foot button,#na-invite-go{min-height:44px;padding:0 12px;border:0;background:none;color:var(--ink-soft);font:600 15px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#nn-door button:focus-visible,#na-invite-go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#na-invite{margin:-24px 0 14px;text-align:center}#na-invite-go{color:var(--ink)}#na-invite .code-hint{justify-content:center}#na-invite .code-hint[hidden]{display:none}
+#beta-copy-guide{margin-top:8px}
+</style>
 <style id="nn-input-tab">
 /* 넣기 탭 · 학용품 버튼 (v20261223-B)
    .ni-tape = 화면의 주 버튼(마스킹테이프, 한 장면에 하나) · .ni-flag = 보조 버튼(인덱스 띠지) */
@@ -2675,7 +2694,8 @@ html[data-theme=dark] .ni-tile svg{filter:brightness(.88)}
 [data-ni=read] #scan-status{display:none}
 
 /* 저장 전 확인 */
-.audit-wrap{padding-bottom:84px}
+.audit-wrap{padding-bottom:112px}
+#panel-scaninput .audit-all{display:flex;align-items:center;gap:9px;min-height:44px;margin:-6px 0;cursor:pointer}#panel-scaninput .audit-all input{flex:none;width:22px;height:22px;margin:0}.ni-strip #audit-hint:empty{display:none}
 #panel-scaninput .audit-tabs{display:flex;flex-wrap:nowrap;gap:7px;margin:0 0 14px;padding:0;border:0}
 #panel-scaninput .audit-tabs .ni-flag{flex:none;padding:0 11px 0 17px;font:700 13.5px/1 var(--font-body);border-radius:2px 5px 5px 2px;background:linear-gradient(90deg,var(--f) 0 7px,var(--ni-body) 7px);color:var(--ni-ink)}
 #panel-scaninput .audit-tabs .ni-flag[aria-pressed=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--f) 74%,#4a3a2a) 0 7px,var(--f) 7px);color:#2b2722}
@@ -3023,6 +3043,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
 <body>
 
 <div id="v-layer" role="dialog" aria-modal="true" aria-labelledby="v-title" hidden><div class="v-head"><button type="button" aria-label="뒤로" id="v-back"></button><b id="v-title"></b></div><div id="v-body"></div></div>
+<div id="nn-door" role="dialog" aria-modal="true" aria-labelledby="nd-title" hidden></div>
 <div id="cover-screen">
   <div class="cover-inner"><div id="v-intro"></div>
     <h1 class="cover-title">NOAH NOTE</h1>
@@ -3046,6 +3067,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
     <div id="re-report" role="status"></div>
     <div id="subject-list"></div>
     <button class="picker-new" id="picker-new-btn" type="button">공책 새로 만들기</button>
+    <div id="na-invite" hidden><button type="button" id="na-invite-go">초대 링크 붙여넣기</button><span class="code-hint" hidden><input type="text" id="na-invite-link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="받은 초대 링크" placeholder="받은 초대 링크"><button type="button" class="ni-flag" id="na-invite-ok">연결하기</button></span></div>
     <details id="rescue"><summary>이전 공책 찾기 · 복구</summary>
     <p id="re-status" role="status"></p>
     <div id="re-list"></div>
@@ -3355,7 +3377,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
     </div>
 
     <!-- 저장한 뒤 -->
-    <div id="ni-saved" hidden><div class="ni-paper ni-hold ni-memo"><div class="ni-stamp">참<br>잘했어요<small id="ni-saved-n"></small></div><p id="ni-saved-t"></p><button type="button" class="ni-flag" id="ni-saved-draft" hidden>이어서 쓰기</button><button type="button" class="ni-tape" id="ni-more">더 넣기</button></div></div>
+    <div id="ni-saved" hidden><div class="ni-paper ni-hold ni-memo"><div class="ni-stamp">참<br>잘했어요<small id="ni-saved-n"></small></div><p id="ni-saved-t"></p><div class="ni-ends"><button type="button" class="ni-flag" id="ni-more">더 넣기</button><button type="button" class="ni-flag" id="ni-saved-draft" hidden>이어서 쓰기</button><button type="button" class="ni-tape" id="ni-saved-go">학습 시작</button></div></div></div>
   </section>
 
   <dialog id="ni-sheet" aria-label="고르기"></dialog>
@@ -3420,7 +3442,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261226-INT230-OWN-BLOCKS</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261226-INT231-FIRST-FIVE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3444,7 +3466,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
         <div class="beta-actions"><button class="btn outline" type="button" id="beta-refresh">이용량 새로고침</button><button class="btn outline" type="button" id="beta-leave" hidden>이용권 연결 해제</button></div>
       </div>
       <div class="beta-link-row" id="beta-join" style="margin-top:12px"><div class="beta-field"><label for="beta-join-link">받은 초대 링크</label><input type="text" id="beta-join-link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="초대 링크 붙여넣기"></div><button class="btn outline" type="button" id="beta-join-go">연결하기</button></div>
-      <div id="beta-move" style="margin-top:12px" hidden><p class="st-note" style="margin-bottom:8px">홈 화면 앱은 사파리와 저장 공간이 따로예요. 앱에서도 AI를 쓰려면 내 초대 링크를 복사해 앱의 이 자리에 붙여넣으세요.</p><button class="btn outline" type="button" id="beta-move-copy">내 초대 링크 복사</button></div>
+      <div id="beta-move" style="margin-top:12px" hidden><p class="st-note" style="margin-bottom:8px">홈 화면 앱은 사파리와 저장 공간이 따로예요. 앱에서 AI가 안 되면 내 초대 링크를 복사해 앱의 이 자리에 붙여넣으세요.</p><button class="btn outline" type="button" id="beta-move-copy">내 초대 링크 복사</button></div>
       <details id="beta-feedback" hidden><summary>오류 · 개선 의견 보내기</summary>
         <div class="beta-field"><label for="beta-feedback-type">분류</label><select id="beta-feedback-type"><option value="onboarding">초대·시작</option><option value="ai">AI 학습</option><option value="sync">저장·동기화</option><option value="mobile">모바일 동작</option><option value="other">기타</option></select></div>
         <div class="beta-field"><label for="beta-feedback-text">어떤 문제가 있었나요?</label><textarea id="beta-feedback-text" maxlength="500" rows="3" placeholder="개인정보, 학습 내용, 비밀번호, 초대 링크 없이 작성"></textarea></div>
@@ -3467,7 +3489,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
               <div class="beta-field"><label for="beta-days">초대 유효 기간(일)</label><input id="beta-days" type="number" min="1" max="90" value="14"></div>
             </div>
             <button class="btn" id="beta-create" type="button">개인 초대 링크 만들기</button>
-            <div class="beta-link-row"><input id="beta-link" type="text" readonly hidden aria-label="개인 초대 링크"><button class="btn outline" id="beta-copy" type="button" hidden>초대 링크 복사</button></div>
+            <div class="beta-link-row"><input id="beta-link" type="text" readonly hidden aria-label="개인 초대 링크"><button class="btn outline" id="beta-copy" type="button" hidden>초대 링크 복사</button></div><button class="btn outline" id="beta-copy-guide" type="button" hidden>안내 문구와 함께 복사</button>
           </div>
           <p id="beta-admin-status" class="st-note" role="status"></p>
           <div id="beta-testers"></div>
@@ -3877,7 +3899,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
   let deferred = null;
   window.addEventListener('beforeinstallprompt', e=>{
-    e.preventDefault(); deferred = e;
+    e.preventDefault(); deferred = e; window.NoahInstall = ()=>{ const d = deferred; deferred = null; return d; };
     const b = document.getElementById('install-btn'); if(b) b.style.display = '';
   });
   window.addEventListener('appinstalled', ()=>{ const b = document.getElementById('install-btn'); if(b) b.style.display = 'none'; });
@@ -3885,7 +3907,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
     const t = document.getElementById('install-text'), b = document.getElementById('install-btn');
     if(!t || !b) return;
     if(standalone){ t.textContent = '지금 앱으로 실행 중이에요. 홈 화면의 NOAH NOTE 아이콘으로 열면 돼요.'; }
-    else if(isIOS){ t.innerHTML = '아이폰: 사파리에서 <b>공유 버튼 → 홈 화면에 추가</b>를 누르면 앱처럼 설치돼요.<br><b>주의:</b> 홈 화면 앱은 사파리와 저장공간이 따로예요. 설치한 앱을 처음 열면 비어 있으니, 사파리에서 <b>백업 파일 저장</b> → 설치한 앱에서 <b>백업 파일에서 복구</b>를 해주세요. 테스터는 앱의 <b>AI 이용권</b>에 초대 링크도 한 번 붙여넣어 주세요.'; }
+    else if(isIOS){ t.innerHTML = '아이폰: 사파리에서 <b>공유 버튼 → 홈 화면에 추가</b>를 누르면 앱처럼 설치돼요.<br><b>주의:</b> 홈 화면 앱은 사파리와 저장공간이 따로예요. 설치한 앱을 처음 열면 비어 있으니, 사파리에서 <b>백업 파일 저장</b> → 설치한 앱에서 <b>백업 파일에서 복구</b>를 해주세요. 앱에서 AI가 안 되면 <b>AI 이용권</b>에 초대 링크를 붙여넣어 주세요.'; }
     b.addEventListener('click', async ()=>{
       if(!deferred) return;
       deferred.prompt(); try{ await deferred.userChoice; }catch(_){} deferred = null; b.style.display = 'none';
@@ -4576,6 +4598,8 @@ function niShowSaved(){
   const text = rows.map(([k,n])=>k+' '+n+'개').join(' · ');
   $id('ni-saved-n').textContent = rows.length===1 ? text : ''; $id('ni-saved-t').textContent = rows.length>1 ? text : '';
   $id('ni-saved-draft').hidden = !NI.tally['임시 저장'];
+  const go = $id('ni-saved-go'), study = NI.tally['암기']||NI.tally['문제'];   // 저장한 뒤 바로 첫 학습으로 간다 (v20261226-A)
+  go.hidden = !study && !NI.tally['요점']; go.textContent = study ? '학습 시작' : '요점 보기'; go.dataset.to = study ? 'review' : 'note';
   NI.tally = {}; niGo('saved'); $id('toast').classList.remove('show');
 }
 function niPasted(type,added,duplicates,skipped,errors){
@@ -4752,6 +4776,7 @@ $id('ni-ask').addEventListener('click', async e=>{
 });
 $id('ni-back').addEventListener('click', ()=>niGo('home'));
 $id('ni-more').addEventListener('click', ()=>niGo('home'));
+$id('ni-saved-go').addEventListener('click', e=>{ const to = e.currentTarget.dataset.to; niGo('home'); document.querySelector('[data-na-tab='+to+']').click(); window.NoahViewport ? window.NoahViewport.scrollTo(0) : window.scrollTo(0,0); if(to==='review') $id('cs-start').click(); });
 $id('ni-resume').addEventListener('click', ()=>niGo('work'));
 $id('ni-saved-draft').addEventListener('click', ()=>niWrite('quiz'));
 $id('ni-go-write').addEventListener('click', ()=>niSheet(['quiz','memo','note'].map(k=>[NI_KIND[k][0], ()=>niWrite(k), NI_KIND[k][1], k==='quiz'&&data.drafts.length?'쓰는 중 '+data.drafts.length:''])));
@@ -9658,7 +9683,38 @@ function betaJoin(raw){   // 'ok' 연결함 · 'bad' 초대 링크 같은데 잘
   const v=String(raw||'').trim(),m=v.match(/(?:^|#beta=)([a-f0-9]{64})(?![a-f0-9])/i);
   if(!m)return /^https?:|beta=|workers\.dev/i.test(v)?'bad':'';
   try{localStorage.setItem(BETA_KEY,m[1].toLowerCase());}catch(_){return 'blocked';}
-  void betaRefresh();return 'ok';
+  betaCarry();$id('na-invite').hidden=true;void betaRefresh();return 'ok';
+}
+/* 사파리에서 연 초대를 홈 화면 앱까지 데려간다. 둘은 저장 공간이 따로라서 두 길로 넘긴다 (v20261226-A)
+   1) 쿠키: 홈 화면에 넣을 때 사파리의 쿠키가 앱으로 복사된다 (iOS 17.2 이상)
+   2) 설치 정보: 앱이 처음 여는 주소에 초대를 적어 둔다 (worker 의 /start/manifest.webmanifest?i=)
+   앱은 같은 초대를 한 번만 받는다. 연결을 해제하거나 새 초대로 바꾼 뒤 다시 열어도 옛 초대로 돌아가지 않는다. */
+const BETA_SEEN='noah-note-beta-seen',BETA_COOKIE='nn_invite';
+const appleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const inHomeApp=navigator.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+function betaCookie(v){try{document.cookie=BETA_COOKIE+'='+v+';path=/;max-age='+(v?604800:0)+';SameSite=Strict'+(location.protocol==='https:'?';Secure':'');}catch(_){}}
+function betaCarry(){
+  if(!appleMobile||inHomeApp)return;
+  const t=betaToken(),link=document.querySelector('link[rel=manifest]');
+  if(t||document.cookie.includes(BETA_COOKIE+'='))betaCookie(t);
+  if(link)link.setAttribute('href',t?'/start/manifest.webmanifest?i='+t:'/manifest.webmanifest');
+}
+function betaArrive(){   // 주소나 쿠키로 온 초대를 받는다. 주소로 새로 왔으면 true
+  const h=location.hash.match(/^#beta=([a-f0-9]{64})$/)?.[1]||'';
+  const t=h||(inHomeApp&&document.cookie.match(/(?:^|; )nn_invite=([a-f0-9]{64})/)?.[1])||'';
+  if(!t)return false;
+  try{
+    if(!inHomeApp||localStorage.getItem(BETA_SEEN)!==t){localStorage.setItem(BETA_KEY,t);localStorage.setItem(BETA_SEEN,t);}
+    if(localStorage.getItem(BETA_SEEN)!==t)return false;
+    // 인스타·카톡 안에서는 주소를 그대로 둔다. 지우면 '외부 브라우저에서 열기'가 초대 없는 주소를 연다
+    if(h&&!inAppName())history.replaceState(null,'',location.pathname+location.search);
+    if(inHomeApp)betaCookie('');
+  }catch(_){return false;}
+  return !!h&&!inHomeApp;
+}
+function inAppName(){
+  const u=navigator.userAgent;
+  return /KAKAOTALK/i.test(u)?'카카오톡':/Instagram/i.test(u)?'인스타그램':/Barcelona/i.test(u)?'스레드':/\bLine\//i.test(u)?'라인':/NAVER\(/i.test(u)?'네이버':/FBAN|FBAV|FB_IAB/i.test(u)?'페이스북':'';
 }
 const BETA_JOIN_HELP={bad:'초대 링크가 끝까지 복사되지 않았어요. 받은 메시지에서 링크를 통째로 복사해 주세요',blocked:'이 화면에서는 저장이 안 돼요','':'받은 초대 링크를 붙여넣어 주세요'};
 function betaToken(){try{return localStorage.getItem(BETA_KEY)||'';}catch{return '';}}
@@ -9676,7 +9732,7 @@ function betaDisplay(d){document.getElementById('beta-status').textContent='이�
 async function betaRefresh(){const e=document.getElementById('beta-status'),on=!!betaToken();document.getElementById('beta-leave').hidden=!on;document.getElementById('beta-feedback').hidden=!on;document.getElementById('beta-join').hidden=on;document.getElementById('beta-move').hidden=!on;if(!on){e.textContent='테스터는 받은 초대 링크를 붙여넣으면 AI를 쓸 수 있어요.';return;}try{betaDisplay(await betaRequest('status'));}catch(err){e.textContent=err.message;}}
 function betaAdminMessage(t){document.getElementById('beta-admin-status').textContent=t;}
 async function betaList(){try{
- const d=await betaRequest('list',{},true);betaAdminMessage('이번 달 전체 '+d.total.credits+' 크레딧 · '+d.total.calls+'회 · 오늘 '+d.today.calls+'회');
+ const d=await betaRequest('list',{},true);betaAdminMessage('이번 달 전체 '+d.total.credits+' 크레딧 · '+d.total.calls+'회 · 오늘 '+d.today.calls+'회'+(d.wonLimit?' · AI 비용 '+wonLabel(d.won,d.wonLimit):''));
  const list=document.getElementById('beta-testers');list.replaceChildren();
  for(const u of d.testers){
   const line=document.createElement('div');line.className='beta-tester';
@@ -9691,10 +9747,9 @@ async function betaList(){try{
  }
 }catch(e){betaAdminMessage(e.message);}}
 (function initBeta(){
- const m=location.hash.match(/^#beta=([a-f0-9]{64})$/);
- if(m){try{localStorage.setItem(BETA_KEY,m[1]);if(localStorage.getItem(BETA_KEY)===m[1])history.replaceState(null,'',location.pathname+location.search);}catch{}}
+ window.NoahInvited=betaArrive();betaCarry();
  const $=id=>document.getElementById(id);
- $('beta-refresh').onclick=betaRefresh;$('beta-leave').onclick=()=>{try{localStorage.removeItem(BETA_KEY);}catch{}betaRefresh();};
+ $('beta-refresh').onclick=betaRefresh;$('beta-leave').onclick=()=>{try{localStorage.removeItem(BETA_KEY);}catch{}betaCarry();betaRefresh();};
  const join=()=>{const r=betaJoin($('beta-join-link').value);if(r==='ok')$('beta-join-link').value='';showToast(r==='ok'?'이용권을 연결했어요':BETA_JOIN_HELP[r]);};
  $('beta-join-go').onclick=join;$('beta-join-link').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();join();}};
  $('beta-move-copy').onclick=async()=>{const link=location.origin+'/start/#beta='+betaToken();try{await navigator.clipboard.writeText(link);showToast('복사했어요. 홈 화면 앱의 설정 > AI 이용권에 붙여넣으세요');}catch{showToast('복사하지 못했어요. 받은 메시지에서 초대 링크를 복사해 주세요');}};
@@ -9705,8 +9760,9 @@ async function betaList(){try{
  $('beta-feedback-list').onclick=async()=>{const list=$('beta-feedback-reports'),b=$('beta-feedback-list'),key=$('beta-admin-key').value;b.disabled=true;list.replaceChildren();
    try{const r=await betaRequest('feedback-list',{},true);if(key!==$('beta-admin-key').value)return;for(const u of r.reports){const line=document.createElement('div');line.className='beta-tester';const body=document.createElement('div');body.className='beta-tester-info';const title=document.createElement('strong');title.textContent=({onboarding:'초대·시작',ai:'AI 학습',sync:'저장·동기화',mobile:'모바일',other:'기타'})[u.category]||'기타';const msg=document.createElement('p');msg.textContent=u.message;const meta=document.createElement('small');meta.textContent=new Date(u.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' · '+u.build;body.append(title,msg,meta);line.append(body);list.append(line);}if(!r.reports.length)list.textContent='접수된 의견이 없어요.';}catch(e){betaAdminMessage(e.message);}finally{b.disabled=false;}};
  $('beta-admin-key').addEventListener('input',()=>$('beta-feedback-reports').replaceChildren());
- $('beta-create').onclick=async()=>{const b=$('beta-create');b.disabled=true;try{const d=await betaRequest('create',{label:$('beta-name').value,credits:Number($('beta-credits').value),daily:Number($('beta-daily').value),days:Number($('beta-days').value)},true);$('beta-link').value=d.link;$('beta-link').hidden=false;$('beta-copy').hidden=false;await betaList();}catch(e){betaAdminMessage(e.message);}finally{b.disabled=false;}};
+ $('beta-create').onclick=async()=>{const b=$('beta-create');b.disabled=true;try{const d=await betaRequest('create',{label:$('beta-name').value,credits:Number($('beta-credits').value),daily:Number($('beta-daily').value),days:Number($('beta-days').value)},true);$('beta-link').value=d.link;$('beta-link').hidden=false;$('beta-copy').hidden=$('beta-copy-guide').hidden=false;await betaList();}catch(e){betaAdminMessage(e.message);}finally{b.disabled=false;}};
  $('beta-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('beta-link').value);showToast('초대 링크를 복사했어요');}catch{$('beta-link').select();}};
+ $('beta-copy-guide').onclick=async()=>{const text='노아노트 1차 테스터로 초대해요!\n\n1. 아래 링크를 눌러요\n2. 화면에 나오는 순서대로 홈 화면에 넣어요\n3. 홈 화면의 NOAH NOTE를 열고 책이나 필기를 찍어요\n\n한 사람만 쓰는 링크라 다른 사람에게 보내지 말아 주세요.\n'+$('beta-link').value;try{await navigator.clipboard.writeText(text);showToast('안내 문구와 초대 링크를 복사했어요');}catch{showToast('복사하지 못했어요. 초대 링크 복사를 눌러 주세요');}};
  if(betaToken())betaRefresh();
 })();
 function scanHeaders(){
@@ -9819,16 +9875,17 @@ function scanCounter(raw){
   return Number.isSafeInteger(used)&&(limit===null||Number.isSafeInteger(limit))?{used,limit}:null;
 }
 function scanCounterLabel(c){return c.used+(c.limit===null?'':'/'+c.limit)+'회';}
+const wonLabel=(used,limit)=>used.toLocaleString('ko-KR')+'원'+(limit?' / '+limit.toLocaleString('ko-KR')+'원':'');   // 한 달 AI 비용 (v20261226-A)
 function scanUsageUpdate(headers){
   const beta=headers.get('X-Beta-Credits');if(beta&&betaToken()){const e=document.getElementById('beta-status');if(e)e.textContent='이번 달 크레딧 '+beta;void betaRefresh();}
-  const day=headers.get('X-Scan-Day'),daily=scanCounter(headers.get('X-Scan-Usage')),month=scanCounter(headers.get('X-Scan-Month'));
+  const day=headers.get('X-Scan-Day'),daily=scanCounter(headers.get('X-Scan-Usage')),month=scanCounter(headers.get('X-Scan-Month')),won=scanCounter(headers.get('X-AI-Won'));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day||'')||!daily)return;
   const date=new Date(day+'T00:00:00Z');if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==day)return;
   if(day<scanUsageDay||(day===scanUsageDay&&daily.used<scanUsageMax))return;
   scanUsageDay=day;scanUsageMax=daily.used;
   const key=day.slice(0,7);if(key!==scanUsageMonth){scanUsageMonth=key;scanUsageMonthMax=0;scanUsageMonthLimit=null;}
   if(month&&month.used>=scanUsageMonthMax){scanUsageMonthMax=month.used;scanUsageMonthLimit=month.limit;}
-  const el=$id('scan-usage');if(el)el.textContent=day+' 기준 · 서버 전체 AI 사용량 '+scanCounterLabel(daily)+(month?' · 이번 달 '+scanCounterLabel({used:scanUsageMonthMax,limit:scanUsageMonthLimit}):'');
+  const el=$id('scan-usage');if(el)el.textContent=day+' 기준 · 서버 전체 AI 사용량 '+scanCounterLabel(daily)+(month?' · 이번 달 '+scanCounterLabel({used:scanUsageMonthMax,limit:scanUsageMonthLimit}):'')+(won?' · AI 비용 '+wonLabel(won.used,won.limit):'');
 }
 const AI_RESPONSE_LIMIT=2*1024*1024,AI_REQUEST_TIMEOUT=90000,AI_PREP_TIMEOUT=30000;
 function aiRequestError(kind){
@@ -11588,12 +11645,12 @@ function scanReview(list,memo){
   root.innerHTML=`<section class="audit-wrap">
     <div class="audit-tabs"><button type="button" class="ni-flag" aria-pressed="true" data-show="all"></button><button type="button" class="ni-flag" style="--f:var(--ni-y)" data-show="issue"></button><button type="button" class="ni-flag" style="--f:var(--ni-1)" data-show="dup"></button><button type="button" id="audit-more" aria-label="더 보기" aria-expanded="false">⋯</button></div>
     <div class="audit-top ni-paper" hidden>
-    <div class="audit-tools"><button type="button" class="ni-flag" data-pick="all" id="${memo?'ms-all':'scan-select-all'}">전체 선택</button><button type="button" class="ni-flag" data-pick="none" id="${memo?'ms-none':'scan-select-none'}">전체 해제</button><button type="button" class="ni-flag" data-pick="clean">중복 제외</button>${memo?'':'<button type="button" class="ni-flag" data-pick="wrong">오답만 선택</button>'}
+    <div class="audit-tools"><button type="button" class="ni-flag" data-pick="clean">중복 제외</button>${memo?'':'<button type="button" class="ni-flag" data-pick="wrong">오답만 선택</button>'}
     ${memo?'':'<button type="button" class="ni-flag" style="--f:var(--ni-g)" id="audit-draft">모두 임시 저장</button>'}<button type="button" class="ni-flag" style="--f:var(--ni-1)" id="scan-clear-results">결과 지우기</button></div>
     <label class="audit-default">빈 단원에 적용<input id="audit-cat" type="text" list="audit-cats" placeholder="기타" value="${escapeAttr(String(cats[0]||''))}"></label>
     <datalist id="audit-cats">${cats.map(c=>'<option value="'+escapeAttr(String(c))+'">').join('')}</datalist></div>
     ${rows}<p id="audit-empty" hidden>해당하는 항목이 없어요.</p>
-    <div class="ni-strip"><div><b id="audit-count" aria-live="polite"></b><small id="audit-hint"></small></div>
+    <div class="ni-strip"><div><label class="audit-all"><input type="checkbox" id="audit-all"><b>전체 선택</b></label><small id="audit-count" aria-live="polite"></small><small id="audit-hint"></small></div>
     <button type="button" class="ni-tape" id="${action}">저장</button></div></section>`;
   $id('audit-more').onclick=e=>{const box=root.querySelector('.audit-top');box.hidden=!box.hidden;e.currentTarget.setAttribute('aria-expanded',String(!box.hidden));};
   const nodes=[...root.querySelectorAll('article')],checks=nodes.map(el=>el.querySelector('.'+cls));
@@ -11630,13 +11687,15 @@ function scanReview(list,memo){
         [q.choices?[...'ABCD'].filter(k=>q.choices[k]).map(k=>k+'. '+q.choices[k]).join('   '):'',[q.part,q.answer?'정답 '+q.answer:''].filter(Boolean).join(' · '),q.explanation].filter(Boolean).join('\n');
       Voyage.highlight(el,q.uncertain);
     });
-    $id('audit-count').textContent=count+' / '+list.length+'개';
-    root.querySelector('[data-show=all]').textContent='전체 '+list.length;
+    $id('audit-count').textContent=list.length+'개 중 '+count+'개 골랐어요';
+    const shown=checks.filter((c,i)=>!nodes[i].hidden),on=shown.filter(c=>c.checked).length,all=$id('audit-all');
+    all.checked=!!on&&on===shown.length;all.indeterminate=!!on&&on<shown.length;all.disabled=!shown.length||busy;
+    root.querySelector('[data-show=all]').textContent='모두 보기 '+list.length;
     $id('audit-empty').hidden=!!visible;
     root.querySelector('[data-show=issue]').textContent='확인 필요 '+issues;
-    root.querySelector('[data-show=dup]').textContent='중복 '+dups;
+    root.querySelector('[data-show=dup]').textContent='중복만 '+dups;
     [['issue',issues],['dup',dups]].forEach(([k,n])=>{ root.querySelector('[data-show='+k+']').hidden = !n && view!==k; });
-    $id('audit-hint').textContent=!memo&&count>ready?'임시 저장 '+(count-ready)+'개 포함':'';   // 정답이나 보기가 빠진 문제는 임시 저장된다
+    $id('audit-hint').textContent=!memo&&count>ready?'임시 저장 '+(count-ready)+'개 포함':!count&&dups===list.length?'모두 공책에 있는 내용이에요':'';   // 정답이나 보기가 빠진 문제는 임시 저장된다
     button.disabled=!count||busy;
     if(!memo)$id('audit-draft').disabled=button.disabled;
   }
@@ -11645,6 +11704,7 @@ function scanReview(list,memo){
     draw();
   }
   read();pick('clean');
+  $id('audit-all').onchange=e=>{const on=e.target.checked;checks.forEach((c,i)=>{if(!nodes[i].hidden)c.checked=on;});draw();};   // 지금 보이는 것만 한꺼번에 고르거나 푼다 (v20261226-A)
   root.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>pick(b.dataset.pick));
   root.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{
     view=b.dataset.show;nodes.forEach(el=>el.openedForReview=false);
@@ -12626,6 +12686,7 @@ function renderSubjectList(){
   const sub = document.getElementById('picker-sub');
   const names = Object.keys(allSubjects).sort((a,b)=>a.localeCompare(b,'ko'));
   $id('subject-picker').dataset.empty=String(names.length===0);
+  window.NoahDoor?.(names.length===0&&!storageBlocked&&!loadFailed);
   const title=$id('subject-picker').querySelector('.picker-title');
   title.textContent=names.length?'어느 공책을 펼칠까요':'첫 공책을 만들어요';
   const createBtn=$id('na-create');
@@ -17828,6 +17889,67 @@ const Rescue=(()=>{
       document.getElementById('settings-empty').hidden=blocks.some(b=>!b.hidden);
     });
   }catch(e){ console.warn('settings accordion', e); }
+})();
+</script>
+
+<script>
+/* ---------- 초대받고 처음 연 화면 (v20261226-A) ---------- */
+(function(){
+  const $=id=>document.getElementById(id), door=$('nn-door'), android=/Android/i.test(navigator.userAgent), app=inAppName(), HIDE='noah-note-door';
+  const svg=d=>'<span class="nd-key" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg></span>';
+  const SHARE=svg('<path d="M12 15V3M8 6.5 12 3l4 3.5M7 10H5.5v10.5h13V10H17"/>'), PLUS=svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>');
+  const DOTS=svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'), LINES=svg('<path d="M4 7h16M4 12h16M4 17h10"/>'), DOTSV=svg('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>'), ICON='<span class="nd-key" aria-hidden="true" style="border:0"><img src="/icon-192.png" alt=""></span>';
+  const keep=t=>t.replace(/‘[^’]+’[가-힣]*/g,'<span class="nd-q">$&</span>');   // 따옴표만 줄 끝에 혼자 남지 않게
+  const step=(t,sub,key)=>'<li><span>'+keep(t)+(sub?'<small>'+keep(sub)+'</small>':'')+'</span>'+(key||'')+'</li>';
+  const link=()=>location.origin+'/start/#beta='+betaToken();
+  let shown=false, timer=0;
+  function close(){ clearInterval(timer); door.hidden=true; door.replaceChildren(); $('subject-picker').inert=false; $('na-create')?.focus({preventScroll:true}); }
+  function show(html,later){
+    door.innerHTML='<div class="nd-in">'+html+'<div class="nd-foot">'+later+'</div></div>'; door.hidden=false; $('subject-picker').inert=true; door.scrollTop=0;
+    const t=door.querySelector('h2'); t.tabIndex=-1; t.style.outline='none'; t.focus({preventScroll:true});
+    $('nd-later').onclick=()=>{ try{ localStorage.setItem(HIDE,'1'); }catch(_){} close(); };
+  }
+  function copyButton(){ $('nd-copy').onclick=async()=>{ try{ await navigator.clipboard.writeText(link()); showToast('복사했어요. '+(android?'크롬':'사파리')+' 주소창에 붙여넣으세요'); }catch(_){ showToast('복사하지 못했어요. 받은 메시지의 링크를 길게 눌러 복사해 주세요'); } }; }
+  function outside(){   // 인스타·카톡 같은 앱 안의 브라우저
+    const to=android?'크롬':'사파리', u=link();
+    const go=app==='카카오톡'?'kakaotalk://web/openExternal?url='+encodeURIComponent(u):app==='라인'?u.replace('/start/#','/start/?openExternalBrowser=1#'):android?'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end':'';
+    show('<h2 id="nd-title">'+to+'에서 열어 주세요</h2><p>'+app+' 안에서는 앱을 넣을 수 없고, 만든 공책이 사라질 수 있어요.</p>'
+      +(go?'<div class="nd-go"><button type="button" class="ni-tape" id="nd-out">'+to+'로 열기</button></div>':'')
+      +'<ol class="nd-steps ni-paper">'+step((go?'안 열리면 ':'')+'화면 위쪽의 점 세 개를 눌러요','',android?DOTSV:DOTS)+step('‘외부 브라우저에서 열기’를 눌러요','메뉴 이름은 조금 다를 수 있어요')+'</ol>',
+      '<button type="button" id="nd-copy">초대 링크 복사하기</button><button type="button" id="nd-later">여기서 먼저 둘러보기</button>');
+    if(go) $('nd-out').onclick=()=>{ location.href=go; };
+    copyButton();
+  }
+  function apple(){
+    const ua=navigator.userAgent, chrome=/CriOS|EdgiOS|FxiOS/.test(ua), v=+(ua.match(/Version\/(\d+)/)?.[1]||0), pad=!/iPhone|iPod/.test(ua);
+    show('<h2 id="nd-title">홈 화면에 넣고 시작해요</h2><p>앱처럼 열리고 공부 알림도 받을 수 있어요. AI 이용권도 함께 옮겨 가요.</p><ol class="nd-steps ni-paper">'
+      +(chrome||pad?step('주소창 옆의 공유 버튼을 눌러요','',SHARE):v>=26?step('주소창 왼쪽의 줄 모양을 눌러요','오른쪽에 점 세 개가 있으면 그걸 눌러요','<span class="nd-two">'+LINES+DOTS+'</span>')+step('메뉴에서 ‘공유’를 눌러요','',SHARE):step('화면 아래의 공유 버튼을 눌러요','',SHARE))
+      +(v>=26&&!chrome&&!pad?step('‘더 보기’를 누르고 맨 아래의 ‘홈 화면에 추가’를 눌러요','',PLUS):step('‘홈 화면에 추가’를 눌러요','안 보이면 ‘더 보기’를 누르거나 목록을 내려요',PLUS))
+      +step('오른쪽 위의 ‘추가’를 눌러요')+step('홈 화면에서 NOAH NOTE를 열어요','공책은 거기서 만들어요',ICON)+'</ol>',
+      '<button type="button" id="nd-later">나중에 넣고 먼저 둘러보기</button>');
+  }
+  function droid(){
+    show('<h2 id="nd-title">홈 화면에 넣고 시작해요</h2><p>앱처럼 열리고 공부 알림도 받을 수 있어요.</p><div class="nd-go"><button type="button" class="ni-tape" id="nd-install" hidden>앱으로 넣기</button></div><ol class="nd-steps ni-paper" id="nd-hand">'
+      +step('브라우저의 메뉴를 눌러요','',DOTSV)+step('‘홈 화면에 추가’나 ‘앱 설치’를 눌러요','',PLUS)+step('홈 화면에서 NOAH NOTE를 열어요','',ICON)+'</ol>','<button type="button" id="nd-later">나중에 넣고 먼저 둘러보기</button>');
+    // 크롬이 설치할 준비가 되면(조금 늦게 온다) 순서 대신 버튼 하나만 보인다
+    const ready=()=>{ if(!window.NoahInstall||door.hidden) return; clearInterval(timer); $('nd-install').hidden=false; $('nd-hand').hidden=true; };
+    timer=setInterval(ready,300); ready();
+    $('nd-install').onclick=async()=>{ const d=window.NoahInstall?.(); if(!d){ $('nd-install').hidden=true; $('nd-hand').hidden=false; return; } d.prompt(); let c; try{ c=await d.userChoice; }catch(_){} if(c?.outcome==='accepted'){ close(); showToast('홈 화면의 NOAH NOTE로도 열 수 있어요'); } else { $('nd-install').hidden=true; $('nd-hand').hidden=false; } };
+  }
+  window.NoahDoor=empty=>{
+    // 홈 화면 앱에 이용권이 안 따라왔을 때만 붙여넣는 자리를 보인다
+    const row=$('na-invite'); if(row.nextElementSibling!==$('rescue')) $('rescue').before(row);
+    row.hidden=!(empty&&inHomeApp&&!betaToken()&&!scanCode());
+    if(shown||!empty||!window.NoahInvited||inHomeApp) return;
+    shown=true;
+    if(app) return outside();
+    try{ if(localStorage.getItem(HIDE)==='1') return; }catch(_){}
+    if(appleMobile) apple(); else if(android) droid();
+  };
+  const join=v=>{ const r=betaJoin(v); if(r==='ok') showToast('이용권을 연결했어요. AI를 쓸 수 있어요'); return r; };
+  $('na-invite-go').onclick=async()=>{ let v=''; try{ v=await navigator.clipboard.readText(); }catch(_){} if(v&&join(v)==='ok') return; const box=document.querySelector('#na-invite .code-hint'); box.hidden=false; $('na-invite-go').hidden=true; $('na-invite-link').focus(); };
+  const ok=()=>{ const r=join($('na-invite-link').value); if(r!=='ok') showToast(BETA_JOIN_HELP[r]); };
+  $('na-invite-ok').onclick=ok; $('na-invite-link').onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); ok(); } };
 })();
 </script>
 

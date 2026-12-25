@@ -732,6 +732,7 @@ try:
             page.goto(base+'/#beta='+'a'*64)
             page.wait_for_function('dataReady===true')
             if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+            page.locator('#nd-later').click()   # 인스타 안에서는 사파리로 가라는 안내가 먼저 뜬다 (v20261226-A)
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==('a'*64)
             assert page.locator('#rescue').evaluate('(e)=>!e.open')
             assert page.locator('#nn-tools-picker').is_hidden()
