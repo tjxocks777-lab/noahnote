@@ -234,7 +234,17 @@ html[data-theme=dark] .nf-pg.kp>p,html[data-theme=dark] .nf-pg.kp.card{backgroun
 #nf-room .nf-cover button{display:grid;place-items:center;min-width:0;height:44px;padding:0;border:0;background:none;box-shadow:none}
 .nf-cover i{width:32px;height:32px;border-radius:50%;background:var(--sw);box-shadow:inset 0 0 0 1px #0002}.nf-cover [aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:3px}
 #nf-room .nf-link{width:100%;min-height:48px;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-size:15px;font-weight:600}
-#nf-room #pf-size{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#nf-room #pf-size button{min-height:46px;margin:0;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);color:var(--ink);font-size:14px;white-space:nowrap}#nf-room #pf-size button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}
+#nf-room #pf-size,#nf-room #pf-font{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}#nf-room #pf-font{grid-template-columns:1fr 1fr}#nf-room :is(#pf-size,#pf-font) button{min-height:46px;margin:0;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);color:var(--ink);font-size:14px;white-space:nowrap}#nf-room :is(#pf-size,#pf-font) button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}
+/* 화면 꾸미기에서 옮겨 온 것 (v20261226-C) */
+.nf-sec{display:flex;align-items:center;gap:8px;margin:34px 0 -8px;padding-bottom:9px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4;color:var(--ink-soft)}.nf-sec:first-child{margin-top:16px}
+.nf-sec b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+#nf-room .pf-name-row{display:flex;flex-wrap:nowrap;gap:8px;margin:0}
+#nf-room .pf-name-row input{flex:1;min-width:0;min-height:48px;padding:8px 13px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);color:var(--ink);font-size:16px;box-shadow:none}
+#nf-room .pf-name-row button{flex:none;min-width:68px;min-height:48px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-size:15px;font-weight:600}
+#nf-room #pf-font button{font:500 18px/1.3 'Noto Sans KR',sans-serif}#nf-room #pf-font [data-v=serif]{font-family:'Noto Serif KR','Noto Sans KR',serif}
+.nf-start{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 20px 24px;font-family:'Noto Sans KR',sans-serif;text-align:center}html[data-font=serif] .nf-start{font-family:'Noto Serif KR','Noto Sans KR',serif}
+/* 첫 화면은 다이어리 색을 입지 않는다 */html[data-kind]:not([data-theme]) .nf-start{background:#fff;color:#222}
+.nf-start .nf-bk{width:150px;margin-bottom:36px}.nf-start b{max-width:100%;overflow-wrap:anywhere;font:500 32px/1.25 Georgia,serif;letter-spacing:.08em}.nf-start>span:last-child{margin-top:22px;font-size:15px;color:var(--ink-soft)}
 .nf-note{margin:22px 0 0;font-size:13px;line-height:1.6;color:var(--ink-soft)}
 @media(max-height:640px){.nf-scr{zoom:.36}.nf-show{padding-bottom:12px}}
 /* 설정의 들어가는 단추 */

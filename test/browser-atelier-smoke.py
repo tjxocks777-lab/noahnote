@@ -624,7 +624,28 @@ try:
                 assert page.locator('.nf-pick').evaluate("(el)=>[...el.children].every(b=>[...b.children].every(c=>c.scrollWidth<=b.clientWidth))"), key
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             # 색 테마 · 표지 색 · 글씨 크기도 이 화면 한곳에서 바뀐다.
-            assert page.locator('#look-block #pf-theme, #look-block #pf-size').count()==0
+            assert page.locator('#look-block, #look-parts').count()==0
+            # 화면 꾸미기도 이 화면에 합쳤다 (v20261226-C): 앱 이름은 적는 대로 미리 보이고, 테마를 눌러도 적던 이름이 남고, 이미 고른 설정은 그대로 쓴다.
+            page.locator('#pf-name').fill('나의 공부방')
+            assert page.locator('#nf-app').inner_text()=='나의 공부방'
+            page.locator('#nf-room #pf-font [data-v=serif]').click()
+            assert page.evaluate("document.documentElement.dataset.font")=='serif'
+            assert page.locator('#pf-name').input_value()=='나의 공부방'
+            page.locator('#pf-name-save').click()
+            assert page.locator('#nf-room #toast').inner_text()=='앱 이름을 바꿨어요'
+            assert page.evaluate("[prefsGet().name,document.title]")==['나의 공부방','나의 공부방']
+            page.locator('#pf-name').fill('')
+            page.locator('#pf-name').press('Enter')
+            assert page.evaluate("document.title")=='NOAH NOTE'
+            page.locator('#nf-room #pf-font [data-v=sans]').click()
+            assert page.evaluate("document.documentElement.dataset.font===undefined")
+            page.locator('#pf-subj').fill('TEST2')
+            page.locator('#pf-subj').press('Enter')
+            page.wait_for_function("currentSubject==='TEST2'&&document.getElementById('nf-now').textContent===(JSON.parse(localStorage.getItem('noah-atelier-v7-appearance')).TEST2?.name||'TEST2')")
+            assert page.evaluate('JSON.stringify(data.questions)')==snapshot
+            page.locator('#pf-subj').fill('TEST')
+            page.locator('#pf-subj-save').click()
+            page.wait_for_function("currentSubject==='TEST'&&!!JSON.parse(localStorage.getItem('noah-atelier-v7-appearance')).TEST")
             page.locator('#nf-room #pf-theme [data-v=cream]').click()
             assert page.evaluate("document.documentElement.dataset.theme")=='cream'
             page.locator('#nf-room #pf-theme [data-v=default]').click()
@@ -657,6 +678,8 @@ try:
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             page.locator('[data-nf-close]').click()
             page.locator('#settings-search').fill('속지 글꼴')
+            assert page.locator('.na-appearance').is_visible() and page.locator('#settings-empty').is_hidden()
+            page.locator('#settings-search').fill('화면 꾸미기')
             assert page.locator('.na-appearance').is_visible() and page.locator('#settings-empty').is_hidden()
             page.locator('#settings-search').fill('복습 주기')
             assert page.locator('.na-appearance').is_hidden()
