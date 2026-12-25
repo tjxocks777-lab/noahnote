@@ -58,7 +58,12 @@ async function dropPic(name){pics.delete(name);try{await tx('readwrite',s=>s.del
 async function movePic(a,b){const src=pics.get(a);if(src){await putPic(b,src);await dropPic(a)}}
 const ready=(async()=>{try{const d=await db();await new Promise((ok,no)=>{const r=d.transaction('pic').objectStore('pic').openCursor();r.onsuccess=()=>{const c=r.result;if(!c)return ok();if(!pics.has(c.key))pics.set(c.key,c.value);c.continue()};r.onerror=()=>no(r.error)})}catch{}})();
 /* noah-atelier.js 가 부르는 곳 */
-const cover=(v,subject)=>book({c:v.custom,name:v.name||subject,src:urlOf(pics.get(subject))});
+const cover=(v,subject)=>book({c:v.custom,name:v.name||subject,src:urlOf(srcOf(v,subject))});
+/* 크레파스 다이어리 (v20261225-AE): 준비해 둔 그림을 이름으로 부른다. 그림을 따로 저장하지 않아서 직접 꾸민 표지는 그대로 남는다. */
+let crays=[];
+const srcOf=(v,subject)=>v.cray?crays.find(a=>a.name===v.cray)?.src:pics.get(subject);
+const crayArt=async()=>{const l=await loadArt();return crays=Array.isArray(l)?l.filter(a=>a.cray):[]};
+const asCray=(v,name)=>({...v,cray:name,custom:{mode:'full',x:50,y:50,s:74,p:'',c:CREAM,a:crays.find(a=>a.name===name)?.a||SPINES[0][2],font:'clean',kind:'p',art:name,cray:1}});
 function paint(shell,v,subject){
   const c=v?.custom,btn=document.getElementById('switch-subject-btn');btn?.querySelector('.nc-mark')?.remove();
   suitFonts(v?.interior);const suit=document.documentElement;if(v&&(SUITS[v.interior]||v.interior==='batang'))suit.dataset.nf='';else delete suit.dataset.nf;
@@ -70,7 +75,7 @@ function paint(shell,v,subject){
   // 탭이 네 개로 줄어도 옅은 색에서 진한 색까지 이어지게 고르게 나눈다
   const n=document.querySelectorAll('#na-tabs button').length||7;tones(t.hue,Math.max(2,n)).forEach((x,i)=>{shell.style.setProperty('--nc-t'+(i+1),x);shell.style.setProperty('--nc-i'+(i+1),onc(x))});
   shell.style.setProperty('--nc-line',mix(t.hue,'#ffffff',.35));
-  const src=urlOf(pics.get(subject));
+  const src=urlOf(srcOf(v,subject));
   if(c.cray){shell.dataset.ncCray='1';shell.style.setProperty('--nc-soft',mix(c.a,'#ffffff',.76));shell.style.setProperty('--nc-a',c.a);shell.style.setProperty('--nc-ink',onc(c.a));const pic=src?'url("'+src+'")':'none';if(shell.style.getPropertyValue('--nc-pic')!==pic)shell.style.setProperty('--nc-pic',pic)}
   if(src&&btn){const i=document.createElement('img');i.alt='';i.className='nc-mark '+(c.kind==='s'?'nc-st':'nc-ph');i.src=src;btn.prepend(i)}
 }
@@ -183,5 +188,5 @@ function entry(host,v,name,start,plain){host.classList.toggle('nc-has',!!v.custo
   const s=document.createElement('button');s.type='button';s.className='nc-start';s.innerHTML='<b>'+(v.custom?'꾸민 표지 고치기':'그림으로 꾸미기')+'</b>';s.addEventListener('click',start);b.append(s);
   if(v.custom){const p=document.createElement('button');p.type='button';p.className='nc-plain';p.textContent='기본 표지로';p.addEventListener('click',plain);b.append(p)}
   host.querySelector('.na-dialog-head').after(b)}
-window.NoahCover={clean,cover,paint,open,entry,ready,movePic,dropPic,theme,cutout};
+window.NoahCover={clean,cover,paint,open,entry,ready,movePic,dropPic,theme,cutout,crayArt,asCray,crays:()=>crays};
 })();
