@@ -2577,6 +2577,7 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
 .nd-steps li::before{content:counter(nd);font:700 19px/1 var(--font-body);color:#b4552f;text-align:center}html[data-theme=dark] .nd-steps li::before{color:#eeb08e}
 .nd-steps small{display:block;margin-top:2px;font:400 13.5px/1.5 var(--font-body);color:var(--ink-soft)}
 .nd-key{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}.nd-key svg{width:22px;height:22px}.nd-key img{width:44px;height:44px;border-radius:11px}
+.nd-q{white-space:nowrap}.nd-two{display:flex;gap:6px}.nd-two .nd-key{width:36px}
 .nd-go{display:flex;justify-content:center;margin-top:30px}
 .nd-foot{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:auto;padding-top:26px}
 .nd-foot button,#na-invite-go{min-height:44px;padding:0 12px;border:0;background:none;color:var(--ink-soft);font:600 15px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
@@ -17896,8 +17897,9 @@ const Rescue=(()=>{
   const $=id=>document.getElementById(id), door=$('nn-door'), android=/Android/i.test(navigator.userAgent), app=inAppName(), HIDE='noah-note-door';
   const svg=d=>'<span class="nd-key" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg></span>';
   const SHARE=svg('<path d="M12 15V3M8 6.5 12 3l4 3.5M7 10H5.5v10.5h13V10H17"/>'), PLUS=svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>');
-  const DOTS=svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'), DOTSV=svg('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>'), ICON='<span class="nd-key" aria-hidden="true" style="border:0"><img src="/icon-192.png" alt=""></span>';
-  const step=(t,sub,key)=>'<li><span>'+t+(sub?'<small>'+sub+'</small>':'')+'</span>'+(key||'')+'</li>';
+  const DOTS=svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'), LINES=svg('<path d="M4 7h16M4 12h16M4 17h10"/>'), DOTSV=svg('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>'), ICON='<span class="nd-key" aria-hidden="true" style="border:0"><img src="/icon-192.png" alt=""></span>';
+  const keep=t=>t.replace(/‘[^’]+’[가-힣]*/g,'<span class="nd-q">$&</span>');   // 따옴표만 줄 끝에 혼자 남지 않게
+  const step=(t,sub,key)=>'<li><span>'+keep(t)+(sub?'<small>'+keep(sub)+'</small>':'')+'</span>'+(key||'')+'</li>';
   const link=()=>location.origin+'/start/#beta='+betaToken();
   let shown=false, timer=0;
   function close(){ clearInterval(timer); door.hidden=true; door.replaceChildren(); $('subject-picker').inert=false; $('na-create')?.focus({preventScroll:true}); }
@@ -17920,8 +17922,9 @@ const Rescue=(()=>{
   function apple(){
     const ua=navigator.userAgent, chrome=/CriOS|EdgiOS|FxiOS/.test(ua), v=+(ua.match(/Version\/(\d+)/)?.[1]||0), pad=!/iPhone|iPod/.test(ua);
     show('<h2 id="nd-title">홈 화면에 넣고 시작해요</h2><p>앱처럼 열리고 공부 알림도 받을 수 있어요. AI 이용권도 함께 옮겨 가요.</p><ol class="nd-steps ni-paper">'
-      +(chrome||pad?step('주소창 옆의 공유 버튼을 눌러요','',SHARE):v>=26?step('주소창 옆의 점 세 개를 누르고 ‘공유’를 눌러요','공유 버튼이 바로 보이면 그걸 눌러요',DOTS):step('화면 아래의 공유 버튼을 눌러요','',SHARE))
-      +step('‘홈 화면에 추가’를 눌러요','안 보이면 목록을 아래로 내려요',PLUS)+step('오른쪽 위의 ‘추가’를 눌러요')+step('홈 화면에서 NOAH NOTE를 열어요','공책은 거기서 만들어요',ICON)+'</ol>',
+      +(chrome||pad?step('주소창 옆의 공유 버튼을 눌러요','',SHARE):v>=26?step('주소창 왼쪽의 줄 모양을 눌러요','오른쪽에 점 세 개가 있으면 그걸 눌러요','<span class="nd-two">'+LINES+DOTS+'</span>')+step('메뉴에서 ‘공유’를 눌러요','',SHARE):step('화면 아래의 공유 버튼을 눌러요','',SHARE))
+      +(v>=26&&!chrome&&!pad?step('‘더 보기’를 누르고 맨 아래의 ‘홈 화면에 추가’를 눌러요','',PLUS):step('‘홈 화면에 추가’를 눌러요','안 보이면 ‘더 보기’를 누르거나 목록을 내려요',PLUS))
+      +step('오른쪽 위의 ‘추가’를 눌러요')+step('홈 화면에서 NOAH NOTE를 열어요','공책은 거기서 만들어요',ICON)+'</ol>',
       '<button type="button" id="nd-later">나중에 넣고 먼저 둘러보기</button>');
   }
   function droid(){
