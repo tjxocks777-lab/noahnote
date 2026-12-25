@@ -91,3 +91,16 @@ test('the review banner counts down to the exam only when there is one ahead',()
  assert.equal(messageFor({due:20,day:'2026-12-25',exam:'2026-12-01'}).title,'오늘 복습 20개 남았어요');
  assert.equal(messageFor({due:null}).title,'오늘 복습, 잊지 않으셨죠?');assert.equal(messageFor({due:1}).url,'./?quick=review');
 });
+
+test('공부 소리 세 가지는 길이가 맞고 이음매에서 튀지 않는다', async () => {
+  const src = readFileSync(new URL('../noah-atelier.js', import.meta.url), 'utf8');
+  const make = new Function(src.slice(src.indexOf('function rainWav'), src.indexOf('/* 재생 화면에 넣는 시계 그림')) + ';return rainWav')();
+  for (const [kind, secs] of [['rain', 20], ['library', 60], ['white', 20]]) {
+    const b = Buffer.from(await make(kind).arrayBuffer()), n = (b.length - 44) / 2, at = i => b.readInt16LE(44 + i * 2) / 32768;
+    assert.equal(n, secs * 22050, kind);
+    let sum = 0, jump = 0, peak = 0;
+    for (let i = 0; i < n; i++) { sum += at(i) ** 2; peak = Math.max(peak, Math.abs(at(i))); if (i) jump = Math.max(jump, Math.abs(at(i) - at(i - 1))); }
+    assert.ok(Math.sqrt(sum / n) > .01 && peak < .79, kind + ' 크기');
+    assert.ok(Math.abs(at(0) - at(n - 1)) <= jump, kind + ' 이음매');
+  }
+});
