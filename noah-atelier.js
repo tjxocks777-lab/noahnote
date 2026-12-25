@@ -480,7 +480,7 @@ function weekPaper(v){
  const open=weekOpen?.week===first?weekOpen.day:ds.includes(today)?today:'',fresh=weekDrawn!==book+first;weekDrawn=book+first;
  const days=ds.map(d=>{const items=weekItems(d,map),plain=[...linkedEvents(d),...effectiveEvents(d).filter(e=>!e.routineId&&!items.some(x=>x.title===e.title))];return {d,items,plain,sum:stats(d).minutes};});
  const total=Math.round(days.reduce((n,x)=>n+x.sum,0)),aim=ds.reduce((n,d)=>n+Math.max(0,Number(record('day',d).minutes)||0),0);
- const used=days.some(x=>x.items.length),ended=ds[6]<today,thisWeek=ds.includes(today);
+ const ended=ds[6]<today,thisWeek=ds.includes(today);
  /* 가장 긴 날이 줄 끝에 닿게 맞추고, 짧은 주에도 세 시간을 한 줄로 잡아 조금 한 날이 길어 보이지 않게 한다.
     여섯 시간이 넘는 날은 그 줄만 좁혀 담아서 다른 날의 이름이 사라지지 않게 한다 */
  const wide=x=>Math.max(x.plan,x.real,18),long=x=>x.items.reduce((n,y)=>n+wide(y),0),scale=Math.min(360,Math.max(190,...days.map(long)));
@@ -490,14 +490,14 @@ function weekPaper(v){
   (writing?'<form class="sd-add" data-form="task"><input aria-label="목표 추가" name="title" maxlength="180" placeholder="목표" required enterkeyhint="done"><button type="submit" aria-label="목표 추가">+</button></form><p class="dw-sub">날짜가 있는 일정</p>'+eventRows(v)+'<form class="sd-add sd-add-event" data-form="event"><input name="when" type="date" aria-label="날짜" value="'+(ds.includes(today)?today:first)+'" min="'+first+'" max="'+ds[6]+'" required><input name="title" aria-label="일정 내용" placeholder="일정" maxlength="120" required enterkeyhint="done"><button type="submit" aria-label="일정 추가">+</button></form>':'')+'</section>';
  /* 요일과 시간 칸을 뺀 형광펜 자리의 너비. 이름이 들어갈지 이걸로 잰다 */
  const room=Math.max(120,(host.clientWidth||330)-92);
- const line=(x,i)=>x.items.map((y,j)=>{const w=wide(y),full=Math.max(scale,long(x)),label=weekLabel(y.title,Math.floor((w/full*room-11)/15.2));return '<span class="dw-s" style="--pen:'+y.pen+';width:'+(w/full*100).toFixed(2)+'%">'+(y.real?'<i style="width:'+(y.real/w*100).toFixed(1)+'%;animation-delay:'+(i*90+j*130)+'ms"></i>':'')+(label?'<b>'+E(label)+'</b>':'')+'</span>';}).join('');
+ const line=(x,i)=>{const all=long(x),full=Math.max(scale,all);return '<span class="dw-b" style="width:'+(all/full*100).toFixed(2)+'%">'+x.items.map((y,j)=>{const w=wide(y),label=weekLabel(y.title,Math.floor((w/full*room-11)/15.2));return '<span class="dw-s'+(x.items[j-1]?.pen===y.pen?' same':'')+'" style="--pen:'+y.pen+';width:'+(w/all*100).toFixed(2)+'%">'+(y.real?'<i style="width:'+(y.real/w*100).toFixed(1)+'%;animation-delay:'+(i*90+j*130)+'ms"></i>':'')+(label?'<b>'+E(label)+'</b>':'')+'</span>';}).join('')+'</span>';};
  const row=(x,i)=>{
   const {d,items,plain,sum}=x,on=d===open,past=d<today,now=d===today,n=new Date().getHours()*60+new Date().getMinutes();
   /* 오늘은 지금 할 것 하나에만 시작 단추를 단다 */
   const left=now?items.filter(y=>y.id&&!y.done):[],go=left.find(y=>y.start<=n&&n<y.end)||left.find(y=>y.start>n)||left[0];
   const say='<span class="dw-d">'+dayNames[i]+'<small'+(plain.length?' class="has"':'')+'>'+date(d).getDate()+'</small></span>';
   const told=(date(d).getMonth()+1)+'월 '+date(d).getDate()+'일 '+dayNames[i]+'요일, '+(sum?'공부 '+spanText(Math.round(sum)):'공부 기록 없음')+(items.length?', 할 일 '+items.map(y=>goalText(y.title)).join(', '):'')+(plain.length?', 일정 '+plain.map(y=>y.title).join(', '):'');
-  return '<div class="dw-day'+(now?' now':'')+'"><button type="button" class="dw-row" data-sd="week-day" data-date="'+d+'" aria-expanded="'+on+'" aria-controls="dw-'+d+'" aria-label="'+E(told)+'">'+say+'<span class="dw-l">'+(items.length?line(x,i):plain.length?'<em>'+E(plain[0].title)+'</em>':past&&used?'<em>쉬었어요</em>':'')+'</span><span class="dw-t">'+(sum?Math.floor(Math.round(sum)/60)+':'+String(Math.round(sum)%60).padStart(2,'0'):'')+'</span></button>'+
+  return '<div class="dw-day'+(now?' now':'')+'"><button type="button" class="dw-row" data-sd="week-day" data-date="'+d+'" aria-expanded="'+on+'" aria-controls="dw-'+d+'" aria-label="'+E(told)+'">'+say+'<span class="dw-l">'+(items.length?line(x,i):plain.length?'<em>'+E(plain[0].title)+'</em>':'')+'</span><span class="dw-t">'+(sum?Math.floor(Math.round(sum)/60)+':'+String(Math.round(sum)%60).padStart(2,'0'):'')+'</span></button>'+
    '<div class="dw-in" id="dw-'+d+'"'+(on?'':' hidden')+'>'+plain.map(y=>'<div class="dw-i"><span>'+E(y.title)+'</span><time>'+E(y.time||'일정')+'</time></div>').join('')+
    items.map(y=>'<div class="dw-i"><span'+(y.done?' class="done" style="--pen:'+y.pen+'"':'')+'>'+E(goalText(y.title))+'</span>'+(y===go?dpBtn('planner-timer',y.real?'이어서 하기':'시작하기','play','main','data-id="'+E(y.id)+'"'):'<time>'+(y.real?spanText(y.real):y.done?'다 했어요':Number.isFinite(y.start)?clock(y.start)+(past?'':' 예정'):y.plan?spanText(y.plan):'')+'</time>')+'</div>').join('')+
    '<div class="dw-more">'+btn('date',(now?'오늘':'이날')+' 일지 열기','dp-btn','data-date="'+d+'"')+'</div></div></div>';

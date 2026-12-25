@@ -1951,13 +1951,16 @@ html #app-shell .panel.active:has(#study-diary .dp-top){background-image:none!im
 #study-diary button.dw-row{display:flex;align-items:center;width:100%;min-height:64px;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none;color:var(--dp-ink);text-align:left;cursor:pointer}
 #study-diary button.dw-row:focus-visible{outline:2px solid var(--dp-ink);outline-offset:-2px}
 #study-diary .dw-d{flex:0 0 42px;font:400 31px/1 var(--dp-title);-webkit-text-stroke:0!important}
-#study-diary .dw-d small{display:block;width:max-content;font:400 16px/1.1 var(--dp-text);color:var(--dp-soft)}
+#study-diary .dw-d small{display:block;width:max-content;font:400 17px/1.1 var(--dp-text);-webkit-text-stroke:.7px currentColor!important;color:var(--dp-ink)}
 #study-diary .dw-d small.has{position:relative}
-#study-diary .dw-d small.has:after{content:'';position:absolute;top:4px;right:-12px;width:9px;height:9px;background:var(--dp-deep);clip-path:polygon(2px 0,100% 1px,calc(100% - 2px) 100%,0 calc(100% - 1px))}
-#study-diary .now .dw-d small{color:var(--dp-ink)}
+#study-diary .dw-d small.has:after{content:'';position:absolute;top:5px;right:-12px;width:9px;height:9px;background:var(--dp-deep);clip-path:polygon(2px 0,100% 1px,calc(100% - 2px) 100%,0 calc(100% - 1px))}
+#study-diary .now .dw-d small{margin-left:-4px;padding:0 4px;background:linear-gradient(97deg,transparent 2px,var(--dp-gold) 3px calc(100% - 3px),transparent calc(100% - 2px))}
 #study-diary .dw-l{flex:1 1 0;display:flex;align-items:center;min-width:0;height:36px}
 #study-diary .dw-l em{overflow:hidden;text-overflow:ellipsis;font-style:normal;font-size:16px;color:var(--dp-soft);white-space:nowrap}
-#study-diary .dw-s{position:relative;flex:0 1 auto;height:36px;min-width:0;border-right:2px solid transparent;background:var(--dp-plan) padding-box;clip-path:polygon(3px 3%,40% 6%,72% 0,calc(100% - 2px) 4%,calc(100% - 5px) 97%,58% 94%,24% 100%,0 96%)}
+/* 하루는 자로 그은 듯 곧은 한 줄이다. 조각은 틈 없이 잇고, 같은 색이 나란할 때만 가는 금을 둔다 */
+#study-diary .dw-b{display:flex;flex:none;height:36px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+#study-diary .dw-s{position:relative;flex:0 1 auto;height:36px;min-width:0;background:var(--dp-plan)}
+#study-diary .dw-s.same:after{content:'';position:absolute;inset:0 auto 0 0;width:1.5px;background:var(--dp-base)}
 #study-diary .dw-s i{position:absolute;left:0;top:0;bottom:0;background:var(--dp-deep)}
 #study-diary .dw-s b{position:absolute;left:8px;top:0;font-weight:400;font-size:16px;line-height:36px;white-space:nowrap}
 #study-diary .dw-t{flex:0 0 40px;font-size:16px;text-align:right}
