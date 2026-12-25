@@ -146,7 +146,7 @@ function oldJournal(){const entry=data.journal?.[selected],has=jrHas(entry);if(!
    비어 있으면 물음 하나, 공부 중이면 지금 할 것 하나와 10분 표, 다 끝내면 한마디.
    화면만 새로 그린다. 할 일·일정·기록은 전과 같은 자리(studyDiary · arkFocus · journal)에서 읽고 쓴다. */
 /* 과목마다 형광펜 한 자루 (v20261224-Q) */
-const pens=['#ffb8a9','#a5dfbb','#a9cffa','#ffdf85','#cbbcf4','#9ddedb','#f8b6d0','#ffcd94'];
+const pens=['#f4c0d3','#f8dd90','#b2ccf1','#fbcfaa','#ccbef0','#a9dce0','#e9bfe6','#dcd3c3'];
 /* 플래너 버튼 (v20261224-S): 형광펜 자국 위에 작은 그림과 말. 주된 버튼은 'main'. */
 const dpIcons={play:'<path d="M7 4.5v15l12-7.5z"/>',check:'<path d="m4.5 12.5 5 5 10-11"/>',pen:'<path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19zM14 6.500l3.500 3.500"/>',plan:'<path d="M4 6h10M4 12h7M4 18h5M18.500 9v9m-4.500-4.500h9"/>',photo:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>',later:'<path d="M12 7v5l3.500 2M4.500 12a7.500 7.500 0 1 0 2.500-5.600M4 4v4h4"/>',back:'<path d="m14.500 5-7 7 7 7"/>',share:'<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11H5v9h14v-9h-1"/>',trash:'<path d="M4.500 7h15M9.500 7V4h5v3M6.500 7l1 13h9l1-13M10.500 11v5M13.500 11v5"/>',save:'<path d="M12 4v11M8 11.500l4 4 4-4M5 20h14"/>'};
 const dpBtn=(action,label,icon,cls='',extra='')=>'<button type="button" class="dp-btn '+cls+'" data-sd="'+action+'" '+extra+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+dpIcons[icon]+'</svg>'+E(label)+'</button>';
@@ -172,20 +172,27 @@ function plannerNow(v){
 /* 목표 팻말: 못에 끈으로 걸어 둔다. 일간 화면의 '지금 할 것'과 타이머가 같은 팻말을 쓴다 (v20261224-T) */
 const goalText=title=>String(title||'').split(' · ').join(' ');
 const dpSign=(label,title,sub='')=>'<div class="dp-sign"><svg viewBox="0 0 100 47" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 47L50 1L100 47"/></svg><i></i><small>'+E(label)+'</small><strong>'+E(title)+'</strong>'+(sub?'<p>'+E(sub)+'</p>':'')+'</div>';
+/* 하루를 한 줄에 하나씩: 이름은 획 위에 펜글씨로 쓰고(글씨 크기는 모든 줄이 같다), 획은 오래 할수록 길다. 연한 획은 계획, 그 위의 진한 획은 공부한 시간이다 (v20261225-V) */
+function dayRows(items){
+ const did=x=>array(x.runs).reduce((n,r)=>n+r.b-r.a,0),scale=Math.max(60,Math.min(240,...[Math.max(0,...items.filter(x=>!x.rt).map(x=>Math.max(x.b-x.a,did(x))))])),pc=m=>Math.min(66,m/scale*66).toFixed(2)+'%';
+ return items.sort((x,y)=>x.at-y.at||x.b-y.b).map((x,i)=>{
+  const m=x.b-x.a,name=E(goalText(x.title)),head='<div class="dp-row'+(x.rt?' life':'')+'" style="--i:'+i+(x.pen?';--pen:'+x.pen:'')+'"><span>'+clock(Math.floor(x.at))+'</span><div>';
+  if(x.rt)return head+'<i class="plan rt" style="width:'+(m>180?'66%':pc(m*.8))+'"><b>'+name+'</b></i><span class="mins">'+(m>180?clock(x.b%1440)+'까지':spanText(m))+'</span></div></div>';
+  let from=0;const real=array(x.runs).map(r=>{const left=from;from+=r.b-r.a;return '<i class="real" data-run="'+E(r.id)+'" style="left:'+pc(left)+';width:'+(Math.min(66,from/scale*66)-Math.min(66,left/scale*66)).toFixed(2)+'%"></i>';}).join('');
+  return head+(m>0?'<i class="plan" style="width:'+pc(m)+'"></i>':'')+real+'<em>'+name+'</em>'+(from?'<b class="mins">'+spanText(Math.max(1,Math.round(from)))+'</b>':'<span class="mins">'+spanText(m)+' 계획</span>')+'</div></div>';
+ }).join('');
+}
 function plannerGrid(v,s){
- const map=subjectPens(),plans=effectiveEvents(selected,v).filter(e=>Number.isFinite(timeMins(e.time))).map(e=>({title:e.title,rt:!!e.routineId&&e.kind!=='study',a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+Math.max(10,Number(e.duration)||60)),pen:e.routineId&&/^#[0-9a-f]{6}$/i.test(e.color||'')?'color-mix(in srgb,'+e.color+' 65%,#6b675c)':penOf(e.title,map)})).sort((a,b)=>a.a-b.a);
- /* 앱에서 공부한 시간은 그 시각의 계획 색으로 덮고, 계획이 없던 때면 이름을 적어 준다 */
- const spans=studyRuns(selected).map(({a,b,id,title,app})=>{const on=title&&!app?null:plans.filter(p=>!p.rt).map(p=>[Math.min(b,p.b)-Math.max(a,p.a),p.pen]).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0])[0]?.[1];return {a,b,id,title:app&&!on?title:'',pen:on||(title?penOf(title,map):'#77746a')};});
- const all=[...plans,...spans];let from=all.length?Math.floor(Math.min(...all.map(x=>x.a))/60):9,to=all.length?Math.ceil(Math.max(...all.map(x=>x.b))/60):15;
- while(to-from<6){if(to<24)to++;else from--;}
- const cut=(x,h,cls)=>{const a=Math.max(x.a,h*60),b=Math.min(x.b,h*60+60);return b>a?'<i class="'+cls+'"'+(x.id?' data-run="'+E(x.id)+'"':'')+' style="--pen:'+x.pen+';left:'+((a-h*60)/60*100).toFixed(2)+'%;width:'+((b-a)/60*100).toFixed(2)+'%"></i>':'';};
- const known=Math.round(spans.reduce((n,x)=>n+x.b-x.a,0)),label='10분 표. 계획 '+(plans.map(p=>clock(p.a)+' '+p.title).join(', ')||'없음')+'. 공부한 시간 '+spanText(s.minutes)+'.';
- /* 이름은 계획마다 한 번, 가장 넓은 칸에 적는다 */
- const names=[...plans,...spans.filter(x=>x.title)].map(x=>{let at=-1,w=0;for(let h=from;h<to;h++){const n=Math.min(x.b,h*60+60)-Math.max(x.a,h*60);if(n>w){w=n;at=h;}}return {...x,at,w};});
- const name=(x,h)=>{const a=Math.max(x.a,h*60)-h*60;return x.at===h&&x.w>=(x.id?10:20)?'<em'+(x.rt?' class="rt"':'')+' style="left:'+(a/60*100).toFixed(2)+'%;width:'+(x.w/60*100).toFixed(2)+'%">'+E(x.title.split(' · ').slice(-1)[0])+'</em>':'';};
- const goal=Math.max(0,Number(v.minutes)||0),busy=h=>all.some(x=>!x.rt&&x.a<h*60+60&&x.b>h*60);
- const age=Date.now()-planFresh;
- return '<section class="dp-grid'+(age<2500?' fresh" style="--t:'+(250-age)+'ms':'')+'"><div class="dp-head"><h3>시간표</h3><span class="dp-total"><b>'+spanText(s.minutes)+'</b> 공부'+(goal?' / 목표 '+spanText(goal):'')+(s.done?' · 복습 '+s.done+'문제':'')+'</span></div><div role="img" aria-label="'+E(label)+'">'+Array.from({length:to-from},(_,i)=>{const h=from+i;return '<div class="dp-hour'+(busy(h)?'':' free')+'" style="--i:'+i+'"><span>'+h+'</span><div>'+plans.map(x=>cut(x,h,x.rt?'plan rt':'plan')).join('')+spans.map(x=>cut(x,h,'real')).join('')+names.map(x=>name(x,h)).join('')+'</div></div>';}).join('')+'</div><p class="dp-key">'+(plans.some(x=>x.rt)?'<span><i class="rt"></i>루틴</span>':'')+'<span><i class="plan" style="--pen:#ffdf85"></i>계획</span><span><i class="real" style="--pen:#ffdf85"></i>공부한 시간</span>'+[...new Map(spans.filter(x=>x.title).map(x=>[x.title,x.pen]))].map(([t,p])=>'<span><i class="real" style="--pen:'+p+'"></i>'+E(t)+'</span>').join('')+'</p>'+(s.minutes-known>1?'<small>시각을 모르는 '+spanText(s.minutes-known)+'은 합계에만 있어요.</small>':'')+(selected<todayStr()?'':'<div class="dp-replan">'+dpBtn('wizard','루틴 · 시간대 고치기','plan')+'</div>')+'</section>';
+ const map=subjectPens(),plans=effectiveEvents(selected,v).filter(e=>Number.isFinite(timeMins(e.time))).map(e=>({title:e.title,runs:[],rt:!!e.routineId&&e.kind!=='study',a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+Math.max(10,Number(e.duration)||60)),pen:e.routineId&&/^#[0-9a-f]{6}$/i.test(e.color||'')?'color-mix(in srgb,'+e.color+' 65%,#6b675c)':penOf(e.title,map)}));
+ /* 공부한 시간은 이름이 같은 계획의 줄에 칠한다. 이름 없이 앱으로 공부한 시간은 그 시각의 계획에, 맞는 계획이 없으면 제 줄에 칠한다 */
+ const runs=studyRuns(selected),own=[],over=(p,r)=>Math.min(p.b,r.b)-Math.max(p.a,r.a);
+ for(const r of runs){const named=r.title&&!r.app,fit=plans.filter(p=>!p.rt&&(named?p.title===r.title:over(p,r)>0)).sort((x,y)=>over(y,r)-over(x,r))[0],mine=fit||own.find(o=>o.title===(r.title||'공부'));
+  if(mine)mine.runs.push(r);else own.push({title:r.title||'공부',a:r.a,b:r.a,at:r.a,runs:[r],pen:r.title?penOf(r.title,map):'#c9c5ba'});}
+ /* 계획한 때가 아닌 때에 공부했으면 실제로 시작한 시각을 적는다 */
+ for(const p of plans)p.at=p.runs.length&&!p.runs.some(r=>over(p,r)>0)?p.runs[0].a:p.a;
+ const known=Math.round(runs.reduce((n,x)=>n+x.b-x.a,0)),all=[...plans.map(p=>p.rt?{...p,pen:''}:p),...own],label='시간표. 계획 '+(plans.map(p=>clock(p.a)+' '+p.title).join(', ')||'없음')+'. 공부한 시간 '+spanText(s.minutes)+'.';
+ const goal=Math.max(0,Number(v.minutes)||0),age=Date.now()-planFresh;
+ return '<section class="dp-grid'+(age<2500?' fresh" style="--t:'+(250-age)+'ms':'')+'"><div class="dp-head"><h3>시간표</h3><span class="dp-total"><b>'+spanText(s.minutes)+'</b> 공부'+(goal?' / 목표 '+spanText(goal):'')+(s.done?' · 복습 '+s.done+'문제':'')+'</span></div>'+(all.length?'<div role="img" aria-label="'+E(label)+'">'+dayRows(all)+'</div><p class="dp-key">'+(plans.some(x=>x.rt)?'<span><i class="rt"></i>루틴</span>':'')+'<span><i class="plan"></i>계획</span><span><i class="real"></i>공부한 시간</span></p>':'<p class="dp-none">아직 시간을 정한 일이 없어요.</p>')+(s.minutes-known>1?'<small>시각을 모르는 '+spanText(s.minutes-known)+'은 합계에만 있어요.</small>':'')+(selected<todayStr()?'':'<div class="dp-replan">'+dpBtn('wizard','루틴 · 시간대 고치기','plan')+'</div>')+'</section>';
 }
 function plannerList(v){const list=plannerTasks(v);return '<section class="dp-list"><div class="dp-head"><h3>할 일</h3>'+(list.length?'<span>'+list.length+'개 중 '+list.filter(t=>t.done).length+'개 끝</span>':'')+'</div>'+list.map(t=>'<div class="sd-task" style="--pen:'+t.pen+'"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span><span class="'+(t.done?'done':'')+(t.id===justDone?.id&&Date.now()-justDone.at<600?' fresh" style="animation-delay:-'+(Date.now()-justDone.at)+'ms':'')+'">'+(t.title.includes(' · ')?'<b>'+E(subjectOf(t.title))+'</b>'+E(t.title.split(' · ').slice(1).join(' · ')):E(t.title))+'</span></span></label>'+'<label class="dp-time'+(Number.isFinite(t.start)?'':' none')+'"><span>'+(Number.isFinite(t.start)?clock(t.start):'시각')+'</span><input type="time" data-task-time="'+E(t.id)+'" aria-label="'+E(t.title)+' 시작 시각" value="'+(Number.isFinite(t.start)?clock(t.start):'')+'"></label>'+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="할 일 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
 /* 필름에는 이날 일지에 이미 넣어 둔 사진·손글씨만 건다. 없으면 필름도 없다. */
@@ -526,7 +533,7 @@ function applyPlan(plan){
    1 매번 같은 일(루틴)을 적고 2 남는 시간에 할 일 블록을 끌어다 놓는다 (v20261225-Q).
    새 저장 자리는 만들지 않는다. 루틴은 pref:routines, 공부는 그날 쪽의 tasks·events(band 표시), 다음에 또 쓸 시간대는 pref:bands.
    잠은 repeat:'none' 이라 시간표에 나오지 않고, 하루의 처음과 끝만 정한다. */
-const planJobs=[['단어 외우기','#a5dfbb',60],['문제 풀기','#a9cffa',60],['오답 다시 보기','#cbbcf4',40],['개념 정리','#ffb8a9',40]];
+const planJobs=[['단어 외우기','#f8dd90',60],['문제 풀기','#b2ccf1',60],['오답 다시 보기','#ccbef0',40],['개념 정리','#f4c0d3',40]];
 const planBase=t=>String(t||'').replace(/ \d+$/,'');
 const planSleep=()=>routineList().find(r=>r.sleep&&Number.isFinite(timeMins(r.time)));
 const nowMins=()=>{const d=new Date();return d.getHours()*60+d.getMinutes();};
@@ -600,10 +607,8 @@ function planFit(bands,gaps){
 }
 /* 루틴과 공부 시간을 한 표에 그린 미리보기 */
 function planGrid(s,bands){
- const seg=(x,h,c,ex='')=>{const a=Math.max(x.a,h*60),b=Math.min(x.b,h*60+60);return b>a?'<i class="'+c+'" style="left:'+((a-h*60)/.6).toFixed(2)+'%;width:'+((b-a)/.6).toFixed(2)+'%;'+ex+'"></i>':'';};
- const name=(x,h,t,c)=>{const f=Math.floor(x.a/60),r=(f+1)*60-x.a,at=r<Math.min(40,x.b-x.a-r)?f+1:f;return at===h?'<em class="'+c+'" style="left:'+((Math.max(x.a,h*60)-h*60)/.6).toFixed(2)+'%">'+E(t)+'</em>':'';};
- return '<div class="pl-grid" role="img" aria-label="'+E([...s.fixed.filter(x=>!x.quiet).map(x=>x.name+' '+clock(x.a)+'부터 '+clock(x.b%1440)),...bands.map(x=>'공부 '+clock(x.a)+'부터 '+clock(x.b%1440))].join(', ')||'빈 시간표')+'">'+
- Array.from({length:s.to-s.from},(_,i)=>{const h=s.from+i;return '<div class="pl-h"><span>'+h+'</span><div>'+(s.gone>h*60?seg({a:h*60,b:s.gone},h,'gone'):'')+s.fixed.map(x=>seg(x,h,'rt')).join('')+bands.map(x=>seg(x,h,'band','--pen:'+penOf(x.title))).join('')+s.fixed.filter(x=>!x.quiet).map(x=>name(x,h,x.name,'rt')).join('')+bands.map(x=>name(x,h,x.title,'')).join('')+'</div></div>';}).join('')+'</div>';
+ const life=s.fixed.filter(x=>!x.quiet);
+ return '<div class="pl-grid" role="img" aria-label="'+E([...life.map(x=>x.name+' '+clock(x.a)+'부터 '+clock(x.b%1440)),...bands.map(x=>'공부 '+clock(x.a)+'부터 '+clock(x.b%1440))].join(', ')||'빈 시간표')+'">'+dayRows([...life.map(x=>({title:x.name,rt:true,a:x.a,b:x.b,at:x.a})),...bands.map(x=>({title:x.title,a:x.a,b:x.b,at:x.a,pen:penOf(x.title)}))])+'</div>';
 }
 function decorateHtml(v){return !decorate?'':'<section class="sd-custom"><h3>꾸미기</h3><label>테이프 무늬 <select data-custom="pattern">'+Object.entries(patterns).map(([k,n])=>'<option value="'+k+'" '+((v.pattern||'gingham')===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="sd-swatches">'+Object.entries(colors).map(([k,c])=>btn('color','', 'sd-swatch', 'data-id="'+k+'" style="--swatch:'+c+'" aria-label="'+k+' 색상" aria-pressed="'+((v.color||'sage')===k)+'"')).join('')+'</div><div class="sd-sticker-palette">'+Object.entries(stamps).map(([k,s])=>btn('sticker',s.join(' '),'','data-id="'+k+'"')).join('')+'</div><small>붙인 스티커는 ↕로 위·아래를 이동하고 ×로 지울 수 있어요.</small></section>'}
 function diaryTools(){
@@ -1099,20 +1104,22 @@ async function timerEndNow(file){
  finally{TM.busy=false;landing=false;if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);if(timing){timing=false;render();}}
  if(!A.get())hush('off');if(shown&&host?.getClientRects().length&&!document.querySelector('dialog[open]'))void cardSheet(shown,true);
 }
-/* 시계에 칠해진 색이 방울로 모여 시간표로 날아가고, 펜이 되어 공부한 시간을 칠한 뒤 할 일에 줄을 긋는다.
+/* 시계가 옅어지며 일지가 열리고, 형광펜이 그 할 일의 줄에 공부한 시간을 칠한 뒤 할 일에 줄을 긋는다.
+   칠하는 동안 다른 곳은 옅어지고, 짧게 공부한 날은 시간표가 다가와 몇 분이라도 칠해지는 게 보인다 (v20261225-T).
+   펜 끝은 늘 칠해지는 획의 끝에 붙어 움직인다 (v20261225-V).
    저장된 일지 위에 그리는 장면일 뿐이라, 화면을 누르면 바로 끝 모습이 된다. */
 async function land(r,M,endUrl){
- let hurry=matchMedia('(prefers-reduced-motion:reduce)').matches;const flying=new Set(),box=e=>e.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=innerHeight;
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let hurry=calm;const flying=new Set(),box=e=>e.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=innerHeight;
  const wait=ms=>new Promise(ok=>{const t=performance.now(),f=()=>hurry||performance.now()-t>=ms?ok():setTimeout(f,16);f();});
  const fx=(el,kf,ms,o={})=>el.animate(kf,{duration:hurry?1:ms,easing:'cubic-bezier(.45,.05,.2,1)',fill:'both',...o}).finished.catch(()=>{});
  const shield=document.createElement('div');shield.className='dp-shield';shield.addEventListener('pointerdown',()=>{hurry=true;for(const e of [...flying,...(host?.querySelectorAll('*')||[])])for(const a of e.getAnimations({subtree:true}))try{a.finish();}catch(_){}});document.body.append(shield);
  const fly=(html,b,css='')=>{const e=document.createElement('div');e.className='dp-fly';e.innerHTML=html;e.style.cssText='left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px;height:'+b.height+'px;'+css;e.style.setProperty('--pen',M.style.getPropertyValue('--pen'));document.body.append(e);flying.add(e);return e;};
  const gone=e=>{flying.delete(e);e?.remove();},go=(b,x,y,z)=>'translate('+(x-(b.x+b.width/2))+'px,'+(y-(b.y+b.height/2))+'px) scale('+z+')';
  try{
-  const c=box(M.querySelector('.tm-dial .face')),D={x:c.x,y:c.y,width:c.width,height:c.height},sign=M.querySelector('.dp-sign strong'),S=box(sign),zoom=S.width/(sign.offsetWidth||S.width),size=parseFloat(getComputedStyle(sign).fontSize)*zoom,mini=M.querySelector('.tm-read figure img'),mb=mini&&box(mini),deg=parseFloat(M.dataset.deg)||0;
+  const sign=M.querySelector('.dp-sign strong'),S=box(sign),zoom=S.width/(sign.offsetWidth||S.width),size=parseFloat(getComputedStyle(sign).fontSize)*zoom,mini=M.querySelector('.tm-read figure img'),mb=mini&&box(mini);
   let snap=null;
   if(endUrl){const w=Math.min(230,vw*.6);snap=fly('<img alt="" src="'+endUrl+'">',{x:(vw-w)/2,y:vh*.28,width:w,height:w},'z-index:2147483001');const flash=fly('',{x:0,y:0,width:vw,height:vh},'background:#fff;z-index:2147483002');fx(flash,[{opacity:.9},{opacity:0}],380).then(()=>gone(flash));await fx(snap,[{transform:'scale(1.25) rotate(-5deg)',opacity:0},{transform:'rotate(-2deg)',opacity:1}],420);await wait(380);}
-  const blob=fly('<i style="background:conic-gradient(var(--dp-deep) '+deg+'deg,#0000 0)"></i><i class="dot"></i>',D),name=fly('',S,'font:400 '+size+'px/1.05 var(--dp-title);display:grid;place-items:center;text-align:center;white-space:'+sign.style.whiteSpace);name.textContent=sign.textContent;
+  const name=fly('',S,'font:400 '+size+'px/1.05 var(--dp-title);display:grid;place-items:center;text-align:center;white-space:'+sign.style.whiteSpace);name.textContent=sign.textContent;
   const first=mb?fly('<img alt="" src="'+mini.src+'">',mb):null;
   M.classList.add('leave');await wait(330);
   timing=false;landing=false;selected=todayStr();mode='day';render();landing=true;
@@ -1122,25 +1129,34 @@ async function land(r,M,endUrl){
   const g0=G[0]||host.querySelector('.dp-grid')||host,low=row||g0,a0=box(g0),a1=box(low);window.scrollBy(0,a1.bottom-a0.top<vh-170?a1.bottom-vh+60:a0.top-vh*.4);
   for(const e of document.querySelectorAll('#app-shell .top,#na-tabs'))fx(e,[{opacity:0,transform:'translateY(-18px)'},{opacity:1,transform:'none'}],420,{fill:'backwards'});
   const parts=[...(host.querySelector('.sd-paper')?.children||[])];parts.forEach((e,i)=>{fx(e,[{opacity:0,transform:'translateY(22px)'},{opacity:1,transform:'none'}],420,{delay:hurry?0:Math.min(i,6)*55,fill:'backwards'});});
-  for(const g of G)g.style.clipPath='inset(0 100% 0 0)';
+  const mins=G.length?[...G[0].parentElement.querySelectorAll('.mins')]:[];for(const g of G)g.style.clipPath='inset(0 100% 0 0)';for(const e of mins)e.style.opacity=0;
   const all=stats(selected).minutes,was=Math.max(0,all-r.minutes);if(total&&!hurry)total.textContent=spanText(was);
   const inView=b=>b.bottom<vh&&b.top>0,settle=[];
   if(line){const L=box(line);line.style.opacity=0;const y=inView(L)?L.y+L.height/2:vh+30;settle.push(fx(name,[{transform:'none'},{transform:go(S,L.x+L.width/2,y,Math.min(1,L.height/S.height*.9))}],760).then(async()=>{fx(line,[{opacity:0},{opacity:1}],180).then(()=>{line.style.opacity='';});await fx(name,[{opacity:1},{opacity:0}],180);gone(name);}));}
   else settle.push(fx(name,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-30px)'}],420).then(()=>gone(name)));
   for(const [k,e] of [['start',first],['end',snap]]){const t=shots(k);if(!e)continue;const f=box(e);if(!t){gone(e);continue;}const b=box(t),see=inView(b);t.style.opacity=0;settle.push(fx(e,[{transform:e===snap?'rotate(-2deg)':'none',opacity:1},{transform:go({x:parseFloat(e.style.left),y:parseFloat(e.style.top),width:parseFloat(e.style.width),height:parseFloat(e.style.height)},b.x+b.width/2,see?b.y+b.height/2:vh+b.height,b.width/parseFloat(e.style.width)),opacity:see?1:.4}],680).then(()=>{t.style.opacity='';gone(e);}));}
   await wait(420);
-  let nib=null;const tip=(x,y)=>'translate('+(x-5)+'px,'+(y-57)+'px)';
+  let nib=null;const tip=(x,y)=>'translate('+(x-16)+'px,'+(y-90)+'px)';
   if(G.length){
-   const b0=box(G[0]);fx(blob.children[1],[{opacity:0},{opacity:1}],420);
-   await fx(blob,[{transform:'none'},{transform:go(D,D.x+D.width/2,D.y+D.height/2-26,.55)+' rotate(120deg)',offset:.45},{transform:go(D,b0.x+5,b0.y+b0.height/2,26/D.width)+' rotate(360deg)'}],820);
-   nib=fly('<svg viewBox="0 0 60 84"><path class="wood" d="M22 46L47 6Q50 2 54 5L57 7Q61 10 58 14L33 53Z"/><path class="ln" d="M20 47L45 7Q48 3 52 6L55 8Q59 11 56 15L31 54ZM20 47L12 60L20 65L31 54M12 60L5 76L20 65"/><path class="ink" d="M12 61L6 75L19 65Z"/></svg>',{x:0,y:0,width:46,height:64});
-   fx(nib,[{transform:tip(b0.x+4,b0.y+b0.height/2+10)+' scale(.3)',opacity:0},{transform:tip(b0.x+4,b0.y+b0.height/2+6),opacity:1}],230);fx(blob,[{opacity:1},{opacity:0}],260).then(()=>gone(blob));await wait(230);
-   const sum=G.reduce((n,g)=>n+box(g).width,0)||1,long=Math.min(2600,900+G.length*330);let past=0;
-   for(const g of G){let b=box(g);if(!hurry&&!inView(b)){g.scrollIntoView({block:'center'});b=box(g);}const part=b.width/sum,ms=Math.max(170,long*part),y=b.y+b.height/2+6,t=performance.now(),ease={easing:'cubic-bezier(.4,.1,.5,1)'};
-    fx(nib,[{transform:tip(b.x+3,y)},{transform:tip(b.x+b.width-2,y)}],ms,ease);const paint=g.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:hurry?1:ms,fill:'both',...ease});
+   const b0=box(G[0]),grid=G[0].closest('.dp-grid'),wide=G.reduce((n,g)=>n+box(g).width,0)||1,zoom=wide<48?Math.min(2,96/wide):1,dim=zoom>1.05?0:.18,back=parts.filter(e=>!e.contains(grid)),g1=box(grid),mid=b0.y+b0.height/2;
+   /* 다가가도 칠할 자리가 화면 안에 남게 옆으로 옮긴다 */
+   const shift=Math.min(Math.max(b0.x,26),vw-26-b0.width*zoom)-b0.x,near='translateX('+shift.toFixed(1)+'px) scale('+zoom.toFixed(3)+')';
+   await Promise.all(settle.splice(0));if(!hurry){host.style.overflow='clip';for(const e of back)fx(e,[{opacity:1},{opacity:dim}],320);grid.style.transformOrigin=(b0.x-g1.x)+'px '+(mid-g1.y)+'px';if(zoom>1.05)await fx(grid,[{transform:'none'},{transform:near}],460);}
+   nib=fly('<svg viewBox="0 0 120 120"><g transform="rotate(38 17 98)"><path class="ink" d="M10 98L24 91V76H10Z"/><path class="ln" d="M10 98L24 91V76H10Z"/><path class="cap" d="M5 77L9 63H25L29 77Z"/><path class="ln" d="M5 77L9 63H25L29 77Z"/><rect class="tube" x="1" y="-14" width="32" height="77" rx="7"/><rect class="lit" x="7" y="-8" width="5" height="62" rx="2.500"/><rect class="band" x="1" y="34" width="32" height="10"/><rect class="ln" x="1" y="-14" width="32" height="77" rx="7"/></g></svg>',{x:0,y:0,width:110,height:110});
+   nib.style.opacity=0;nib.style.setProperty('--dp-deep',getComputedStyle(G[0]).backgroundColor);const b2=box(G[0]);fx(nib,[{transform:tip(b2.x+30,b2.y-34)+' rotate(14deg)',opacity:0},{transform:tip(b2.x+3,b2.y+b2.height/2+11),opacity:1}],300);await wait(330);try{navigator.vibrate?.(10);}catch(_){}
+   const sum=G.reduce((n,g)=>n+box(g).width,0)||1,slow=Math.min(3000,1150+G.length*420);let past=0;
+   for(const g of G){let b=box(g);if(!hurry&&!inView(b)){g.scrollIntoView({block:'center'});b=box(g);}const part=b.width/sum,ms=Math.max(260,slow*part),y=b.y+b.height/2+11,t=performance.now(),ease={easing:'cubic-bezier(.35,.1,.45,1)'};
+    fx(nib,[0,1].map(k=>({transform:tip(b.x+3+(b.width-6)*k,y)})),ms,ease);const paint=g.animate([{clipPath:'polygon(6px 0,6px 0,0 100%,0 100%)'},{clipPath:'polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)'}],{duration:hurry?1:ms,fill:'both',...ease});
     while(!hurry){const f=Math.min(1,(performance.now()-t)/ms);if(total)total.textContent=spanText(was+Math.round(r.minutes*(past+part*f)));if(f>=1)break;await new Promise(ok=>setTimeout(ok,16));}
     past+=part;g.style.clipPath='';paint.cancel();}
-  }else gone(blob);
+   for(const e of mins){e.style.opacity='';if(!hurry)fx(e,[{opacity:0},{opacity:1}],300,{fill:'backwards'});}
+   /* 방금 칠한 시간을 한 번 크게 말해 주고 합계로 올려 보낸다 */
+   if(!hurry){const b=box(G.at(-1)),w=150,x=Math.max(10,Math.min(vw-w-10,b.x+b.width/2-w/2)),y=Math.max(70,b.y-58),say=fly('<span></span>',{x,y,width:w,height:50},'font:400 42px/50px var(--dp-title);text-align:center');say.firstChild.textContent='+'+spanText(r.minutes);say.firstChild.className='dp-plus';
+    await fx(say,[{transform:'translateY(16px) scale(.6)',opacity:0},{transform:'translateY(-4px) scale(1.12)',opacity:1,offset:.6},{transform:'none',opacity:1}],380);await wait(420);
+    if(zoom>1.05)await fx(grid,[{transform:near},{transform:'none'}],420);
+    const T=total&&box(total);await fx(say,[{transform:'none',opacity:1},{transform:T&&inView(T)?go({x,y,width:w,height:50},T.x+T.width/2,T.y+T.height/2,.4):'translateY(-40px)',opacity:0}],420,{easing:'ease-in'});gone(say);
+    for(const e of back)fx(e,[{opacity:dim},{opacity:1}],300);}
+  }
   if(total){total.textContent=spanText(all);fx(total,[{transform:'scale(1)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],380);}
   await Promise.all(settle);
   if(line){
@@ -1151,7 +1167,8 @@ async function land(r,M,endUrl){
   if(nib)fx(nib,[{opacity:1},{transform:tip(vw+20,vh*.3)+' rotate(25deg)',opacity:0}],520).then(()=>gone(nib));
   const film=host.querySelector('.dp-shots');if(film&&!hurry&&!inView(box(film))){await wait(250);film.scrollIntoView({block:'end',behavior:'smooth'});}
   await wait(560);
- }finally{landing=false;shield.remove();for(const e of [...flying])gone(e);if(host?.isConnected){timing=false;const y=scrollY;render();window.scrollTo(0,y);}}
+   if(calm){for(const g of G)g.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease-out'});await new Promise(ok=>setTimeout(ok,950));}   // 동작 줄이기: 움직임 없이 색만 천천히 배어든다
+ }finally{landing=false;shield.remove();for(const e of [...flying])gone(e);host?.querySelectorAll('.dp-row .mins').forEach(e=>{e.style.opacity='';});if(host)host.style.overflow='';if(host?.isConnected){timing=false;const y=scrollY;render();window.scrollTo(0,y);}}
 }
 const original=renderJournal;
 renderJournal=function(){original();mount(document.getElementById('journal-area'));};
