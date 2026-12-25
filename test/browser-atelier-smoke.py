@@ -395,6 +395,32 @@ try:
                     assert page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")==before
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
+                    # 일정 넣기: 일간·주간·월간 어디서나 버튼 하나로 적고, 적은 약속은 눌러서 고치거나 지운다 (v20261225-Z)
+                    far=page.evaluate("addDays(todayStr(),40)");quick=page.locator('#dp-sheet.quick')
+                    stored="JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary"
+                    for view in ['week','month','day']:
+                        diary.locator('[data-sd=mode][data-id='+view+']').click()
+                        assert diary.locator('.dp-fab').is_visible(),view
+                    diary.locator('.dp-fab').click()
+                    assert page.evaluate("document.activeElement.className")=='nm'
+                    quick.locator('[data-sd=q-put]').click()
+                    assert quick.is_visible() and quick.locator('.err').inner_text()
+                    quick.locator('.nm').fill('모의고사');quick.locator('input[type=date]').fill(far);quick.locator('input[type=time]').fill('19:00');quick.locator('[data-sd=q-len-90]').click()
+                    quick.locator('.nm').press('Enter')
+                    page.wait_for_function("d=>{const v="+stored+"['day:'+d];return v?.tasks?.[0].title==='모의고사'&&v.events[0].title==='모의고사'&&v.events[0].time==='19:00'&&v.events[0].duration===90}",arg=far,timeout=90000)
+                    for title,at in [('모의고사',''),('치과','18:20'),('시험 접수','')]:
+                        diary.locator('.dp-fab').click();quick.locator('.nm').fill(title);quick.locator('input[type=date]').fill(far)
+                        if title!='모의고사':quick.locator('[data-sd=q-event]').click()
+                        if at:quick.locator('input[type=time]').fill(at)
+                        quick.locator('[data-sd=q-put]').click();quick.wait_for(state='detached')
+                    page.wait_for_function("d=>{const s="+stored+",v=s['day:'+d];return v.tasks.map(t=>t.title).join()==='모의고사,모의고사 2'&&v.events.length===2&&Object.entries(s).some(([k,x])=>k.startsWith('month:')&&x.events?.some(e=>e.title==='시험 접수'&&e.day===d))}",arg=far,timeout=90000)
+                    diary.locator('.dp-date input').fill(far)
+                    assert diary.locator('.dp-hit').count()==1
+                    diary.locator('.dp-hit').click();quick.locator('input[type=time]').fill('20:40');quick.locator('[data-sd=q-put]').click()
+                    page.wait_for_function("d=>"+stored+"['day:'+d].events.some(e=>e.title==='치과'&&e.time==='20:40')",arg=far,timeout=90000)
+                    diary.locator('.dp-links button').click();quick.locator('[data-sd=q-drop]').click()
+                    page.wait_for_function("()=>!JSON.stringify("+stored+").includes('시험 접수')",timeout=90000)
+                    diary.locator('[data-sd=today]').click()
                     # 하루 계획: 루틴을 먼저 적고, 빈 시간에 할 일 블록을 놓아 채운다. 다음 날은 묻기만 한다 (v20261225-O)
                     plan_day=page.evaluate("addDays(todayStr(),20)");next_day=page.evaluate("addDays(todayStr(),21)")
                     diary.locator('.dp-date input').fill(plan_day)

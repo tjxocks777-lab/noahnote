@@ -180,11 +180,11 @@ function dayRows(items){
   const m=x.b-x.a,name=E(goalText(x.title)),head='<div class="dp-row'+(x.rt?' life':'')+'" style="--i:'+i+(x.pen?';--pen:'+x.pen:'')+'"><span>'+clock(Math.floor(x.at))+'</span><div>';
   if(x.rt)return head+'<i class="plan rt" style="width:'+(m>180?'66%':pc(m*.8))+'"><b>'+name+'</b></i><span class="mins">'+(m>180?clock(x.b%1440)+'까지':spanText(m))+'</span></div></div>';
   let from=0;const real=array(x.runs).map(r=>{const left=from;from+=r.b-r.a;return '<i class="real" data-run="'+E(r.id)+'" style="left:'+pc(left)+';width:'+(Math.min(66,from/scale*66)-Math.min(66,left/scale*66)).toFixed(2)+'%"></i>';}).join('');
-  return head+(m>0?'<i class="plan" style="width:'+pc(m)+'"></i>':'')+real+'<em>'+name+'</em>'+(from?'<b class="mins">'+spanText(Math.max(1,Math.round(from)))+'</b>':'<span class="mins">'+spanText(m)+' 계획</span>')+'</div></div>';
+  return head+(m>0?'<i class="plan" style="width:'+pc(m)+'"></i>':'')+real+'<em>'+name+'</em>'+(from?'<b class="mins">'+spanText(Math.max(1,Math.round(from)))+'</b>':'<span class="mins">'+spanText(m)+' 계획</span>')+(x.eid?'<button type="button" class="dp-hit" data-sd="quick-edit" data-id="'+E(x.eid)+'" aria-label="'+name+' 고치기"></button>':'')+'</div></div>';
  }).join('');
 }
 function plannerGrid(v,s){
- const map=subjectPens(),plans=effectiveEvents(selected,v).filter(e=>Number.isFinite(timeMins(e.time))).map(e=>({title:e.title,runs:[],rt:!!e.routineId&&e.kind!=='study',a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+Math.max(10,Number(e.duration)||60)),pen:e.routineId&&/^#[0-9a-f]{6}$/i.test(e.color||'')?'color-mix(in srgb,'+e.color+' 65%,#6b675c)':penOf(e.title,map)}));
+ const map=subjectPens(),plans=effectiveEvents(selected,v).filter(e=>Number.isFinite(timeMins(e.time))).map(e=>({title:e.title,runs:[],rt:!!e.routineId&&e.kind!=='study',eid:e.routineId||array(v.tasks).some(t=>t.title===e.title)?'':e.id,a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+Math.max(10,Number(e.duration)||60)),pen:e.routineId&&/^#[0-9a-f]{6}$/i.test(e.color||'')?'color-mix(in srgb,'+e.color+' 65%,#6b675c)':penOf(e.title,map)}));
  /* 공부한 시간은 이름이 같은 계획의 줄에 칠한다. 이름 없이 앱으로 공부한 시간은 그 시각의 계획에, 맞는 계획이 없으면 제 줄에 칠한다 */
  const runs=studyRuns(selected),own=[],over=(p,r)=>Math.min(p.b,r.b)-Math.max(p.a,r.a);
  for(const r of runs){const named=r.title&&!r.app,fit=plans.filter(p=>!p.rt&&(named?p.title===r.title:over(p,r)>0)).sort((x,y)=>over(y,r)-over(x,r))[0],mine=fit||own.find(o=>o.title===(r.title||'공부'));
@@ -193,7 +193,7 @@ function plannerGrid(v,s){
  for(const p of plans)p.at=p.runs.length&&!p.runs.some(r=>over(p,r)>0)?p.runs[0].a:p.a;
  const known=Math.round(runs.reduce((n,x)=>n+x.b-x.a,0)),all=[...plans.map(p=>p.rt?{...p,pen:''}:p),...own],label='시간표. 계획 '+(plans.map(p=>clock(p.a)+' '+p.title).join(', ')||'없음')+'. 공부한 시간 '+spanText(s.minutes)+'.';
  const goal=Math.max(0,Number(v.minutes)||0),age=Date.now()-planFresh;
- return '<section class="dp-grid'+(age<2500?' fresh" style="--t:'+(250-age)+'ms':'')+'"><div class="dp-head"><h3>시간표</h3><span class="dp-total"><b>'+spanText(s.minutes)+'</b> 공부'+(goal?' / 목표 '+spanText(goal):'')+(s.done?' · 복습 '+s.done+'문제':'')+'</span></div>'+(all.length?'<div role="img" aria-label="'+E(label)+'">'+dayRows(all)+'</div><p class="dp-key">'+(plans.some(x=>x.rt)?'<span><i class="rt"></i>루틴</span>':'')+'<span><i class="plan"></i>계획</span><span><i class="real"></i>공부한 시간</span></p>':'<p class="dp-none">아직 시간을 정한 일이 없어요.</p>')+(s.minutes-known>1?'<small>시각을 모르는 '+spanText(s.minutes-known)+'은 합계에만 있어요.</small>':'')+(selected<todayStr()?'':'<div class="dp-replan">'+dpBtn('wizard','루틴 · 시간대 고치기','plan')+'</div>')+'</section>';
+ return '<section class="dp-grid'+(age<2500?' fresh" style="--t:'+(250-age)+'ms':'')+'"><div class="dp-head"><h3>시간표</h3><span class="dp-total"><b>'+spanText(s.minutes)+'</b> 공부'+(goal?' / 목표 '+spanText(goal):'')+(s.done?' · 복습 '+s.done+'문제':'')+'</span></div>'+(all.length?'<div role="group" aria-label="'+E(label)+'">'+dayRows(all)+'</div><p class="dp-key">'+(plans.some(x=>x.rt)?'<span><i class="rt"></i>루틴</span>':'')+'<span><i class="plan"></i>계획</span><span><i class="real"></i>공부한 시간</span></p>':'<p class="dp-none">아직 시간을 정한 일이 없어요.</p>')+(s.minutes-known>1?'<small>시각을 모르는 '+spanText(s.minutes-known)+'은 합계에만 있어요.</small>':'')+(selected<todayStr()?'':'<div class="dp-replan">'+dpBtn('wizard','루틴 · 시간대 고치기','plan')+'</div>')+'</section>';
 }
 function plannerList(v){const list=plannerTasks(v);return '<section class="dp-list"><div class="dp-head"><h3>할 일</h3>'+(list.length?'<span>'+list.length+'개 중 '+list.filter(t=>t.done).length+'개 끝</span>':'')+'</div>'+list.map(t=>'<div class="sd-task" style="--pen:'+t.pen+'"><label><input type="checkbox" data-task="'+E(t.id)+'" '+(t.done?'checked':'')+'><span><span class="'+(t.done?'done':'')+(t.id===justDone?.id&&Date.now()-justDone.at<600?' fresh" style="animation-delay:-'+(Date.now()-justDone.at)+'ms':'')+'">'+(t.title.includes(' · ')?'<b>'+E(subjectOf(t.title))+'</b>'+E(t.title.split(' · ').slice(1).join(' · ')):E(t.title))+'</span></span></label>'+'<label class="dp-time'+(Number.isFinite(t.start)?'':' none')+'"><span>'+(Number.isFinite(t.start)?clock(t.start):'시각')+'</span><input type="time" data-task-time="'+E(t.id)+'" aria-label="'+E(t.title)+' 시작 시각" value="'+(Number.isFinite(t.start)?clock(t.start):'')+'"></label>'+btn('task-remove','×','sd-remove','aria-label="할 일 삭제" data-id="'+E(t.id)+'"')+'</div>').join('')+'<form class="sd-add" data-form="task"><input aria-label="할 일 추가" name="title" maxlength="180" placeholder="할 일 추가"><button type="submit" aria-label="할 일 추가">+</button></form></section>';}
 /* 필름에는 이날 일지에 이미 넣어 둔 사진·손글씨만 건다. 없으면 필름도 없다. */
@@ -223,7 +223,7 @@ function daySheet(d){
   (proof.length?'<div class="row'+(proof.length>1?' many':'')+'">'+proof.map(c=>'<button type="button" data-sd="card-'+E(c.run)+'" aria-label="'+E(goalText(text(data.arkFocus[c.run].title,180)))+' 인증 카드 열기">'+cardImg(c,1.4)+'</button>').join('')+'</div>':'')+
   (runs.length?'<h3>공부한 것</h3><ul>'+runs.map(x=>'<li><span>'+E(x.title)+(Number.isFinite(x.a)&&Number.isFinite(x.b)?'<small>'+hm(x.a)+' – '+hm(x.b)+'</small>':'')+'</span><b>'+spanText(x.m)+'</b></li>').join('')+'</ul>':'')+
   (plans.length?'<h3>할 일과 일정</h3><ul>'+plans.map(x=>'<li class="'+(x.done?'done':'')+'"><span>'+E(x.t)+'</span>'+(x.plan?'':'<b>'+(x.done?'끝냄':'아직')+'</b>')+'</li>').join('')+'</ul>':'')+
-  '<div class="dp-acts">'+dpBtn('open','이날 일지 열기','pen','main')+'</div><button type="button" class="dp-quiet" data-sd="close">닫기</button></section>',(q.getMonth()+1)+'월 '+q.getDate()+'일 기록',a=>{if(a.startsWith('card-')){void cardSheet(a.slice(5));return false;}if(a==='open'){selected=d;setMode('day');}return true;});
+  '<div class="dp-acts">'+dpBtn('open','이날 일지 열기','pen','main')+dpBtn('add','일정 추가','plan')+'</div><button type="button" class="dp-quiet" data-sd="close">닫기</button></section>',(q.getMonth()+1)+'월 '+q.getDate()+'일 기록',a=>{if(a.startsWith('card-')){void cardSheet(a.slice(5));return false;}if(a==='open'){selected=d;setMode('day');}if(a==='add'){setTimeout(()=>quickSheet(d));}return true;});
  hydrateCards(w);return true;
 }
 function monthCards(first,days){const all=Array.from({length:days},(_,i)=>dayCards(shift(first,i))).flat();const sum=Array.from({length:days},(_,i)=>stats(shift(first,i)).minutes).reduce((a,b)=>a+b,0);if(!all.length)return '';
@@ -435,7 +435,7 @@ function plannerView(v,s,time,extra){
  const list=array(v.tasks),finished=list.length>0&&list.every(t=>t.done),memo=String(v.memo||'');
  const head=finished?'<section class="dp-finish"><strong>'+(today?'오늘':'이날')+' 할 일, <span>다 했어요</span></strong><p><span>할 일 '+list.length+'개</span>'+(s.minutes?'<span>공부 '+spanText(s.minutes)+'</span>':'')+(s.done?'<span>복습 '+s.done+'문제</span>':'')+'</p></section>':plannerNow(v);
  const links=linkedEvents(selected);
- return (links.length?'<p class="dp-links">'+links.map(x=>'<span>'+E(x.title)+'</span>').join('')+'</p>':'')+head+plannerGrid(v,s)+plannerList(v)+plannerShots(v)+(past?'':alarmRow(v))+plannerFilm()+
+ return (links.length?'<p class="dp-links">'+links.map(x=>'<button type="button" data-sd="quick-edit" data-id="'+E(x.id)+'" aria-label="'+E(x.title)+' 고치기">'+E(x.title)+'</button>').join('')+'</p>':'')+head+plannerGrid(v,s)+plannerList(v)+plannerShots(v)+(past?'':alarmRow(v))+plannerFilm()+
  '<label class="dp-line"><span>'+(today?'오늘':'이날')+' 한 줄 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea></label>'+
  plannerFold('time','시간표 · 루틴 고치기',time)+plannerFold('more','우선순위 · 목표 시간 · 만족도',extra);
 }
@@ -507,7 +507,7 @@ function weekPaper(v){
   return '<div class="dw-day'+(now?' now':'')+'"><button type="button" class="dw-row" data-sd="week-day" data-date="'+d+'" aria-expanded="'+on+'" aria-controls="dw-'+d+'" aria-label="'+E(told)+'">'+say+'<span class="dw-l">'+(items.length?line(x,i):plain.length?'<em>'+E(plain[0].title)+'</em>':'')+'</span><span class="dw-t">'+(sum?Math.floor(Math.round(sum)/60)+':'+String(Math.round(sum)%60).padStart(2,'0'):'')+'</span></button>'+
    '<div class="dw-in" id="dw-'+d+'"'+(on?'':' hidden')+'>'+plain.map(y=>'<div class="dw-i"><span>'+E(y.title)+'</span><time>'+E(y.time||'일정')+'</time></div>').join('')+
    items.map(y=>'<div class="dw-i"><span'+(y.done?' class="done" style="--pen:'+y.pen+'"':'')+'>'+E(goalText(y.title))+'</span>'+(y===go?dpBtn('planner-timer',y.real?'이어서 하기':'시작하기','play','main','data-id="'+E(y.id)+'"'):'<time>'+(y.real?spanText(y.real):y.done?'다 했어요':Number.isFinite(y.start)?clock(y.start)+(past?'':' 예정'):y.plan?spanText(y.plan):'')+'</time>')+'</div>').join('')+
-   '<div class="dw-more">'+btn('date',(now?'오늘':'이날')+' 일지 열기','dp-btn','data-date="'+d+'"')+'</div></div></div>';
+   '<div class="dw-more">'+btn('quick','+ 일정','dp-btn','data-date="'+d+'" aria-label="'+dayNames[i]+'요일에 일정 추가"')+btn('date',(now?'오늘':'이날')+' 일지 열기','dp-btn','data-date="'+d+'"')+'</div></div></div>';
  };
  const memo=String(v.memo||'');
  return goal+'<section class="dw-week'+(fresh?' fresh':'')+'"><div class="dw-sum"><strong>'+(total?spanText(total):ended?'기록이 없어요':'아직 0분')+'</strong>'+(aim?'<span>목표 '+spanText(aim)+'</span>':'')+'</div>'+days.map(row).join('')+'</section>'+
@@ -691,7 +691,7 @@ function render(){
  const plan=planner(),wk=weekly();let header=wk?weekHead():(plan?'<div class="dp-top">'+diaryTools():'')+diaryNav()+(plan?'</div>':'');
  const v=page().value,l=layout(),title=mode==='month'?date(selected).getFullYear()+'년 '+(date(selected).getMonth()+1)+'월':mode==='week'?week(selected).slice(5).replace('-','.')+' – '+shift(week(selected),6).slice(5).replace('-','.'):(date(selected).getMonth()+1)+'월 '+date(selected).getDate()+'일 '+dayNames[(date(selected).getDay()+6)%7];
  host.innerHTML=header+
- '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'">'+(wk?'':'<div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>'))+diaryCustomizer(v,l)+wizardHtml()+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>';
+ '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'">'+(wk?'':'<div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>'))+diaryCustomizer(v,l)+wizardHtml()+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>'+quickFab();
  if(mode==='day'){hydrateNV(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}if(mode==='month')void cardFonts();hydrateCards(host);updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
 }
 const planner=()=>mode==='day'&&layout()==='A';
@@ -724,6 +724,8 @@ function click(e){const pick=e.target.closest('.dp-date input,.dp-time input');i
  /* 요일을 펴고 접을 때는 다시 그리지 않는다. 쓰던 회고와 누른 자리가 그대로 남는다 */
  if(a==='week-day'){const d=b.dataset.date,on=b.getAttribute('aria-expanded')!=='true';weekOpen={week:week(selected),day:on?d:''};host.querySelectorAll('.dw-row').forEach(x=>{const y=on&&x===b;x.setAttribute('aria-expanded',String(y));x.nextElementSibling.hidden=!y;});return;}
  if(a==='week-write'){weekWrite=weekWrite===week(selected)?null:week(selected);render();host.querySelector(weekWrite?'.dw-goal form[data-form=task] input':'[data-sd=week-write]')?.focus();return;}
+ if(a==='quick'){quickSheet(b.dataset.date||quickDay());return;}
+ if(a==='quick-edit'){quickSheet(selected,id);return;}
  if(a==='planner-write'){plannerWrite=selected;render();host.querySelector('.dp-list input[name=title]')?.focus();return;}
  if(a==='planner-done'){change(v=>v.tasks=array(v.tasks).map(x=>x.id===id?{...x,done:true}:x));render();void save();return;}
  if(a==='layout'){layoutPicker=!layoutPicker;decorate=layoutPicker;if(layoutPicker)wizard=null;}
@@ -938,6 +940,51 @@ function planOpen(day,step=1,from=[]){
  });
  d.addEventListener('close',e=>{if(e.target===d){clearTimeout(tt);B?.stop();d.remove();}});
  if(step===2)fit();draw();d.showModal();
+}
+/* ── 일정 넣기 (v20261225-Z) ── 일간·주간·월간 어디서나 오른쪽 아래 버튼 하나로 적는다. 이름만 적어도 들어가고, 날짜와 시각은 눌러서 고른다.
+   할 일은 그날의 tasks 에, 시각이 있으면 같은 이름의 일정도 함께 넣는다. 약속은 시각이 있으면 그날의 events 에, 없으면 그달의 events 에 날짜와 함께 넣는다.
+   적어 둔 약속을 누르면 같은 종이가 고치기로 열린다. */
+const quickFab=()=>layoutPicker||wizard?'':'<button type="button" class="dp-fab" data-sd="quick" aria-label="일정 추가"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>일정</button>';
+const dayText=d=>(date(d).getMonth()+1)+'월 '+date(d).getDate()+'일';
+/* 지금 보고 있는 날. 주간에서는 펼쳐 둔 요일이고, 펼친 요일이 없으면 이번 주는 오늘, 다른 주는 그 주의 첫날이다 */
+function quickDay(){if(mode!=='week')return selected;const w=week(selected);return weekOpen?.week===w&&weekOpen.day||(w===week(todayStr())?todayStr():w);}
+function quickFind(id,d){for(const k of [key('day',d),key('week',d),key('month',d)]){const e=array(draftFor(k).value.events).find(x=>x.id===id&&!x.routineId);if(e)return {k,e,day:e.day||d};}return null;}
+/* 한 날에 같은 이름이 둘 있으면 할 일과 일정이 잘못 이어지므로 두 번째부터 숫자를 붙인다 */
+function quickName(v,title){const used=new Set([...array(v.tasks),...array(v.events)].map(x=>x.title));let t=title,n=2;while(used.has(t))t=title+' '+n++;return t;}
+function quickPut(q,old){
+ if(old)planChange(old.k,v=>v.events=array(v.events).filter(x=>x.id!==old.e.id));
+ const id=old?.e.id||uid(),start=timeMins(q.time),timed=Number.isFinite(start),slot={time:q.time,duration:Math.max(10,Math.min(1440-start,q.len))};
+ if(q.kind==='event'&&!timed){planChange(key('month',q.day),v=>v.events=[...array(v.events),{id,title:q.title,day:q.day}]);return;}
+ planChange(key('day',q.day),v=>{const title=quickName(v,q.title);if(q.kind==='task')v.tasks=[...array(v.tasks),{id:uid(),title,done:false}];if(timed)v.events=[...array(v.events),{id,title,...slot}];});
+}
+function quickSheet(day,id){
+ own();const old=id?quickFind(id,day):null,name=book;if(id&&!old)return;
+ const q={kind:old?'event':'task',day:old?old.day:day,time:old?.e.time||'',len:Number(old?.e.duration)||60};
+ const lens=[...new Set([30,60,90,120,180,q.len])].sort((a,b)=>a-b),chip=(a,t)=>'<button type="button" class="dp-btn" data-sd="'+a+'" aria-pressed="false">'+t+'</button>',pick=(type,label)=>'<label class="dp-btn pick" data-pick="'+type+'"><span></span><input type="'+type+'" aria-label="'+label+'"></label>';
+ const d=sheet('<form class="dp-quick" novalidate><input class="nm" maxlength="120" enterkeyhint="done" autocomplete="off" aria-label="일정 이름" placeholder="무엇을 하나요?" value="'+E(old?.e.title||'')+'"><p class="err" role="status"></p>'+
+  (old?'':'<div class="set two" role="group" aria-label="종류">'+chip('q-task','할 일')+chip('q-event','약속 · 시험')+'</div>')+
+  '<h3>언제</h3><div class="set three" role="group" aria-label="날짜">'+chip('q-today','오늘')+chip('q-next','내일')+pick('date','다른 날짜')+'</div>'+
+  '<h3>몇 시</h3><div class="set two" role="group" aria-label="시각">'+chip('q-none','안 정할래요')+pick('time','시작 시각')+'</div>'+
+  '<div class="set lens" role="group" aria-label="걸리는 시간">'+lens.map(n=>chip('q-len-'+n,spanText(n).replace('시간 30분','시간 반'))).join('')+'</div>'+
+  dpBtn('q-put',old?'이대로 고치기':'일지에 넣기','check','main')+'<div class="more">'+(old?'<button type="button" class="dp-quiet" data-sd="q-drop">지우기</button>':'')+'<button type="button" class="dp-quiet" data-sd="close">닫기</button></div></form>',old?'일정 고치기':'일정 넣기',a=>{
+   if(a==='close')return true;if(a==='q-put')return put();if(a==='q-drop'){commit(()=>planChange(old.k,v=>v.events=array(v.events).filter(x=>x.id!==id)),'지웠어요');return true;}
+   if(a==='q-task'||a==='q-event')q.kind=a.slice(2);else if(a==='q-today')q.day=todayStr();else if(a==='q-next')q.day=shift(todayStr(),1);else if(a==='q-none')q.time='';else if(a.startsWith('q-len-'))q.len=Number(a.slice(6));
+   draw();return false;
+  },'quick'),$=x=>d.querySelector(x),nm=$('.nm');
+ const commit=(fn,say)=>void planCommit(name,fn).then(ok=>showToast(ok?say:'저장하지 못했어요. 저장하기를 다시 눌러 주세요.'));
+ function put(){const title=text(nm.value,120).trim();if(!title){$('.err').textContent='이름을 적어 주세요.';nm.focus();return false;}
+  commit(()=>quickPut({...q,title},old),old?'일정을 고쳤어요':(q.day===todayStr()?'오늘':dayText(q.day))+(q.time?' '+q.time:'')+'에 넣었어요');return true;}
+ function draw(){
+  const t=todayStr(),other=q.day!==t&&q.day!==shift(t,1),on=(e,y)=>{e.classList.toggle('on',y);if(e.matches('button'))e.setAttribute('aria-pressed',String(y));};
+  for(const b of d.querySelectorAll('button[data-sd^="q-"]:not([data-sd=q-put],[data-sd=q-drop])')){const a=b.dataset.sd;on(b,a==='q-'+q.kind||(a==='q-today'&&q.day===t)||(a==='q-next'&&q.day===shift(t,1))||(a==='q-none'&&!q.time)||a==='q-len-'+q.len);}
+  for(const [k,y,label,value] of [['date',other,other?dayText(q.day):'다른 날',q.day],['time',!!q.time,q.time||'시각 고르기',q.time]]){const l=$('[data-pick='+k+']');on(l,y);l.firstChild.textContent=label;l.lastChild.value=value;}
+  $('.lens').hidden=!q.time;
+ }
+ d.addEventListener('click',e=>{const i=e.target.closest('.pick input');if(i)try{i.showPicker();}catch(_){}});
+ d.addEventListener('change',e=>{const i=e.target;if(i.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(i.value))q.day=i.value;else if(i.type==='time')q.time=Number.isFinite(timeMins(i.value))?i.value:'';else return;draw();});
+ d.addEventListener('input',()=>{$('.err').textContent='';});
+ $('form').addEventListener('submit',e=>{e.preventDefault();if(put())d.close();});
+ draw();nm.focus();
 }
 /* 다음 날: 루틴은 이미 들어가 있고, 지난번 시간대로 할지만 묻는다 */
 const planAsk=x=>'<section class="dp-ask again"><strong>'+x.last+'<br>이 시간에 할까요?</strong><p>'+(routineList().some(r=>!r.sleep)?'루틴은 미리 넣어 뒀어요.':'한 번만 누르면 채워져요.')+'</p>'+planGrid(x.s,x.bands)+'<div>'+dpBtn('plan-same','네, '+x.last+' 채워 주세요','check','main')+dpBtn('plan-paint','블록 다시 놓을래요','pen')+btn('planner-write','직접 적을게요','dp-quiet')+'</div></section>';
