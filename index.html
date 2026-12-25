@@ -9732,7 +9732,7 @@ function betaDisplay(d){document.getElementById('beta-status').textContent='이�
 async function betaRefresh(){const e=document.getElementById('beta-status'),on=!!betaToken();document.getElementById('beta-leave').hidden=!on;document.getElementById('beta-feedback').hidden=!on;document.getElementById('beta-join').hidden=on;document.getElementById('beta-move').hidden=!on;if(!on){e.textContent='테스터는 받은 초대 링크를 붙여넣으면 AI를 쓸 수 있어요.';return;}try{betaDisplay(await betaRequest('status'));}catch(err){e.textContent=err.message;}}
 function betaAdminMessage(t){document.getElementById('beta-admin-status').textContent=t;}
 async function betaList(){try{
- const d=await betaRequest('list',{},true);betaAdminMessage('이번 달 전체 '+d.total.credits+' 크레딧 · '+d.total.calls+'회 · 오늘 '+d.today.calls+'회');
+ const d=await betaRequest('list',{},true);betaAdminMessage('이번 달 전체 '+d.total.credits+' 크레딧 · '+d.total.calls+'회 · 오늘 '+d.today.calls+'회'+(d.wonLimit?' · AI 비용 '+wonLabel(d.won,d.wonLimit):''));
  const list=document.getElementById('beta-testers');list.replaceChildren();
  for(const u of d.testers){
   const line=document.createElement('div');line.className='beta-tester';
@@ -9875,16 +9875,17 @@ function scanCounter(raw){
   return Number.isSafeInteger(used)&&(limit===null||Number.isSafeInteger(limit))?{used,limit}:null;
 }
 function scanCounterLabel(c){return c.used+(c.limit===null?'':'/'+c.limit)+'회';}
+const wonLabel=(used,limit)=>used.toLocaleString('ko-KR')+'원'+(limit?' / '+limit.toLocaleString('ko-KR')+'원':'');   // 한 달 AI 비용 (v20261226-A)
 function scanUsageUpdate(headers){
   const beta=headers.get('X-Beta-Credits');if(beta&&betaToken()){const e=document.getElementById('beta-status');if(e)e.textContent='이번 달 크레딧 '+beta;void betaRefresh();}
-  const day=headers.get('X-Scan-Day'),daily=scanCounter(headers.get('X-Scan-Usage')),month=scanCounter(headers.get('X-Scan-Month'));
+  const day=headers.get('X-Scan-Day'),daily=scanCounter(headers.get('X-Scan-Usage')),month=scanCounter(headers.get('X-Scan-Month')),won=scanCounter(headers.get('X-AI-Won'));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day||'')||!daily)return;
   const date=new Date(day+'T00:00:00Z');if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==day)return;
   if(day<scanUsageDay||(day===scanUsageDay&&daily.used<scanUsageMax))return;
   scanUsageDay=day;scanUsageMax=daily.used;
   const key=day.slice(0,7);if(key!==scanUsageMonth){scanUsageMonth=key;scanUsageMonthMax=0;scanUsageMonthLimit=null;}
   if(month&&month.used>=scanUsageMonthMax){scanUsageMonthMax=month.used;scanUsageMonthLimit=month.limit;}
-  const el=$id('scan-usage');if(el)el.textContent=day+' 기준 · 서버 전체 AI 사용량 '+scanCounterLabel(daily)+(month?' · 이번 달 '+scanCounterLabel({used:scanUsageMonthMax,limit:scanUsageMonthLimit}):'');
+  const el=$id('scan-usage');if(el)el.textContent=day+' 기준 · 서버 전체 AI 사용량 '+scanCounterLabel(daily)+(month?' · 이번 달 '+scanCounterLabel({used:scanUsageMonthMax,limit:scanUsageMonthLimit}):'')+(won?' · AI 비용 '+wonLabel(won.used,won.limit):'');
 }
 const AI_RESPONSE_LIMIT=2*1024*1024,AI_REQUEST_TIMEOUT=90000,AI_PREP_TIMEOUT=30000;
 function aiRequestError(kind){

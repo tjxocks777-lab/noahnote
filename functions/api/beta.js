@@ -1,5 +1,6 @@
 // Isolated beta authorization and atomic quota ledger. No note/sync/attachment data.
 import { readSyncBody } from './sync.js';
+import { MONTHLY_WON } from '../_lib/ai-cost.js';
 const json=(status,obj)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 const secretFormat=/^[a-f0-9]{64}$/;
 const bytes=new TextEncoder();
@@ -34,6 +35,13 @@ export async function reserveAlternativeAI(env,attempt){
   const d=limit(env.SCAN_DAILY_LIMIT,30),m=limit(env.SCAN_MONTHLY_LIMIT,900),c=limit(env.AI_GLOBAL_MONTHLY_CREDITS,10000);
   if(!d||!m||!c)return {status:503,body:{error:'usage_unavailable'}};
   try{return await ledger(env,'alternative',{attempt,d,m,c});}catch{return {status:503,body:{error:'usage_unavailable'}};}
+}
+// 한 달 비용 울타리 (v20261226-A). 장부를 못 읽으면 부르지 않는 쪽으로 멈춘다.
+export async function holdCost(env,amount){
+  try{return await ledger(env,'cost-hold',{hold:random(),amount,cap:MONTHLY_WON*1000});}catch{return {status:503,body:{error:'usage_unavailable'}};}
+}
+export async function settleCost(env,hold,amount){
+  try{return await ledger(env,'cost-settle',{hold,amount});}catch{return {status:503,body:{error:'usage_unavailable'}};}
 }
 export async function isAdmin(request,env){
   const key=env.BETA_ADMIN_KEY, utf8=request.headers.get('x-beta-admin-utf8'), legacy=request.headers.get('x-beta-admin');
@@ -91,14 +99,36 @@ export class AIQuotaLedger{
     this.sql.exec('CREATE INDEX IF NOT EXISTS ai_attempt_lookup ON ai_attempt(id,fp,expires)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS beta_feedback (receipt TEXT PRIMARY KEY,id TEXT NOT NULL,day TEXT NOT NULL,created INTEGER NOT NULL,category TEXT NOT NULL,message TEXT NOT NULL,build TEXT NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS beta_feedback_daily ON beta_feedback(id,day)');
+    // 달마다 쓴 돈(1/1000원)과, 아직 결과를 모르는 호출이 잡아 둔 돈. spent 에는 잡아 둔 돈도 들어 있다.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ai_cost (month TEXT PRIMARY KEY,spent INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ai_cost_hold (hold TEXT PRIMARY KEY,month TEXT NOT NULL,amount INTEGER NOT NULL,created INTEGER NOT NULL)');
   }
   one(query,...args){return this.sql.exec(query,...args).toArray()[0];}
   count(id,period){return this.one('SELECT calls,credits FROM quota WHERE id=? AND period=?',id,period)||{calls:0,credits:0};}
   bump(id,period,c){this.sql.exec('INSERT INTO quota VALUES(?,?,1,?) ON CONFLICT(id,period) DO UPDATE SET calls=calls+1,credits=credits+excluded.credits',id,period,c);}
+  spent(month){return this.one('SELECT spent FROM ai_cost WHERE month=?',month)?.spent||0;}
   live(id,now){const u=this.one('SELECT * FROM tester WHERE id=?',id);return u&&!u.revoked&&u.expires>now?u:null;}
   async fetch(req){let p;try{p=await req.json();}catch{return json(400,{error:'body'});}
     const op=new URL(req.url).pathname.slice(1),now=Date.now(),day=dayKey(now),month=day.slice(0,7);
     return this.storage.transactionSync(()=>{
+      if(op==='cost-hold'){
+        if(!secretFormat.test(p.hold)||!Number.isSafeInteger(p.amount)||p.amount<1||!Number.isSafeInteger(p.cap)||p.cap<1)return json(400,{error:'cost'});
+        const spent=this.spent(month);
+        if(spent+p.amount>p.cap)return json(429,{error:'monthly_budget',spent});
+        // 답을 끝내 못 받은 호출은 하루 뒤 표만 지운다. 쓴 돈에는 그대로 남는다.
+        this.sql.exec('DELETE FROM ai_cost_hold WHERE created<?',now-86400000);
+        this.sql.exec('INSERT INTO ai_cost_hold(hold,month,amount,created) VALUES(?,?,?,?)',p.hold,month,p.amount,now);
+        this.sql.exec('INSERT INTO ai_cost(month,spent) VALUES(?,?) ON CONFLICT(month) DO UPDATE SET spent=spent+excluded.spent',month,p.amount);
+        return json(200,{hold:p.hold,spent:spent+p.amount});
+      }
+      if(op==='cost-settle'){
+        const h=this.one('SELECT * FROM ai_cost_hold WHERE hold=?',p.hold);
+        if(!h)return json(409,{error:'hold_closed'});
+        if(!Number.isSafeInteger(p.amount)||p.amount<0)return json(400,{error:'cost'});
+        this.sql.exec('UPDATE ai_cost SET spent=MAX(0,spent+?) WHERE month=?',p.amount-h.amount,h.month);
+        this.sql.exec('DELETE FROM ai_cost_hold WHERE hold=?',p.hold);
+        return json(200,{spent:this.spent(h.month)});
+      }
       if(op==='settle'||op==='alternative'){
         const a=this.one('SELECT * FROM ai_attempt WHERE attempt=?',p.attempt);
         if(!a||a.state!=='pending')return json(409,{error:'attempt_closed'});
@@ -124,7 +154,7 @@ export class AIQuotaLedger{
       }
       if(op==='list'){
         const testers=this.sql.exec('SELECT * FROM tester ORDER BY expires DESC LIMIT 500').toArray().map(u=>({...u,used:this.count(u.id,month).credits,today:this.count(u.id,day).calls}));
-        return json(200,{testers,day,month,total:this.count('global',month),today:this.count('global',day)});
+        return json(200,{testers,day,month,total:this.count('global',month),today:this.count('global',day),won:Math.ceil(this.spent(month)/1000),wonLimit:MONTHLY_WON});
       }
       if(op==='feedback-list'){
         const reports=this.sql.exec('SELECT receipt,created,category,message,build FROM beta_feedback ORDER BY created DESC LIMIT 200').toArray();
