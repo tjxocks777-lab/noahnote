@@ -29,6 +29,16 @@ async function inviteEntry(request, env, path) {
   if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
   if(path==='/start')return new Response(null,{status:308,headers:{Location:'/start/'+new URL(request.url).search,'Cache-Control':'no-store'}});
   const key=path.slice('/start/'.length);
+  // 아이폰 사파리가 홈 화면에 넣을 때만 읽는 설치 정보. 앱이 처음 여는 주소에 초대를 적어 저장 공간이 다른 앱까지 데려간다 (v20261226-A)
+  const invite=new URL(request.url).searchParams.get('i');
+  if(key==='manifest.webmanifest'&&/^[a-f0-9]{64}$/.test(invite||'')){
+    const base=await env.ASSETS.fetch(new Request(new URL('/manifest.webmanifest',request.url)));
+    if(!base.ok)return new Response(null,{status:502});
+    const m=await base.json(),root=p=>'/'+p.replace(/^\.?\//,'');
+    delete m.share_target;
+    const body={...m,id:'/',scope:'/',start_url:'/#beta='+invite,icons:m.icons.map(x=>({...x,src:root(x.src)})),shortcuts:m.shortcuts.map(x=>({...x,url:root(x.url),icons:x.icons.map(y=>({...y,src:root(y.src)}))}))};
+    return new Response(JSON.stringify(body),{headers:{'Content-Type':'application/manifest+json','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+  }
   if(key==='manifest.webmanifest')return new Response(null,{status:307,headers:{Location:'/manifest.webmanifest','Cache-Control':'no-store'}});
   if(key && !INVITE_ASSETS.has(key))return new Response(null,{status:404});
   const url=new URL(request.url);url.pathname=key?'/'+key:'/';url.search='';

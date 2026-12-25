@@ -5,6 +5,8 @@
   "compatibility_date": "2025-10-01",
   // 대시보드에서 추가한 변수/키(ANTHROPIC_API_KEY 등)를 배포할 때 지우지 않는다
   "keep_vars": true,
+  // 모두가 함께 쓰는 AI 하루·한 달 횟수. 기본값(30·900)은 혼자 쓸 때 기준이라 테스터 5명이면 첫날 막힌다 (v20261226-A)
+  "vars": { "SCAN_DAILY_LIMIT": "150", "SCAN_MONTHLY_LIMIT": "3000", "AI_GLOBAL_MONTHLY_CREDITS": "30000" },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
