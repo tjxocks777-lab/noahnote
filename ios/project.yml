@@ -10,7 +10,8 @@ targets:
     type: application
     platform: iOS
     sources: [App, Shared]
-    dependencies: [{ target: NoahTimerWidget }]
+    # AppIntents 를 적어 두지 않으면 빌드가 잠금화면 버튼의 정보를 앱에 넣지 않아, 눌러도 아무 일이 없다
+    dependencies: [{ target: NoahTimerWidget }, { sdk: AppIntents.framework }]
     settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.noahnote, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon } }
     info:
       path: App/Info.plist
@@ -31,6 +32,7 @@ targets:
     type: app-extension
     platform: iOS
     sources: [Widget, Shared]
+    dependencies: [{ sdk: AppIntents.framework }]
     settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.noahnote.timer } }
     info:
       path: Widget/Info.plist
