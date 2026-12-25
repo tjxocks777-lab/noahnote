@@ -1284,7 +1284,7 @@ function hushSheet(kind=/Android/i.test(navigator.userAgent)?'droid':'ios'){
 /* ── 공부 소리와 잠금화면 타이머 (v20261225-AF) ──
    웹앱은 잠금화면에 자기 그림을 띄울 수 없지만, 소리를 트는 동안에는 폰의 재생 화면에 제목과 그림, 진행 막대, 멈춤 버튼이 뜬다.
    그래서 공부하는 동안 고른 소리를 틀고 그 자리에 할 일과 시계를 넣는다. 듣던 음악이 멈추므로 켠 사람에게만 튼다.
-   소리는 실제 녹음(noah-sound-*.mp3, 출처는 docs/noah-sounds-CREDITS.txt)이다. 3MB 가까이 되므로 고를 때 한 번만 받아 폰에 두고 다시 쓴다. 화면이 꺼져도 도는 것은 소리뿐이라, 목표를 채웠는지는 소리의 timeupdate 로 본다. */
+   소리는 실제 녹음(noah-sound-*.mp3, 출처는 docs/noah-sounds-CREDITS.txt)이다. 2~3MB 라서 고를 때 한 번만 받아 폰에 두고 다시 쓴다. 화면이 꺼져도 도는 것은 소리뿐이라, 목표를 채웠는지는 소리의 timeupdate 로 본다. */
 const RAIN_KEY='noah-note-rain',rainKinds={
  rain:['빗소리','<path d="M7 14.500a4 4 0 0 1 .4-8 5.200 5.200 0 0 1 9.900 1.200 3.500 3.500 0 0 1-.3 6.800zM8.500 18l-1 2.500M12.500 18l-1 2.500M16.500 18l-1 2.500"/>'],
  library:['도서관 소리','<path d="M12 7c-2-1.700-5-2-8.500-1.500v12.500c3.500-.5 6.500-.2 8.500 1.500 2-1.700 5-2 8.500-1.500V5.500C17 5 14 5.300 12 7zM12 7v12.500"/>'],
@@ -1298,7 +1298,7 @@ function rainHush(){
  s(0,'RIFF');d.setUint32(4,36+n,true);s(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);s(36,'data');d.setUint32(40,n,true);
  for(let i=0;i<n;i++)d.setUint8(44+i,128);return URL.createObjectURL(new Blob([d.buffer],{type:'audio/wav'}));
 }
-const RAIN_CACHE='noah-sound-1';
+const RAIN_CACHE='noah-sound-2';
 async function rainFile(k){
  const url=(location.pathname==='/start/'?'/':'')+'noah-sound-'+k+'.mp3',box=await globalThis.caches?.open(RAIN_CACHE).catch(()=>null);
  let r=await box?.match(url).catch(()=>null);
