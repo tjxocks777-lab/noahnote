@@ -1456,3 +1456,26 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&timing&&host?.getCl
 document.fonts?.addEventListener?.('loadingdone',()=>{if(timing)timerFit();});window.addEventListener('resize',()=>{if(timing)timerFit();});
 window.NoahDiary={fonts:plannerFonts,timer:openTimer,timerChanged:()=>{rainSync();if(timing)render();},alarmOn:()=>!!alarmState().on,refresh:()=>{if(host?.isConnected&&!saving&&!host.contains(document.activeElement))render();},key,week,month,makePlan,effectiveEvents,render:()=>renderJournal()};
 })();
+
+/* 시험판에만 있는 창: 예시 공책을 넣고, 배너를 바로 보내 본다 */
+(()=>{
+const css=document.createElement('style');css.textContent='#try-chip{position:fixed;z-index:9999;left:10px;bottom:calc(92px + env(safe-area-inset-bottom));min-height:44px;padding:0 14px;border:2px solid #23211d;border-radius:12px;background:#ffdd82;color:#23211d;font:700 15px/1 system-ui}body:has(#dp-timer) #try-chip{display:none}#try-box{position:fixed;z-index:10000;inset:auto 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#fffaf0;color:#23211d;box-shadow:0 -8px 40px #0004;font:400 16px/1.5 system-ui;word-break:keep-all}#try-box[hidden]{display:none}#try-box h2{margin:0 0 6px;font-size:20px}#try-box h3{margin:14px 0 6px;font-size:16px}#try-box p{margin:0}#try-box button{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:12px;background:#f0e8d8;color:#23211d;font:650 16px/1.2 system-ui}#try-box .y{background:#ffdd82}#try-msg{min-height:24px;margin-top:8px!important;color:#7a4a12}';document.head.append(css);
+const chip=document.createElement('button');chip.id='try-chip';chip.type='button';chip.textContent='시험해 보기';
+const box=document.createElement('section');box.id='try-box';box.hidden=true;const home=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+box.innerHTML='<h2>시험판이에요</h2><p>쓰시는 앱과 따로라서 마음껏 눌러도 돼요.</p><h3>1. 알림 배너</h3>'+(home?'<p>누르고 10초 안에 화면을 잠가 주세요.</p><button class="y" data-t="start">시작 알림 받기</button><button data-t="late">늦었을 때 알림 받기</button><button data-t="end">목표를 채운 알림 받기</button><button data-t="review">복습 알림 바로 받기</button>':'<p>아이폰은 홈 화면에 추가한 앱에서만 알림이 와요. 사파리의 공유 버튼에서 ‘홈 화면에 추가’를 누르고, 새로 생긴 아이콘으로 열어 주세요.</p>')+'<p id="try-msg" role="status"></p><h3>2. 빗소리 타이머</h3><button class="y" data-t="rain">타이머 열기</button><p>오른쪽 위 ‘빗소리’를 켜고 ‘그냥 시작’을 누른 뒤 화면을 잠가 보세요.</p><p>다시 열려면 타이머에서 나와 왼쪽 아래 ‘시험해 보기’를 누르세요.</p><button data-t="x">닫기</button>';
+document.body.append(chip,box);chip.onclick=()=>{box.hidden=false;};const say=t=>{box.querySelector('#try-msg').textContent=t;};
+box.addEventListener('click',async e=>{const k=e.target.closest('[data-t]')?.dataset.t;if(!k)return;
+ if(k==='x'){box.hidden=true;return;}if(k==='rain'){box.hidden=true;window.NoahDiary.timer();return;}
+ try{say('준비하고 있어요…');const sub=(await pushSubscribe()).toJSON(),id=pushId(),post=async(u,b)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw Error('보내지 못했어요. 잠시 뒤 다시 눌러 주세요.');};
+  if(k==='review'){await post('/api/push',{action:'sub',id,sub,hour:20,tz:540});await post('/api/push',{action:'test',id});say('보냈어요. 화면을 잠그면 배너가 보여요.');return;}
+  const d=new Date(Date.now()+600000),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),book=currentSubject;
+  await post('/api/alarm',{action:'set',id,sub,items:[{at:Date.now()+10000,book,...(k==='start'?{text:hm+' 단어 60개 외우기',n:10}:k==='late'?{text:'16:00 가정법 다시 보기',kind:'late'}:{text:'RC 모의고사 풀기, 이제 끝내고 기록해요',kind:'end',n:50})}]});say('10초 뒤에 와요. 지금 화면을 잠가 주세요.');
+ }catch(x){say(x.message||'알림을 켜지 못했어요.');}
+});
+const seed=setInterval(async()=>{if(!dataReady)return;clearInterval(seed);try{
+ localStorage.setItem('noah-note-tut-practice','1');if(!Object.keys(allSubjects).length){allSubjects['토익']=emptySubjectData();}
+ const b=allSubjects['토익'];if(b&&!b.studyDiary?.['day:'+todayStr()]){b.studyDiary={...b.studyDiary,['day:'+todayStr()]:{tasks:[{id:'t1',title:'단어 60개 외우기',done:false},{id:'t2',title:'RC 모의고사 풀기',done:false}],events:[]}};
+  if(!b.questions.length)b.questions.push(...[['reluctant','꺼리는, 마지못해 하는'],['thorough','철저한, 빈틈없는'],['postpone','미루다, 연기하다'],['eligible','자격이 있는']].map((x,i)=>({id:'m'+i,type:'memo',part:'Day 1',question:x[0],answer:x[1],nextReviewDate:todayStr()})));}
+ if(!new URLSearchParams(location.search).has('quick')&&!currentSubject)selectSubject(Object.keys(allSubjects)[0]);document.querySelectorAll('#tut').forEach(e=>e.remove());document.getElementById('app-shell').inert=false;await saveData();box.hidden=false;
+}catch(e){console.error(e);}},200);
+})();

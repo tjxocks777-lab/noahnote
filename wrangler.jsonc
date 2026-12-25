@@ -1,6 +1,6 @@
 {
   // NOAH NOTE — Cloudflare Workers (정적 파일 + /api + 예약 실행)
-  "name": "noahnote",
+  "name": "noahnote-try-banner",
   "main": "worker/index.js",
   "compatibility_date": "2025-10-01",
   // 대시보드에서 추가한 변수/키(ANTHROPIC_API_KEY 등)를 배포할 때 지우지 않는다
@@ -13,10 +13,8 @@
     "run_worker_first": ["/api/*", "/", "/index.html", "/start", "/start/*"]
   },
   // 동기화·공유·그룹·알림 데이터 저장소. id 를 적지 않으면 배포할 때 자동으로 만들어 연결한다
-  "kv_namespaces": [{ "binding": "NOAH_KV", "id": "743b92f0ddaf4829852724ea20af3a45" }],
+  "kv_namespaces": [{ "binding": "NOAH_KV" }],
   // AI 이용권 장부, 공부 시작 알람(기기마다 하나, 정한 시각에 스스로 깨어난다), 테스터 신청 목록
   "durable_objects": { "bindings": [{ "name": "AI_LEDGER", "class_name": "AIQuotaLedger" }, { "name": "STUDY_ALARM", "class_name": "StudyAlarm" }, { "name": "TESTER_APPLY", "class_name": "TesterApply" }] },
-  "migrations": [{ "tag": "ai-credits-v1", "new_sqlite_classes": ["AIQuotaLedger"] }, { "tag": "study-alarm-v1", "new_sqlite_classes": ["StudyAlarm"] }, { "tag": "tester-apply-v1", "new_sqlite_classes": ["TesterApply"] }],
-  // 복습 알림: 한 시간에 한 번
-  "triggers": { "crons": ["7 * * * *"] }
+  "migrations": [{ "tag": "ai-credits-v1", "new_sqlite_classes": ["AIQuotaLedger"] }, { "tag": "study-alarm-v1", "new_sqlite_classes": ["StudyAlarm"] }, { "tag": "tester-apply-v1", "new_sqlite_classes": ["TesterApply"] }]
 }

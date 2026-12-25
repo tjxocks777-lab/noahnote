@@ -1,6 +1,6 @@
 {
-  "name": "NOAH NOTE",
-  "short_name": "NOAH NOTE",
+  "name": "노아 시험판",
+  "short_name": "노아 시험판",
   "description": "스캔 한 번에 노트 정리 · 복습 · 오답노트",
   "lang": "ko",
   "start_url": "./",

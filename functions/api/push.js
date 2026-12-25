@@ -2,7 +2,7 @@
 //  GET  /api/push?key=1                      → {key: 공개키}
 //  POST /api/push {action:'sub'|'seen'|'off'|'test', id, ...}
 import { j } from '../_lib/kv.js';
-import { pushStore, vapid, sendTo, subMeta, okEndpoint } from '../_lib/push-lib.js';
+import { messageFor, pushStore, vapid, sendTo, subMeta, okEndpoint } from '../_lib/push-lib.js';
 
 export async function onRequest({ request, env }) {
   const u = new URL(request.url);
@@ -35,7 +35,7 @@ export async function onRequest({ request, env }) {
   }
   if (b.action === 'off') { await s.delete(key); return j({ ok: true }); }
   if (b.action === 'test') {
-    try { await sendTo(env, old, { title: 'NOAH NOTE', body: '알림이 잘 와요! 이 시간에 복습 알림을 보내드릴게요.', url: './' }, u.origin); return j({ ok: true }); }
+    try { await sendTo(env, old, messageFor({ due: 20, day: '2026-12-25', exam: '2027-01-06' }), u.origin); return j({ ok: true }); }
     catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await s.delete(key); return j({ error: 'send failed' }, 502); }
   }
   return j({ error: 'bad action' }, 400);
