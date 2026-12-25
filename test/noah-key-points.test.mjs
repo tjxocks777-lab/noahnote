@@ -72,3 +72,27 @@ test('예문을 채울 대상만 고르고, 암기에 저장된 문법은 원래
   assert.equal(K.kpMemoNeeds({type:'memo',question:'명사 자리',answer:'명사',kpx:'x'}),false);
   assert.equal(K.kpMemoEx({question:'x'}),'');assert.doesNotMatch(K.kpMemoEx({kpx:'<img src=x> **<b>**\n→ <i>'}),/<img|<i>|<b>(?!AI)|<b><\/b>/);
 });
+const S=new Function(code+cut('/* ---------- 말로 설명하기 · 순수 함수 (','/* ---------- 말로 설명하기 · 순수 함수 끝')+';return {sayPoints,sayAsk,sayUnit,sayPrompt,sayRead,sayWav,sayNote};')();
+test('말로 설명하기: 말해야 할 줄에는 예문이 빠지고, 표와 순서는 한 줄씩 나뉜다',()=>{
+  const c='■ 한 줄 핵심\n뒤에 오는 말이 달라요.\n■ 비교\nduring | + 명사 | during the meeting | 회의하는 동안\nwhile | + 주어 + 동사\n■ AI 예문\nHe slept **during** it.\n■ 이렇게 구별해요\n뒤를 봐요\n■ 자주 틀려요\n**while** 뒤에 명사만 쓰면 틀려요.';
+  assert.deepEqual(S.sayPoints(c).map(p=>p.text),['뒤에 오는 말이 달라요.','during: + 명사 · 회의하는 동안','while: + 주어 + 동사','while 뒤에 명사만 쓰면 틀려요.']);
+  assert.match(S.sayAsk(c),/어떻게 다른지/);
+  assert.deepEqual(S.sayPoints('- 하나\n\n→ 뜻\n• 둘').map(p=>p.text),['하나 → 뜻','둘']);   // 카드가 아닌 예전 요점
+  assert.deepEqual(S.sayPoints(''),[]);assert.equal(S.sayPoints('가\n'.repeat(30)).length,10);
+  const u=S.sayUnit({id:'r',title:'시제',part:'문법',items:Array.from({length:7},(_,i)=>({question:'q'+i,answer:i===6?'':'a'+i}))});
+  assert.deepEqual(u.map(x=>x.terms.length),[5,1]);assert.equal(u[0].points[0].text,'q0: a0');assert.equal(u[0].grade,false);
+});
+test('말로 설명하기: AI 가 빠뜨리거나 지어낸 번호는 말하지 않은 것으로 본다',()=>{
+  const r=S.sayRead({heard:' 뒤에  명사 ',points:[{n:0,s:'o'},{n:1,s:'p'},{n:9,s:'o'},{n:2,s:'이상'}],wrong:[{said:'a',fix:''},{said:'a',fix:'b'}]},4);
+  assert.deepEqual(r.marks,['o','p','x','x']);assert.equal(r.heard,'뒤에 명사');assert.equal(r.wrong.length,1);assert.equal(r.ok,false);
+  assert.equal(S.sayRead({heard:'x',points:[{n:0,s:'o'},{n:1,s:'p'}],wrong:[]},2).ok,true);
+  assert.equal(S.sayRead({heard:'x',points:[{n:1,s:'o'},{n:2,s:'o'}]},3).ok,false);   // 핵심을 빠뜨리면 기억한 것으로 권하지 않는다
+  assert.equal(S.sayRead({heard:'',points:[{n:0,s:'o'}]},1),null);
+  assert.equal(S.sayRead({heard:'',points:[{n:0,s:'o'}]},1,'내가 쓴 글').heard,'내가 쓴 글');
+  assert.throws(()=>S.sayRead({heard:'x'},1),/형식/);
+});
+test('말로 설명하기: 마이크 소리가 16kHz WAV 로 바뀐다',()=>{
+  const w=S.sayWav([new Float32Array(24000).fill(.5),new Float32Array(24000).fill(-2)],48000),v=new DataView(w.buffer);
+  assert.equal(w.length,44+32000);assert.equal(Buffer.from(w.slice(0,4)).toString(),'RIFF');assert.equal(v.getUint32(24,true),16000);assert.equal(v.getUint32(40,true),32000);
+  assert.equal(v.getInt16(44,true),16383);assert.equal(v.getInt16(w.length-2,true),-32768);
+});
