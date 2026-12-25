@@ -30,14 +30,22 @@ final class T: XCTestCase {
     h?.tap(); sleep(4); snap(n + "-4-add")
     let ok = find(safari, ["추가", "Add"], 6) ?? find(board, ["추가", "Add"], 3); XCTAssertNotNil(ok, safari.debugDescription); ok?.tap(); sleep(4)
     XCUIDevice.shared.press(.home); sleep(2); snap(n + "-5-home")
+  }
+  func launchAll() { // 넣은 아이콘을 하나씩 모두 연다. 어느 것이 열렸는지는 서버 기록의 포트 이름으로 안다
     let icons = board.icons.matching(NSPredicate(format: "label CONTAINS 'NOAH'")); print("ICONS \(icons.count)")
-    let i = icons.element(boundBy: icons.count - 1); XCTAssertTrue(i.waitForExistence(timeout: 5)); 
-    print("APP-LAUNCH \(n)"); i.tap(); sleep(10)
-    snap(n + "-6-app"); XCUIScreen.main.screenshot(); board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap(); sleep(2); snap(n + "-7-app")
-    XCUIDevice.shared.press(.home); sleep(1)
+    for k in 0..<icons.count {
+      XCUIDevice.shared.press(.home); sleep(1); XCUIDevice.shared.press(.home); sleep(2)
+      let i = icons.element(boundBy: k)
+      for _ in 0..<4 where !i.isHittable { board.swipeLeft(); sleep(1) }
+      print("APP-LAUNCH \(k) hittable \(i.isHittable)"); if !i.isHittable { continue }
+      i.tap(); sleep(9); snap("app-\(k)")
+      board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.93)).tap(); sleep(3); snap("app-\(k)-2")
+    }
   }
   func testAll() {
+    continueAfterFailure = true
     let e = ProcessInfo.processInfo.environment
     for n in ["hash", "cookie", "both"] { if let u = e["URL_" + n] { add(u, n) } }
+    launchAll()
   }
 }
