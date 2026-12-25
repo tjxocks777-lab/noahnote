@@ -3,7 +3,7 @@ on: { push: { branches: [try/ios-invite] } }
 permissions: { contents: read }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, xcode: '' }] } }
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, xcode: '' }, { os: macos-15, xcode: '' }] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
