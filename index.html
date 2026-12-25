@@ -1990,7 +1990,7 @@ html[data-theme=dark] .v-boat{stroke:#626977}
 #v-body #f-start-notebook{width:100%;min-height:48px;margin:12px 0}
 #v-body #f-save:disabled{opacity:.55;cursor:not-allowed}
 </style><link rel="stylesheet" href="noah-tools.css"><link rel="stylesheet" href="ark.css"><link rel="stylesheet" href="ark-harbor.css"><script src="ark-core.js"></script><script src="ark-harbor-core.js"></script><link rel="stylesheet" href="noah-pro.css"><script src="noah-pro-core.js"></script><script src="noah-exam-safe.js"></script><script src="noah-pdf-quick.js"></script><script src="noah-ocr-review.js"></script><script src="noah-variant-core.js"></script><script src="noah-planner-core.js"></script><script src="noah-tutor-evidence.js"></script><script src="noah-review-priority.js"></script><link rel="stylesheet" href="noah-white.css"><link rel="stylesheet" href="noah-studio.css"><script src="noah-studio-core.js"></script><script src="noah-xlsx.js"></script><link rel="stylesheet" href="noah-viewport.css">
-<link rel="stylesheet" href="noah-atelier.css"><link rel="stylesheet" href="noah-cover.css">
+<link rel="stylesheet" href="noah-atelier.css"><link rel="stylesheet" href="noah-cover.css"><link rel="stylesheet" href="noah-kind.css">
 <style>
 /* INT101 — workbook shelf and reading page. Scoped to the problem index. */
 #panel-memo[data-view=wrong] .wrong-filter{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px;padding:0}
@@ -3405,7 +3405,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT202-TAB-NAMES</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT204-TAB-NAMES</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -7935,6 +7935,7 @@ function csHome(){
   b.textContent=saved?'이어서 학습하기':!data.questions.length?'첫 자료 넣기':n?'학습 시작':'학습 범위 고르기';
   if(!saved&&data.questions.length)$id('cs-preview').innerHTML+='<small>전날 오답 '+recentWrong+'개 · 오늘 풀이 완료 '+finished+'개</small>';
   if(n>effDailyLimit()&&!saved)$id('cs-preview').innerHTML+='<small>한 번에 '+effDailyLimit()+'개씩 나눠서 학습해요</small>';
+  window.NoahKind?.home({plan:{old:plan.old.length,fresh:plan.fresh.length},saved:!!saved,finished});   // 다이어리의 주인공 그림 (v20261225-AE)
 }
 function csPick(){
   csPicking=true;csDraft=csPrefs();rcOpen();
@@ -10451,6 +10452,7 @@ function prefsApply(){
   document.querySelectorAll('header.top h1, .cover-title').forEach(e=>{ e.textContent = name; });
   document.title = name;
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', THEME_BAR[p.theme||'default'] || '#FFFFFF');
+  window.NoahKind?.bar();
 }
 function prefsUi(){
   const p = prefsGet(), cur = {theme:p.theme||'default', font:p.font==='serif'?'serif':'sans', fs:p.fs||'1'};
@@ -17795,6 +17797,6 @@ const Rescue=(()=>{
 <script src="noah-learning-records.js"></script>
 <script src="noah-studio.js"></script>
 <script src="noah-viewport.js"></script>
-<script src="noah-cover.js"></script><script src="noah-atelier.js"></script>
+<script src="noah-cover.js"></script><script src="noah-kind.js"></script><script src="noah-atelier.js"></script>
 </body>
 </html>

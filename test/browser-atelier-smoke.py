@@ -617,6 +617,25 @@ try:
             page.locator('#nf-room [data-cover="#397d80"]').click()
             assert page.locator('#app-shell').evaluate("(el)=>el.style.getPropertyValue('--na-cover')")=='#397d80'
             page.evaluate("(c)=>document.querySelector('#nf-room [data-cover=\"'+c+'\"]')?.click()",cover)
+            # 다이어리 여섯 권: 고르면 화면과 글씨체가 함께 바뀌고, '기본'으로 돌아오면 쓰던 글씨체·속지·표지가 그대로다.
+            look="JSON.parse(localStorage.getItem('noah-atelier-v7-appearance')).TEST"
+            before=page.evaluate(look)
+            assert page.locator('#nf-room [data-kind-pick]').count()==7
+            for kind,suit in [('num','pretend'),('weave','dambaek'),('page','hahm'),('trip','pretend'),('bloom','pov'),('crayon','maru')]:
+                page.locator(f'#nf-room [data-kind-pick={kind}]').click()
+                now=page.evaluate(look)
+                assert (now['kind'],now['interior'],now['paper'])==(kind,suit,'plain'), now
+                assert page.evaluate('document.documentElement.dataset.kind')==kind
+                assert page.locator('#nf-room [data-kind-pick][aria-pressed=true]').get_attribute('data-kind-pick')==kind
+                assert page.locator('#cs-home .kh').count()==1, kind
+                assert page.locator('#nf-room .nf-cover').is_hidden(), kind
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), kind
+            page.wait_for_function("document.querySelectorAll('#nf-room [data-cray-pick]').length===9")
+            page.locator('#nf-room [data-cray-pick="밤"]').click()
+            assert page.evaluate(look)['pic']=='밤'
+            page.locator('#nf-room [data-kind-pick=""]').click()
+            assert page.evaluate(look)==before
+            assert page.evaluate("document.documentElement.dataset.kind===undefined&&!document.querySelector('#cs-home .kh')")
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             page.locator('[data-nf-close]').click()
             page.locator('#settings-search').fill('속지 글꼴')

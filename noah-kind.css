@@ -1,0 +1,182 @@
+/* 다이어리 여섯 권 (v20261225-AE)
+   html[data-kind] 가 있을 때만 쓰인다. noah-kind.js 가 지금 펼친 공책의 다이어리를 적어 두고, 책장에서는 지운다.
+   1. 색: 다이어리마다 밝은 색 한 벌과 어두운 색 한 벌. 앱의 공용 색(--paper, --card …)도 여기서 갈아 끼워 모든 탭이 같은 색을 쓴다.
+   2. 모양: 모서리(--kd-rd)와 숫자 글꼴(--kd-nf)이 다르고, 글씨체는 '노트 디자인'에서 고른 것을 그대로 쓴다. */
+
+/* ── 색 ── bg 바탕, pp 종이, cd 카드, ink 글씨, sf 옅은 글씨, ln 선, ac 으뜸색, aci 그 위 글씨, plan 계획, real 공부한 시간, t2~t4 탭 */
+html[data-kind=num]{--kd-bg:#dcd9d1;--kd-pp:#f3f1ec;--kd-cd:#f8f6f2;--kd-ink:#1f1d1a;--kd-sf:#625e55;--kd-ln:#cbc7bc;--kd-ac:#b93a25;--kd-aci:#fff;--kd-plan:#dedad0;--kd-real:#b9b3a5;--kd-t2:#cdc9be;--kd-t3:#bab5a9;--kd-t4:#a8a396;--kd-rd:0px;--kd-nf:'Barlow Condensed',var(--kd-tf)}
+html[data-kind=weave]{--kd-bg:#e9ecf4;--kd-pp:#f8f8f6;--kd-cd:#fff;--kd-ink:#17213f;--kd-sf:#5b6480;--kd-ln:#d5dae6;--kd-ac:#2b479c;--kd-aci:#fff;--kd-plan:#dfe5f3;--kd-real:#a9b9e2;--kd-t2:#d3dbee;--kd-t3:#b9c7e8;--kd-t4:#a0b2de;--kd-rd:2px;--kd-nf:var(--kd-tf)}
+html[data-kind=page]{--kd-bg:#cf6a4c;--kd-pp:#fdfcf9;--kd-cd:#fffefb;--kd-ink:#26221f;--kd-sf:#6d655e;--kd-ln:#e8e2da;--kd-ac:#b04a2f;--kd-aci:#fff;--kd-plan:#fae6dc;--kd-real:#f1b9a2;--kd-t2:#f5d5c8;--kd-t3:#efc0ad;--kd-t4:#e8ab95;--kd-rd:3px;--kd-nf:Newsreader,var(--kd-tf)}
+html[data-kind=trip]{--kd-bg:#e4e6dd;--kd-pp:#f7f7f2;--kd-cd:#fff;--kd-ink:#1d2a24;--kd-sf:#5a665f;--kd-ln:#d8dcd2;--kd-ac:#23493a;--kd-aci:#f4f3e8;--kd-plan:#dfe6da;--kd-real:#9dbfa6;--kd-t2:#d0d8c9;--kd-t3:#b8c6b4;--kd-t4:#a1b59f;--kd-rd:14px;--kd-nf:var(--kd-tf);--kd-lime:#e9f36b;--kd-way:#4f8a69;--kd-way0:#d3dbcd;--kd-tk:#23493a}
+html[data-kind=bloom]{--kd-bg:#efe9de;--kd-pp:#fbf8f1;--kd-cd:#fffdf8;--kd-ink:#33282a;--kd-sf:#716362;--kd-ln:#e6ddcf;--kd-ac:#a43c54;--kd-aci:#fff;--kd-plan:#f8e4e4;--kd-real:#efb9c1;--kd-t2:#f5dedc;--kd-t3:#ecc8cb;--kd-t4:#e1b1b8;--kd-rd:20px;--kd-nf:var(--kd-tf);--kd-sign:#f1ecf5}
+html[data-kind=crayon]{--kd-bg:#efe8d8;--kd-pp:#fbf8ef;--kd-cd:#fffdf6;--kd-ink:#2b2a26;--kd-sf:#665f52;--kd-ln:#e2d9c5;--kd-ac:#3d4a2c;--kd-aci:#fff;--kd-plan:#e9e6d3;--kd-real:#c5cb9f;--kd-t2:#e4dfc9;--kd-t3:#d6d2b4;--kd-t4:#c7c5a0;--kd-rd:9px;--kd-nf:var(--kd-tf)}
+/* 어두운 색 한 벌: 바탕은 다이어리 색을 머금은 짙은 색으로 */
+html[data-theme=dark][data-kind=num]{--kd-bg:#191816;--kd-pp:#23211e;--kd-cd:#2b2926;--kd-ink:#f1eee7;--kd-sf:#b7b2a6;--kd-ln:#413e38;--kd-ac:#e2624a;--kd-aci:#1b0f0b;--kd-plan:#36332d;--kd-real:#6d675a;--kd-t2:#37342f;--kd-t3:#454139;--kd-t4:#524d43}
+html[data-theme=dark][data-kind=weave]{--kd-bg:#0f1526;--kd-pp:#182037;--kd-cd:#1f2943;--kd-ink:#eceffa;--kd-sf:#aeb8d6;--kd-ln:#323e60;--kd-ac:#8ea5ea;--kd-aci:#0f1733;--kd-plan:#26325a;--kd-real:#4a62ab;--kd-t2:#25304f;--kd-t3:#2e3c64;--kd-t4:#384979}
+html[data-theme=dark][data-kind=page]{--kd-bg:#2a1712;--kd-pp:#211a17;--kd-cd:#2b2320;--kd-ink:#f5eee9;--kd-sf:#c2b3aa;--kd-ln:#46382f;--kd-ac:#e58a6d;--kd-aci:#2a120a;--kd-plan:#432a21;--kd-real:#8d5140;--kd-t2:#45291f;--kd-t3:#573327;--kd-t4:#693e30}
+html[data-theme=dark][data-kind=trip]{--kd-bg:#0f1713;--kd-pp:#17211c;--kd-cd:#1f2c25;--kd-ink:#edf2ea;--kd-sf:#a9b9ae;--kd-ln:#33443a;--kd-ac:#8fc3a3;--kd-aci:#0f1f17;--kd-plan:#24362c;--kd-real:#44705a;--kd-t2:#22312a;--kd-t3:#2b3f35;--kd-t4:#354e41;--kd-way:#7fbd98;--kd-way0:#33443a;--kd-tk:#284d3d}
+html[data-theme=dark][data-kind=bloom]{--kd-bg:#1c1416;--kd-pp:#261c1e;--kd-cd:#302427;--kd-ink:#f7eeec;--kd-sf:#c6b2b2;--kd-ln:#483539;--kd-ac:#eb9aaa;--kd-aci:#331019;--kd-plan:#452a31;--kd-real:#8d4d5b;--kd-t2:#3e282d;--kd-t3:#4f3138;--kd-t4:#603b44;--kd-sign:#37304a}
+html[data-theme=dark][data-kind=crayon]{--kd-bg:#181712;--kd-pp:#22211a;--kd-cd:#2b2a21;--kd-ink:#f3f0e4;--kd-sf:#b9b4a0;--kd-ln:#413f32;--kd-ac:#bfc98e;--kd-aci:#1d2110;--kd-plan:#38382a;--kd-real:#6c7348;--kd-t2:#343427;--kd-t3:#414131;--kd-t4:#4f503b}
+/* 블랙: 바탕만 완전히 검게 */
+html[data-tone=black][data-kind]{--kd-bg:#000;--kd-pp:#0d0d0d;--kd-cd:#171717}
+
+/* ── 앱의 공용 색을 갈아 끼운다 ── */
+html[data-kind]{--kd-tf:var(--nf-t,var(--na-head,var(--font-display)));--kd-bf:var(--nf-b,var(--na-body,var(--font-body)));--kd-tw:var(--nf-w,650)}
+html[data-kind][data-na-active-interior]{--paper:var(--kd-bg);--card:var(--kd-cd);--ink:var(--kd-ink);--ink-soft:var(--kd-sf);--pencil:var(--kd-sf);--line:var(--kd-ln);--brand:var(--kd-ac);--on-brand:var(--kd-aci);--on-ink:var(--kd-pp);--page-bg:var(--kd-pp);--page-line:color-mix(in srgb,var(--kd-ink) 17%,transparent);--t-page:var(--kd-pp);--t-line:var(--page-line);--t-cover:var(--kd-ac);--t-tape:var(--kd-t3);--sh-card:none;--ni-1:var(--kd-t3);--ni-2:var(--kd-t2);--ni-body:var(--kd-cd);--ni-ink:var(--kd-ink);--ni-edge:var(--kd-ln);--ni-strip:var(--kd-pp);--r-pill:var(--kd-rd)}
+html[data-kind],html[data-kind] body{background:var(--kd-bg)!important}
+html[data-kind] #app-shell{--t-edge:var(--kd-ac);color:var(--kd-ink)}
+
+/* ── 탭과 종이 ── */
+html[data-kind] #app-shell #na-tabs{gap:0;padding-left:0;padding-right:0;background:var(--kd-bg);align-items:flex-end}
+html[data-kind] #app-shell #na-tabs button{flex:1;height:44px;margin:0;border:0;border-radius:var(--kd-rd) var(--kd-rd) 0 0;box-shadow:none;transform:none;filter:none;opacity:1;color:var(--kd-ink);font-weight:560;background:var(--kd-t2)}
+html[data-kind] #app-shell #na-tabs button:nth-child(3){background:var(--kd-t3)}html[data-kind] #app-shell #na-tabs button:nth-child(4){background:var(--kd-t4)}
+html[data-kind] #app-shell #na-tabs button[aria-selected=true]{height:50px;background:var(--kd-pp);font-weight:760}
+html[data-kind][data-na-active-interior] #app-shell .panel.active{background-color:var(--kd-pp);border-color:transparent;box-shadow:none;border-radius:0 0 var(--kd-rd) var(--kd-rd)}
+html[data-kind][data-na-active-interior] #app-shell .top-ico{background:none;border-color:transparent;box-shadow:none;color:var(--kd-ink)}
+html[data-kind] #app-shell #na-study{background:none;border:0;border-bottom:1px solid var(--kd-ln);border-radius:0;box-shadow:none}
+html[data-kind] #app-shell #na-study button{border:0;color:var(--kd-sf);font-weight:520}html[data-kind] #app-shell #na-study button span{background:none;color:inherit}
+html[data-kind] #app-shell #na-study button[aria-selected=true]{color:var(--kd-ink);box-shadow:inset 0 -2.5px var(--kd-ac)}
+html[data-kind=page]:not([data-theme=dark]) #app-shell .top :is(span,svg,button){color:#fff}
+
+/* ── 복습 첫 화면 ── */
+html[data-kind] #app-shell #cs-home{display:flex;flex-direction:column;min-height:0;margin-top:14px;padding:20px 20px 10px;border:0;border-radius:var(--kd-rd);background:var(--kd-cd);box-shadow:none}
+html[data-kind] #app-shell :is(#cs-home,.rv-mode):before{display:none}
+.kh>p{display:flex;justify-content:space-between;margin:0;color:var(--kd-sf);font-size:15px;font-weight:560}
+.kh>strong{display:block;margin-top:3px;font:var(--kd-tw,650) 33px/1.15 var(--kd-tf);letter-spacing:-.045em}
+.kh>small{display:block;margin-top:2px;color:var(--kd-sf);font-size:14px}
+.kh>svg{display:block;width:100%;overflow:visible}
+html[data-kind] #app-shell .cs-name-row{order:4;margin-top:4px}html[data-kind] #app-shell #coach-home{order:3}html[data-kind] #app-shell #cs-start{order:2}
+html[data-kind] #app-shell #cs-preview{margin:14px 0;font-weight:600}html[data-kind] #app-shell #cs-preview small{color:var(--kd-sf);font-weight:450}
+html[data-kind] #app-shell #cs-mode{padding:0;background:none;color:var(--kd-sf);font-weight:500}
+html[data-kind] #app-shell #cs-start{border-radius:var(--kd-rd);background-color:var(--kd-ac);color:var(--kd-aci);box-shadow:none;font-weight:650}
+html[data-kind] #app-shell .rv-sec{background:none;font-family:var(--kd-tf);font-weight:var(--kd-tw);font-size:19px}
+html[data-kind] #app-shell .rv-mode{border:1px solid var(--kd-ln);border-radius:var(--kd-rd);background:var(--kd-cd);box-shadow:none}
+html[data-kind] #app-shell .rv-ico{transform:none;border-radius:calc(var(--kd-rd)*.5);background:var(--kd-plan);color:var(--kd-ink);box-shadow:none}
+html[data-kind] #app-shell #v-coach{border:1px solid var(--kd-ln);border-radius:var(--kd-rd);background:none;box-shadow:none}
+html[data-kind] #app-shell .rv-date{background:none;font-weight:600}
+html[data-kind] #app-shell #cs-extra{border-color:var(--kd-ln);border-radius:var(--kd-rd);background:var(--kd-cd);box-shadow:none}
+
+/* ── 암기 · 문제 · 요점 · 설정 ── 화면마다 따로 정해 둔 종이 색을 다이어리 색으로 */
+html[data-kind] #app-shell #memo-list.mn-binder{--mn-board:var(--kd-t2);--mn-page:var(--kd-cd);--mn-rule:var(--kd-ln);--mn-muted:var(--kd-sf);--mn-ink:var(--kd-ink);--mn-ink-soft:var(--kd-sf);--mn-tab:var(--kd-plan);--mn-edge:var(--kd-ac);--mn-rail:var(--kd-ln);--mn-mask:var(--kd-plan);--mn-mark:var(--kd-real)}
+html[data-kind] #app-shell #memo-list.mn-binder [data-mn-color]{--mn-tab:var(--kd-plan);--mn-edge:color-mix(in srgb,var(--kd-ac) 62%,var(--kd-cd))}html[data-kind] #app-shell #memo-list.mn-binder [data-mn-color]:is([data-mn-color="1"],[data-mn-color="4"]){--mn-tab:color-mix(in srgb,var(--kd-real) 42%,var(--kd-cd))}html[data-kind] #app-shell #memo-list.mn-binder [data-mn-color]:is([data-mn-color="2"],[data-mn-color="5"]){--mn-tab:color-mix(in srgb,var(--kd-t3) 55%,var(--kd-cd))}
+html[data-kind] #app-shell #memo-list.mn-binder .mn-index-all{--mn-tab:color-mix(in srgb,var(--kd-t3) 45%,var(--kd-cd));--mn-edge:var(--kd-ac)}html[data-kind] #app-shell #memo-list.mn-binder .mn-index-favorite{--mn-tab:color-mix(in srgb,var(--kd-real) 55%,var(--kd-cd));--mn-edge:var(--kd-ac)}
+html[data-kind] #app-shell #wrong-note-list.wa-workbook{--wa-rule:var(--kd-ln);--wa-paper:var(--kd-cd);--wa-muted:var(--kd-sf)}html[data-kind] #app-shell #wrong-note-list .wa-mini-book{--wa-cover:var(--kd-real);box-shadow:4px 2px var(--kd-cd),6px 3px var(--kd-ln)}
+html[data-kind] #app-shell #panel-memo[data-view=wrong] .wrong-filter button{border-radius:min(var(--kd-rd),12px)}html[data-kind] #app-shell #panel-memo[data-view=wrong] .wrong-filter button.active{border-color:var(--kd-ac);background:var(--kd-plan);color:var(--kd-ink)}
+html[data-kind] #app-shell :is(.kp,.kp-file,#note-list){--k-deep:var(--kd-ac);--k-sheet:var(--kd-cd);--k-base:var(--kd-cd);--k-ink:var(--kd-ink);--k-soft:var(--kd-sf);--k-line:var(--kd-ln);--k-dab:var(--kd-plan)}
+html[data-kind] #app-shell #panel-memo #note-list :is(.kp-dock .kp-btn,.kp-btn.main),html[data-kind] .kp-btn.main{color:var(--kd-aci)}
+/* 요점 파일은 원래의 여섯 색을 다이어리 색에 섞어 차분하게 */
+html[data-kind]:not([data-theme=dark]) #app-shell :is(.kp,.kp-file,.nf-pg.kp>p){--f:color-mix(in srgb,var(--f0) 64%,var(--kd-t2))}html[data-kind]:not([data-theme=dark]) #app-shell .nf-pg.kp>p,html[data-kind]:not([data-theme=dark]) #app-shell .nf-pg.kp.card{background:color-mix(in srgb,var(--f0) 64%,var(--kd-t2))}
+html[data-kind][data-na-active-interior] #app-shell :is(#panel-settings,#nf-room){--st-edge:var(--kd-ln);--st-note:var(--kd-cd);--st-ink:var(--kd-ink);--st-tape:var(--kd-t2);--st-rule:color-mix(in srgb,var(--kd-ink) 7%,transparent);--st-shadow:transparent}
+html[data-kind] #app-shell #panel-settings .settings-block:nth-of-type(n):not(#beta-block){border-left-color:var(--kd-t4)}html[data-kind] #app-shell #panel-settings .settings-block:nth-of-type(n) .sb-ico{border-color:transparent;background:var(--kd-plan);color:var(--kd-ink);transform:none}
+html[data-kind] #app-shell #rv-modes .rv-ico{border-color:transparent;background:var(--kd-plan);color:var(--kd-ink)}html[data-kind] #app-shell #rv-modes .rv-mode:nth-child(n):before{display:none}
+
+/* ── 일지 ── 펜글씨 대신 다이어리의 제목 글씨, 비스듬한 획 대신 다이어리의 모서리 */
+html[data-kind][data-na-active-interior] :is(#study-diary,#dp-sheet,#dp-plan,.nf-day,.dp-fly){--dp-title:var(--kd-tf);--dp-text:var(--kd-bf);--dp-k:.7;--dp-w:var(--kd-tw);--dp-ink:var(--kd-ink);--dp-soft:var(--kd-sf);--dp-base:var(--kd-pp);--dp-line:var(--kd-ln);--dp-dab:var(--kd-plan);--dp-yellow:var(--kd-real);--dp-shape:inset(0 round min(var(--kd-rd),12px));--pl-rt:color-mix(in srgb,var(--kd-ink) 7%,var(--kd-pp))}
+html[data-kind] #study-diary .sd-paper.layout-A:is(.day,.week) :is(h3,strong,p,label,small,span,b,button,input){-webkit-text-stroke:0}
+html[data-kind] #study-diary .sd-paper.day.layout-A .dp-date{padding:0 6px;background:linear-gradient(transparent 58%,var(--kd-real) 58% 88%,transparent 88%)}
+html[data-kind] #study-diary .sd-paper.day.layout-A .dp-date strong{font-size:25px;line-height:1.7;letter-spacing:-.04em}
+html[data-kind] #study-diary .sd-paper.day.layout-A .dp-head h3{font-size:20px}
+html[data-kind] #study-diary .sd-nav button.active:nth-child(n){--c:transparent;box-shadow:inset 0 -2.5px var(--kd-ac)!important;font-weight:750!important}html[data-kind] #study-diary .sd-nav button:not(.active):nth-child(n){--c:transparent}
+html[data-kind] #study-diary .dp-btn{font-weight:600!important}
+html[data-kind] #app-shell #study-diary :is(.dp-btn.main,.dp-fab){--c:var(--kd-ac);color:var(--kd-aci)!important}
+html[data-kind] #study-diary .dp-fab{font:650 16px/1 var(--kd-bf)!important;-webkit-text-stroke:0;filter:none}html[data-kind] #study-diary .dp-fab:before{background:var(--kd-ac)}
+/* 팻말: 끈과 못을 떼고 다이어리의 카드로 */
+html[data-kind] .dp-now .dp-sign>:is(svg,i){display:none}html[data-kind] .dp-now .dp-sign:before{display:none}
+html[data-kind] #study-diary .dp-now>.dp-sign{width:100%;margin-top:12px;padding:18px 20px;text-align:left}
+html[data-kind] .dp-now .dp-sign:after{border:0;border-radius:var(--kd-rd);background:var(--kd-sign,var(--kd-plan));box-shadow:none}
+html[data-kind] #study-diary .dp-now .dp-sign strong{font-size:27px!important;line-height:1.25!important;letter-spacing:-.04em;text-align:left}
+html[data-kind] #study-diary .dp-now .dp-sign small{display:block;margin:0 0 3px;padding:0;background:none;color:var(--kd-sf);font:550 15px/1.4 var(--kd-bf)}html[data-kind] #study-diary .dp-now .dp-sign small:before{display:none}
+html[data-kind] #study-diary .dp-acts{margin-top:10px}
+html[data-kind] #study-diary .dp-row em{font:600 16.5px/54px var(--kd-bf);letter-spacing:-.03em}html[data-kind] #study-diary .dp-row i.rt b{font:500 15px/1.2 var(--kd-bf);letter-spacing:-.03em}
+html[data-kind] #study-diary :is(.dp-row i,.dp-key i){clip-path:none;border-radius:min(var(--kd-rd),20px)}
+/* 월간: 색을 따로 고르지 않은 쪽만 다이어리 색으로 */
+html[data-kind] #study-diary .sd-paper[style*="#a8b89a"]{--diary-accent:var(--kd-t4)!important}
+html[data-kind] #study-diary .dp-total{font-size:14px}
+
+/* 어두운 화면: 일지의 남색·검은 종이를 다이어리 색으로 */
+html[data-kind][data-theme=dark] #app-shell #study-diary{--sd-ink:var(--kd-ink);--sd-muted:var(--kd-sf);--sd-line:var(--kd-ln);--sd-paper:var(--kd-cd)}
+html[data-kind][data-theme=dark] #app-shell #study-diary .sd-paper{border-color:var(--kd-ln);background-color:var(--kd-cd);box-shadow:none}html[data-kind][data-theme=dark] #app-shell #study-diary .sd-paper:is(.timer,.layout-A:is(.day,.week)){background-color:var(--kd-pp)}
+html[data-kind][data-theme=dark] #app-shell #study-diary :is(input:not([type=checkbox]),textarea,select,.sd-card,.sd-custom,.sd-wizard,.sd-customizer,.sd-routine-form,.sd-plan-preview,.sd-plan-summary,.sd-layout-card,details){background-color:var(--kd-cd);border-color:var(--kd-ln);color:var(--kd-ink)}
+html[data-kind][data-theme=dark] #app-shell #study-diary .sd-calendar>b{background:var(--kd-t2);color:var(--kd-sf)}html[data-kind][data-theme=dark] #app-shell #study-diary .sd-calendar .sd-cell.today{background:var(--kd-t3)}
+html[data-kind][data-theme=dark] #app-shell #study-diary h3{color:var(--kd-ink)}html[data-kind][data-theme=dark] #app-shell #study-diary .sd-paper.month h3{background:linear-gradient(transparent 62%,var(--kd-real) 62% 92%,transparent 92%)}html[data-kind][data-theme=dark] #app-shell #study-diary .sd-date-tools button{background-color:var(--kd-t2);border-color:var(--kd-ln);color:var(--kd-ink)}
+/* 비치는 꽃은 어두운 종이에서 곱하면 까맣게 되므로 그대로 얹는다 */
+html[data-theme=dark] :is(.kh,.fl) [style*="mix-blend"]{mix-blend-mode:normal!important;opacity:.6}
+
+/* ── 1 스물일곱 ── */
+[data-kind=num] .kh>strong{margin:14px 0 20px -.03em;font:600 236px/.86 var(--kd-nf);letter-spacing:-.035em}[data-kind=num] .kh>strong[data-n="3"]{font-size:198px}[data-kind=num] .kh>strong[data-n="4"]{font-size:150px}
+[data-kind=num] .kh dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 20px}[data-kind=num] .kh dl div{display:flex;flex-direction:column-reverse;padding-top:8px;border-top:2px solid var(--kd-ink)}[data-kind=num] .kh dd{margin:0;font:600 33px/1 var(--kd-nf)}[data-kind=num] .kh dt{color:var(--kd-sf);font-size:14px}
+html[data-kind=num] #app-shell #cs-home{padding:18px 0 0;background:none}
+html[data-kind=num] #app-shell #cs-home[data-plan="1"] #cs-preview{margin-top:-6px;font-size:0}html[data-kind=num] #app-shell #cs-home[data-plan="1"] #cs-preview small{font-size:14px}
+html[data-kind=num] #study-diary .dp-row{grid-template-columns:52px minmax(0,1fr);border-bottom:1px solid var(--kd-ln)}
+html[data-kind=num] #study-diary .dp-row>span{font:600 34px/1 var(--kd-nf);letter-spacing:-.02em;text-align:left}[data-kind=num] .dp-row sup{margin-left:2px;color:var(--kd-sf);font-size:14px;font-weight:500;line-height:1;vertical-align:13px}
+html[data-kind=num] #study-diary .dp-row i{top:0;bottom:0}
+html[data-kind=num]{--kd-sign:var(--kd-bg)}html[data-tone=black][data-kind=num]{--kd-sign:var(--kd-plan)}
+
+/* ── 2 올 ── */
+[data-kind=weave]{--kd-thr:repeating-linear-gradient(0deg,#ffffff2e 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#0b1a4a24 0 1px,transparent 1px 3px);--kd-a:#2b479c;--kd-b:#4a68b8;--kd-na:#dc8f97;--kd-nb:#e9a9ae;--kd-sign:var(--kd-cd)}html[data-theme=dark][data-kind=weave]{--kd-a:#6f8adb;--kd-b:#93a9ec}
+[data-kind=weave] .kh>svg{margin-top:16px}[data-kind=weave] .kh .a{fill:var(--kd-a)}[data-kind=weave] .kh .b{fill:var(--kd-b)}[data-kind=weave] .kh .on.a{fill:var(--kd-na)}[data-kind=weave] .kh .on.b{fill:var(--kd-nb)}
+[data-kind=weave] .kh .w0{fill:color-mix(in srgb,var(--kd-plan) 72%,var(--kd-cd))}[data-kind=weave] .kh .w1{fill:color-mix(in srgb,var(--kd-real) 55%,var(--kd-plan))}
+[data-kind=weave] .kh text{font:500 13px var(--kd-bf);fill:var(--kd-sf)}[data-kind=weave] .kh text.on{font-weight:700;fill:color-mix(in srgb,var(--kd-na) 60%,var(--kd-ink))}
+html[data-kind=weave] :is(#study-diary i.real,#study-diary .dp-btn.main:before,#study-diary .dp-fab:before,#app-shell #cs-start,#app-shell #na-tabs button:not([aria-selected=true])){background-image:var(--kd-thr)}
+html[data-kind=weave] .dp-now .dp-sign:after{outline:1px solid var(--kd-ln);outline-offset:-1px}
+html[data-kind=weave] .dp-now .dp-sign:before{display:block;inset:0 6px;z-index:0;border-radius:0;transform:none;background:repeating-linear-gradient(0deg,var(--kd-ac) 0 5px,transparent 5px 9px) 0 4px/3px 100% no-repeat,repeating-linear-gradient(0deg,var(--kd-ac) 0 5px,transparent 5px 9px) 100% 4px/3px 100% no-repeat}
+html[data-kind=weave] #study-diary .dp-now>.dp-sign{padding:18px 24px}
+
+/* ── 4 하루 한 장 ── */
+[data-kind=page] .kh{text-align:center}[data-kind=page] .kh>p{color:var(--kd-ink);font-size:16px}
+[data-kind=page] .kh>strong{margin:6px 0 4px;font:400 212px/.92 var(--kd-nf);letter-spacing:-.055em;font-variant-numeric:lining-nums}
+html[data-kind=page] #app-shell #cs-home{padding:16px 0 0;background:none}html[data-kind=page] #app-shell #cs-preview{margin-top:20px;padding-top:18px;border-top:2.5px dotted var(--kd-t4)}
+html[data-kind=page] #app-shell #panel-review .rv-date{visibility:hidden}
+html[data-kind=page] #study-diary .sd-paper.day.layout-A .dp-date strong{font-size:29px;line-height:1.4}
+html[data-kind=page] #study-diary .dp-row>span{font:400 17px var(--kd-nf)}
+
+/* ── 5 여행길 ── */
+[data-kind=trip] .kh>svg{margin-top:12px}[data-kind=trip] .kh path{fill:none;stroke-width:7;stroke-linecap:round}[data-kind=trip] .r0{stroke:var(--kd-way0)}[data-kind=trip] .r1{stroke:var(--kd-way)}[data-kind=trip] :is(.s0,.s1){fill:var(--kd-cd);stroke:color-mix(in srgb,var(--kd-sf) 55%,var(--kd-cd));stroke-width:3}[data-kind=trip] .s1{stroke:var(--kd-way)}[data-kind=trip] .me{fill:var(--kd-tk)}[data-kind=trip] .mi{fill:var(--kd-lime)}
+[data-kind=trip] .kh text{font:520 13px var(--kd-bf);fill:var(--kd-sf)}[data-kind=trip] .kh text.b{font-weight:750;fill:var(--kd-ink)}
+html[data-kind=trip] .dp-now .dp-sign:after{background:radial-gradient(circle at 74% 0,var(--kd-pp) 9px,transparent 9.5px),radial-gradient(circle at 74% 100%,var(--kd-pp) 9px,transparent 9.5px),repeating-linear-gradient(0deg,#ffffff66 0 5px,transparent 5px 10px) 74% 0/1.5px 100% no-repeat,var(--kd-tk)}
+html[data-kind=trip] #study-diary .dp-now>.dp-sign{padding-right:32%}html[data-kind=trip] #study-diary .dp-now .dp-sign :is(strong,p){color:#f4f3e8}html[data-kind=trip] #study-diary .dp-now .dp-sign small{color:#c3d3c4}html[data-kind=trip] #study-diary .dp-now .dp-sign strong{font-size:24px!important}
+html[data-kind=trip] #study-diary .dp-now>.dp-sign p{position:absolute;right:0;top:0;bottom:0;display:grid;place-content:center;width:26%;margin:0;text-align:center;font-size:15px;font-weight:650}
+html[data-kind=trip] #app-shell #study-diary .dp-btn.main{--c:var(--kd-lime);color:#1d2a24!important}
+html[data-kind=trip] #study-diary .dp-row{gap:34px;height:66px}html[data-kind=trip] #study-diary .dp-row>div{height:54px}
+html[data-kind=trip] #study-diary .dp-row>div:before{content:'';position:absolute;left:-20px;top:-6px;bottom:-6px;width:5px;background:var(--kd-way0)}html[data-kind=trip] #study-diary .dp-row:first-child>div:before{top:24px}html[data-kind=trip] #study-diary .dp-row:last-child>div:before{bottom:30px}html[data-kind=trip] #study-diary .dp-row:has(i.real)>div:before{background:var(--kd-way)}
+html[data-kind=trip] #study-diary .dp-row>div:after{content:'';position:absolute;left:-25px;top:19px;width:9px;height:9px;border:3px solid color-mix(in srgb,var(--kd-sf) 55%,var(--kd-cd));border-radius:50%;background:var(--kd-cd)}html[data-kind=trip] #study-diary .dp-row:has(i.real)>div:after{border-color:var(--kd-way)}
+html[data-kind=trip] #study-diary .dp-row em{left:0;line-height:44px}html[data-kind=trip] #study-diary .dp-row i:not(.rt){top:40px;bottom:6px;border-radius:9px}html[data-kind=trip] #study-diary .dp-row .mins{bottom:10px}html[data-kind=trip] #study-diary .dp-row>span{transform:translateY(-3px);font-weight:650}
+
+/* ── 7 꽃밭 ── */
+html[data-kind=bloom] #app-shell #cs-home{overflow:hidden}[data-kind=bloom] .kh>strong{font-size:34px}[data-kind=bloom] .kh>svg{margin-top:2px;border-bottom:1px solid var(--kd-ln)}
+#study-diary .dp-sign .sf{position:absolute;right:6px;top:4px;width:112px;height:122px;overflow:visible}html[data-kind=bloom] #study-diary .dp-now>.dp-sign{padding-right:112px}
+html[data-kind=bloom] #study-diary .dp-row i.real{overflow:visible}.dp-row .fl{position:absolute;right:-24px;top:50%;width:42px;height:42px;margin-top:-21px;overflow:visible}.dp-row .fl :is(path,circle){stroke-width:revert-layer}
+
+/* ── 크레파스 ── 고른 그림의 책등 색이 으뜸색이 된다 */
+html[data-kind=crayon]:not([data-theme=dark]) #app-shell{--kd-ac:var(--nc-a,#3d4a2c);--brand:var(--kd-ac);--kd-aci:var(--nc-ink,#fff);--on-brand:var(--kd-aci);--kd-plan:color-mix(in srgb,var(--nc-a,#6d7840) 15%,var(--kd-pp));--kd-real:color-mix(in srgb,var(--nc-a,#6d7840) 42%,var(--kd-pp))}
+[data-kind=crayon] .kh .pic{display:block;aspect-ratio:2.05;margin:12px -4px 0;background:var(--nc-pic) 50% 76%/cover no-repeat;-webkit-mask:var(--nc-mask) center/100% 100% no-repeat;mask:var(--nc-mask) center/100% 100% no-repeat}
+html[data-kind=crayon]:not([data-theme=dark]) .kh .pic{filter:brightness(1.05) contrast(1.06);mix-blend-mode:multiply}html[data-kind=crayon][data-theme=dark] .kh .pic{border-radius:9px;filter:brightness(.86);-webkit-mask:none;mask:none}
+html[data-kind=crayon] #app-shell #panel-review.active::after{display:none!important}
+
+/* ── 표지 ── */
+.nk-bk{container-type:inline-size;position:relative;display:block;width:100%;aspect-ratio:300/420;filter:drop-shadow(0 1px 1px #0002) drop-shadow(0 7px 9px #0000002e)}
+.nk-bk .kp{position:absolute;inset:1.2% -1.6% 1.2% 3%;background:repeating-linear-gradient(90deg,#f7f4ec 0 1px,#ddd8cc 1px 2px);border-radius:0 1.5cqw 1.5cqw 0}
+.nk-bk .kc{position:absolute;inset:0;overflow:hidden;border-radius:1.2cqw 2.4cqw 2.4cqw 1.2cqw}.nk-bk .kc *{box-sizing:border-box}.nk-bk .kc>svg{position:absolute;inset:0;width:100%;height:100%}
+.nk-bk .kc:after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#0000 7%,#0000001f 7.6%,#ffffff24 8.6%,#0000 10.5%),linear-gradient(115deg,#ffffff24,#0000 45%,#00000012);box-shadow:inset 0 0 0 .5px #0000001a}
+.k-num .kc{background:var(--kd-grain2),#cdc9be}.k-num .kc>svg{background:linear-gradient(#f1eee7,#f1eee7) 0 0/7.2% 100% no-repeat}
+.k-num b{position:absolute;right:7cqw;bottom:3cqw;font:600 68cqw/.8 'Barlow Condensed',sans-serif;letter-spacing:-.03em;color:#c5c1b5;text-shadow:.35cqw .45cqw .3cqw #fbfaf5,-.4cqw -.5cqw .5cqw #8d887a}
+.k-weave .kc{background:repeating-linear-gradient(0deg,#ffffff1f 0 .34cqw,#0000 .34cqw .9cqw),repeating-linear-gradient(90deg,#060f3440 0 .34cqw,#0000 .34cqw .9cqw),var(--kd-grain2),#2b479c}
+.k-weave i{position:absolute;background:repeating-linear-gradient(0deg,#ffffff40 0 .34cqw,#0000 .34cqw .9cqw),#e7a7ad;opacity:.92}.k-weave .v{left:66%;width:4.5%;top:0;bottom:0}.k-weave .v.b{left:73%;width:1%;background:#f3ead9}.k-weave .h{top:74%;height:3.2%;left:0;right:0}
+.k-weave em{position:absolute;left:17%;top:13%;width:25%;height:8%;background:repeating-linear-gradient(90deg,#0000000d 0 .3cqw,#0000 .3cqw .8cqw),#f5f1e6;box-shadow:0 .3cqw .8cqw #0003}
+.k-page .kc{background:var(--kd-grain2),#cf6a4c}.k-page .w{position:absolute;left:23%;top:24%;display:grid;place-items:center;width:60%;aspect-ratio:1;border-radius:50%;background:linear-gradient(#e9e3da 1px,#0000 1px) 0 0/6cqw 6cqw,linear-gradient(90deg,#e9e3da 1px,#0000 1px) 0 0/6cqw 6cqw,#fdfcf9;box-shadow:inset 1.2cqw 1.6cqw 2.2cqw #57231480,0 0 0 .5cqw #bd5a3d,.4cqw .6cqw 0 .5cqw #e08a6e}.k-page b{font:400 36cqw/1 Newsreader,Georgia,serif;letter-spacing:-.05em;color:#26221f;font-variant-numeric:lining-nums;transform:translateY(2cqw)}
+.k-trip .kc{background:#1d3f32;border-radius:2cqw 5cqw 5cqw 2cqw}.k-trip .kc:before{content:'';position:absolute;inset:0;background:var(--kd-leather) 0 0/70cqw;mix-blend-mode:soft-light;opacity:.55}
+.k-trip .band{position:absolute;z-index:1;right:15%;top:0;bottom:0;width:2.6%;background:repeating-linear-gradient(0deg,#0000001a 0 .4cqw,#0000 .4cqw 1cqw),#e4e0cd;box-shadow:.7cqw 0 1.2cqw #0006}.k-trip .tag{position:absolute;z-index:2;right:12.6%;top:47%;width:7.4%;height:8%;border-radius:.8cqw;background:linear-gradient(120deg,#f1f59a,#dbe65a);box-shadow:.3cqw .5cqw 1cqw #0006}
+.k-bloom .kc{background:var(--kd-grain),#f3ede0}
+
+/* ── 노트 디자인 화면에서 고르기 ── */
+.nf-kinds,.nf-crays{display:flex;gap:16px;margin:0 -20px;padding:6px 20px 12px;overflow-x:auto;scroll-padding:20px;scrollbar-width:none}.nf-crays{gap:10px}.nf-crays[hidden]{display:none}:is(.nf-kinds,.nf-crays)::-webkit-scrollbar{display:none}
+#nf-room .nf-kinds button{flex:none;display:flex;flex-direction:column;align-items:center;width:108px;padding:0;border:0;background:none;box-shadow:none;color:var(--ink);text-align:center}
+.nf-bk{display:block;width:92px;margin-bottom:12px;padding:5px;border-radius:9px}.nf-kinds [aria-pressed=true] .nf-bk{outline:2px solid var(--ink)}
+.nf-kinds b{font-size:15px;font-weight:650;line-height:1.35}.nf-kinds small{font-size:12.5px;line-height:1.4;color:var(--ink-soft);word-break:keep-all}
+#nf-room .nf-crays button{flex:none;width:62px;height:88px;padding:0;border:0;border-radius:5px;overflow:hidden;background:#faf6ec;box-shadow:0 0 0 1px var(--line)}#nf-room .nf-crays [aria-pressed=true]{box-shadow:0 0 0 2px var(--page-bg),0 0 0 4px var(--ink)}.nf-crays img{display:block;width:100%;height:100%;object-fit:cover}
+.nf-body h3[hidden],#nf-room .nf-link[hidden]{display:none}
+html:not([data-kind]) .nf-scr[data-scr=home]{display:none}html[data-kind] .nf-scr nav{gap:0;padding:0}html[data-kind] #app-shell .nf-scr nav b:nth-child(n){border:0;border-radius:var(--kd-rd) var(--kd-rd) 0 0;background:var(--kd-t2);color:var(--kd-ink)!important}html[data-kind] #app-shell .nf-scr nav b:nth-child(3){background:var(--kd-t3)}html[data-kind] #app-shell .nf-scr nav b:nth-child(4){background:var(--kd-t4)}html[data-kind] #app-shell .nf-scr nav b.on:nth-child(n){background:var(--kd-pp);color:var(--kd-ink)}
+html[data-kind] .nf-pg{border-radius:0 0 var(--kd-rd) var(--kd-rd);box-shadow:none}
+.nf-home{display:flex;flex-direction:column;color:var(--ink)}.nf-home>p{margin:auto 0 14px;font-size:17px;font-weight:600}.nf-home>p small{display:block;color:var(--ink-soft);font-weight:450}.nf-home>b{padding:15px;border-radius:var(--kd-rd,8px);background:var(--brand);color:var(--on-brand,#fff);text-align:center}
+html[data-kind] .nf-day>div{border:0;border-radius:var(--kd-rd);background:var(--kd-sign,var(--kd-plan));box-shadow:none;text-align:left;padding:14px 18px}html[data-kind] .nf-day em{background:var(--kd-plan)}html[data-kind] .nf-day p:nth-of-type(1) em{background:var(--kd-real)}html[data-kind=trip] .nf-day>div{background:var(--kd-tk);color:#f4f3e8}html[data-kind=trip] .nf-day>div small{color:#c3d3c4}
+@media(max-width:350px){html[data-kind] #study-diary .dp-now>.dp-sign{padding:15px 16px}html[data-kind] #study-diary .dp-now .dp-sign strong{font-size:23px!important}html[data-kind=trip] #study-diary .dp-now>.dp-sign{padding-right:30%}html[data-kind=trip] #study-diary .dp-now .dp-sign strong{font-size:21px!important}html[data-kind=bloom] #study-diary .dp-now>.dp-sign{padding-right:74px}#study-diary .dp-sign .sf{right:2px;width:80px;height:88px}[data-kind=num] .kh>strong{font-size:196px}[data-kind=page] .kh>strong{font-size:180px}}
