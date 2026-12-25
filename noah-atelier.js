@@ -535,8 +535,8 @@ function weekLabel(title,room){const n=planBase(String(title).split(' · ').pop(
 /* 목표가 얼마나 됐는지는 이번 주 할 일에서 센다. 셀 것이 없는 목표는 눌러서 끝낸 표시만 한다 */
 function weekGoal(t,ds){
  const title=String(t.title??''),made=/^(.*) · ([^·]+) \(\d+일, \d+분\)$/.exec(title),focus=made&&Object.keys(focusNames).find(k=>focusNames[k]===made[2]);
- const days=ds.map(d=>array(record('day',d).tasks).filter(x=>{const n=String(x.title??'');return focus?planTopics[focus].some(p=>n.startsWith(made[1]+' · '+p+' ')):n===title||planBase(n)===title;})).filter(x=>x.length);
- return {name:goalText(focus?made[1]+' · '+made[2]:title),all:days.length,ok:days.filter(x=>x.every(y=>y.done)).length};
+ const hit=n=>focus?planTopics[focus].some(p=>n.startsWith(made[1]+' · '+p+' ')):n===title||planBase(n)===title,days=ds.map(d=>array(record('day',d).tasks).filter(x=>hit(String(x.title??'')))).filter(x=>x.length);
+ return {hit,name:goalText(focus?made[1]+' · '+made[2]:title),all:days.length,ok:days.filter(x=>x.every(y=>y.done)).length};
 }
 function weekHead(){
  const now=week(selected)===week(todayStr());
@@ -551,10 +551,10 @@ function weekPaper(v){
  /* 가장 긴 날이 줄 끝에 닿게 맞추고, 짧은 주에도 세 시간을 한 줄로 잡아 조금 한 날이 길어 보이지 않게 한다.
     여섯 시간이 넘는 날은 그 줄만 좁혀 담아서 다른 날의 이름이 사라지지 않게 한다 */
  const wide=x=>Math.max(x.plan,x.real,18),long=x=>x.items.reduce((n,y)=>n+wide(y),0),scale=Math.min(360,Math.max(190,...days.map(long)));
- const goal='<section class="dw-goal"><div class="dp-head"><h3>'+(thisWeek?'이번 주':'이 주의')+' 목표</h3><button type="button" class="dp-btn" data-sd="week-write" aria-expanded="'+writing+'">'+(writing?'다 적었어요':'<b aria-hidden="true">+</b> 적기')+'</button></div>'+
+ const goal='<section class="dw-goal"><div class="dp-head"><h3>'+vowWhen(first)+' 목표</h3><button type="button" class="dp-btn" data-sd="week-write" aria-expanded="'+writing+'">'+(writing?'다 적었어요':'<b aria-hidden="true">+</b> 적기')+'</button></div>'+
   goals.map(t=>{const g=weekGoal(t,ds),part=t.done?100:g.all?Math.round(g.ok/g.all*100):0;return '<div class="dw-g" style="--pen:'+penOf(String(t.title??''),map)+';--part:'+part+'%"><label><input type="checkbox" data-task="'+E(t.id)+'"'+(t.done?' checked':'')+'><span>'+E(g.name)+'</span></label>'+(writing?btn('task-remove','×','sd-remove','aria-label="'+E(g.name)+' 삭제" data-id="'+E(t.id)+'"'):t.done||g.all?'<small>'+(t.done?'다 했어요':g.all+'일 중 '+g.ok+'일')+'</small>':'')+'</div>';}).join('')+
   (goals.length||writing?'':'<p class="dw-none">꼭 해낼 일을 적어 보세요.</p>')+
-  (writing?'<form class="sd-add" data-form="task"><input aria-label="목표 추가" name="title" maxlength="180" placeholder="목표" required enterkeyhint="done"><button type="submit" aria-label="목표 추가">+</button></form><p class="dw-sub">날짜가 있는 일정</p>'+eventRows(v)+'<form class="sd-add sd-add-event" data-form="event"><input name="when" type="date" aria-label="날짜" value="'+(ds.includes(today)?today:first)+'" min="'+first+'" max="'+ds[6]+'" required><input name="title" aria-label="일정 내용" placeholder="일정" maxlength="120" required enterkeyhint="done"><button type="submit" aria-label="일정 추가">+</button></form>':'')+'</section>';
+  (writing?'<form class="sd-add" data-form="task"><input aria-label="목표 추가" name="title" maxlength="180" placeholder="목표" required enterkeyhint="done"><button type="submit" aria-label="목표 추가">+</button></form><p class="dw-sub">날짜가 있는 일정</p>'+eventRows(v)+'<form class="sd-add sd-add-event" data-form="event"><input name="when" type="date" aria-label="날짜" value="'+(ds.includes(today)?today:first)+'" min="'+first+'" max="'+ds[6]+'" required><input name="title" aria-label="일정 내용" placeholder="일정" maxlength="120" required enterkeyhint="done"><button type="submit" aria-label="일정 추가">+</button></form>'+(v.vow?'':'<p class="dw-sub">'+btn('vow-edit','+ 다짐 적기','dp-btn')+'</p>'):'')+'</section>';
  /* 요일과 시간 칸을 뺀 형광펜 자리의 너비. 이름이 들어갈지 이걸로 잰다 */
  const room=Math.max(120,(host.clientWidth||330)-92);
  const line=(x,i)=>{const all=long(x),full=Math.max(scale,all);return '<span class="dw-b" style="width:'+(all/full*100).toFixed(2)+'%">'+x.items.map((y,j)=>{const w=wide(y),label=weekLabel(y.title,Math.floor((w/full*room-11)/15.2));return '<span class="dw-s'+(x.items[j-1]?.pen===y.pen?' same':'')+'" style="--pen:'+y.pen+';width:'+(w/all*100).toFixed(2)+'%">'+(y.real?'<i style="width:'+(y.real/w*100).toFixed(1)+'%;animation-delay:'+(i*90+j*130)+'ms"></i>':'')+(label?'<b>'+E(label)+'</b>':'')+'</span>';}).join('')+'</span>';};
@@ -570,8 +570,9 @@ function weekPaper(v){
    '<div class="dw-more">'+btn('quick','+ 추가','dp-btn','data-date="'+d+'" aria-label="'+dayNames[i]+'요일에 할 일이나 일정 추가"')+btn('date',(now?'오늘':'이날')+' 일지 열기','dp-btn','data-date="'+d+'"')+'</div></div></div>';
  };
  const memo=String(v.memo||'');
- return goal+'<section class="dw-week'+(fresh?' fresh':'')+'"><div class="dw-sum">'+(total||!ended?'<small>'+(thisWeek?'이번 주':'이 주에')+' 공부한 시간</small>':'')+'<strong>'+(total?spanText(total):ended?'기록이 없어요':'아직 0분')+'</strong>'+(aim?'<span>목표 '+spanText(aim)+'</span>':'')+'</div>'+days.map(row).join('')+'</section>'+
-  '<label class="dp-line"><span>주간 회고 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea></label>'+
+ const seen=!!v.rvAt,tags=array(v.rvTags).filter(k=>rvTags[k]),look=first<=today&&reviewDue()!==first?'<section class="dw-look">'+(tags.length?'<p>'+tags.map(k=>'<span style="--pen:'+penShow(pens[rvTags[k][1]])+'">'+rvTags[k][0]+'</span>').join(' ')+'</p>':'')+dpBtn('review',seen?'돌아본 것 다시 보기':(thisWeek?'이번 주':'이 주')+' 돌아보기',seen?'check':'pen','','data-date="'+first+'"')+'</section>':'';
+ return vowSign(v,first)+goal+'<section class="dw-week'+(fresh?' fresh':'')+'"><div class="dw-sum">'+(total||!ended?'<small>'+(thisWeek?'이번 주':'이 주에')+' 공부한 시간</small>':'')+'<strong>'+(total?spanText(total):ended?'기록이 없어요':'아직 0분')+'</strong>'+(aim?'<span>목표 '+spanText(aim)+'</span>':'')+'</div>'+days.map(row).join('')+'</section>'+
+  '<label class="dp-line"><span>주간 회고 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea></label>'+look+
   '<div class="sd-icon-tools dw-tools" role="group" aria-label="일지 도구">'+dpBtn('wizard','계획 짜기','plan','','aria-expanded="'+!!wizard+'"')+dpBtn('layout','속지 바꾸기','pen','','aria-expanded="'+layoutPicker+'"')+'</div>';
 }
 const focusNames={review:'복습',vocab:'단어 암기',questions:'문제 풀이',notes:'개념 정리',mixed:'균형 학습'};
@@ -758,7 +759,7 @@ function render(){
  const plan=planner(),wk=weekly();let header=wk?weekHead():(plan?'<div class="dp-top">'+diaryTools():'')+diaryNav()+(plan?'</div>':'');
  const v=page().value,l=layout(),title=mode==='month'?date(selected).getFullYear()+'년 '+(date(selected).getMonth()+1)+'월':mode==='week'?week(selected).slice(5).replace('-','.')+' – '+shift(week(selected),6).slice(5).replace('-','.'):(date(selected).getMonth()+1)+'월 '+date(selected).getDate()+'일 '+dayNames[(date(selected).getDay()+6)%7];
  host.innerHTML=header+
- '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'">'+(wk?'':'<div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>'))+diaryCustomizer(v,l)+wizardHtml()+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>'+quickFab();typing();if(plan)window.NoahKind?.day(host);
+ '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'">'+(wk?'':'<div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>'))+diaryCustomizer(v,l)+wizardHtml()+(plan||wk?reviewAsk():'')+(plan?vowLine():'')+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>'+quickFab();typing();if(plan)window.NoahKind?.day(host);
  if(mode==='day'){hydrateNV(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}if(mode==='month')void cardFonts();hydrateCards(host);updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
 }
 const planner=()=>mode==='day'&&layout()==='A';
@@ -791,6 +792,9 @@ function click(e){const pick=e.target.closest('.dp-date input,.dp-time input');i
  /* 요일을 펴고 접을 때는 다시 그리지 않는다. 쓰던 회고와 누른 자리가 그대로 남는다 */
  if(a==='week-day'){const d=b.dataset.date,on=b.getAttribute('aria-expanded')!=='true';weekOpen={week:week(selected),day:on?d:''};host.querySelectorAll('.dw-row').forEach(x=>{const y=on&&x===b;x.setAttribute('aria-expanded',String(y));x.nextElementSibling.hidden=!y;});return;}
  if(a==='week-write'){weekWrite=weekWrite===week(selected)?null:week(selected);render();host.querySelector(weekWrite?'.dw-goal form[data-form=task] input':'[data-sd=week-write]')?.focus();return;}
+ if(a==='review'){reviewOpen(b.dataset.date);return;}
+ if(a==='review-skip'){try{localStorage.setItem(RV_SKIP,rvKey(b.dataset.date));}catch(_){}render();return;}
+ if(a==='vow-edit'){vowSheet(week(selected));return;}
  if(a==='quick'){quickSheet(b.dataset.date||quickDay());return;}
  if(a==='quick-more'){quickSheet(selected,'',b.form?.elements.title.value.trim());return;}
  if(a==='quick-edit'){quickSheet(selected,id);return;}
@@ -1045,6 +1049,109 @@ function planOpen(day,step=1,from=[]){
  });
  d.addEventListener('close',e=>{if(e.target===d){clearTimeout(tt);B?.stop();d.remove();}});
  if(step===2)fit();draw();d.showModal();
+}
+/* ── 한 주 돌아보기와 새 다짐 (v20261226-F) ── 화면을 덮는 종이 세 장: 얼마나 했나, 어땠나, 다음 주 다짐.
+   모두 그 주의 쪽(week:월요일)에 적는다. rvTags(고른 말)·rvVow(다짐을 지켰는지)·rvAt(마친 때)·memo(주간 회고)는 돌아본 주에,
+   vow(다짐)와 이어 가는 목표는 다음 주에 들어간다. 이어 가는 목표의 id 는 'rv-'로 시작해서 다시 돌아봐도 두 번 들어가지 않는다. */
+const rvTags={steady:['꾸준히 했어요',2],deep:['집중이 잘 됐어요',1],plan:['계획대로 했어요',4],much:['계획이 많았어요',0],short:['시간이 모자랐어요',3],late:['자꾸 미뤘어요',7]};
+const rvKept=['잘 지켰어요','반쯤 지켰어요','못 지켰어요'],RV_SKIP='noah-note-review-skip',rvKey=first=>book+'|'+first;
+let rvDraft=null,vowFresh='';
+/* 다짐 칸은 적은 만큼만 높아진다 */
+const vowGrow=el=>{if(el){el.style.height='auto';el.style.height=el.scrollHeight+'px';}};
+const weekDays=first=>Array.from({length:7},(_,i)=>shift(first,i));
+/* 물어볼 주: 일요일 저녁 6시부터는 이번 주, 월·화·수요일에는 지난주. 적은 것이 없는 주와 이미 돌아본 주는 묻지 않는다 */
+function reviewDue(){
+ const t=todayStr(),n=(date(t).getDay()+6)%7,first=n===6&&new Date().getHours()>=18?week(t):n<3?shift(week(t),-7):'';if(!first||record('week',first).rvAt)return '';
+ try{if(localStorage.getItem(RV_SKIP)===rvKey(first))return '';}catch(_){}
+ return array(record('week',first).tasks).length||weekDays(first).some(d=>stats(d).minutes>0||array(record('day',d).tasks).length)?first:'';
+}
+function reviewAsk(){
+ const first=reviewDue();if(!first||(mode==='day'?selected!==todayStr():week(selected)!==first&&week(selected)!==week(todayStr())))return '';
+ return '<section class="dw-ask"><strong>'+weekName(first)+', 어땠나요?</strong><p>한 주를 돌아보고 새 다짐을 적어요.</p>'+dpBtn('review','한 주 돌아보기','pen','main','data-date="'+first+'"')+btn('review-skip','이번에는 넘길게요','dp-quiet','data-date="'+first+'"')+'</section>';
+}
+const vowWhen=first=>{const now=week(todayStr());return first===now?'이번 주':first===shift(now,7)?'다음 주':'이 주의';};
+/* 다짐은 타이머와 같은 팻말에 걸린다. 주간에서는 맨 위에, 일간에서는 한 줄로 보인다. 누르면 고친다 */
+function vowSign(v,first){if(!v.vow)return '';const fresh=vowFresh===book+first;vowFresh='';return '<button type="button" class="dw-vow'+(fresh?' fresh':'')+'" data-sd="vow-edit" aria-label="'+vowWhen(first)+' 다짐, '+E(v.vow)+'. 고치기">'+dpSign(vowWhen(first)+' 다짐',v.vow)+'</button>';}
+function vowLine(){const vow=record('week',selected).vow;return vow?'<p class="dw-line"><small>'+vowWhen(week(selected))+' 다짐</small><span>'+E(vow)+'</span></p>':'';}
+function vowSheet(first){
+ own();const name=book,was=text(record('week',first).vow,40);
+ const d=sheet('<h3>'+vowWhen(first)+' 다짐</h3><textarea class="dw-vowin" maxlength="40" rows="1" aria-label="다짐" placeholder="한 줄로 적기">'+E(was)+'</textarea>'+dpBtn('put','이대로 걸어 두기','check','main')+(was?btn('drop','다짐 지우기','dp-quiet'):'')+btn('close','닫기','dp-quiet'),vowWhen(first)+' 다짐',a=>{
+  if(a==='close')return true;const vow=a==='drop'?'':d.querySelector('textarea').value.replace(/\s+/g,' ').trim();if(a==='put'&&!vow){d.querySelector('textarea').focus();return false;}
+  void planCommit(name,()=>{planChange(key('week',first),v=>{if(vow)v.vow=vow;else delete v.vow;});if(vow&&vow!==was)vowFresh=name+first;}).then(ok=>{if(!ok)showToast('저장하지 못했어요. 저장하기를 다시 눌러 주세요.');});return true;
+ }),el=d.querySelector('textarea');vowGrow(el);el.addEventListener('input',()=>vowGrow(el));el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();el.blur();}});
+}
+/* 할 일 이름에서 시간과 번호를 떼어, 같은 일을 한데 모은다 */
+const rvName=t=>goalText(planBase(String(t||'').replace(/\s*\d+\s*분( \d+)?$/,'').trim()));
+function weekSum(first){
+ const ds=weekDays(first),map=subjectPens(),jobs=new Map(),left=new Map(),goals=array(record('week',first).tasks).map(t=>({t,g:weekGoal(t,ds)}));let min=0,quiz=0,right=0,best=null;const on=[];
+ for(const d of ds){
+  const s=stats(d);min+=s.minutes;quiz+=s.done;right+=s.correct;if(s.minutes||s.done)on.push(d);if(s.minutes>(best?.min||0))best={d,min:s.minutes};
+  for(const x of weekItems(d,map)){
+   const n=rvName(x.title);if(x.real){const j=jobs.get(n)||{name:n,pen:x.pen,min:0};j.min+=x.real;jobs.set(n,j);}
+   /* 지난 날의 못 끝낸 할 일. 뒤에 끝냈거나 거의 다 공부했으면 뺀다 */
+   if(x.id&&d<=todayStr()&&!goals.some(y=>y.g.hit(x.title)||rvName(y.g.name)===n)){if(x.done||(x.plan&&x.real>=x.plan*.8))left.delete(n);else left.set(n,{name:n,pen:x.pen});}
+  }
+ }
+ return {min:Math.round(min),quiz,right,best,on,goals,left:[...left.values()],jobs:[...jobs.values()].sort((a,b)=>b.min-a.min)};
+}
+/* 다짐 예시: 고른 말에서 먼저 뽑고, 남는 자리는 이번 주 기록에서 채운다 */
+function vowIdeas(tags,s,carried){
+ const out=[];if(tags.includes('much'))out.push('할 일은 하루 세 개까지만');if(tags.includes('late'))out.push('정한 시각에 바로 시작하기');if(tags.includes('short'))out.push('일어나서 30분 먼저 하기');
+ if(carried[0]&&carried[0].length<=18)out.push(carried[0]+'부터 하기');
+ if(s.on.length&&s.on.length<7)out.push('일주일에 '+(s.on.length+1)+'일 공부하기');
+ if(s.min&&s.on.length)out.push('하루 '+spanText(Math.min(600,Math.floor(s.min/s.on.length/10)*10+10))+' 채우기');
+ out.push('매일 10분이라도 펴 보기','자기 전에 5분 복습하기');return out.slice(0,3);
+}
+function reviewOpen(first){
+ own();plannerFonts();if(document.getElementById('dp-plan'))return;
+ const name=book,next=shift(first,7),can=next>=week(todayStr()),last=can?3:2,v=record('week',first),nv=record('week',next),s=weekSum(first),before=Math.round(weekDays(shift(first,-7)).reduce((n,d)=>n+stats(d).minutes,0)),nextWord=vowWhen(next);
+ const had=new Set(array(nv.tasks).map(t=>t.id)),items=[...s.goals.map(({t,g})=>({id:'rv-'+t.id,from:t.id,title:String(t.title??''),name:g.name,pen:penOf(String(t.title??'')),done:!!t.done,g})),...s.left.slice(0,5).map(x=>({id:'rv-'+x.name.slice(0,80),title:x.name,name:x.name,pen:x.pen}))];
+ const st=rvDraft?.key===rvKey(first)?rvDraft:rvDraft={key:rvKey(first),step:1,tags:array(v.rvTags).filter(k=>rvTags[k]),memo:String(v.memo||''),kept:v.rvVow,vow:text(nv.vow,40),done:Object.fromEntries(items.filter(x=>x.from).map(x=>[x.id,x.done])),carry:Object.fromEntries(items.map(x=>[x.id,v.rvAt?had.has(x.id):!!x.from&&!x.done])),add:[]};
+ st.step=Math.min(st.step,last);const on=x=>can&&!!st.carry[x.id],kept=()=>items.filter(on);
+ const d=document.createElement('dialog');d.id='dp-plan';d.className='rv';d.setAttribute('aria-label','한 주 돌아보기');d.innerHTML='<div class="pl-page"></div><p class="pl-toast" role="status"></p>';document.body.append(d);let busy=false,tt=0;
+ const $=q=>d.querySelector(q),say=t=>{const e=$('.pl-toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200);};
+ const bar=()=>'<div class="pl-bar">'+planBtn(st.step===1?'close':'back',planIcon(st.step===1?'<path d="M6 6l12 12M18 6L6 18"/>':dpIcons.back),'','aria-label="'+(st.step===1?'닫기':'이전')+'"')+'<div class="pl-steps" role="img" aria-label="'+last+'단계 중 '+st.step+'단계">'+Array.from({length:last},(_,i)=>'<i class="'+(i<st.step?'on':'')+'"></i>').join('')+'</div></div>';
+ const press=(a,id,label,yes,extra='')=>planBtn(a,label,yes?'on':'','data-id="'+E(id)+'" aria-pressed="'+!!yes+'" '+extra);
+ const one=()=>{
+  const gap=s.min-before,top=s.jobs.slice(0,5),most=top[0]?.min||1,fact=[s.best&&'가장 많이 한 날은 <b>'+dayNames[weekDays(first).indexOf(s.best.d)]+'요일, '+spanText(Math.round(s.best.min))+'</b>',s.on.length&&'공부한 날은 <b>'+s.on.length+'일</b>',s.quiz&&'복습은 <b>'+s.quiz+'문제</b>, 맞힌 것은 <b>'+Math.round(s.right/s.quiz*100)+'%</b>'].filter(Boolean);
+  if(!s.min&&!s.quiz)return '<h2>'+weekName(first)+'에는<br>공부 기록이 없어요</h2><p>'+(can?'괜찮아요. '+nextWord+' 다짐부터 적어 봐요.':'어땠는지만 짧게 남겨 봐요.')+'</p>';
+  return '<h2>'+weekName(first)+',<br>이만큼 했어요</h2><div class="rv-sum"><strong>'+(s.min?spanText(s.min):s.quiz+'문제')+'</strong>'+(s.min&&before?'<span>지난주'+(gap?'보다 '+spanText(Math.abs(gap))+(gap>0?' 더 했어요':' 적어요'):'와 똑같아요')+'</span>':'')+'</div>'+
+   '<div class="rv-jobs">'+top.map((j,i)=>'<div style="--pen:'+j.pen+';--w:'+Math.max(6,j.min/most*100).toFixed(1)+'%;--i:'+i+'"><i></i><span>'+E(j.name)+'</span><time>'+spanText(j.min)+'</time></div>').join('')+'</div>'+(fact.length?'<ul class="rv-fact">'+fact.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'');
+ };
+ const two=()=>'<h2>어떤 한 주였나요?</h2>'+(v.vow?'<h3>이번에 걸어 둔 다짐</h3><p class="rv-old"><span>'+E(v.vow)+'</span></p><div class="rv-three" role="group" aria-label="다짐을 지켰나요">'+rvKept.map((t,i)=>press('kept',i,t,st.kept===i)).join('')+'</div>':'')+
+  (items.length?'<h3>목표 점검</h3>'+(can?'<p>못 끝낸 것은 '+nextWord+'로 가져갈 수 있어요.</p>':'')+'<div class="rv-goals">'+items.map(x=>{const done=!!st.done[x.id],part=done?100:x.g?.all?Math.round(x.g.ok/x.g.all*100):0;return '<div class="rv-goal" style="--pen:'+x.pen+';--part:'+part+'%">'+(x.from?'<button type="button" class="nm2" data-pl="done" data-id="'+E(x.id)+'" aria-pressed="'+done+'"><span>'+E(x.name)+'</span><small>'+(done?'다 했어요':x.g.all?x.g.all+'일 중 '+x.g.ok+'일':'했으면 눌러 주세요')+'</small></button>':'<div class="nm2"><span>'+E(x.name)+'</span><small>못 끝낸 할 일</small></div>')+(can&&!done?press('carry',x.id,(on(x)?planIcon(dpIcons.check,16):'')+nextWord+'로',on(x),'aria-label="'+E(x.name)+', '+nextWord+'로 가져가기"'):'')+'</div>';}).join('')+'</div>':'')+
+  '<h3>한 주를 말해 보면</h3><div class="rv-tags" role="group" aria-label="맞는 말을 모두 고르기">'+Object.entries(rvTags).map(([k,[t,c]])=>press('tag',k,t,st.tags.includes(k),'style="--pen:'+penShow(pens[c])+'"')).join('')+'</div><label class="rv-memo"><span>남기고 싶은 말 <small>안 써도 돼요</small></span><textarea data-rv="memo" maxlength="2000" rows="3">'+E(st.memo)+'</textarea></label>';
+ const three=()=>{const ideas=vowIdeas(st.tags,s,kept().map(x=>x.name)),others=array(nv.tasks).filter(t=>!items.some(x=>x.id===t.id));return '<h2>'+nextWord+'에는<br>어떻게 해 볼까요?</h2><div class="dp-sign"><svg viewBox="0 0 100 47" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 47L50 1L100 47"/></svg><i></i><small>'+nextWord+' 다짐</small><textarea class="dw-vowin" data-rv="vow" maxlength="40" rows="1" aria-label="다짐" placeholder="한 줄로 적기">'+E(st.vow)+'</textarea></div>'+
+   '<div class="rv-ideas" role="group" aria-label="다짐 예시">'+ideas.map(t=>press('idea',t,E(t),st.vow===t)).join('')+'</div><h3>'+nextWord+' 목표</h3><div class="rv-goals">'+others.map(t=>'<div class="rv-goal" style="--pen:'+penOf(String(t.title??''))+'"><div class="nm2"><span>'+E(weekGoal(t,[]).name)+'</span></div></div>').join('')+[...kept(),...st.add.map(x=>({...x,name:x.title,pen:penOf(x.title)}))].map(x=>'<div class="rv-goal" style="--pen:'+x.pen+'"><div class="nm2"><span>'+E(x.name)+'</span></div><button type="button" class="x" data-pl="off" data-id="'+E(x.id)+'" aria-label="'+E(x.name)+' 빼기">×</button></div>').join('')+'</div><div class="rv-add"><input data-rv="goal" maxlength="120" enterkeyhint="done" autocomplete="off" aria-label="목표 추가" placeholder="목표 더 적기">'+planBtn('add','+','','aria-label="목표 추가"')+'</div>';};
+ const foot=()=>st.step<last?planBtn('go','<span>다음</span>','main'):planBtn('finish',planIcon(dpIcons.check)+(!can?'다 봤어요':st.vow.trim()?'다짐 걸어 두기':'다짐 없이 마치기'),'main');
+ const draw=top=>{const focus=!top&&document.activeElement?.closest?.('#dp-plan [data-pl]'),at=focus&&[focus.dataset.pl,focus.dataset.id];$('.pl-page').innerHTML=bar()+'<div class="rv-body'+(top?' in':'')+'">'+[one,two,three][st.step-1]()+'</div><div class="pl-foot">'+foot()+'</div>';vowGrow($('.dw-vowin'));if(top)d.scrollTo(0,0);if(at)[...d.querySelectorAll('[data-pl="'+at[0]+'"]')].find(b=>b.dataset.id===at[1])?.focus();};
+ const acts={
+  close(){d.close();},back(){st.step--;draw(true);},go(){st.step++;draw(true);},
+  kept(id){st.kept=st.kept===+id?undefined:+id;draw();},tag(id){st.tags=st.tags.includes(id)?st.tags.filter(k=>k!==id):[...st.tags,id];draw();},
+  done(id){st.done[id]=!st.done[id];st.carry[id]=!st.done[id];draw();},carry(id){st.carry[id]=!st.carry[id];draw();},
+  idea(id){st.vow=st.vow===id?'':id;draw();},off(id){st.add=st.add.filter(x=>x.id!==id);if(st.carry[id])st.carry[id]=false;draw();},
+  add(){const el=$('[data-rv=goal]'),title=text(el.value,120).trim();if(title)st.add.push({id:uid(),title,done:false});draw();$('[data-rv=goal]').focus();},
+  async finish(){
+   if(busy)return;busy=true;const extra=$('[data-rv=goal]')?.value.trim();if(extra)st.add.push({id:uid(),title:text(extra,120),done:false});const vow=st.vow.replace(/\s+/g,' ').trim();
+   const ok=await planCommit(name,()=>{
+    planChange(key('week',first),v=>{v.tasks=array(v.tasks).map(t=>'rv-'+t.id in st.done&&!!t.done!==st.done['rv-'+t.id]?{...t,done:st.done['rv-'+t.id]}:t);v.rvTags=st.tags;v.memo=st.memo;if(st.kept===undefined)delete v.rvVow;else v.rvVow=st.kept;v.rvAt=Date.now();});
+    if(!can)return;
+    planChange(key('week',next),v=>{
+     if(vow)v.vow=vow;else delete v.vow;const off=new Set(items.filter(x=>!on(x)).map(x=>x.id)),list=array(v.tasks).filter(t=>!off.has(t.id)||t.done);
+     for(const x of [...kept(),...st.add])if(!list.some(t=>t.id===x.id||rvName(weekGoal(t,[]).name)===rvName(x.name||x.title)))list.push({id:x.id,title:x.title,done:false});
+     if(list.length||v.tasks)v.tasks=list;
+    });
+    mode='week';selected=next===week(todayStr())?todayStr():next;weekWrite=weekOpen=null;layoutPicker=decorate=false;wizard=null;
+   });busy=false;
+   if(!ok){say('저장하지 못했어요. 다시 눌러 주세요.');return;}
+   rvDraft=null;d.close();vowFresh=can&&vow?name+next:'';render();window.scrollTo(0,0);if(!vow||!can)showToast('한 주 돌아보기를 마쳤어요');
+  }
+ };
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)void acts[b.dataset.pl](b.dataset.id);});
+ d.addEventListener('input',e=>{const k=e.target.dataset.rv;if(k==='memo')st.memo=e.target.value;if(k==='vow'){st.vow=e.target.value;vowGrow(e.target);$('.pl-foot').innerHTML=foot();for(const b of d.querySelectorAll('[data-pl=idea]')){const y=b.dataset.id===st.vow;b.classList.toggle('on',y);b.setAttribute('aria-pressed',String(y));}}});
+ d.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const k=e.target.dataset.rv;if(k==='vow'){e.preventDefault();e.target.blur();}else if(k==='goal'){e.preventDefault();acts.add();}});
+ d.addEventListener('close',()=>{clearTimeout(tt);d.remove();});
+ draw(true);d.showModal();vowGrow($('.dw-vowin'));
 }
 /* ── 일정 넣기 (v20261225-Z) ── 일간·주간·월간 어디서나 오른쪽 아래 버튼 하나로 적는다. 이름만 적어도 들어가고, 날짜와 시각은 눌러서 고른다.
    할 일은 그날의 tasks 에, 시각이 있으면 같은 이름의 일정도 함께 넣는다. 약속은 시각이 있으면 그날의 events 에, 없으면 그달의 events 에 날짜와 함께 넣는다.
