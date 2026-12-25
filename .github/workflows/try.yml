@@ -1,0 +1,47 @@
+name: Try home screen invite
+on: { push: { branches: [try/ios-invite] } }
+permissions: { contents: read }
+jobs:
+  sim:
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, xcode: '' }, { os: macos-15, xcode: '' }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: brew install xcodegen
+      - run: cd tryios && xcodegen
+      - name: servers
+        run: |
+          export NOAH_FIXTURE_ADMIN_KEY=isolated-1234567890abcdef
+          python3 - <<'P'
+          s=open('test/beta-e2e-server.mjs').read()
+          a="  const r=await worker.fetch("
+          assert a in s
+          s=s.replace(a,"  if(/op=status|manifest/.test(req.url))console.log(process.env.NAME,new Date().toISOString(),req.url.slice(0,48),'token',(req.headers['x-beta-token']||'').slice(0,6),'referer',req.headers.referer||'-','cookie',(req.headers.cookie||'').slice(0,18));\n"+a)
+          open('test/beta-e2e-server.mjs','w').write(s)
+          P
+          i=8788
+          for n in hash cookie both; do
+            d=$RUNNER_TEMP/$n; mkdir $d; cp -R *.html *.js *.mjs *.css *.png *.webp *.icc *.webmanifest worker functions test $d/ 2>/dev/null || true
+            [ $n = hash ] && python3 -c "import sys;f='$d/index.html';s=open(f).read();a='function betaCookie(v){';assert a in s;open(f,'w').write(s.replace(a,a+'return;'))"
+            [ $n = cookie ] && python3 -c "import sys;f='$d/index.html';s=open(f).read();a='  if(link)link.setAttribute(';assert a in s;open(f,'w').write(s.replace(a,'  if(0)link.setAttribute('))"
+            (cd $d && NAME=$n PORT=$i nohup node test/beta-e2e-server.mjs > $RUNNER_TEMP/$n.log 2>&1 &)
+            sleep 3
+            L=$(curl -s "http://localhost:$i/api/beta?op=create" -H 'Content-Type: application/json' -H 'x-beta-admin: isolated-1234567890abcdef' -d "{\"label\":\"$n\",\"credits\":100,\"daily\":9,\"days\":2}" | python3 -c "import json,sys;print(json.load(sys.stdin)['link'])")
+            echo "TEST_RUNNER_URL_$n=${L/127.0.0.1/localhost}" >> $GITHUB_ENV; echo "$n ${L: -64:6}"
+            i=$((i+1))
+          done
+      - name: test
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];x=[(k,x['udid'],x['name']) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1];print(x,file=sys.stderr);print(x[1])")
+          xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" >/dev/null
+          cd tryios; xcodebuild test -project Try.xcodeproj -scheme Host -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -testLanguage ko -testRegion KR CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | grep -E "ICONS|APP-LAUNCH|NO (MENU|SHARE|ADD)|error|passed|failed|Button|Cell|\*\*" | cut -c1-260 | tail -200
+      - if: always()
+        run: cat $RUNNER_TEMP/hash.log $RUNNER_TEMP/cookie.log $RUNNER_TEMP/both.log
+      - if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots" && cd $RUNNER_TEMP/shots && for f in *.png; do sips -Z 700 $f >/dev/null; done; cat manifest.json | grep -E "suggested|exported"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'shots-${{ matrix.os }}', path: '${{ runner.temp }}/shots' }

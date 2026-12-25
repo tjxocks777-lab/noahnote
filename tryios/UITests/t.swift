@@ -1,0 +1,37 @@
+import XCTest
+final class T: XCTestCase {
+  let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"), board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  func snap(_ n: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = n; a.lifetime = .keepAlways; add(a) }
+  func find(_ app: XCUIApplication, _ words: [String], _ t: Double = 6) -> XCUIElement? {
+    let p = NSPredicate(format: "label IN %@ OR identifier IN %@", words, words), end = Date().addingTimeInterval(t)
+    repeat { for q in [app.buttons, app.cells, app.staticTexts, app.otherElements] { let e = q.matching(p).firstMatch; if e.exists && e.isHittable { return e } }; usleep(300000) } while Date() < end
+    return nil
+  }
+  func add(_ url: String, _ n: String) {
+    safari.launch(); sleep(3)
+    XCUIDevice.shared.system.open(URL(string: url)!); sleep(12)
+    for w in [["계속", "Continue"], ["나중에", "Not Now"]] { find(safari, w, 1)?.tap() }
+    snap(n + "-1-page")
+    let share = ["공유", "Share", "ShareButton"]
+    if let s = find(safari, share, 3) { s.tap() }
+    else { let m = find(safari, ["더 보기", "More", "MoreMenuButton", "페이지 메뉴", "Page Menu", "PageFormatMenuButton"], 5); if m == nil { print("NO MENU\n" + safari.debugDescription) }; m?.tap(); sleep(1); snap(n + "-2-menu"); if let s = find(safari, share, 5) { s.tap() } else { print("NO SHARE\n" + safari.debugDescription) } }
+    sleep(3); snap(n + "-3-share")
+    let addw = ["홈 화면에 추가", "Add to Home Screen"]
+    var h = find(safari, addw, 3)
+    if h == nil, let more = find(safari, ["더 보기", "View More", "더보기"], 1) { more.tap(); sleep(1); h = find(safari, addw, 2) }
+    for _ in 0..<4 where h == nil { safari.swipeUp(); h = find(safari, addw, 2) }
+    if h == nil { print("NO ADD\n" + safari.debugDescription) }
+    h?.tap(); sleep(4); snap(n + "-4-add")
+    let ok = find(safari, ["추가", "Add"], 6) ?? find(board, ["추가", "Add"], 3); XCTAssertNotNil(ok, safari.debugDescription); ok?.tap(); sleep(4)
+    XCUIDevice.shared.press(.home); sleep(2); snap(n + "-5-home")
+    let icons = board.icons.matching(NSPredicate(format: "label CONTAINS 'NOAH'")); print("ICONS \(icons.count)")
+    let i = icons.element(boundBy: icons.count - 1); XCTAssertTrue(i.waitForExistence(timeout: 5)); 
+    print("APP-LAUNCH \(n)"); i.tap(); sleep(10)
+    snap(n + "-6-app"); XCUIScreen.main.screenshot(); board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap(); sleep(2); snap(n + "-7-app")
+    XCUIDevice.shared.press(.home); sleep(1)
+  }
+  func testAll() {
+    let e = ProcessInfo.processInfo.environment
+    for n in ["hash", "cookie", "both"] { if let u = e["URL_" + n] { add(u, n) } }
+  }
+}
