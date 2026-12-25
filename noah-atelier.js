@@ -172,14 +172,14 @@ function plannerNow(v){
 /* 목표 팻말: 못에 끈으로 걸어 둔다. 일간 화면의 '지금 할 것'과 타이머가 같은 팻말을 쓴다 (v20261224-T) */
 const goalText=title=>String(title||'').split(' · ').join(' ');
 const dpSign=(label,title,sub='')=>'<div class="dp-sign"><svg viewBox="0 0 100 47" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 47L50 1L100 47"/></svg><i></i><small>'+E(label)+'</small><strong>'+E(title)+'</strong>'+(sub?'<p>'+E(sub)+'</p>':'')+'</div>';
-/* 하루를 한 줄에 하나씩: 이름은 획 위에 펜글씨로 쓰고, 획은 오래 할수록 길다. 연한 획은 계획, 그 위의 진한 획은 공부한 시간이다 (v20261225-V) */
+/* 하루를 한 줄에 하나씩: 이름은 획 위에 펜글씨로 쓰고(글씨 크기는 모든 줄이 같다), 획은 오래 할수록 길다. 연한 획은 계획, 그 위의 진한 획은 공부한 시간이다 (v20261225-V) */
 function dayRows(items){
  const did=x=>array(x.runs).reduce((n,r)=>n+r.b-r.a,0),scale=Math.max(60,Math.min(240,...[Math.max(0,...items.filter(x=>!x.rt).map(x=>Math.max(x.b-x.a,did(x))))])),pc=m=>Math.min(66,m/scale*66).toFixed(2)+'%';
  return items.sort((x,y)=>x.at-y.at||x.b-y.b).map((x,i)=>{
   const m=x.b-x.a,name=E(goalText(x.title)),head='<div class="dp-row'+(x.rt?' life':'')+'" style="--i:'+i+(x.pen?';--pen:'+x.pen:'')+'"><span>'+clock(Math.floor(x.at))+'</span><div>';
-  if(x.rt)return head+'<i class="plan rt" style="width:'+(m>180?'100%':pc(m*.8))+'"><b>'+name+'</b><small>'+(m>180?clock(x.b%1440)+'까지':spanText(m))+'</small></i></div></div>';
+  if(x.rt)return head+'<i class="plan rt" style="width:'+(m>180?'66%':pc(m*.8))+'"><b>'+name+'</b></i><span class="mins">'+(m>180?clock(x.b%1440)+'까지':spanText(m))+'</span></div></div>';
   let from=0;const real=array(x.runs).map(r=>{const left=from;from+=r.b-r.a;return '<i class="real" data-run="'+E(r.id)+'" style="left:'+pc(left)+';width:'+(Math.min(66,from/scale*66)-Math.min(66,left/scale*66)).toFixed(2)+'%"></i>';}).join('');
-  return head+(m>0?'<i class="plan" style="width:'+pc(m)+'"></i>':'')+real+'<em>'+name+'</em>'+(from?'<b class="mins">'+spanText(Math.max(1,Math.round(from)))+'</b>':'<small class="mins">'+spanText(m)+' 계획</small>')+'</div></div>';
+  return head+(m>0?'<i class="plan" style="width:'+pc(m)+'"></i>':'')+real+'<em>'+name+'</em>'+(from?'<b class="mins">'+spanText(Math.max(1,Math.round(from)))+'</b>':'<span class="mins">'+spanText(m)+' 계획</span>')+'</div></div>';
  }).join('');
 }
 function plannerGrid(v,s){
