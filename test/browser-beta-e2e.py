@@ -40,6 +40,7 @@ try:
 
             assert page.locator('#rescue').evaluate('(e)=>!e.open')
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')") == token
+            if page.locator('#nn-door').is_visible():page.locator('#nd-later').click()
             page.locator('#na-create').click()
             page.locator('[data-na-design="7"]').click()
             page.locator('#na-dialog [name=name]').fill('Math')
@@ -140,6 +141,46 @@ try:
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==token
             assert page.evaluate("!localStorage.getItem('nn-vault-id') && !localStorage.getItem('noah-note-scan-code')")
             page.close()
+        # First five minutes of an invited tester, by the browser the link was opened in (v20261226-A).
+        phone='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '
+        safari=phone+'Version/26.1 Mobile/15E148 Safari/604.1'
+        saved="localStorage.getItem('noah-note-beta-access-v1')"
+        invite=req('/api/beta?op=create',{'label':'First five minutes','credits':30,'daily':2,'days':1},{'x-beta-admin-utf8':fixture_key.encode().hex()})
+        token=invite['link'].split('#beta=')[1]
+        def opened(agent,url,app=False,cookies=()):
+            context=browser.new_context(viewport={'width':390,'height':760},user_agent=agent,service_workers='block',reduced_motion='reduce',has_touch=True,is_mobile=True)
+            context.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
+            if app:context.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
+            if cookies:context.add_cookies(list(cookies))
+            page=context.new_page();page.goto(url);page.wait_for_function('dataReady===true')
+            return context,page
+        # Instagram's own browser: the invite must stay in the address so that Safari receives it.
+        context,page=opened(phone+'Mobile/22H20 Instagram 400.0.0 (iPhone16,1; iOS 18_7; ko_KR)',invite['link'])
+        assert '사파리에서' in page.locator('#nd-title').inner_text() and page.url.endswith('#beta='+token)
+        context.close()
+        context,page=opened(safari,invite['link'])
+        assert '홈 화면에 넣고' in page.locator('#nd-title').inner_text() and '#' not in page.url
+        assert page.evaluate("fetch(document.querySelector('link[rel=manifest]').href).then(r=>r.json()).then(m=>m.start_url)")=='/#beta='+token
+        jar=[{k:c[k] for k in ('name','value','domain','path')} for c in context.cookies()]
+        assert [c['value'] for c in jar]==[token]
+        page.locator('#nd-later').click();page.locator('#na-create').wait_for();page.reload();page.wait_for_function('dataReady===true')
+        assert page.locator('#nn-door').is_hidden()
+        context.close()
+        # The home screen app has separate storage. Either route alone connects it, once; leaving stays left.
+        for start,cookies in ((base+'/',jar),(base+'/#beta='+token,())):
+            context,page=opened(safari,start,True,cookies)
+            assert page.evaluate(saved)==token and not context.cookies() and '#' not in page.url
+            page.evaluate("document.getElementById('beta-leave').onclick()")
+            page.goto('about:blank');page.goto(start);page.wait_for_function('dataReady===true')
+            assert page.evaluate(saved) is None
+            context.close()
+        context,page=opened(safari,base+'/',True)
+        page.locator('#cover-screen').click();page.locator('#na-invite-go').click()
+        page.locator('#na-invite-link').fill(invite['link'][:-9]);page.locator('#na-invite-ok').click()
+        assert page.evaluate(saved) is None
+        page.locator('#na-invite-link').fill('초대해요! '+invite['link']);page.locator('#na-invite-ok').click()
+        assert page.evaluate(saved)==token and page.locator('#na-invite').is_hidden()
+        context.close()
         browser.close()
     print('End-to-end isolated UI passed: fresh invite, notebook, question, tutor, quota, saved answer, limit and reload.')
 finally:
