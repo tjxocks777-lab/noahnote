@@ -39,8 +39,8 @@ const RELEASE_HASHES = Object.freeze({
   "noah-viewport.js": "5aa05ef8c292b3a38eedd6538e63778aadcd470568aa9f2b82fef5953c13647f",
   "ark-chart.webp": "9bfd5a498a6add2e12f59d1d8efaac2c153d45e9e2067b410bfaa6af6e64960f",
   "ark-ocean.webp": "f320c2fbd374dfb9c13c3dc3dcc643e78b68987670728c498d6724fbc2aca486",
-  "noah-atelier.css": "9118608eacacebb1d4e45669eadd090d64582acb096483120f95acabacad439b",
-  "noah-atelier.js": "a0474c1877269e5f1052a9361f7a1dfa836d353bfff2092326aefa8ec7664838",
+  "noah-atelier.css": "11681779359990b44562fe1add63c5e2f01d81b4dadebd9b31d55c9809346e77",
+  "noah-atelier.js": "6721386ce18c4c6c336a35fda74020e5504ddf05715e06135118c281e871ac5a",
   "noah-cover.css": "65f73079ad5d4d35a4943e2dc655634b562c2c8340cc560fe80277ea99643702",
   "noah-cover.js": "5d232e9be7b9f0ed90dc1e81e4a64d9f0479ebb374081f4e3826a7c87c2a2ec7",
   "noah-cover-art.js": "e0e9fa2a1f8b14f7c1599d1090b78ade5b4370addd77cd4512cf36da7efccd5d",
@@ -55,7 +55,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "feb692756e8d578f"
+const RELEASE_ID = "c6e1a0ff2cae3089"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.

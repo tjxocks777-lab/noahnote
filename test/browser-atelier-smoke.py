@@ -408,18 +408,40 @@ try:
                     quick.locator('.nm').fill('모의고사');quick.locator('input[type=date]').fill(far);quick.locator('input[type=time]').fill('19:00');quick.locator('[data-sd=q-len-90]').click()
                     quick.locator('.nm').press('Enter')
                     page.wait_for_function("d=>{const v="+stored+"['day:'+d];return v?.tasks?.[0].title==='모의고사'&&v.events[0].title==='모의고사'&&v.events[0].time==='19:00'&&v.events[0].duration===90}",arg=far,timeout=90000)
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     for title,at in [('모의고사',''),('치과','18:20'),('시험 접수','')]:
                         diary.locator('.dp-fab').click();quick.locator('.nm').fill(title);quick.locator('input[type=date]').fill(far)
                         if title!='모의고사':quick.locator('[data-sd=q-event]').click()
                         if at:quick.locator('input[type=time]').fill(at)
                         quick.locator('[data-sd=q-put]').click();quick.wait_for(state='detached')
                     page.wait_for_function("d=>{const s="+stored+",v=s['day:'+d];return v.tasks.map(t=>t.title).join()==='모의고사,모의고사 2'&&v.events.length===2&&Object.entries(s).some(([k,x])=>k.startsWith('month:')&&x.events?.some(e=>e.title==='시험 접수'&&e.day===d))}",arg=far,timeout=90000)
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     diary.locator('.dp-date input').fill(far)
-                    assert diary.locator('.dp-hit').count()==1
-                    diary.locator('.dp-hit').click();quick.locator('input[type=time]').fill('20:40');quick.locator('[data-sd=q-put]').click()
+                    assert diary.locator('.dp-hit').count()==2
+                    diary.locator('.dp-hit[aria-label^="치과"]').click();quick.locator('input[type=time]').fill('20:40');quick.locator('[data-sd=q-put]').click()
                     page.wait_for_function("d=>"+stored+"['day:'+d].events.some(e=>e.title==='치과'&&e.time==='20:40')",arg=far,timeout=90000)
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     diary.locator('.dp-links button').click();quick.locator('[data-sd=q-drop]').click()
                     page.wait_for_function("()=>!JSON.stringify("+stored+").includes('시험 접수')",timeout=90000)
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    # 걸리는 시간은 숫자로 직접 적는다. 시각 없이 적은 시간은 나중에 시각을 정하면 그대로 이어진다
+                    lens=quick.locator('.dp-len input');add=diary.locator('.dp-list .sd-add')
+                    add.locator('input').fill('LC 파트2');add.locator('.when').click()
+                    assert quick.locator('.nm').input_value()=='LC 파트2'
+                    lens.nth(1).fill('95');lens.nth(1).blur()
+                    assert [lens.nth(0).input_value(),lens.nth(1).input_value()]==['1','35']
+                    quick.locator('[data-sd=q-put]').click()
+                    page.wait_for_function("d=>"+stored+"['day:'+d].tasks.some(t=>t.title==='LC 파트2'&&t.mins===95)",arg=far,timeout=90000)
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    made=diary.locator('.dp-list .sd-task').filter(has_text='LC 파트2');made.locator('input[type=time]').fill('14:00');made.locator('input[type=time]').blur()
+                    page.wait_for_function("d=>"+stored+"['day:'+d].events.some(e=>e.title==='LC 파트2'&&e.duration===95)",arg=far,timeout=90000)
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    diary.locator('.dp-hit[aria-label^="LC 파트2"]').click();lens.nth(0).fill('2');lens.nth(1).fill('5');quick.locator('.nm').fill('LC 파트3');quick.locator('[data-sd=q-put]').click()
+                    page.wait_for_function("d=>{const v="+stored+"['day:'+d];return v.tasks.some(t=>t.title==='LC 파트3'&&t.mins===125)&&v.events.some(e=>e.title==='LC 파트3'&&e.duration===125)&&!JSON.stringify(v).includes('LC 파트2')}",arg=far,timeout=90000)
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    diary.locator('.dp-hit[aria-label^="LC 파트3"]').click();quick.locator('[data-sd=q-drop]').click()
+                    page.wait_for_function("d=>!JSON.stringify("+stored+"['day:'+d]).includes('LC 파트3')",arg=far,timeout=90000)
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     diary.locator('[data-sd=today]').click()
                     # 하루 계획: 루틴을 먼저 적고, 빈 시간에 할 일 블록을 놓아 채운다. 다음 날은 묻기만 한다 (v20261225-O)
                     plan_day=page.evaluate("addDays(todayStr(),20)");next_day=page.evaluate("addDays(todayStr(),21)")
@@ -442,8 +464,13 @@ try:
                     plan.locator('[data-pl=own]').click();plan.locator('.nm').fill('RC 모의고사');plan.locator('[data-pl=make]').click()
                     plan.locator('.pl-tray [data-job="단어 외우기"]').click()
                     assert block.count()==3
+                    plan.locator('.pl-span').click();plan.locator('.dp-len input').nth(0).fill('0');plan.locator('.dp-len input').nth(1).fill('35');plan.locator('[data-pl=putlen]').click()
+                    assert plan.locator('.pl-span u').inner_text()=='35분'
                     plan.locator('[data-pl=pull]').click()
                     assert block.count()==2
+                    plan.locator('.pl-len[data-id="문제 풀기"]').click();plan.locator('.dp-len input').nth(0).fill('0');plan.locator('.dp-len input').nth(1).fill('25');plan.locator('[data-pl=putlen]').click()
+                    page.wait_for_function("()=>"+stored+"['pref:jobs']?.mins['문제 풀기']===25",timeout=90000)
+                    assert plan.locator('.pl-len[data-id="문제 풀기"]').inner_text()=='25분'
                     assert page.evaluate("document.querySelector('#dp-plan').scrollWidth<=innerWidth")
                     placed=page.evaluate("[...document.querySelectorAll('#dp-plan .pl-board .pl-bk')].map(e=>[e.firstChild.textContent,e.children[1].textContent.slice(0,5)]).sort((a,b)=>a[1]<b[1]?-1:1)")
                     plan.locator('[data-pl=fill]').click()
