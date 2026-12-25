@@ -7,10 +7,14 @@ permissions:
   contents: read
 jobs:
   simulator:
-    runs-on: macos-26
+    # 맥 자리가 없으면 15분 뒤 취소된다. 두 종류에 걸어 먼저 나는 자리에서 확인한다
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, xcode: '' }, { os: macos-15, xcode: /Applications/Xcode_26.3.app }] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - if: matrix.xcode
+        run: sudo xcode-select -s '${{ matrix.xcode }}'
       - run: brew install xcodegen
       - run: xcodegen
         working-directory: ios
@@ -34,4 +38,4 @@ jobs:
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots"
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: lock-screen, path: '${{ runner.temp }}/shots' }
+        with: { name: 'lock-screen-${{ matrix.os }}', path: '${{ runner.temp }}/shots' }
