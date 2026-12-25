@@ -1497,7 +1497,6 @@ body:has(#wt-view.show){overflow:hidden}
 .audit-top,.audit-bottom,.audit-wrap .audit{display:block;background:var(--card);border-radius:18px;padding:15px;margin:10px 0;border:1px solid transparent}
 .audit-wrap .audit.needs{border-color:#cb8f2b}
 .audit-top h3{font:700 19px/1.4 var(--font-body);margin:0;letter-spacing:-.4px}
-#audit-count{margin:3px 0 12px;color:var(--ink-soft);font-size:14px}
 .audit-top label,.audit-fields label{font-size:13px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--ink-soft);margin:0}
 .audit-default input{max-width:60%}
 .audit-wrap input[type=text],.audit-wrap textarea{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font:400 16px/1.45 var(--font-body);color:var(--ink);width:100%;min-width:0}
@@ -2695,7 +2694,8 @@ html[data-theme=dark] .ni-tile svg{filter:brightness(.88)}
 [data-ni=read] #scan-status{display:none}
 
 /* 저장 전 확인 */
-.audit-wrap{padding-bottom:84px}
+.audit-wrap{padding-bottom:112px}
+#panel-scaninput .audit-all{display:flex;align-items:center;gap:9px;min-height:44px;margin:-6px 0;cursor:pointer}#panel-scaninput .audit-all input{flex:none;width:22px;height:22px;margin:0}.ni-strip #audit-hint:empty{display:none}
 #panel-scaninput .audit-tabs{display:flex;flex-wrap:nowrap;gap:7px;margin:0 0 14px;padding:0;border:0}
 #panel-scaninput .audit-tabs .ni-flag{flex:none;padding:0 11px 0 17px;font:700 13.5px/1 var(--font-body);border-radius:2px 5px 5px 2px;background:linear-gradient(90deg,var(--f) 0 7px,var(--ni-body) 7px);color:var(--ni-ink)}
 #panel-scaninput .audit-tabs .ni-flag[aria-pressed=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--f) 74%,#4a3a2a) 0 7px,var(--f) 7px);color:#2b2722}
@@ -11647,12 +11647,12 @@ function scanReview(list,memo){
   root.innerHTML=`<section class="audit-wrap">
     <div class="audit-tabs"><button type="button" class="ni-flag" aria-pressed="true" data-show="all"></button><button type="button" class="ni-flag" style="--f:var(--ni-y)" data-show="issue"></button><button type="button" class="ni-flag" style="--f:var(--ni-1)" data-show="dup"></button><button type="button" id="audit-more" aria-label="더 보기" aria-expanded="false">⋯</button></div>
     <div class="audit-top ni-paper" hidden>
-    <div class="audit-tools"><button type="button" class="ni-flag" data-pick="all" id="${memo?'ms-all':'scan-select-all'}">전체 선택</button><button type="button" class="ni-flag" data-pick="none" id="${memo?'ms-none':'scan-select-none'}">전체 해제</button><button type="button" class="ni-flag" data-pick="clean">중복 제외</button>${memo?'':'<button type="button" class="ni-flag" data-pick="wrong">오답만 선택</button>'}
+    <div class="audit-tools"><button type="button" class="ni-flag" data-pick="clean">중복 제외</button>${memo?'':'<button type="button" class="ni-flag" data-pick="wrong">오답만 선택</button>'}
     ${memo?'':'<button type="button" class="ni-flag" style="--f:var(--ni-g)" id="audit-draft">모두 임시 저장</button>'}<button type="button" class="ni-flag" style="--f:var(--ni-1)" id="scan-clear-results">결과 지우기</button></div>
     <label class="audit-default">빈 단원에 적용<input id="audit-cat" type="text" list="audit-cats" placeholder="기타" value="${escapeAttr(String(cats[0]||''))}"></label>
     <datalist id="audit-cats">${cats.map(c=>'<option value="'+escapeAttr(String(c))+'">').join('')}</datalist></div>
     ${rows}<p id="audit-empty" hidden>해당하는 항목이 없어요.</p>
-    <div class="ni-strip"><div><b id="audit-count" aria-live="polite"></b><small id="audit-hint"></small></div>
+    <div class="ni-strip"><div><label class="audit-all"><input type="checkbox" id="audit-all"><b>전체 선택</b></label><small id="audit-count" aria-live="polite"></small><small id="audit-hint"></small></div>
     <button type="button" class="ni-tape" id="${action}">저장</button></div></section>`;
   $id('audit-more').onclick=e=>{const box=root.querySelector('.audit-top');box.hidden=!box.hidden;e.currentTarget.setAttribute('aria-expanded',String(!box.hidden));};
   const nodes=[...root.querySelectorAll('article')],checks=nodes.map(el=>el.querySelector('.'+cls));
@@ -11689,13 +11689,15 @@ function scanReview(list,memo){
         [q.choices?[...'ABCD'].filter(k=>q.choices[k]).map(k=>k+'. '+q.choices[k]).join('   '):'',[q.part,q.answer?'정답 '+q.answer:''].filter(Boolean).join(' · '),q.explanation].filter(Boolean).join('\n');
       Voyage.highlight(el,q.uncertain);
     });
-    $id('audit-count').textContent=count+' / '+list.length+'개';
-    root.querySelector('[data-show=all]').textContent='전체 '+list.length;
+    $id('audit-count').textContent=list.length+'개 중 '+count+'개 골랐어요';
+    const shown=checks.filter((c,i)=>!nodes[i].hidden),on=shown.filter(c=>c.checked).length,all=$id('audit-all');
+    all.checked=!!on&&on===shown.length;all.indeterminate=!!on&&on<shown.length;all.disabled=!shown.length||busy;
+    root.querySelector('[data-show=all]').textContent='모두 보기 '+list.length;
     $id('audit-empty').hidden=!!visible;
     root.querySelector('[data-show=issue]').textContent='확인 필요 '+issues;
-    root.querySelector('[data-show=dup]').textContent='중복 '+dups;
+    root.querySelector('[data-show=dup]').textContent='중복만 '+dups;
     [['issue',issues],['dup',dups]].forEach(([k,n])=>{ root.querySelector('[data-show='+k+']').hidden = !n && view!==k; });
-    $id('audit-hint').textContent=!memo&&count>ready?'임시 저장 '+(count-ready)+'개 포함':'';   // 정답이나 보기가 빠진 문제는 임시 저장된다
+    $id('audit-hint').textContent=!memo&&count>ready?'임시 저장 '+(count-ready)+'개 포함':!count&&dups===list.length?'모두 공책에 있는 내용이에요':'';   // 정답이나 보기가 빠진 문제는 임시 저장된다
     button.disabled=!count||busy;
     if(!memo)$id('audit-draft').disabled=button.disabled;
   }
@@ -11704,6 +11706,7 @@ function scanReview(list,memo){
     draw();
   }
   read();pick('clean');
+  $id('audit-all').onchange=e=>{const on=e.target.checked;checks.forEach((c,i)=>{if(!nodes[i].hidden)c.checked=on;});draw();};   // 지금 보이는 것만 한꺼번에 고르거나 푼다 (v20261226-A)
   root.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>pick(b.dataset.pick));
   root.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{
     view=b.dataset.show;nodes.forEach(el=>el.openedForReview=false);
