@@ -2122,5 +2122,3 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #study-diary .dp-none{margin:6px 0 0;font-size:16px;color:var(--dp-soft)}#study-diary .dp-ask.again .pl-grid{font-size:15px}
 .dp-fly .tube{fill:var(--dp-real)}.dp-fly .lit{fill:#fff;opacity:.55}.dp-fly .cap{fill:var(--dp-base)}.dp-fly .band{fill:var(--dp-deep)}
 .dp-plus{position:relative;isolation:isolate;padding:0 12px;white-space:nowrap}.dp-plus:before{content:'';position:absolute;z-index:-1;inset:2px 0 0;background:var(--dp-real);clip-path:var(--dp-shape)}
-.dp-roll path{fill:var(--dp-deep);transition:fill .7s}.dp-roll{filter:drop-shadow(0 5px 7px #0000001f);transition:filter .7s}.dp-roll.land path{fill:color-mix(in srgb,var(--dp-real) 72%,var(--dp-base))}.dp-roll.land{filter:none}
-#study-diary i.real.seat{background:color-mix(in srgb,var(--dp-real) 72%,var(--dp-base))}
