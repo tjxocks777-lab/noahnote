@@ -20,6 +20,10 @@ html.nn-ios-standalone.nn-app-active,
 html.nn-ios-standalone.nn-app-active body {
   height:100%; min-height:0; overflow:hidden; overscroll-behavior:none;
 }
+/* iOS 26+ sometimes lays out an installed app shorter than the screen and stops drawing there.
+   Asking the root for the full screen height makes WebKit give the missing strip back. */
+html.nn-ios-standalone.nn-ios-short,
+html.nn-ios-standalone.nn-ios-short.nn-app-active { min-height:var(--nn-screen); }
 html.nn-ios-standalone.nn-app-active body { padding:0; }
 html.nn-ios-standalone #app-shell {
   position:fixed; top:var(--safe-top); bottom:var(--nn-dock-height,env(safe-area-inset-bottom,0px));

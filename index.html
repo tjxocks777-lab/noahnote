@@ -1497,7 +1497,6 @@ body:has(#wt-view.show){overflow:hidden}
 .audit-top,.audit-bottom,.audit-wrap .audit{display:block;background:var(--card);border-radius:18px;padding:15px;margin:10px 0;border:1px solid transparent}
 .audit-wrap .audit.needs{border-color:#cb8f2b}
 .audit-top h3{font:700 19px/1.4 var(--font-body);margin:0;letter-spacing:-.4px}
-#audit-count{margin:3px 0 12px;color:var(--ink-soft);font-size:14px}
 .audit-top label,.audit-fields label{font-size:13px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--ink-soft);margin:0}
 .audit-default input{max-width:60%}
 .audit-wrap input[type=text],.audit-wrap textarea{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font:400 16px/1.45 var(--font-body);color:var(--ink);width:100%;min-width:0}
@@ -2577,6 +2576,7 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
 .nd-steps li::before{content:counter(nd);font:700 19px/1 var(--font-body);color:#b4552f;text-align:center}html[data-theme=dark] .nd-steps li::before{color:#eeb08e}
 .nd-steps small{display:block;margin-top:2px;font:400 13.5px/1.5 var(--font-body);color:var(--ink-soft)}
 .nd-key{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}.nd-key svg{width:22px;height:22px}.nd-key img{width:44px;height:44px;border-radius:11px}
+.nd-q{white-space:nowrap}.nd-two{display:flex;gap:6px}.nd-two .nd-key{width:36px}
 .nd-go{display:flex;justify-content:center;margin-top:30px}
 .nd-foot{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:auto;padding-top:26px}
 .nd-foot button,#na-invite-go{min-height:44px;padding:0 12px;border:0;background:none;color:var(--ink-soft);font:600 15px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
@@ -2694,7 +2694,8 @@ html[data-theme=dark] .ni-tile svg{filter:brightness(.88)}
 [data-ni=read] #scan-status{display:none}
 
 /* 저장 전 확인 */
-.audit-wrap{padding-bottom:84px}
+.audit-wrap{padding-bottom:112px}
+#panel-scaninput .audit-all{display:flex;align-items:center;gap:9px;min-height:44px;margin:-6px 0;cursor:pointer}#panel-scaninput .audit-all input{flex:none;width:22px;height:22px;margin:0}.ni-strip #audit-hint:empty{display:none}
 #panel-scaninput .audit-tabs{display:flex;flex-wrap:nowrap;gap:7px;margin:0 0 14px;padding:0;border:0}
 #panel-scaninput .audit-tabs .ni-flag{flex:none;padding:0 11px 0 17px;font:700 13.5px/1 var(--font-body);border-radius:2px 5px 5px 2px;background:linear-gradient(90deg,var(--f) 0 7px,var(--ni-body) 7px);color:var(--ni-ink)}
 #panel-scaninput .audit-tabs .ni-flag[aria-pressed=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--f) 74%,#4a3a2a) 0 7px,var(--f) 7px);color:#2b2722}
@@ -3446,7 +3447,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261226-INT223-FIRST-FIVE</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261226-INT225-FIRST-FIVE</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -11646,12 +11647,12 @@ function scanReview(list,memo){
   root.innerHTML=`<section class="audit-wrap">
     <div class="audit-tabs"><button type="button" class="ni-flag" aria-pressed="true" data-show="all"></button><button type="button" class="ni-flag" style="--f:var(--ni-y)" data-show="issue"></button><button type="button" class="ni-flag" style="--f:var(--ni-1)" data-show="dup"></button><button type="button" id="audit-more" aria-label="더 보기" aria-expanded="false">⋯</button></div>
     <div class="audit-top ni-paper" hidden>
-    <div class="audit-tools"><button type="button" class="ni-flag" data-pick="all" id="${memo?'ms-all':'scan-select-all'}">전체 선택</button><button type="button" class="ni-flag" data-pick="none" id="${memo?'ms-none':'scan-select-none'}">전체 해제</button><button type="button" class="ni-flag" data-pick="clean">중복 제외</button>${memo?'':'<button type="button" class="ni-flag" data-pick="wrong">오답만 선택</button>'}
+    <div class="audit-tools"><button type="button" class="ni-flag" data-pick="clean">중복 제외</button>${memo?'':'<button type="button" class="ni-flag" data-pick="wrong">오답만 선택</button>'}
     ${memo?'':'<button type="button" class="ni-flag" style="--f:var(--ni-g)" id="audit-draft">모두 임시 저장</button>'}<button type="button" class="ni-flag" style="--f:var(--ni-1)" id="scan-clear-results">결과 지우기</button></div>
     <label class="audit-default">빈 단원에 적용<input id="audit-cat" type="text" list="audit-cats" placeholder="기타" value="${escapeAttr(String(cats[0]||''))}"></label>
     <datalist id="audit-cats">${cats.map(c=>'<option value="'+escapeAttr(String(c))+'">').join('')}</datalist></div>
     ${rows}<p id="audit-empty" hidden>해당하는 항목이 없어요.</p>
-    <div class="ni-strip"><div><b id="audit-count" aria-live="polite"></b><small id="audit-hint"></small></div>
+    <div class="ni-strip"><div><label class="audit-all"><input type="checkbox" id="audit-all"><b>전체 선택</b></label><small id="audit-count" aria-live="polite"></small><small id="audit-hint"></small></div>
     <button type="button" class="ni-tape" id="${action}">저장</button></div></section>`;
   $id('audit-more').onclick=e=>{const box=root.querySelector('.audit-top');box.hidden=!box.hidden;e.currentTarget.setAttribute('aria-expanded',String(!box.hidden));};
   const nodes=[...root.querySelectorAll('article')],checks=nodes.map(el=>el.querySelector('.'+cls));
@@ -11688,13 +11689,15 @@ function scanReview(list,memo){
         [q.choices?[...'ABCD'].filter(k=>q.choices[k]).map(k=>k+'. '+q.choices[k]).join('   '):'',[q.part,q.answer?'정답 '+q.answer:''].filter(Boolean).join(' · '),q.explanation].filter(Boolean).join('\n');
       Voyage.highlight(el,q.uncertain);
     });
-    $id('audit-count').textContent=count+' / '+list.length+'개';
-    root.querySelector('[data-show=all]').textContent='전체 '+list.length;
+    $id('audit-count').textContent=list.length+'개 중 '+count+'개 골랐어요';
+    const shown=checks.filter((c,i)=>!nodes[i].hidden),on=shown.filter(c=>c.checked).length,all=$id('audit-all');
+    all.checked=!!on&&on===shown.length;all.indeterminate=!!on&&on<shown.length;all.disabled=!shown.length||busy;
+    root.querySelector('[data-show=all]').textContent='모두 보기 '+list.length;
     $id('audit-empty').hidden=!!visible;
     root.querySelector('[data-show=issue]').textContent='확인 필요 '+issues;
-    root.querySelector('[data-show=dup]').textContent='중복 '+dups;
+    root.querySelector('[data-show=dup]').textContent='중복만 '+dups;
     [['issue',issues],['dup',dups]].forEach(([k,n])=>{ root.querySelector('[data-show='+k+']').hidden = !n && view!==k; });
-    $id('audit-hint').textContent=!memo&&count>ready?'임시 저장 '+(count-ready)+'개 포함':'';   // 정답이나 보기가 빠진 문제는 임시 저장된다
+    $id('audit-hint').textContent=!memo&&count>ready?'임시 저장 '+(count-ready)+'개 포함':!count&&dups===list.length?'모두 공책에 있는 내용이에요':'';   // 정답이나 보기가 빠진 문제는 임시 저장된다
     button.disabled=!count||busy;
     if(!memo)$id('audit-draft').disabled=button.disabled;
   }
@@ -11703,6 +11706,7 @@ function scanReview(list,memo){
     draw();
   }
   read();pick('clean');
+  $id('audit-all').onchange=e=>{const on=e.target.checked;checks.forEach((c,i)=>{if(!nodes[i].hidden)c.checked=on;});draw();};   // 지금 보이는 것만 한꺼번에 고르거나 푼다 (v20261226-A)
   root.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>pick(b.dataset.pick));
   root.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{
     view=b.dataset.show;nodes.forEach(el=>el.openedForReview=false);
@@ -17896,8 +17900,9 @@ const Rescue=(()=>{
   const $=id=>document.getElementById(id), door=$('nn-door'), android=/Android/i.test(navigator.userAgent), app=inAppName(), HIDE='noah-note-door';
   const svg=d=>'<span class="nd-key" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg></span>';
   const SHARE=svg('<path d="M12 15V3M8 6.5 12 3l4 3.5M7 10H5.5v10.5h13V10H17"/>'), PLUS=svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>');
-  const DOTS=svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'), DOTSV=svg('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>'), ICON='<span class="nd-key" aria-hidden="true" style="border:0"><img src="/icon-192.png" alt=""></span>';
-  const step=(t,sub,key)=>'<li><span>'+t+(sub?'<small>'+sub+'</small>':'')+'</span>'+(key||'')+'</li>';
+  const DOTS=svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'), LINES=svg('<path d="M4 7h16M4 12h16M4 17h10"/>'), DOTSV=svg('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>'), ICON='<span class="nd-key" aria-hidden="true" style="border:0"><img src="/icon-192.png" alt=""></span>';
+  const keep=t=>t.replace(/‘[^’]+’[가-힣]*/g,'<span class="nd-q">$&</span>');   // 따옴표만 줄 끝에 혼자 남지 않게
+  const step=(t,sub,key)=>'<li><span>'+keep(t)+(sub?'<small>'+keep(sub)+'</small>':'')+'</span>'+(key||'')+'</li>';
   const link=()=>location.origin+'/start/#beta='+betaToken();
   let shown=false, timer=0;
   function close(){ clearInterval(timer); door.hidden=true; door.replaceChildren(); $('subject-picker').inert=false; $('na-create')?.focus({preventScroll:true}); }
@@ -17920,8 +17925,9 @@ const Rescue=(()=>{
   function apple(){
     const ua=navigator.userAgent, chrome=/CriOS|EdgiOS|FxiOS/.test(ua), v=+(ua.match(/Version\/(\d+)/)?.[1]||0), pad=!/iPhone|iPod/.test(ua);
     show('<h2 id="nd-title">홈 화면에 넣고 시작해요</h2><p>앱처럼 열리고 공부 알림도 받을 수 있어요. AI 이용권도 함께 옮겨 가요.</p><ol class="nd-steps ni-paper">'
-      +(chrome||pad?step('주소창 옆의 공유 버튼을 눌러요','',SHARE):v>=26?step('주소창 옆의 점 세 개를 누르고 ‘공유’를 눌러요','공유 버튼이 바로 보이면 그걸 눌러요',DOTS):step('화면 아래의 공유 버튼을 눌러요','',SHARE))
-      +step('‘홈 화면에 추가’를 눌러요','안 보이면 목록을 아래로 내려요',PLUS)+step('오른쪽 위의 ‘추가’를 눌러요')+step('홈 화면에서 NOAH NOTE를 열어요','공책은 거기서 만들어요',ICON)+'</ol>',
+      +(chrome||pad?step('주소창 옆의 공유 버튼을 눌러요','',SHARE):v>=26?step('주소창 왼쪽의 줄 모양을 눌러요','오른쪽에 점 세 개가 있으면 그걸 눌러요','<span class="nd-two">'+LINES+DOTS+'</span>')+step('메뉴에서 ‘공유’를 눌러요','',SHARE):step('화면 아래의 공유 버튼을 눌러요','',SHARE))
+      +(v>=26&&!chrome&&!pad?step('‘더 보기’를 누르고 맨 아래의 ‘홈 화면에 추가’를 눌러요','',PLUS):step('‘홈 화면에 추가’를 눌러요','안 보이면 ‘더 보기’를 누르거나 목록을 내려요',PLUS))
+      +step('오른쪽 위의 ‘추가’를 눌러요')+step('홈 화면에서 NOAH NOTE를 열어요','공책은 거기서 만들어요',ICON)+'</ol>',
       '<button type="button" id="nd-later">나중에 넣고 먼저 둘러보기</button>');
   }
   function droid(){

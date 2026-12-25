@@ -3,7 +3,7 @@ on: { push: { branches: [try/ios-invite] } }
 permissions: { contents: read }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, only: hash }, { os: macos-26, only: cookie }, { os: macos-26, only: both }] } }
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, only: both }, { os: macos-26, only: old }] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env: { TEST_RUNNER_ONLY: '${{ matrix.only }}' }
@@ -20,14 +20,14 @@ jobs:
           s=open('test/beta-e2e-server.mjs').read()
           a="  const r=await worker.fetch("
           assert a in s
-          s=s.replace(a,"  if(/op=status|manifest/.test(req.url))console.log(process.env.NAME,new Date().toISOString(),req.url.slice(0,48),'token',(req.headers['x-beta-token']||'').slice(0,6),'referer',req.headers.referer||'-','cookie',(req.headers.cookie||'').slice(0,18));\n"+a)
+          s=s.replace(a,"  if(/op=status|manifest/.test(req.url))console.log(process.env.NAME,new Date().toISOString(),req.url.slice(0,260),'token',(req.headers['x-beta-token']||'').slice(0,6),'referer',req.headers.referer||'-','cookie',(req.headers.cookie||'').slice(0,18));\n"+a)
           open('test/beta-e2e-server.mjs','w').write(s)
           P
           i=8788
-          for n in hash cookie both; do
+          for n in old both; do
             d=$RUNNER_TEMP/$n; mkdir $d; cp -R *.html *.js *.mjs *.css *.png *.webp *.icc *.webmanifest worker functions test $d/ 2>/dev/null || true
-            [ $n = hash ] && python3 -c "import sys;f='$d/index.html';s=open(f).read();a='function betaCookie(v){';assert a in s;open(f,'w').write(s.replace(a,a+'return;'))"
-            [ $n = cookie ] && python3 -c "import sys;f='$d/index.html';s=open(f).read();a='  if(link)link.setAttribute(';assert a in s;open(f,'w').write(s.replace(a,'  if(0)link.setAttribute('))"
+            [ $n = old ] && python3 -c "f='$d/noah-viewport.js';s=open(f).read();a=\"classList.toggle('nn-ios-short',true)\";assert a in s;open(f,'w').write(s.replace(a,'x'))"
+            python3 -c "f='$d/index.html';s=open(f).read();i=s.rindex('</body>');open(f,'w').write(s[:i]+open('tryios/measure.html').read()+s[i:])"
             (cd $d && NAME=$n PORT=$i nohup node test/beta-e2e-server.mjs > $RUNNER_TEMP/$n.log 2>&1 &)
             sleep 3
             L=$(curl -s "http://localhost:$i/api/beta?op=create" -H 'Content-Type: application/json' -H 'x-beta-admin: isolated-1234567890abcdef' -d "{\"label\":\"$n\",\"credits\":100,\"daily\":9,\"days\":2}" | python3 -c "import json,sys;print(json.load(sys.stdin)['link'])")

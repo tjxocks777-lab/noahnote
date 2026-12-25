@@ -50,6 +50,10 @@
     const phone=/iPhone|iPod/i.test(navigator.userAgent);
     const tall=phone&&Math.max(screen.height,screen.width)>=812;
     root.style.setProperty('--nn-top-fallback',reported>0?'0px':(portrait&&tall?'64px':'24px'));
+    // 화면보다 짧게 잡힌 적이 있으면 계속 전체 높이를 요청한다. 되찾은 뒤에 풀면 다시 짧아진다.
+    const full=Math.max(screen.height,screen.width);
+    if(phone&&portrait&&!keyboard&&full-layoutHeight>20&&full-layoutHeight<=140)root.classList.toggle('nn-ios-short',true);
+    root.style.setProperty('--nn-screen',portrait?full+'px':'0px');
     const top=keyboard?Math.min(layoutHeight, Math.max(0,Number.isFinite(viewport.offsetTop)?viewport.offsetTop:0)):0;
     const bottom=keyboard?Math.min(layoutHeight,top+height):layoutHeight;
     const inset=keyboard?Math.max(0,Math.round(layoutHeight-bottom)):0;
