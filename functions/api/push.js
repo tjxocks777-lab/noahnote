@@ -21,16 +21,16 @@ export async function onRequest({ request, env }) {
     if (!sub || typeof sub.endpoint !== 'string' || !okEndpoint(sub.endpoint) || !sub.keys || typeof sub.keys.p256dh !== 'string' || typeof sub.keys.auth !== 'string') return j({ error: 'bad sub' }, 400);
     const hour = Math.max(0, Math.min(23, parseInt(b.hour, 10) || 0));
     const tz = Math.max(-840, Math.min(840, parseInt(b.tz, 10) || 0));
-    const rec = { sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, hour, tz, day: (old && old.day) || '', studied: !!(old && old.studied), due: old ? old.due : null, sentAt: (old && old.sentAt) || 0, updated: Date.now() };
+    const rec = { sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, hour, tz, day: (old && old.day) || '', studied: !!(old && old.studied), due: old ? old.due : null, exam: (old && old.exam) || '', sentAt: (old && old.sentAt) || 0, updated: Date.now() };
     await s.setJSON(key, rec, subMeta(rec));
     return j({ ok: true });
   }
   if (!old) return j({ error: 'not found' }, 404);
   if (b.action === 'seen') {
-    const day = String(b.day || '').slice(0, 10), studied = !!b.studied, due = Number.isFinite(+b.due) ? +b.due : null;
+    const day = String(b.day || '').slice(0, 10), studied = !!b.studied, due = Number.isFinite(+b.due) ? +b.due : null, exam = /^\d{4}-\d{2}-\d{2}$/.test(b.exam || '') ? b.exam : '';
     // 바뀐 게 없으면 저장하지 않는다 (KV 는 하루 쓰기 횟수에 한도가 있다)
-    if (old.day === day && !!old.studied === studied && old.due === due) return j({ ok: true });
-    old.day = day; old.studied = studied; old.due = due; old.updated = Date.now();
+    if (old.day === day && !!old.studied === studied && old.due === due && (old.exam || '') === exam) return j({ ok: true });
+    old.day = day; old.studied = studied; old.due = due; old.exam = exam; old.updated = Date.now();
     await s.setJSON(key, old, subMeta(old)); return j({ ok: true });
   }
   if (b.action === 'off') { await s.delete(key); return j({ ok: true }); }

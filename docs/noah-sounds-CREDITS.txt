@@ -1,0 +1,13 @@
+공부 소리(noah-sound-*.mp3)의 출처 (v20261225-AF)
+모두 Freesound 에서 Creative Commons 0 (https://creativecommons.org/publicdomain/zero/1.0/) 으로 공개한 녹음이다.
+상업 앱에 넣고 고쳐 써도 되며 출처 표시도 의무가 아니지만, 확인할 수 있게 적어 둔다.
+받은 파일은 각 페이지의 미리듣기(hq mp3)이고, 이어지게 자르고 크기와 음색을 다듬었다.
+
+noah-sound-rain.mp3
+  Stereo Interior Rain on Window (loopable), AderuMoro   https://freesound.org/people/AderuMoro/sounds/845591/
+noah-sound-library.mp3
+  Quiet library ambience, xkeril                          https://freesound.org/people/xkeril/sounds/620683/
+  Turning pages in a book, Mateusz_Chenc                  https://freesound.org/people/Mateusz_Chenc/sounds/519102/
+noah-sound-white.mp3
+  Room Tone - Empty room with AC & desktop computer running, seventhsamurai  https://freesound.org/people/seventhsamurai/sounds/332417/
+  Airliner, Jet, Interior Ambience, Idle in flight, Kinoton                  https://freesound.org/people/Kinoton/sounds/438972/

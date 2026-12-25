@@ -1,6 +1,7 @@
 // 공부 시작 알람 (v20261224-R)
 //  POST /api/alarm {action:'set', id, sub, items:[{at, text, kind?}]}  → 이 기기의 알람을 통째로 바꾼다
 //    kind: 없음 = 시작할 시간, 'late' = 시간이 지났는데 아직 시작 전, 'end' = 타이머가 목표 시간을 채움 (v20261224-T)
+//    n: 시작 알람은 몇 분 전에 울리는지, 'end' 는 채운 목표 분. book: 누르면 펼 공책 (v20261225-AF)
 //  POST /api/alarm {action:'off', id}                            → 이 기기의 알람을 모두 지운다
 // 기기마다 Durable Object 하나가 다음 알람 시각에 스스로 깨어나 웹 푸시를 보낸다.
 // 한 시간에 한 번 도는 예약 실행(복습 알림)으로는 분 단위 시각을 맞출 수 없고, KV 하루 쓰기 한도도 쓰지 않으려고 따로 둔다.
@@ -8,8 +9,18 @@ import { j } from '../_lib/kv.js';
 import { okEndpoint, vapid, subjectFor } from '../_lib/push-lib.js';
 import { sendWebPush } from '../_lib/webpush.js';
 
-const TITLES = { late: '계획한 시간이 지났어요. 지금 할까요, 미룰까요?', end: '따르릉! 목표 시간을 채웠어요' };
-const MAX_BODY = 20000, MAX_ITEMS = 60, AHEAD = 8 * 86400000, LATE = 10 * 60000;
+const KINDS = ['late', 'end'];
+/* 잠금화면 배너의 글 (v20261225-AF). 배너 모양은 폰이 정하므로, 제목만 봐도 할 일이 보이게 이름을 앞에 둔다. */
+export function bannerFor(x) {
+  const m = /^(\d{1,2}):(\d{2}) ([\s\S]+)$/.exec(x.text), name = m ? m[3] : x.text, h = m ? +m[1] : 0;
+  const when = m ? (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + m[2] : '';
+  const link = (k) => './?quick=' + k + (x.book ? '&book=' + encodeURIComponent(x.book) : '');
+  if (x.kind === 'end') return { title: x.n ? '목표 ' + spanText(x.n) + '을 채웠어요' : '목표 시간을 채웠어요', body: x.text, url: link('timer') };
+  if (x.kind === 'late') return { title: name + ', 지금 할까요?', body: (when ? when + ' 계획이 지났어요. ' : '') + '시간을 미뤄도 돼요.', url: link('late') };
+  return { title: x.n ? x.n + '분 뒤, ' + name : name + ' 시작할 시간이에요', body: (when ? when + '에 시작해요. ' : '') + '누르면 타이머가 열려요.', url: link('timer') };
+}
+const spanText = (n) => [n >= 60 ? Math.floor(n / 60) + '시간' : '', n % 60 ? (n % 60) + '분' : ''].filter(Boolean).join(' ');
+const MAX_BODY = 30000, MAX_ITEMS = 60, AHEAD = 8 * 86400000, LATE = 10 * 60000;
 
 export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return j({ error: 'method' }, 405);
@@ -24,7 +35,7 @@ export async function onRequest({ request, env }) {
     if (!s || typeof s.endpoint !== 'string' || s.endpoint.length > 1000 || !okEndpoint(s.endpoint) || typeof s.keys?.p256dh !== 'string' || typeof s.keys?.auth !== 'string') return j({ error: 'bad sub' }, 400);
     if (!Array.isArray(b.items) || b.items.length > MAX_ITEMS) return j({ error: 'bad items' }, 400);
     const items = b.items.filter((x) => x && Number.isFinite(x.at) && x.at > now && x.at < now + AHEAD && typeof x.text === 'string')
-      .map((x) => ({ at: Math.round(x.at), text: x.text.slice(0, 120), ...(Object.hasOwn(TITLES, x.kind) ? { kind: x.kind } : {}) })).sort((x, y) => x.at - y.at);
+      .map((x) => ({ at: Math.round(x.at), text: x.text.slice(0, 120), ...(KINDS.includes(x.kind) ? { kind: x.kind } : {}), ...(Number.isInteger(x.n) && x.n > 0 && x.n <= 1440 ? { n: x.n } : {}), ...(typeof x.book === 'string' && x.book ? { book: x.book.slice(0, 60) } : {}) })).sort((x, y) => x.at - y.at);
     rec = { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, items, origin: new URL(request.url).origin };
   } else if (b.action !== 'off') return j({ error: 'bad action' }, 400);
   if (!env.STUDY_ALARM) return j({ error: 'unavailable' }, 503);
@@ -49,7 +60,7 @@ export class StudyAlarm {
     for (const x of rec.items.filter((i) => i.at <= now + 1000)) {
       if (now - x.at > LATE) { finished.push(x); continue; }   // 너무 늦은 알람은 보내지 않는다
       try {
-        await sendWebPush(rec.sub, { title: TITLES[x.kind] || '공부 시작할 시간이에요', body: x.text, tag: 'noah-alarm-' + (x.kind || '') + x.at, alarm: true, url: './' }, await vapid(this.env), subjectFor(this.env, rec.origin), LATE / 1000, 'high');
+        await sendWebPush(rec.sub, { ...bannerFor(x), tag: 'noah-alarm-' + (x.kind || '') + x.at, alarm: true }, await vapid(this.env), subjectFor(this.env, rec.origin), LATE / 1000, 'high');
         finished.push(x);
       } catch (e) {
         if (e && (e.statusCode === 404 || e.statusCode === 410)) {   // 알림 권한이 사라진 기기

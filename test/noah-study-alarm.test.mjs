@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {onRequest,StudyAlarm} from '../functions/api/alarm.js';
+import {bannerFor,onRequest,StudyAlarm} from '../functions/api/alarm.js';
+import {messageFor} from '../functions/_lib/push-lib.js';
 import {b64u} from '../functions/_lib/webpush.js';
 import {makeKV} from './fake-kv.mjs';
 const src=readFileSync(new URL('../noah-atelier.js',import.meta.url),'utf8').split('/* Study diary —')[1];
@@ -38,7 +39,7 @@ test('a failed push is retried, a very late one is dropped, and a gone device is
 test('turning it off clears the device, and bad requests never reach storage',async()=>{
  const r=rig(),T=Date.now();
  for(const b of [{action:'set',sub:{...sub,endpoint:'https://evil.test/'},items:[]},{action:'set',sub,items:Array(61).fill({at:T+1,text:''})},{action:'x'},{action:'off',id:'../x'}])assert.equal((await r.call(b)).status,400);
- assert.equal((await r.call({action:'set',sub,items:[],pad:'x'.repeat(21000)})).status,413);assert.equal(r.get(),undefined);
+ assert.equal((await r.call({action:'set',sub,items:[],pad:'x'.repeat(31000)})).status,413);assert.equal(r.get(),undefined);
  await r.call({action:'set',sub,items:[{at:T+60000,text:'하나'}]});await r.call({action:'off'});assert.equal(r.get().storage.m.size,0);assert.equal(r.get().storage.at,null);
 });
 test('the diary offers only study that is still ahead and not finished',()=>{
@@ -77,4 +78,27 @@ test('putting a plan off pushes only what it now overlaps, and tomorrow moves th
   assert.deepEqual(a.tasks.map(x=>x.id),['2','3']);assert.ok(!a.events.some(e=>e.title==='가'));assert.equal(a.memo,'그대로');
   assert.deepEqual(b.tasks.map(x=>[x.title,x.done]),[['가',false]]);assert.deepEqual(b.events.map(e=>[e.title,e.time,e.duration]),[['가','23:00',30]]);
  }finally{Date.now=now;}
+});
+
+test('the lock screen banner names the task first and opens the right book',()=>{
+ assert.deepEqual(bannerFor({text:'19:00 단어 60개 외우기',n:10,book:'토익 & RC'}),{title:'10분 뒤, 단어 60개 외우기',body:'오후 7:00에 시작해요. 누르면 타이머가 열려요.',url:'./?quick=timer&book='+encodeURIComponent('토익 & RC')});
+ assert.equal(bannerFor({text:'00:05 단어'}).title,'단어 시작할 시간이에요');assert.equal(bannerFor({text:'00:05 단어'}).body,'오전 12:05에 시작해요. 누르면 타이머가 열려요.');
+ assert.deepEqual(bannerFor({text:'16:00 가정법',kind:'late'}),{title:'가정법, 지금 할까요?',body:'오후 4:00 계획이 지났어요. 시간을 미뤄도 돼요.',url:'./?quick=late'});
+ assert.equal(bannerFor({text:'이제 끝내고 기록해요',kind:'end',n:90}).title,'목표 1시간 30분을 채웠어요');
+});
+test('the review banner counts down to the exam only when there is one ahead',()=>{
+ assert.equal(messageFor({due:20,day:'2026-12-25',exam:'2027-01-06'}).title,'시험까지 12일, 오늘 복습 20개 남았어요');
+ assert.equal(messageFor({due:20,day:'2026-12-25',exam:'2026-12-01'}).title,'오늘 복습 20개 남았어요');
+ assert.equal(messageFor({due:null}).title,'오늘 복습, 잊지 않으셨죠?');assert.equal(messageFor({due:1}).url,'./?quick=review');
+});
+
+test('공부 소리 세 가지는 파일이 있고 앱에 공개된다', () => {
+  const at = f => new URL('../' + f, import.meta.url), src = readFileSync(at('noah-atelier.js'), 'utf8'), open = readFileSync(at('.assetsignore'), 'utf8').split('\n');
+  const kinds = [...src.slice(src.indexOf('rainKinds={'), src.indexOf("rainOff='")).matchAll(/^ (\w+):\['/gm)].map(m => m[1]);
+  assert.deepEqual(kinds, ['rain', 'library', 'white']);
+  for (const k of kinds) {
+    const f = 'noah-sound-' + k + '.mp3', b = readFileSync(at(f));
+    assert.ok(open.includes('!/' + f), f);
+    assert.ok(b.length > 1e6 && b.length < 4e6 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 0xff), f);
+  }
 });

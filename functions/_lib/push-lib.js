@@ -34,11 +34,13 @@ export function localParts(nowMs, tzMin) {
 }
 
 export function messageFor(rec) {
-  const due = rec.due;
+  const due = rec.due, left = rec.exam && rec.day ? Math.round((Date.parse(rec.exam) - Date.parse(rec.day)) / 86400000) : -1;
+  // 잠금화면 배너는 제목이 먼저 읽힌다. 시험일과 남은 복습을 제목에 둔다 (v20261225-AF)
+  const dday = left > 0 ? `시험까지 ${left}일, ` : left === 0 ? '오늘 시험, ' : '';
   return {
-    title: 'NOAH NOTE',
-    body: due > 0 ? `오늘 복습할 문제가 ${due}개 남았어요. 5분만 해볼까요?` : '오늘 복습 잊지 않으셨죠? 가볍게 한 번 열어보세요.',
-    url: './'
+    title: due > 0 ? `${dday}오늘 복습 ${due}개 남았어요` : dday ? `${dday}오늘도 가볍게 복습해요` : '오늘 복습, 잊지 않으셨죠?',
+    body: due > 0 ? '5분이면 시작할 수 있어요. 누르면 바로 열려요.' : '누르면 복습이 바로 열려요.',
+    url: './?quick=review'
   };
 }
 
@@ -55,7 +57,7 @@ export async function runDue(env, nowMs = Date.now(), origin = '') {
     if (rec.sentAt && nowMs - rec.sentAt < 50 * 60000) { skipped++; continue; }
     if (rec.day === lp.day && (rec.studied || rec.due === 0)) { skipped++; continue; }   // 오늘 이미 했거나 할 게 없으면 보내지 않음
     try {
-      await sendTo(env, rec, messageFor(rec.day === lp.day ? rec : { due: null }), origin); sent++;
+      await sendTo(env, rec, messageFor(rec.day === lp.day ? rec : { due: null, exam: rec.exam, day: lp.day }), origin); sent++;
       rec.sentAt = nowMs; await s.setJSON(k.key, rec, subMeta(rec));
     } catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) { await s.delete(k.key); removed++; } }
   }
