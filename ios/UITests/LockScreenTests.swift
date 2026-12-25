@@ -13,8 +13,9 @@ final class LockScreenTests: XCTestCase {
         XCUIDevice.shared.press(.home); sleep(3)
         snap("lock-run")
         let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = board.buttons["허용"].exists ? board.buttons["허용"] : board.buttons["Allow"]
-        if allow.exists { allow.tap(); sleep(2); snap("lock-allowed") }
+        // 처음 뜬 타이머에는 '허용할까요?'가 붙고, 답하기 전에는 배너의 버튼이 듣지 않는다. 배너보다 늦게 붙어서 기다린다.
+        let allow = board.buttons.matching(NSPredicate(format: "label IN {'허용', 'Allow'}")).firstMatch
+        if allow.waitForExistence(timeout: 15) { allow.tap(); sleep(2); snap("lock-allowed") }
         let pause = board.buttons["잠깐 멈춤"]
         XCTAssertTrue(pause.waitForExistence(timeout: 8), board.debugDescription)
         pause.tap()

@@ -52,8 +52,9 @@ struct LockTimer: View {
                 Text(done ? "목표를 채웠어요" : "오늘의 목표").font(.system(size: 13)).foregroundStyle(soft)
                 Text(s.title).font(.custom("NanumPen-Regular", size: 29)).lineLimit(1).minimumScaleFactor(0.55)
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    // 스스로 움직이는 숫자는 남는 폭을 다 차지해서, 설명은 앞에 붙인다
+                    if !done { Text(s.pausedAt != nil ? "쉬는 중" : s.open ? "공부한 시간" : "남은 시간").font(.system(size: 14)).foregroundStyle(soft).fixedSize() }
                     Left(s: s, done: done).font(.system(size: 28, weight: .bold))
-                    if !done { Text(s.pausedAt != nil ? "쉬는 중" : s.open ? "공부 중" : "남음").font(.system(size: 14)).foregroundStyle(soft).fixedSize() }
                 }.padding(.bottom, 7)
                 Buttons(id: id, s: s, done: done)
             }
