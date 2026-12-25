@@ -1938,6 +1938,8 @@ html #app-shell .panel.active:has(#study-diary .dp-top){background-image:none!im
 #study-diary .dw-sum{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin-bottom:10px}
 #study-diary .dw-sum strong{font-size:calc(46px*var(--dp-k,1));line-height:1.05;-webkit-text-stroke:0}
 #study-diary .dw-sum span{color:var(--dp-soft)}
+/* 큰 숫자만 있으면 무엇의 시간인지 알 수 없어서 위에 적는다 (v20261225-AH) */
+#study-diary .dw-sum small{flex:0 0 100%;font-size:17px;line-height:1.4;color:var(--dp-ink)}
 #study-diary .dw-day{border-top:1px solid var(--dp-line)}
 #study-diary button.dw-row{display:flex;align-items:center;width:100%;min-height:64px;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none;color:var(--dp-ink);text-align:left;cursor:pointer}
 #study-diary button.dw-row:focus-visible{outline:2px solid var(--dp-ink);outline-offset:-2px}

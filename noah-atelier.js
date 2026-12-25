@@ -562,7 +562,7 @@ function weekPaper(v){
    '<div class="dw-more">'+btn('quick','+ 추가','dp-btn','data-date="'+d+'" aria-label="'+dayNames[i]+'요일에 할 일이나 일정 추가"')+btn('date',(now?'오늘':'이날')+' 일지 열기','dp-btn','data-date="'+d+'"')+'</div></div></div>';
  };
  const memo=String(v.memo||'');
- return goal+'<section class="dw-week'+(fresh?' fresh':'')+'"><div class="dw-sum"><strong>'+(total?spanText(total):ended?'기록이 없어요':'아직 0분')+'</strong>'+(aim?'<span>목표 '+spanText(aim)+'</span>':'')+'</div>'+days.map(row).join('')+'</section>'+
+ return goal+'<section class="dw-week'+(fresh?' fresh':'')+'"><div class="dw-sum">'+(total||!ended?'<small>'+(thisWeek?'이번 주':'이 주에')+' 공부한 시간</small>':'')+'<strong>'+(total?spanText(total):ended?'기록이 없어요':'아직 0분')+'</strong>'+(aim?'<span>목표 '+spanText(aim)+'</span>':'')+'</div>'+days.map(row).join('')+'</section>'+
   '<label class="dp-line"><span>주간 회고 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea></label>'+
   '<div class="sd-icon-tools dw-tools" role="group" aria-label="일지 도구">'+dpBtn('wizard','계획 짜기','plan','','aria-expanded="'+!!wizard+'"')+dpBtn('layout','속지 바꾸기','pen','','aria-expanded="'+layoutPicker+'"')+'</div>';
 }
@@ -1284,38 +1284,35 @@ function hushSheet(kind=/Android/i.test(navigator.userAgent)?'droid':'ios'){
 /* ── 공부 소리와 잠금화면 타이머 (v20261225-AF) ──
    웹앱은 잠금화면에 자기 그림을 띄울 수 없지만, 소리를 트는 동안에는 폰의 재생 화면에 제목과 그림, 진행 막대, 멈춤 버튼이 뜬다.
    그래서 공부하는 동안 고른 소리를 틀고 그 자리에 할 일과 시계를 넣는다. 듣던 음악이 멈추므로 켠 사람에게만 튼다.
-   소리는 파일 없이 여기서 만든다. 화면이 꺼져도 도는 것은 소리뿐이라, 목표를 채웠는지는 소리의 timeupdate 로 본다. */
+   소리는 실제 녹음(noah-sound-*.mp3, 출처는 docs/noah-sounds-CREDITS.txt)이다. 3MB 가까이 되므로 고를 때 한 번만 받아 폰에 두고 다시 쓴다. 화면이 꺼져도 도는 것은 소리뿐이라, 목표를 채웠는지는 소리의 timeupdate 로 본다. */
 const RAIN_KEY='noah-note-rain',rainKinds={
  rain:['빗소리','<path d="M7 14.500a4 4 0 0 1 .4-8 5.200 5.200 0 0 1 9.900 1.200 3.500 3.500 0 0 1-.3 6.800zM8.500 18l-1 2.500M12.500 18l-1 2.500M16.500 18l-1 2.500"/>'],
  library:['도서관 소리','<path d="M12 7c-2-1.700-5-2-8.500-1.500v12.500c3.500-.5 6.500-.2 8.500 1.500 2-1.700 5-2 8.500-1.500V5.500C17 5 14 5.300 12 7zM12 7v12.500"/>'],
  white:['백색소음','<path d="M3.500 10v4M7 7v10M10.500 9.500v5M14 5v14M17.500 8.500v7M21 10.500v3"/>']},
  rainOff='<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>';
 const rainOn=()=>{try{const k=localStorage.getItem(RAIN_KEY);return k==='1'?'rain':rainKinds[k]?k:'';}catch(_){return '';}},rainName=()=>rainKinds[rainOn()]?.[0]||'소리';
-let rain=null,rainKind='',rainUrls={},rainTry=false,rainArt='',rainMark='',rainAt=0,rainSeen=0;
-/* 소리 만들기. 끝을 처음과 겹쳐 이음매를 없앤다. 도서관은 책장 넘기는 소리가 금방 되풀이되지 않게 1분, 나머지는 20초 */
-function rainWav(kind='rain',rate=22050){
- const secs=kind==='library'?60:20,n=rate*secs,lap=rate*2,x=new Float32Array(n+lap),R=Math.random;let a=0,b=0,c=0;
- if(kind==='white')for(let i=0;i<x.length;i++){a+=(R()*2-1-a)*.62;x[i]=a*.24;}
- else if(kind==='library'){
-  /* 바탕은 아주 낮은 환기 소리. 그 위에 책장, 연필, 먼 발소리를 띄엄띄엄 놓는다 */
-  for(let i=0;i<x.length;i++){const w=R()*2-1;a+=(w-a)*.02;b+=(a-b)*.05;c+=(w-c)*.25;x[i]=b*.7+a*.4+c*.03;}
-  /* 종이와 연필: 낮은 쪽을 깎은 잡음에 모양을 입힌다 */
-  const hiss=(at,len,v,cut,shape)=>{let l=0,h=0;const m=Math.floor(len*rate),o=Math.floor(at*rate);for(let i=0;i<m&&o+i<x.length;i++){const w=R()*2-1;l+=(w-l)*cut;h+=(l-h)*.18;x[o+i]+=(l-h)*v*shape(i/m);}};
-  const page=at=>{const v=.28+R()*.14;hiss(at,.34+R()*.15,v*.6,.5,u=>Math.sin(Math.PI*u)**2*(.65+.35*Math.sin(u*70+R()*.4)));hiss(at+.3,.22,v,.62,u=>Math.min(1,u*14)*Math.exp(-u*5));};
-  const pencil=at=>{for(let k=0,m=7+Math.floor(R()*9);k<m;k++){const len=.06+R()*.1;hiss(at,len,.075+R()*.05,.42,u=>Math.sin(Math.PI*u));at+=len+.03+(R()<.2?.25:R()*.07);}};
-  const steps=at=>{for(let k=0;k<5;k++){const o=Math.floor((at+k*.62)*rate),v=.07*Math.sin(Math.PI*(k+1)/6);for(let i=0;i<2600&&o+i<x.length;i++)x[o+i]+=Math.sin(i*2*Math.PI*(95-i*.008)/rate)*Math.min(1,i/60)*Math.exp(-i/420)*v;}};
-  let at=1.5;const order=[page,pencil,pencil,page,steps,pencil];for(let k=0;at<secs-4;k++){order[k%order.length](at);at+=3.2+R()*3.6;}
- }else{
-  /* 부드러운 바탕 소리에 물방울을 뿌린다 */
-  for(let i=0;i<x.length;i++){const w=R()*2-1;a+=(w-a)*.32;b+=(w-b)*.03;c+=(a-b-c)*.6;x[i]=c*.42+b*.5;}
-  for(let k=0;k<secs*26;k++){const at=Math.floor(R()*(x.length-1400)),f=900+R()*2600,v=.02+R()**3*.1;for(let i=0;i<1300;i++)x[at+i]+=Math.sin(i*f*6.2832/rate)*Math.exp(-i/170)*v;}
- }
- for(let i=0;i<lap;i++){const g=i/lap;x[i]=x[i]*Math.sqrt(g)+x[n+i]*Math.sqrt(1-g);}
- const buf=new ArrayBuffer(44+n*2),d=new DataView(buf),s=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i));};
- s(0,'RIFF');d.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,rate,true);d.setUint32(28,rate*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);s(36,'data');d.setUint32(40,n*2,true);
- for(let i=0;i<n;i++)d.setInt16(44+i*2,Math.max(-1,Math.min(1,x[i]))*26000,true);
- return new Blob([buf],{type:'audio/wav'});
+let rain=null,rainKind='',rainUrls={},rainWait='',rainTry=false,rainArt='',rainMark='',rainAt=0,rainSeen=0;
+/* 1초짜리 조용한 소리. 녹음을 받는 사이에 이것을 먼저 틀어 두어야, 다 받은 뒤 바꿔 틀 때 아이폰이 막지 않는다 */
+function rainHush(){
+ const n=8000,d=new DataView(new ArrayBuffer(44+n)),s=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i));};
+ s(0,'RIFF');d.setUint32(4,36+n,true);s(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);s(36,'data');d.setUint32(40,n,true);
+ for(let i=0;i<n;i++)d.setUint8(44+i,128);return URL.createObjectURL(new Blob([d.buffer],{type:'audio/wav'}));
 }
+const RAIN_CACHE='noah-sound-1';
+async function rainFile(k){
+ const url=(location.pathname==='/start/'?'/':'')+'noah-sound-'+k+'.mp3',box=await globalThis.caches?.open(RAIN_CACHE).catch(()=>null);
+ let r=await box?.match(url).catch(()=>null);
+ if(!r){r=await fetch(url);if(!r.ok||!/^audio\//.test(r.headers.get('content-type')||''))throw Error('sound '+r.status);await box?.put(url,r.clone()).catch(()=>{});}
+ return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'audio/mpeg'}));
+}
+async function rainLoad(k){
+ if(rainWait===k)return;rainWait=k;
+ try{rainUrls[k]=await rainFile(k);if(rainKind===k){rainSeen=0;rain.src=rainUrls[k];}}
+ catch(e){console.error(e);if(rainKind===k){rainKind='';rain.pause();showToast('소리를 불러오지 못했어요. 인터넷을 확인하고 다시 골라 주세요.');}}
+ finally{if(rainWait===k)rainWait='';}
+ if(rainKind===k)rainSync();rainNote();
+}
+const rainNote=()=>{const p=document.querySelector('.dp-sound p');if(p)p.textContent=rainWait?'소리를 불러오고 있어요…':'누르면 바로 들려요. 잠금화면에도 타이머가 보여요.';};
 /* 재생 화면에 넣는 시계 그림. 잰 만큼 노랗게 찬다 */
 function rainClock(real,goal){
  const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),P=Math.PI,ink='#23211d',at=m=>m*P/30-P/2;
@@ -1341,9 +1338,9 @@ function rainShow(force=false){
  try{S.setPositionState?.({duration:t.open?Infinity:total/1000,position:done/1000,playbackRate:1});}catch(_){try{S.setPositionState?.();}catch(_){}}
 }
 function rainMake(){
- const k=rainOn()||rainKind||'rain',url=()=>rainUrls[k]||(rainUrls[k]=URL.createObjectURL(rainWav(k)));
- if(rain){if(k!==rainKind){rainKind=k;rainSeen=0;rain.src=url();}return rain;}
- rainKind=k;const a=rain=new Audio(url());a.loop=true;a.volume=.7;a.setAttribute('playsinline','');
+ const k=rainOn()||rainKind||'rain',a=rain||new Audio();
+ if(k!==rainKind){rainKind=k;rainSeen=0;a.src=rainUrls[k]||(rainUrls.hush||=rainHush());if(!rainUrls[k])void rainLoad(k);}
+ if(rain)return rain;rain=a;a.loop=true;a.volume=.7;a.setAttribute('playsinline','');
  a.addEventListener('timeupdate',()=>{
   if(!window.Ark.timer.get()||tmState()!=='run'){if(!rainTry)rainSync();return;}
   const now=Date.now();if(a.currentTime<rainSeen||now-rainAt>10000){rainAt=now;rainShow();}rainSeen=a.currentTime;
@@ -1365,11 +1362,11 @@ function rainReady(){if(!rainOn())return;const a=rainMake();a.muted=true;a.play(
 /* 소리 고르기. 창이 열려 있는 동안에는 타이머를 켜기 전에도 고른 소리를 바로 들려준다 */
 function rainSheet(){
  const pick=(k,name,art)=>'<button type="button" class="dp-btn" data-sd="snd-'+k+'" aria-pressed="false">'+planIcon(art,24)+'<span>'+name+'</span></button>';
- const d=sheet('<section class="dp-sound"><h2>공부 소리</h2><p>누르면 바로 들려요. 잠금화면에도 타이머가 보여요.</p><div role="group" aria-label="소리">'+Object.entries(rainKinds).map(([k,[name,art]])=>pick(k,name,art)).join('')+pick('off','소리 없이',rainOff)+'</div><div class="dp-acts">'+dpBtn('close','다 골랐어요','check','main')+'</div></section>','공부 소리 고르기',a=>{
-  if(!a.startsWith('snd-'))return true;const k=a.slice(4);try{localStorage.setItem(RAIN_KEY,k==='off'?'0':k);}catch(_){}rainTry=k!=='off';rainSync();draw();return false;
+ const d=sheet('<section class="dp-sound"><h2>공부 소리</h2><p role="status"></p><div role="group" aria-label="소리">'+Object.entries(rainKinds).map(([k,[name,art]])=>pick(k,name,art)).join('')+pick('off','소리 없이',rainOff)+'</div><div class="dp-acts">'+dpBtn('close','다 골랐어요','check','main')+'</div></section>','공부 소리 고르기',a=>{
+  if(!a.startsWith('snd-'))return true;const k=a.slice(4);try{localStorage.setItem(RAIN_KEY,k==='off'?'0':k);}catch(_){}rainTry=k!=='off';rainSync();draw();rainNote();return false;
  });
  const draw=()=>{for(const b of d.querySelectorAll('[data-sd^=snd-]'))b.setAttribute('aria-pressed',String(b.dataset.sd==='snd-'+(rainOn()||'off')));if(timing)timerDraw();};
- d.addEventListener('close',()=>{rainTry=false;rainSync();if(timing)timerDraw();});rainTry=!!rainOn();rainSync();draw();
+ d.addEventListener('close',()=>{rainTry=false;rainSync();if(timing)timerDraw();});rainTry=!!rainOn();rainSync();draw();rainNote();
 }
 function timerBegin(file=null){
  const t=window.Ark.timer.start(TM.goal,TM.task);if(!t)return;TM.rung=null;rainSync();timerDraw();void alarmSync();if(!file)hush('on');

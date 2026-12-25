@@ -268,3 +268,33 @@ test('한글 크기는 UTF-8 바이트로 제한한다',async()=>{
 });
 
 import "./beta-credits.test.mjs";
+
+/* ───────────── 말로 설명하기의 소리 (v20261225-AG) ───────────── */
+
+const WAV = { type: 'audio', source: { type: 'base64', media_type: 'audio/wav', data: 'UklGRgAA' } };
+const spokenBody = (parts, model = 'claude-sonnet-4-6') => ({ model, max_tokens: 1000, messages: [{ role: 'user', content: [...parts, { type: 'text', text: '비교' }] }] });
+
+test('소리는 어떤 모델을 골라도 Gemini 로만 가고, 실패해도 Claude 로 넘어가지 않는다', async () => {
+  const real = globalThis.fetch, sent = [];
+  globalThis.fetch = async (url, init) => { sent.push([String(url), JSON.parse(init.body)]); return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{}' }] } }] }), { status: 200 }); };
+  try {
+    assert.equal((await call(baseEnv(makeKV(), { ANTHROPIC_API_KEY: 'a' }), spokenBody([WAV]))).status, 200);
+    assert.match(sent[0][0], /gemini-3\.5-flash-lite:generateContent/);
+    assert.deepEqual(sent[0][1].contents[0].parts[0], { inline_data: { mime_type: 'audio/wav', data: 'UklGRgAA' } });
+    sent.length = 0;
+    globalThis.fetch = async url => { sent.push(String(url)); return new Response(JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED' } }), { status: 429 }); };
+    assert.equal((await call(baseEnv(makeKV(), { ANTHROPIC_API_KEY: 'a' }), spokenBody([WAV]))).status, 429);
+    assert.equal(sent.some(u => u.includes('anthropic')), false);
+    sent.length = 0;
+    const r = await call(baseEnv(makeKV(), { GEMINI_API_KEY: '', ANTHROPIC_API_KEY: 'a' }), spokenBody([WAV]));
+    assert.equal(r.status, 500); assert.match((await r.json()).error, /GEMINI_API_KEY/); assert.equal(sent.length, 0);
+  } finally { globalThis.fetch = real; }
+});
+
+test('WAV 가 아닌 소리나 두 개 이상의 소리는 AI 를 부르기 전에 거절한다', async () => {
+  const bad = [[WAV, WAV], [{ ...WAV, source: { ...WAV.source, media_type: 'audio/mp3' } }], [{ ...WAV, source: { ...WAV.source, data: 'AAAA' } }], [{ type: 'audio' }]];
+  await withFetch(async calls => {
+    for (const parts of bad) assert.equal((await call(baseEnv(makeKV()), spokenBody(parts))).status, 400);
+    assert.equal(calls.length, 0);
+  });
+});

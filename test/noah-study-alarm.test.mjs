@@ -92,15 +92,13 @@ test('the review banner counts down to the exam only when there is one ahead',()
  assert.equal(messageFor({due:null}).title,'오늘 복습, 잊지 않으셨죠?');assert.equal(messageFor({due:1}).url,'./?quick=review');
 });
 
-test('공부 소리 세 가지는 길이가 맞고 이음매에서 튀지 않는다', async () => {
-  const src = readFileSync(new URL('../noah-atelier.js', import.meta.url), 'utf8');
-  const make = new Function(src.slice(src.indexOf('function rainWav'), src.indexOf('/* 재생 화면에 넣는 시계 그림')) + ';return rainWav')();
-  for (const [kind, secs] of [['rain', 20], ['library', 60], ['white', 20]]) {
-    const b = Buffer.from(await make(kind).arrayBuffer()), n = (b.length - 44) / 2, at = i => b.readInt16LE(44 + i * 2) / 32768;
-    assert.equal(n, secs * 22050, kind);
-    let sum = 0, jump = 0, peak = 0;
-    for (let i = 0; i < n; i++) { sum += at(i) ** 2; peak = Math.max(peak, Math.abs(at(i))); if (i) jump = Math.max(jump, Math.abs(at(i) - at(i - 1))); }
-    assert.ok(Math.sqrt(sum / n) > .01 && peak < .79, kind + ' 크기');
-    assert.ok(Math.abs(at(0) - at(n - 1)) <= jump, kind + ' 이음매');
+test('공부 소리 세 가지는 파일이 있고 앱에 공개된다', () => {
+  const at = f => new URL('../' + f, import.meta.url), src = readFileSync(at('noah-atelier.js'), 'utf8'), open = readFileSync(at('.assetsignore'), 'utf8').split('\n');
+  const kinds = [...src.slice(src.indexOf('rainKinds={'), src.indexOf("rainOff='")).matchAll(/^ (\w+):\['/gm)].map(m => m[1]);
+  assert.deepEqual(kinds, ['rain', 'library', 'white']);
+  for (const k of kinds) {
+    const f = 'noah-sound-' + k + '.mp3', b = readFileSync(at(f));
+    assert.ok(open.includes('!/' + f), f);
+    assert.ok(b.length > 1e6 && b.length < 4e6 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 0xff), f);
   }
 });

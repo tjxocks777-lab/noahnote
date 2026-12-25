@@ -99,7 +99,7 @@ export async function boundedProviderFetch(url, options, deadline, limit = 2 * 1
 const scanMime=new Set(['image/jpeg','image/png','image/webp','image/gif']);
 function validScanMessages(messages){
   if(!Array.isArray(messages)||!messages.length||messages.length>50)return false;
-  let hasUser=false;
+  let hasUser=false,audio=0;
   for(const m of messages){
     if(!m||typeof m!=='object'||!['user','assistant'].includes(m.role))return false;
     if(m.role==='user')hasUser=true;
@@ -110,6 +110,9 @@ function validScanMessages(messages){
       else if(p?.type==='image'){
         const src=p.source;
         if(!src||src.type!=='base64'||!scanMime.has(src.media_type)||typeof src.data!=='string'||!src.data.length||src.data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(src.data))return false;
+      }else if(p?.type==='audio'){   // 말로 설명하기 (v20261225-AG): 앱이 만든 WAV 한 개만 받는다
+        const src=p.source;
+        if(m.role!=='user'||++audio>1||!src||src.type!=='base64'||src.media_type!=='audio/wav'||typeof src.data!=='string'||!src.data.startsWith('UklGR')||src.data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(src.data))return false;
       }else return false;
     }
   }
@@ -133,7 +136,7 @@ function toGeminiParts(messages) {
   for (const m of messages) {
     const c = typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : (m.content || []);
     for (const p of c) {
-      if (p.type === 'image' && p.source && p.source.data) parts.push({ inline_data: { mime_type: p.source.media_type || 'image/jpeg', data: p.source.data } });
+      if ((p.type === 'image' || p.type === 'audio') && p.source && p.source.data) parts.push({ inline_data: { mime_type: p.source.media_type || 'image/jpeg', data: p.source.data } });
       else if (p.type === 'text') parts.push({ text: p.text });
     }
   }
@@ -219,9 +222,11 @@ export async function onRequest({ request, env }) {
   let b; try { b = JSON.parse(input.text); } catch (e) { return J(400, { error: '잘못된 요청' }); }
   if (!b || !validScanMessages(b.messages)) return J(400, { error: 'messages가 필요합니다.' });
   const gKey = env.GEMINI_API_KEY, aKey = env.ANTHROPIC_API_KEY;
-  const want = beta ? GEMINI[1] : (CLAUDE.includes(b.model) || GEMINI.includes(b.model)) ? b.model : FALLBACK;
+  // 소리는 Gemini 만 듣는다. 어떤 모델을 골랐든 Claude 로 보내지 않는다 (v20261225-AG)
+  const spoken = b.messages.some(m => Array.isArray(m.content) && m.content.some(p => p.type === 'audio'));
+  const want = beta || spoken ? GEMINI[1] : (CLAUDE.includes(b.model) || GEMINI.includes(b.model)) ? b.model : FALLBACK;
   // Missing provider configuration must not consume the user's quota.
-  if (beta ? !gKey : GEMINI.includes(want) ? !gKey && !aKey : !aKey) return J(500, {error:'AI 제공자 키가 설정되어 있지 않습니다.'});
+  if (beta || spoken ? !gKey : GEMINI.includes(want) ? !gKey && !aKey : !aKey) return J(500, {error:spoken?'GEMINI_API_KEY가 설정되어 있지 않습니다.':'AI 제공자 키가 설정되어 있지 않습니다.'});
 
   // 3) 하루 횟수 — 여기서 처음 KV 를 쓴다
   const limit = parseInt(env.SCAN_DAILY_LIMIT, 10) || DEFAULT_DAILY_LIMIT;
@@ -271,7 +276,7 @@ export async function onRequest({ request, env }) {
         const g = await callGemini(want, b, gKey, deadline,!beta);
         if (g.ok) return report(J(200, g.body));
         // 5xx/unknown outcomes may already have incurred cost; do not fall back.
-        if (beta || !aKey || ![400,401,403,404,429].includes(g.status)) return report(J(g.status || 502, { error: g.message }));
+        if (beta || spoken || !aKey || ![400,401,403,404,429].includes(g.status)) return report(J(g.status || 502, { error: g.message }));
         // Gemini가 실패하면 Claude로 대신 처리해서 스캔이 끊기지 않게 한다
         return report(await callClaude(FALLBACK, b, aKey, deadline));
       }
