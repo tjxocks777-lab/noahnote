@@ -452,25 +452,43 @@ try:
                     plan.locator('.pl-sheet [data-pl=put]').click()
                     page.wait_for_function("data.studyDiary['pref:routines'].events.some(r=>r.title==='저녁'&&r.repeat==='daily'&&r.duration===60)",timeout=90000)
                     plan.locator('.pl-rt').filter(has_text='저녁').wait_for()
+                    # 그날 요일에 쉬는 루틴은 말없이 빠지지 않고 이름이 보이며, 누르면 그날만 들어간다 (v20261226-D)
+                    weekend=page.evaluate("d=>[0,6].includes(new Date(d+'T00:00').getDay())",plan_day)
+                    plan.locator('[data-pl=preset]').filter(has_text='학교' if weekend else '알바').click();plan.locator('.pl-sheet [data-pl=put]').click()
+                    off='학교' if weekend else '알바';plan.locator('.pl-rt').filter(has_text=off).filter(has_text='쉬어요').wait_for()
                     plan.locator('.pl-foot [data-pl=go]').click()
                     # 블록을 끌어다 놓고, 톡 눌러 놓고, 이름을 적어 놓는다. 저녁 자리에 놓으면 옆 빈칸으로 비켜난다 (v20261225-Q)
                     hour=lambda h:page.evaluate("h=>{const e=[...document.querySelectorAll('#dp-plan .pl-tick span')].find(e=>e.textContent===String(h)).parentElement.getBoundingClientRect();return [e.left+e.width/2,e.top]}",h)
                     plan.locator('.pl-tick span').first.wait_for()
-                    tile=plan.locator('.pl-tray [data-job="오답 다시 보기"]').bounding_box();x,y=hour(21)
+                    toggle=plan.locator('.pl-off [data-pl=today]').filter(has_text=off);assert plan.locator('.pl-fold').filter(has_text=off).count()==0
+                    toggle.click();plan.locator('.pl-fold').filter(has_text=off).wait_for()
+                    toggle.click();plan.locator('.pl-off [aria-pressed=false]').filter(has_text=off).wait_for();assert plan.locator('.pl-fold').filter(has_text=off).count()==0
+                    plan.locator('[data-pl=back]').click();plan.locator('.pl-rt').filter(has_text=off).locator('[data-pl=drop]').click();plan.locator('.pl-rt').filter(has_text=off).wait_for(state='detached');plan.locator('.pl-foot [data-pl=go]').click();plan.locator('.pl-tick span').first.wait_for()
+                    # 할 일 블록은 미리 만들어져 있지 않다. 예시를 누르거나 이름을 적어 직접 만든다 (v20261226-D)
+                    job=lambda t:plan.locator('.pl-job').filter(has_text=t)
+                    assert plan.locator('.pl-job').count()==0
+                    plan.locator('.pl-jobs [data-pl=eg]').filter(has_text='오답 다시 보기').click();plan.locator('[data-pl=make]').click();job('오답 다시 보기').wait_for()
+                    for title,mins in (('RC 모의고사','60'),('단어 외우기','60')):
+                        plan.locator('[data-pl=own]').click();plan.locator('.nm').fill(title);plan.locator('.dp-len input').nth(0).fill('0');plan.locator('.dp-len input').nth(1).fill(mins);plan.locator('[data-pl=make]').click();job(title).wait_for()
+                    plan.locator('[data-pl=own]').click();plan.locator('.nm').fill('단어 외우기');plan.locator('[data-pl=make]').click()
+                    assert '같은 이름' in plan.locator('.pl-err').inner_text();plan.locator('[data-pl=shut]').click()
+                    tile=job('오답 다시 보기').locator('.pl-bk').bounding_box();x,y=hour(21)
                     page.mouse.move(tile['x']+40,tile['y']+20);page.mouse.down();page.mouse.move(tile['x']+60,tile['y']-20,steps=3);page.mouse.move(x,y+22,steps=6);page.mouse.up()
                     block=plan.locator('.pl-board .pl-bk')
                     assert block.count()==1 and plan.locator('.pl-board .sel').count()==1
                     block.first.focus();page.keyboard.press('Shift+ArrowDown')
-                    plan.locator('[data-pl=own]').click();plan.locator('.nm').fill('RC 모의고사');plan.locator('[data-pl=make]').click()
-                    plan.locator('.pl-tray [data-job="단어 외우기"]').click()
+                    job('RC 모의고사').locator('.pl-bk').click()
+                    job('단어 외우기').locator('.pl-bk').click()
                     assert block.count()==3
                     plan.locator('.pl-span').click();plan.locator('.dp-len input').nth(0).fill('0');plan.locator('.dp-len input').nth(1).fill('35');plan.locator('[data-pl=putlen]').click()
                     assert plan.locator('.pl-span u').inner_text()=='35분'
                     plan.locator('[data-pl=pull]').click()
                     assert block.count()==2
-                    plan.locator('.pl-len[data-id="문제 풀기"]').click();plan.locator('.dp-len input').nth(0).fill('0');plan.locator('.dp-len input').nth(1).fill('25');plan.locator('[data-pl=putlen]').click()
-                    page.wait_for_function("()=>"+stored+"['pref:jobs']?.mins['문제 풀기']===25",timeout=90000)
-                    assert plan.locator('.pl-len[data-id="문제 풀기"]').inner_text()=='25분'
+                    job('단어 외우기').locator('.pl-len').click();plan.locator('.dp-len input').nth(0).fill('0');plan.locator('.dp-len input').nth(1).fill('25');plan.locator('[data-pl=pen]').nth(5).click();plan.locator('[data-pl=make]').click()
+                    page.wait_for_function("()=>"+stored+"['pref:jobs']?.events.some(j=>j.title==='단어 외우기'&&j.duration===25&&j.color==='#a9dce0')",timeout=90000)
+                    page.wait_for_function("[...document.querySelectorAll('.pl-len')].some(e=>e.textContent==='25분')",timeout=90000)
+                    job('단어 외우기').locator('.pl-len').click();plan.locator('[data-pl=unjob]').click()
+                    page.wait_for_function("()=>"+stored+"['pref:jobs'].events.length===2&&document.querySelectorAll('.pl-job').length===2",timeout=90000)
                     assert page.evaluate("document.querySelector('#dp-plan').scrollWidth<=innerWidth")
                     placed=page.evaluate("[...document.querySelectorAll('#dp-plan .pl-board .pl-bk')].map(e=>[e.firstChild.textContent,e.children[1].textContent.slice(0,5)]).sort((a,b)=>a[1]<b[1]?-1:1)")
                     plan.locator('[data-pl=fill]').click()
