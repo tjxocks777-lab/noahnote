@@ -37,7 +37,7 @@ jobs:
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];x=[(k,x['udid'],x['name']) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1];print(x,file=sys.stderr);print(x[1])")
           xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" >/dev/null
-          cd tryios; xcodebuild test -project Try.xcodeproj -scheme Host -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -testLanguage ko -testRegion KR CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | grep -E "ICONS|APP-LAUNCH|NO (MENU|SHARE|ADD)|error|passed|failed|Button|Cell|\*\*" | cut -c1-260 | tail -200
+          cd tryios; xcodebuild test -project Try.xcodeproj -scheme Host -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -testLanguage ko -testRegion KR CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | grep -E "^(TIP|COORD|MENU|SHEET) |ICONS|APP-LAUNCH|NO (MENU|SHARE|ADD)|error|passed|failed|^ +Button|\*\*" | cut -c1-700 | tail -200
       - if: always()
         run: cat $RUNNER_TEMP/hash.log $RUNNER_TEMP/cookie.log $RUNNER_TEMP/both.log
       - if: always()
