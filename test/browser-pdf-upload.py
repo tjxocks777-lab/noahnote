@@ -175,6 +175,39 @@ try:
             page.locator('.kp-row').click()
             assert page.locator('.kp-note.expanded .kp-tag').first.is_visible()
             page.locator('#kp-back').click()
+            # Explaining aloud: the answer only marks which of my own lines were said, and nothing is sent until there is a voice.
+            spoken=[]
+            def explain(r):
+                spoken.append(r.request.post_data_json['messages'][0]['content'])
+                r.fulfill(json={'content':[{'type':'text','text':json.dumps({'heard':'지금과 반대로 말해요','points':[{'n':0,'s':'o'}],'wrong':[{'said':'<b>x</b>','fix':'고침'}]},ensure_ascii=False)}],'stop_reason':'end_turn'})
+            page.unroute('**/api/scan*');page.route('**/api/scan*',explain)
+            page.locator('#kp-say-start').click();title=page.locator('#kp-say h2').inner_text()
+            page.evaluate("""()=>{window.micOff=0;window.micLevel=0;
+              class Ctx{constructor(){this.sampleRate=48000;this.destination={}}async resume(){}async close(){}createMediaStreamSource(){return {connect(){}}}
+                createScriptProcessor(){const n={connect(){n.t=setInterval(()=>n.onaudioprocess?.({inputBuffer:{getChannelData:()=>new Float32Array(4096).fill(window.micLevel)}}),20)},disconnect(){clearInterval(n.t)}};return n}}
+              window.AudioContext=Ctx;Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{if(window.micDenied)throw new DOMException('x','NotAllowedError');const t={stop(){window.micOff++}};return {getTracks:()=>[t],getAudioTracks:()=>[t]}}}});}""")
+            page.evaluate('window.micDenied=true');page.locator('[data-say-go]').click()
+            page.wait_for_function("document.querySelector('#kp-say [role=status]')?.textContent.includes('마이크가 막혀')")
+            page.evaluate('window.micDenied=false');page.locator('[data-say-go]').click()
+            page.wait_for_function("document.querySelector('.say-time')?.textContent>='0:02'");page.locator('[data-say-done]').click()
+            page.wait_for_function("document.querySelector('#kp-say [role=status]')?.textContent.includes('들리지 않았어요')")
+            assert not spoken and page.evaluate('window.micOff')==1 # silence costs nothing and the microphone is off
+            page.evaluate('window.micLevel=.4');page.locator('[data-say-go]').click()
+            page.wait_for_function("document.querySelector('.say-time')?.textContent>='0:02'");page.locator('[data-say-done]').click()
+            page.locator('.say-list.told').wait_for()
+            assert page.locator('.told .yes').count()==1 and page.locator('.told .blank').count()>=1 and page.locator('.told .no').count()==0 # what was missed is asked for, not shown
+            assert [x['type'] for x in spoken[0]]==['audio','text'] and spoken[0][0]['source']['data'].startswith('UklGR') and title in spoken[0][1]['text']
+            assert page.evaluate('window.micOff')==2;page.locator('[data-say-show]').click()
+            assert page.locator('.say-list .yes').count()==1 and page.locator('.say-list .no').count()>=1
+            assert page.locator('.say-fix b').count()==0 and page.locator('.say-fix s').inner_text()=='<b>x</b>'
+            page.locator('[data-say-back]').click();page.locator('[data-say-write]').click();page.locator('.say-write').fill('반대로 말할 때 써요');page.locator('[data-say-check]').click()
+            page.locator('.say-list.told').wait_for();page.locator('[data-say-write]').click();page.locator('.say-write').fill('이어서 답해요');page.locator('[data-say-check]').click()
+            page.wait_for_function("!document.querySelector('.say-write')&&document.querySelector('.say-list')");assert '되물은_질문' in spoken[2][0]['text'];page.locator('[data-say-show]').click() if page.locator('[data-say-show]').count() else None
+            page.locator('[data-say-g]').first.wait_for();assert [x['type'] for x in spoken[1]]==['text'] and '반대로 말할 때 써요' in spoken[1][0]['text']
+            kept=page.evaluate("t=>data.notes.find(n=>n.title===t).kp.m",title)
+            page.locator('[data-say-g="0"]').click();page.wait_for_function("([t,m])=>data.notes.find(n=>n.title===t).kp.m===m+1",arg=[title,kept])
+            page.locator('#kp-say [data-kp-x]').first.click();page.wait_for_function("!document.getElementById('kp-say')")
+            page.unroute('**/api/scan*')
             # Saved key points without an example, and grammar kept in the memo tab, get examples from text alone. Nothing changes until saved.
             page.evaluate("data.questions.push({id:'g1',type:'memo',part:'명사',question:'명사 자리',answer:'[관사 _____ 전치사]는 명사',explanation:'메모',box:2,correctCount:3,nextReviewDate:todayStr()});data.notes.push({id:'e1',part:'형용사',title:'형용사 자리',content:'■ 한 줄 핵심\\n명사 앞은 형용사예요.\\n■ 자주 틀려요\\n부사는 안 돼요.',createdAt:todayStr()});saveData().then(()=>renderNotesListView())")
             before=page.evaluate("JSON.stringify([data.notes,data.questions])")
