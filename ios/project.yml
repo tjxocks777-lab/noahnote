@@ -1,0 +1,52 @@
+# 노아노트 아이폰 앱 (v20261225-AG). Xcode 프로젝트는 저장하지 않고 `xcodegen` 으로 만든다.
+name: NoahNote
+options:
+  bundleIdPrefix: app.noahnote
+  deploymentTarget: { iOS: "17.0" }
+settings:
+  base: { SWIFT_VERSION: "5.0", MARKETING_VERSION: "0.1", CURRENT_PROJECT_VERSION: "1", TARGETED_DEVICE_FAMILY: "1", GENERATE_INFOPLIST_FILE: NO }
+targets:
+  NoahNote:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies: [{ target: NoahTimerWidget }]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.noahnote, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon } }
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: NOAH NOTE
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ko
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIAppFonts: [NanumPenScript-Regular.ttf]
+        UIBackgroundModes: [audio]
+        NSSupportsLiveActivities: true
+        NSCameraUsageDescription: 책과 필기를 찍어 정리하고, 공부 인증 사진을 남길 때 써요.
+        NSPhotoLibraryUsageDescription: 정리할 사진을 고를 때 써요.
+        CFBundleURLTypes: [{ CFBundleURLName: app.noahnote, CFBundleURLSchemes: [noahnote] }]
+  NoahTimerWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.noahnote.timer } }
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: NOAH NOTE
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [NanumPenScript-Regular.ttf]
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+  NoahNoteUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: NoahNote }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+schemes:
+  NoahNote:
+    build: { targets: { NoahNote: all } }
+    test: { targets: [NoahNoteUITests] }

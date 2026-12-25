@@ -1,3 +1,6 @@
 node_modules
 .wrangler
 .impeccable/config.local.json
+ios/*.xcodeproj
+ios/App/Info.plist
+ios/Widget/Info.plist

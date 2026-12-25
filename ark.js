@@ -373,8 +373,9 @@
    const duration=Math.round(minutes)*60000;if(activeTimer||!selected()||!Number.isFinite(duration)||duration<60000||duration>MAX_FOCUS)return null;
    timerPut({id:uuid(),subject:currentSubject,duration,elapsed:0,running:true,startedAt:Date.now(),spans:[],...(task?{task}:{})});return activeTimer;
  }
- function timerPause(){const t=activeTimer,now=Date.now();if(t?.running)timerPut({...t,elapsed:C.elapsed(t,now),running:false,spans:focusSpans(t,now)});}
- function timerResume(){const t=activeTimer;if(t&&!t.running&&C.remaining(t,Date.now())>0)timerPut({...t,startedAt:Date.now(),running:true});}
+ /* at 은 아이폰 앱이 잠금화면에서 눌린 시각을 나중에 옮길 때만 쓴다 (v20261225-AG) */
+ function timerPause(at){const t=activeTimer,now=Number.isFinite(at)?Math.max(t?.startedAt||0,Math.min(Date.now(),at)):Date.now();if(t?.running)timerPut({...t,elapsed:C.elapsed(t,now),running:false,spans:focusSpans(t,now)});}
+ function timerResume(at){const t=activeTimer,now=Number.isFinite(at)?Math.max(t?.spans?.at(-1)?.[1]||0,Math.min(Date.now(),at)):Date.now();if(t&&!t.running&&C.remaining(t,Date.now())>0)timerPut({...t,startedAt:now,running:true});}
  /* 시간이 다 된 뒤 이어서 하기: 끝난 때까지를 한 토막으로 접고, 지금부터는 끝낼 때까지 잰다. (v20261224-V)
     open 에는 처음 정한 목표를 남긴다. 켜 둔 채 잊어버려도 기록이 하루를 넘지는 않는다 */
  function timerMore(){const t=activeTimer;if(!t||t.open||C.remaining(t,Date.now())>0)return false;timerPause();timerPut({...activeTimer,open:t.duration,duration:MAX_OPEN,startedAt:Date.now(),running:true});return true;}
