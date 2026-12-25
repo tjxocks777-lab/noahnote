@@ -33,7 +33,7 @@ jobs:
           for d in "$APP" "$APP/PlugIns/NoahTimerWidget.appex"; do echo "$d"; grep -c ToggleTimer "$d/Metadata.appintents/extract.actionsdata"; done
       - name: Button log
         if: failure()
-        run: xcrun simctl spawn booted log show --last 6m --style compact --predicate 'eventMessage CONTAINS "ToggleTimer" OR (eventMessage CONTAINS "app.noahnote" AND (subsystem CONTAINS "appintents" OR subsystem CONTAINS "ActivityKit" OR subsystem CONTAINS "chrono"))' | cut -c1-400 | tail -120
+        run: xcrun simctl spawn booted log show --last 6m --style compact --predicate 'eventMessage CONTAINS "ToggleTimer" OR (eventMessage CONTAINS "app.noahnote" AND (subsystem CONTAINS "appintents" OR subsystem CONTAINS "ActivityKit" OR subsystem CONTAINS "chrono"))' | grep -vE 'keepalive|tasksession|taskservice' | cut -c1-400 | tail -120
       - if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots"
       - if: always()
