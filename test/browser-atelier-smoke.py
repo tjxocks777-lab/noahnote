@@ -187,7 +187,7 @@ try:
                     assert page.evaluate('JSON.stringify(data.questions)')==snapshot
                     assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
-                    # 주간 · 형광펜 한 줄 (v20261225-U): 적는 칸은 접혀 있고, 요일을 누르면 그날이 펼쳐지고, 목표는 바로 저장된다
+                    # 주간 · 형광펜 한 줄 (v20261225-W): 적는 칸은 접혀 있고, 요일을 누르면 그날이 펼쳐지고, 목표는 바로 저장된다
                     diary.locator('.sd-icon-tools [data-sd=layout]').click()
                     diary.locator('[data-sd=layout-select][data-id=A]').click()
                     assert diary.locator('.dw-day').count()==7
@@ -261,8 +261,8 @@ try:
                     diary.locator('[data-sd=layout-select][data-id=A]').click()
                     before=page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")
                     assert diary.locator('.dp-list .sd-task').count()==2
-                    assert diary.locator('.dp-hour i.plan').count()>=3
-                    assert diary.locator('.dp-hour i.real').count()==0
+                    assert diary.locator('.dp-row i.plan').count()>=1
+                    assert diary.locator('.dp-row i.real').count()==0
                     assert diary.locator('.dp-now').count()==1
                     assert diary.locator('[data-field=memo]').input_value()=='플래너 기록'
                     assert diary.locator('.sd-old-journal .sd-old-text').inner_text()=='기존 일지 보존'
@@ -270,7 +270,7 @@ try:
                     diary.locator('[data-fold=more]>summary').click()
                     assert '직접 적은 우선순위' in diary.locator('[data-field=goal]').input_value()
                     page.evaluate("(()=>{const d=new Date();d.setHours(8,0,0,0);data.arkFocus={old:{day:todayStr(),minutes:15,complete:false,plannedMinutes:25},timed:{day:todayStr(),minutes:25,complete:true,plannedMinutes:25,spans:[[+d,+d+1500000]]}};NoahDiary.render()})()")
-                    assert diary.locator('.dp-hour i.real').count()==1
+                    assert diary.locator('.dp-row i.real').count()==1
                     assert '40분' in diary.locator('.dp-total').inner_text()
                     assert '15분' in diary.locator('.dp-grid>small').inner_text()
                     # The timer button opens a timer that really starts, and leaves no record when discarded.
@@ -423,7 +423,9 @@ try:
                     filled=page.evaluate(bands,plan_day)
                     assert [x[:2] for x in filled]==placed and dict((x[0],x[2]) for x in filled)=={'오답 다시 보기':50,'RC 모의고사':60}
                     assert all(int(x[1][:2])*60+int(x[1][3:])+x[2]<=1110 or int(x[1][:2])*60+int(x[1][3:])>=1170 for x in filled)
-                    assert diary.locator('.dp-list .sd-task').count()==2 and diary.locator('.dp-hour i.rt').count()>=2
+                    assert diary.locator('.dp-list .sd-task').count()==2 and diary.locator('.dp-row i.rt').count()>=2
+                    # 루틴 이름은 칠해진 그 칸 안에 있어야 한다
+                    assert diary.locator('.dp-row i.rt').evaluate_all("rows=>rows.every(i=>{const n=i.querySelector('b').getBoundingClientRect(),b=i.getBoundingClientRect();return n.width>0&&n.left>=b.left&&n.right<=b.right&&n.top>=b.top-1&&n.bottom<=b.bottom+1;})")
                     diary.locator('[data-sd=next]').click()
                     diary.locator('[data-sd=plan-same]').click()
                     page.wait_for_function("d=>data.studyDiary['day:'+d]?.tasks?.length===2",arg=next_day,timeout=90000)
