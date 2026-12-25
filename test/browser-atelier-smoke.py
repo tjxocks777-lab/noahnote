@@ -209,6 +209,28 @@ try:
                     page.wait_for_function("Object.entries(data.studyDiary).some(([k,v])=>k.startsWith('week:')&&v.tasks?.some(t=>t.title==='주간 목표 확인'&&t.done))",timeout=90000)
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+                    # 한 주 돌아보기와 새 다짐 (v20261226-F): 이번 주를 돌아보면 고른 말은 이번 주에, 다짐과 새 목표는 다음 주에 저장된다
+                    if diary.locator('.dw-back [data-sd=today]').count(): diary.locator('.dw-back [data-sd=today]').click()
+                    # 이 주는 위에서 다른 속지로 바꿔 두었으면 체크리스트로 돌려놓는다
+                    if not diary.locator('.dw-day').count():
+                        diary.locator('.sd-icon-tools [data-sd=layout]').click()
+                        diary.locator('[data-sd=layout-select][data-id=A]').click()
+                    for again in (False,True):
+                        diary.locator('[data-sd=review]').first.click()
+                        review=page.locator('#dp-plan')
+                        review.locator('[data-pl=go]').click()
+                        if not again: review.locator('[data-pl=tag][data-id=steady]').click()
+                        review.locator('[data-pl=go]').click()
+                        if not again:
+                            review.locator('[data-rv=goal]').fill('다음 주 새 목표')
+                            review.locator('[data-pl=add]').click()
+                            review.locator('[data-rv=vow]').fill('저녁 8시 전에 앉기')
+                        review.locator('[data-pl=finish]').click()
+                        page.wait_for_function("!document.getElementById('dp-plan')",timeout=90000)
+                        assert '저녁 8시 전에 앉기' in diary.locator('.dw-vow').inner_text()
+                        assert page.evaluate("()=>{const w=NoahDiary.week(todayStr()),a=data.studyDiary['week:'+w],b=data.studyDiary['week:'+addDays(w,7)];return a.rvAt>0&&a.rvTags.join()==='steady'&&b.vow==='저녁 8시 전에 앉기'&&b.tasks.filter(t=>t.title==='다음 주 새 목표').length===1}")
+                        diary.locator('[data-sd=prev]').click()
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     # Create a repeating locked routine and a reusable manual tape.
                     diary.locator('[data-sd=mode][data-id=day]').click()
                     diary.locator('[data-sd=today]').click()
