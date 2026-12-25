@@ -40,7 +40,7 @@ jobs:
           xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" >/dev/null
           cd tryios; xcodebuild test -project Try.xcodeproj -scheme Host -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -testLanguage ko -testRegion KR CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | grep -E "^(TIP|COORD|MENU|SHEET) |ICONS|APP-LAUNCH|NO (MENU|SHARE|ADD)|error|passed|failed|^ +Button|\*\*" | cut -c1-700 | tail -200
       - if: always()
-        run: cat $RUNNER_TEMP/hash.log $RUNNER_TEMP/cookie.log $RUNNER_TEMP/both.log
+        run: cat $RUNNER_TEMP/*.log
       - if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots" && cd $RUNNER_TEMP/shots && for f in *.png; do sips -Z 700 $f >/dev/null; done; cat manifest.json | grep -E "suggested|exported"
       - if: always()
