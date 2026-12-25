@@ -22,7 +22,9 @@ final class LockScreenTests: XCTestCase {
         var taps = 0
         let limit = Date().addingTimeInterval(600)
         while !resume.exists && Date() < limit {
-            if pause.waitForExistence(timeout: 10) { pause.tap(); taps += 1 } else { XCUIDevice.shared.press(.home) }
+            // 홈 버튼이 있는 아이폰은 켜진 잠금화면에서 홈을 누르면 잠금이 풀린다. 다시 잠근 뒤에 켠다.
+            if pause.waitForExistence(timeout: 60) { pause.tap(); taps += 1 }
+            else { XCUIDevice.shared.perform(lock); sleep(2); XCUIDevice.shared.press(.home) }
             _ = resume.waitForExistence(timeout: 20)
         }
         print("PAUSE TAPS \(taps)")
