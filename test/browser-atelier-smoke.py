@@ -677,6 +677,31 @@ try:
         if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
         page.locator('#subject-list .nc-bk .nc-ar img').wait_for()
         assert page.locator('#subject-list .nc-nm').count()==1 and page.locator('#subject-list .nc-nm b').count()==0
+        # 크레파스 그림 표지 (v20261225-AA): 표지에 글씨가 없고, 책등 색만 고른다. 펼친 뒤 화면이 멈추지 않는다.
+        page.locator('#rescue summary').click()
+        page.locator('#na-create').click()
+        page.locator('.nc-entry').click()
+        page.locator('.nc [data-pane=cray]').click()
+        assert page.locator('.nc-crays [data-art]').count()==9
+        page.locator('.nc-crays [data-art]').nth(3).click()
+        assert page.locator('.nc-modes,.nc-siz').count()==0
+        page.locator('[data-next]').click()
+        page.locator('.nc [data-spine="6"]').click()
+        page.locator('[data-next]').click()
+        page.locator('[data-next]').click()
+        page.locator('#nc-name').fill('크레파스')
+        assert page.locator('.nc-stage .nc-nm').count()==0
+        page.locator('[data-next]').click()
+        page.locator('.nc [data-open]').click()
+        page.wait_for_function("!document.querySelector('#nc-dialog').open && currentSubject==='크레파스'")
+        assert shell.get_attribute('data-nc-cray')=='1'
+        assert page.evaluate("new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true))))")
+        assert page.evaluate("getComputedStyle(document.querySelector('#panel-review'),'::after').backgroundImage.startsWith('url(')")
+        page.reload()
+        page.wait_for_function('dataReady===true')
+        if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+        page.locator('#subject-list .nc-cray .nc-ar img').wait_for()
+        assert page.locator('#subject-list .nc-cray').evaluate("e=>getComputedStyle(e).getPropertyValue('--nc-a').trim()")=='#cf4a30'
         assert page.evaluate("!JSON.stringify(JSON.parse(localStorage.getItem('noah-note-srs-data')||'{}')).includes('data:image')")
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         assert errors==[],errors
