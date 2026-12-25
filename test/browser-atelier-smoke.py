@@ -405,6 +405,8 @@ try:
                     assert [x[:2] for x in filled]==placed and dict((x[0],x[2]) for x in filled)=={'오답 다시 보기':50,'RC 모의고사':60}
                     assert all(int(x[1][:2])*60+int(x[1][3:])+x[2]<=1110 or int(x[1][:2])*60+int(x[1][3:])>=1170 for x in filled)
                     assert diary.locator('.dp-list .sd-task').count()==2 and diary.locator('.dp-hour i.rt').count()>=2
+                    # 루틴 이름은 칠해진 그 칸 안에 있어야 한다
+                    assert diary.locator('.dp-hour em.rt').count()>=1 and diary.locator('.dp-hour').evaluate_all("rows=>rows.every(r=>[...r.querySelectorAll('em.rt')].every(e=>{const n=e.getBoundingClientRect();return [...r.querySelectorAll('i.rt')].some(i=>{const b=i.getBoundingClientRect();return n.left>=b.left-1&&n.right<=b.right+1&&n.top>=b.top-6&&n.bottom<=b.bottom+6;});}))")
                     diary.locator('[data-sd=next]').click()
                     diary.locator('[data-sd=plan-same]').click()
                     page.wait_for_function("d=>data.studyDiary['day:'+d]?.tasks?.length===2",arg=next_day,timeout=90000)
