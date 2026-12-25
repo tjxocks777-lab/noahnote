@@ -1826,12 +1826,12 @@ html #app-shell .panel.active:has(#study-diary .dp-top){background-image:none!im
 #study-diary .dp-list .sd-task{gap:6px;min-height:56px;margin:0;padding:0;border:0;border-top:1px solid var(--dp-line);border-radius:0;background:none}
 #study-diary .dp-list .sd-task>label:first-child{gap:13px;padding:9px 0;font-size:17px;line-height:1.5;word-break:keep-all;overflow-wrap:break-word;cursor:pointer}
 #study-diary .dp-list .sd-task input[type=checkbox]{appearance:none;display:grid;place-items:center;width:26px;height:26px;flex:0 0 26px;margin:0;border:0;border-radius:0;background:color-mix(in srgb,var(--pen) calc(var(--dp-pale) + 22%),var(--dp-base));clip-path:polygon(3px 2px,100% 0,calc(100% - 2px) 100%,0 calc(100% - 2px))}
-#study-diary .dp-list .sd-task input[type=checkbox]:checked{background:color-mix(in srgb,var(--pen) var(--dp-strong),var(--dp-base))}
+#study-diary .dp-list .sd-task input[type=checkbox]:checked{background:var(--dp-deep)}
 #study-diary .dp-list .sd-task input[type=checkbox]:checked:after{content:'';width:6px;height:13px;margin-top:-4px;border:solid var(--dp-ink);border-width:0 2.5px 2.5px 0;transform:rotate(40deg)}
 #study-diary .dp-list .sd-task>label:first-child:focus-within{outline:2px solid var(--dp-ink);outline-offset:-3px}
 #study-diary .dp-list .sd-task>label:first-child:has(input:not(:focus-visible)){outline:0}
 #study-diary .dp-list .sd-task b{margin-right:7px;font-weight:400;color:var(--dp-soft)}
-#study-diary .dp-list .sd-task .done{padding:0 5px;margin-left:-5px;color:var(--dp-ink);text-decoration:none;background:linear-gradient(97deg,transparent 2px,color-mix(in srgb,var(--pen) calc(var(--dp-pale) + 26%),var(--dp-base)) 3px calc(100% - 4px),transparent calc(100% - 3px)) 0 76%/100% 56% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#study-diary .dp-list .sd-task .done{padding:0 5px;margin-left:-5px;color:var(--dp-ink);text-decoration:none;background:linear-gradient(97deg,transparent 2px,var(--dp-deep) 3px calc(100% - 4px),transparent calc(100% - 3px)) 0 76%/100% 56% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 #study-diary .dp-list .sd-task .done b{color:inherit}
 @keyframes dp-swipe{from{background-size:0 56%}}
 @media(prefers-reduced-motion:no-preference){#study-diary .dp-list .done.fresh{animation:dp-swipe .55s cubic-bezier(.3,.1,.3,1) both}}
@@ -2120,5 +2120,6 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #study-diary .dp-row em{position:absolute;left:14px;right:84px;top:0;bottom:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 29px/54px var(--dp-title);font-style:normal;pointer-events:none}
 #study-diary .dp-row .mins{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;font-size:15px;font-weight:400;white-space:nowrap;color:var(--dp-soft)}#study-diary .dp-row b.mins{color:var(--dp-ink)}
 #study-diary .dp-none{margin:6px 0 0;font-size:16px;color:var(--dp-soft)}#study-diary .dp-ask.again .pl-grid{font-size:15px}
-.dp-fly .tube{fill:var(--dp-real)}.dp-fly .lit{fill:#fff;opacity:.55}.dp-fly .cap{fill:var(--dp-base)}.dp-fly .band{fill:var(--dp-deep)}
-.dp-plus{position:relative;isolation:isolate;padding:0 12px;white-space:nowrap}.dp-plus:before{content:'';position:absolute;z-index:-1;inset:2px 0 0;background:var(--dp-real);clip-path:var(--dp-shape)}
+/* 펜 몸통과 촉, 칠해지는 줄, 할 일에 긋는 줄은 모두 같은 색 */
+.dp-fly .tube{fill:var(--dp-deep)}.dp-fly .lit{fill:#fff;opacity:.55}.dp-fly .cap{fill:var(--dp-base)}.dp-fly .band{fill:#fff;opacity:.4}
+.dp-plus{position:relative;isolation:isolate;padding:0 12px;white-space:nowrap}.dp-plus:before{content:'';position:absolute;z-index:-1;inset:2px 0 0;background:var(--dp-deep);clip-path:var(--dp-shape)}
