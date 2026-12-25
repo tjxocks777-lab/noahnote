@@ -7,18 +7,21 @@ final class T: XCTestCase {
     repeat { for q in [app.buttons, app.cells, app.staticTexts, app.otherElements] { let e = q.matching(p).firstMatch; if e.exists && e.isHittable { return e } }; usleep(300000) } while Date() < end
     return nil
   }
+  func labels(_ a: XCUIApplication) -> String { // 살아 있는 요소를 하나씩 읽으면 화면이 바뀌는 사이 실패해서 한 번에 뜬 글에서 고른다
+    a.debugDescription.components(separatedBy: "\n").filter { $0.contains("Button,") || $0.contains("Cell,") }.compactMap { l in l.range(of: "label: '").map { String(l[$0.upperBound...].prefix(24)) } }.joined(separator: " / ")
+  }
   func add(_ url: String, _ n: String) {
     safari.launch(); sleep(3)
     XCUIDevice.shared.system.open(URL(string: url)!); sleep(12)
     for w in [["계속", "Continue"], ["나중에", "Not Now"]] { find(safari, w, 1)?.tap() }
     snap(n + "-1-page")
     // 사파리가 처음에 띄우는 안내 말풍선이 막대의 버튼을 가린다
-    let tip = safari.buttons["xmark.circle.fill"]; if tip.exists { print("TIP " + safari.staticTexts.allElementsBoundByIndex.suffix(4).map { $0.label }.joined(separator: " / ")); tip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2) }
+    let tip = safari.buttons["xmark.circle.fill"]; if tip.exists { print("TIP " + labels(safari)); tip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2) }
     let share = ["공유", "Share", "ShareButton"]
     if let s = find(safari, share, 3) { s.tap() }
     else { var m = find(safari, ["더 보기", "More", "MoreMenuButton"], 5); if m == nil { let b = safari.buttons["더 보기"].firstMatch; if b.exists { b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); m = b; print("COORD") } }
-      if m == nil { print("NO MENU\n" + safari.debugDescription) }; if m?.isHittable == true && find(safari, share, 1) == nil { m?.tap() }; sleep(1); print("MENU " + safari.buttons.allElementsBoundByIndex.map { $0.label }.joined(separator: " / ")); snap(n + "-2-menu"); if let s = find(safari, share, 5) { s.tap() } else { print("NO SHARE\n" + safari.debugDescription) } }
-    sleep(3); print("SHEET " + (safari.cells.allElementsBoundByIndex + safari.buttons.allElementsBoundByIndex).map { $0.label }.joined(separator: " / ")); snap(n + "-3-share")
+      if m == nil { print("NO MENU\n" + safari.debugDescription) }; if m?.isHittable == true && find(safari, share, 1) == nil { m?.tap() }; sleep(1); print("MENU " + labels(safari)); snap(n + "-2-menu"); if let s = find(safari, share, 5) { s.tap() } else { print("NO SHARE\n" + safari.debugDescription) } }
+    sleep(3); print("SHEET " + labels(safari)); snap(n + "-3-share")
     let addw = ["홈 화면에 추가", "Add to Home Screen"]
     var h = find(safari, addw, 3)
     if h == nil, let more = find(safari, ["더 보기", "View More", "더보기"], 1) { more.tap(); sleep(1); h = find(safari, addw, 2) }
