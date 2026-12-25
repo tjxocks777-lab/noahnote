@@ -2327,6 +2327,9 @@ html[data-tone=black] .kp{--k-sheet:#1b1b1b;--k-base:#1b1b1b;--k-soft:#bdbab4;--
 /* 요점 탭 · 파일이 판 가장자리까지 닿는다 */
 html #app-shell .panel.active:is(#panel-memo[data-view=note]:has(.kp-note,.kp-rule,.kp-files),#panel-scaninput:has(.kp-scan)){background-image:none!important}
 #panel-memo #note-list.kp:has(.kp-files){margin:0 -12px -12px;border-radius:0 0 7px 5px;overflow:clip;scroll-margin-top:64px}
+/* '타자기'는 획이 가늘어 색 탭 위에서 흐려 보인다. 이름만 조금 두껍게 (v20261225-AC) */
+html[data-na-active-interior=tajagi] #note-list .kp-tab .sn-folder-label{-webkit-text-stroke:.5px currentColor}
+@media(min-width:601px){#panel-memo #note-list.kp:has(.kp-files){--pad:calc(-1*clamp(13px,3.5vw,30px));margin:0 var(--pad) var(--pad)}}
 #panel-memo #note-list .v-tools{background:none;box-shadow:none;border:0;border-radius:0;padding:6px 14px 0;margin:0}
 #note-list .sn-tool-row{display:flex;align-items:center;gap:2px;min-height:46px}
 #panel-memo #note-list .sn-tool-row .mn-tool{background:none!important;border:0;border-radius:50%;box-shadow:none;color:var(--k-ink)}
@@ -2338,14 +2341,16 @@ html #app-shell .panel.active:is(#panel-memo[data-view=note]:has(.kp-note,.kp-ru
 #panel-memo #note-list .sn-tool-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);gap:8px;padding:6px 0;margin:0;border:0;background:none}#panel-memo #note-list .sn-tool-panel[hidden]{display:none}
 #panel-memo #note-list .sn-tool-panel :is(input,select){min-width:0;min-height:46px;border:0;border-radius:23px;margin:0;font:16px var(--k-text);padding:7px 15px;background:var(--k-dab);color:var(--k-ink)}
 @media(max-width:370px){#panel-memo #note-list .sn-tool-panel{grid-template-columns:1fr}}
-#note-list .kp-files{min-height:calc(100dvh - 250px);display:flex;flex-direction:column;min-width:0;padding-top:41px}
-#panel-memo #note-list .kp-file{border:0;margin:0;min-width:0;background:none}#panel-memo #note-list .kp-file[hidden]{display:none}
-#panel-memo #note-list .kp-file:last-child{flex:1;background:var(--f);padding-bottom:70px}
-#panel-memo #note-list .sn-folder{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:100px;margin:0;padding:6px 24px 37px;border:0;border-radius:0;background:var(--f);box-shadow:none;color:var(--k-on);text-align:left;cursor:pointer}
-#note-list .kp-tab{position:absolute;bottom:calc(100% - 1px);width:200px;height:34px;fill:var(--f);left:-34px}
-#note-list .kp-file[data-tab="1"] .kp-tab{left:calc(50% - 100px)}#note-list .kp-file[data-tab="2"] .kp-tab{left:auto;right:-34px}
-#app-shell #note-list .sn-folder-label{margin:0;font:800 clamp(25px,7.6vw,31px)/1.2 var(--k-title)!important;letter-spacing:-.065em;min-width:0;overflow-wrap:anywhere}
-#note-list .memo-group-count{flex:none;font:700 17px var(--k-text);color:inherit}
+#note-list .kp-files{min-height:calc(100dvh - 250px);display:flex;flex-direction:column;min-width:0;padding-top:56px}
+#panel-memo #note-list .kp-file{border:0;margin:0;min-width:0;background:var(--f);padding-bottom:48px;cursor:pointer}#panel-memo #note-list .kp-file.expanded{padding-bottom:0;cursor:auto}#panel-memo #note-list:not(.sn-focused) .kp-file.expanded .memo-group-rows>:last-child{padding-bottom:66px}#panel-memo #note-list .kp-file[hidden]{display:none}
+#panel-memo #note-list .kp-file:last-child{flex:1;padding-bottom:112px}
+#panel-memo #note-list .sn-folder{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:44px;margin:0;padding:0 24px;border:0;border-radius:0;background:var(--f);box-shadow:none;color:var(--k-on);text-align:left;cursor:pointer}
+/* 단원 이름은 튀어나온 탭에 적는다. 탭 너비는 이름을 따라가고, 화면보다 길면 말줄임한다 (v20261225-AC) */
+#note-list .kp-tab{position:absolute;bottom:calc(100% - 1px);left:0;display:flex;height:48px;max-width:calc(100% - 26px)}#note-list .kp-tab>svg{flex:none;width:36px;height:48px;fill:var(--f)}#note-list .kp-tab>svg+.sn-folder-label+svg{transform:scaleX(-1)}
+#note-list .kp-file[data-tab="0"] .kp-tab>svg:first-child,#note-list .kp-file[data-tab="2"] .kp-tab>svg:last-child{display:none}#note-list .kp-file[data-tab="1"] .kp-tab{left:50%;transform:translateX(-50%)}#note-list .kp-file[data-tab="2"] .kp-tab{left:auto;right:0}
+#app-shell #note-list .sn-folder-label{margin:0 -1px;padding:0 6px;background:var(--f);font:800 22px/50px var(--k-title)!important;letter-spacing:-.055em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#app-shell #note-list .kp-file[data-tab="0"] .sn-folder-label{margin-left:0;padding-left:24px;border-radius:12px 0 0}#app-shell #note-list .kp-file[data-tab="2"] .sn-folder-label{margin-right:0;padding-right:24px;border-radius:0 12px 0 0}
+#note-list .kp-path{min-width:0;font:400 15px/1.4 var(--k-text);color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#note-list.sn-focused .kp-path{display:block;margin-top:9px;white-space:normal}
+#note-list .memo-group-count{flex:none;margin-left:auto;font:700 17px var(--k-text);color:inherit}
 #panel-memo #note-list .kp-file.kp-again{--f:var(--k-deep);--k-on:#fff}
 #note-list .memo-group-rows{padding:0;background:var(--f)}#note-list .kp-file .memo-group-rows{display:none}#note-list .kp-file.expanded .memo-group-rows{display:flex;flex-direction:column}
 #note-list .kp-dock{position:sticky;bottom:env(safe-area-inset-bottom);z-index:3;margin:-90px 20px 0;padding-bottom:18px;display:flex;pointer-events:none}
@@ -2354,8 +2359,8 @@ html #app-shell .panel.active:is(#panel-memo[data-view=note]:has(.kp-note,.kp-ru
 #panel-memo #note-list.sn-focused{background:var(--f)}#panel-memo #note-list.sn-again{--f:var(--k-deep);--k-on:#fff}#note-list.sn-focused :is(.v-tools,.sn-tool-row .mn-tool){color:var(--k-on)!important}
 #panel-memo #note-list.sn-focused .sn-tool-row .mn-tool:is([aria-pressed=true],[aria-expanded=true]){background:#ffffff80!important}#note-list.sn-focused .sn-tool-row #v-all svg:last-child{background:var(--f)}
 #note-list.sn-focused .kp-files{padding:0}#panel-memo #note-list.sn-focused .kp-file:not(.sn-current){display:none}#panel-memo #note-list.sn-focused .kp-file{flex:1;display:flex;flex-direction:column;background:none;padding:0}
-#panel-memo #note-list.sn-focused .sn-folder{display:block;margin:0;padding:14px 24px 26px}#note-list.sn-focused .kp-tab{display:none}
-#app-shell #note-list.sn-focused .sn-folder-label{display:block;font-size:clamp(34px,11.5vw,46px)!important;line-height:1.12!important;letter-spacing:-.07em}#note-list.sn-focused .memo-group-count{display:block;margin-top:9px}#note-list.sn-focused .memo-group-count:after{content:'장'}
+#panel-memo #note-list.sn-focused .sn-folder{display:block;margin:0;padding:14px 24px 26px}#note-list.sn-focused .kp-file .kp-tab{position:static;display:block;height:auto;max-width:none;transform:none}#note-list.sn-focused .kp-tab>svg{display:none}
+#app-shell #note-list.sn-focused .kp-file .sn-folder-label{display:block;margin:0;padding:0;background:none;border-radius:0;white-space:normal;overflow:visible;overflow-wrap:anywhere;font-size:clamp(34px,11.5vw,46px)!important;line-height:1.12!important;letter-spacing:-.07em}#note-list.sn-focused .memo-group-count{display:block;margin:9px 0 0}#note-list.sn-focused .memo-group-count:after{content:'장'}
 #note-list.sn-focused .memo-group-rows{flex:1;animation:kp-rise .32s cubic-bezier(.2,.8,.2,1)}@keyframes kp-rise{from{transform:translateY(46px)}}
 #panel-memo #note-list .kp-file :is(.note-item,.kp-row){position:relative;display:block;box-sizing:border-box;width:100%;margin:0;padding:19px 24px 44px;border:0;border-radius:26px 26px 0 0;background:var(--k-sheet);color:var(--k-ink);box-shadow:0 -1px 0 color-mix(in srgb,var(--k-ink) 14%,transparent);min-width:0;text-align:left}#panel-memo #note-list .note-item[hidden]{display:none}
 #panel-memo #note-list .kp-file :is(.note-item,.kp-row)+:is(.note-item,.kp-row){margin-top:-26px}
@@ -3420,7 +3425,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT211-LOCK-BANNER</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT213-LOCK-BANNER</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -7195,7 +7200,8 @@ function kpParts(units=ruleUnits()){
   return cats;
 }
 function kpColor(part,cats=kpParts()){return KP_FILES[Math.max(0,cats.indexOf(part||'기타'))%KP_FILES.length];}
-const KP_TAB='<svg class="kp-tab" viewBox="0 0 200 34" aria-hidden="true"><path d="M0 34C24 34 22 0 44 0H156C178 0 176 34 200 34Z"/></svg>';
+const KP_EDGE='<svg viewBox="0 0 36 48" aria-hidden="true"><path d="M0 48C19 48 13 0 36 0V48Z"/></svg>';
+function kpTab(name){return '<span class="kp-tab">'+KP_EDGE+'<span class="sn-folder-label">'+escapeHtml(name)+'</span>'+KP_EDGE+'</span>';}
 function ruleUnits(){
   const {org,groups,rules}=unitSplit(data.questions,data.unitOrg);
   return rules.flatMap(g=>unitAliases(g.rows,org).map(a=>{
@@ -7240,10 +7246,10 @@ function renderNotesListView(){
   const opened=new Set(Array.from(container.querySelectorAll('.note-item.expanded'),x=>x.dataset.id));
   const WEAK='\n자꾸',book=currentSubject;   // 단원 이름에는 줄바꿈이 없어서 겹치지 않는다
   const queue=kpQueue(data.notes,todayStr()),file=(i,n)=>' data-tab="'+(n%3)+'" style="--f0:'+KP_FILES[i%KP_FILES.length]+'"',lead=weak.length?1:0;
-  container.innerHTML = '<div class="sn-folders kp-files">'+(weak.length?'<section class="kp-file kp-again" data-cat="'+WEAK+'" data-tab="0"><button type="button" class="sn-folder" aria-expanded="false">'+KP_TAB+'<span class="sn-folder-label">자꾸 잊는 요점</span><span class="memo-group-count">'+weak.length+'</span></button><div class="memo-group-rows">'+weak.map(n=>'<button type="button" class="kp-row" data-kp-go="'+escapeAttr(String(n.id))+'"><b>'+escapeHtml(n.title)+'</b><small>'+escapeHtml(kpCore(n.content))+'</small><i>'+n.kp.m+'번 잊음</i></button>').join('')+'</div></section>':'')+catNames.map((cat,i)=>{
-    const mine=units.filter(u=>u.part===cat), rows = (groups[cat]||[]).slice().sort((a,b)=>(a.noteOrder||1e7)-(b.noteOrder||1e7)||a.title.localeCompare(b.title,'ko'));
+  container.innerHTML = '<div class="sn-folders kp-files">'+(weak.length?'<section class="kp-file kp-again" data-cat="'+WEAK+'" data-tab="0"><button type="button" class="sn-folder" aria-expanded="false">'+kpTab('자꾸 잊는 요점')+'<span class="memo-group-count">'+weak.length+'</span></button><div class="memo-group-rows">'+weak.map(n=>'<button type="button" class="kp-row" data-kp-go="'+escapeAttr(String(n.id))+'"><b>'+escapeHtml(n.title)+'</b><small>'+escapeHtml(kpCore(n.content))+'</small><i>'+n.kp.m+'번 잊음</i></button>').join('')+'</div></section>':'')+catNames.map((cat,i)=>{
+    const path=cat.split('/'),mine=units.filter(u=>u.part===cat), rows = (groups[cat]||[]).slice().sort((a,b)=>(a.noteOrder||1e7)-(b.noteOrder||1e7)||a.title.localeCompare(b.title,'ko'));
     return `<div class="memo-group kp-file" data-cat="${escapeAttr(cat)}"${file(i,i+lead)}>
-      <button type="button" class="sn-folder" aria-expanded="false">${KP_TAB}<span class="sn-folder-label">${escapeHtml(cat.split('/').join(' › '))}</span><span class="memo-group-count">${rows.length+mine.length}</span></button>
+      <button type="button" class="sn-folder" aria-expanded="false">${kpTab(path[path.length-1])}${path.length>1?`<small class="kp-path">${escapeHtml(path.slice(0,-1).join(' › '))}</small>`:''}<span class="memo-group-count">${rows.length+mine.length}</span></button>
       <div class="memo-group-rows">
       ${mine.map(u=>`<div class="note-item kp-rule${opened.has(u.id)?' expanded':''}" data-id="${escapeAttr(u.id)}"><div class="note-item-head"><button class="note-item-title" type="button" aria-expanded="${opened.has(u.id)}"><span class="kp-name">${escapeHtml(u.title)}</span><small>${u.items.length}개 · ${escapeHtml(u.items.slice(0,3).map(q=>q.question).join(', '))}</small></button></div><div class="note-item-body"></div></div>`).join('')}${rows.map(n=>{const card=!!kpParse(n.content),open=opened.has(n.id);return `<div class="note-item${card?' kp-note':''}${open?' expanded':''}" data-id="${escapeAttr(String(n.id))}">
         <div class="note-item-head">
@@ -7289,8 +7295,8 @@ function renderNotesListView(){
     container._kpAt=cat===null?null:{book,cat};container._kpShow();
     if(container.getBoundingClientRect().top<64)container.scrollIntoView({block:'start'});
   };
-  files.forEach(f=>f.querySelector('.sn-folder').addEventListener('click',()=>{
-    if(!container.classList.contains('sn-filtering'))openFile(f.classList.contains('sn-current')?null:f.dataset.cat);
+  files.forEach(f=>f.addEventListener('click',e=>{   // 이름표 아래 색면도 같은 파일로 눌린다
+    if((e.target===f&&!f.classList.contains('expanded')||e.target.closest('.sn-folder'))&&!container.classList.contains('sn-filtering'))openFile(f.classList.contains('sn-current')?null:f.dataset.cat);
   }));
   container.querySelectorAll('[data-kp-go]').forEach(b=>b.addEventListener('click',()=>{
     const row=Array.from(container.querySelectorAll('.note-item')).find(x=>x.dataset.id===b.dataset.kpGo);if(!row)return;
