@@ -10,6 +10,7 @@ const RELEASE_HASHES = Object.freeze({
   "icon-192.png": "8b4040592b3c3ac3bde0d2f9bfeb8f2259da207d55a67e57d1900d2da958a54e",
   "icon-512.png": "a75bd8e9c04866cb78c481d5a9166c6b4740e1db74ecea52348d673b01cd25ca",
   "icon-180.png": "0a2843fde5e5996d2aceba3cd98b7da126363486949e9035d394ac3f352abd87",
+  "icon-maskable-512.png": "d32ba80ee9bed8c1c74f1bc20771b39c4974527f33955fb774f0fec6e8025de1",
   "noah-tools.css": "a94fb3fc7dcf75c858fd2162a9b64614ce29523a87c66b1c4aaa95fc3d5043d3",
   "ark.css": "6f449be17f9ec6b78a46d8d5c6c83ccca813141e9fd2023134c3aa7b397449fe",
   "ark-core.js": "f898e7b9d6896f34e7c7b440801d174d3120bf61832f0e42f0ff9eb91db15389",
@@ -57,7 +58,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "4477e908aceb67ab"
+const RELEASE_ID = "f79002c49740149e"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.
