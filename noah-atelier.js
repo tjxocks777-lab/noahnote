@@ -1298,7 +1298,7 @@ function rainHush(){
  s(0,'RIFF');d.setUint32(4,36+n,true);s(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);s(36,'data');d.setUint32(40,n,true);
  for(let i=0;i<n;i++)d.setUint8(44+i,128);return URL.createObjectURL(new Blob([d.buffer],{type:'audio/wav'}));
 }
-const RAIN_CACHE='noah-sound-2';
+const RAIN_CACHE='noah-sound-4';
 async function rainFile(k){
  const url=(location.pathname==='/start/'?'/':'')+'noah-sound-'+k+'.mp3',box=await globalThis.caches?.open(RAIN_CACHE).catch(()=>null);
  let r=await box?.match(url).catch(()=>null);
