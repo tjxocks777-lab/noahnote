@@ -562,7 +562,7 @@ function weekPaper(v){
    '<div class="dw-more">'+btn('quick','+ 추가','dp-btn','data-date="'+d+'" aria-label="'+dayNames[i]+'요일에 할 일이나 일정 추가"')+btn('date',(now?'오늘':'이날')+' 일지 열기','dp-btn','data-date="'+d+'"')+'</div></div></div>';
  };
  const memo=String(v.memo||'');
- return goal+'<section class="dw-week'+(fresh?' fresh':'')+'"><div class="dw-sum"><strong>'+(total?spanText(total):ended?'기록이 없어요':'아직 0분')+'</strong>'+(aim?'<span>목표 '+spanText(aim)+'</span>':'')+'</div>'+days.map(row).join('')+'</section>'+
+ return goal+'<section class="dw-week'+(fresh?' fresh':'')+'"><div class="dw-sum">'+(total||!ended?'<small>'+(thisWeek?'이번 주':'이 주에')+' 공부한 시간</small>':'')+'<strong>'+(total?spanText(total):ended?'기록이 없어요':'아직 0분')+'</strong>'+(aim?'<span>목표 '+spanText(aim)+'</span>':'')+'</div>'+days.map(row).join('')+'</section>'+
   '<label class="dp-line"><span>주간 회고 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea></label>'+
   '<div class="sd-icon-tools dw-tools" role="group" aria-label="일지 도구">'+dpBtn('wizard','계획 짜기','plan','','aria-expanded="'+!!wizard+'"')+dpBtn('layout','속지 바꾸기','pen','','aria-expanded="'+layoutPicker+'"')+'</div>';
 }
