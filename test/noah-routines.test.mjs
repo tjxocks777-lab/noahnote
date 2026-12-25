@@ -17,7 +17,7 @@ test('custom weekday selection and direct placement are distinct',()=>{const a=a
 
 /* 하루 계획: 루틴을 뺀 빈 시간, 칠한 시간 적기, 다음 날 (v20261225-O) */
 const block=src.split('/* Study diary —')[1],code=block.slice(block.indexOf('const modes='),block.indexOf('function decorateHtml'));
-const planner=(data,today=day,now='00:00')=>{class Now extends Date{constructor(...a){a.length?super(...a):super(today+'T'+now+':00');}}return new Function('data','todayStr','Date','updateStatus',code+';selected="'+today+'";owner=data;return {planSlots,planGaps,planRoom,planStretch,planFit,planApply,planAgain,effectiveEvents,record,flush(){for(const [k,x] of drafts)data.studyDiary[k]=clone(x.value);drafts.clear();}};')(data,()=>today,Now,()=>{});};
+const planner=(data,today=day,now='00:00')=>{class Now extends Date{constructor(...a){a.length?super(...a):super(today+'T'+now+':00');}}return new Function('data','todayStr','Date','updateStatus',code+';selected="'+today+'";owner=data;return {planSlots,planGaps,planRoom,planStretch,planFit,planApply,planAgain,effectiveEvents,record,planJobList,penOf,flush(){for(const [k,x] of drafts)data.studyDiary[k]=clone(x.value);drafts.clear();}};')(data,()=>today,Now,()=>{});};
 const sleep={id:'z',title:'잠',time:'23:00',duration:450,repeat:'none',sleep:true,since:day};
 test('sleep only trims the day, and routines and past minutes are not free',()=>{
  const a=planner(fixture([],[r,sleep]),day,'07:25'),s=a.planSlots(day);
@@ -60,4 +60,13 @@ test('stretching pushes the blocks below until the gap is full, and a moved rout
  assert.deepEqual(at(a.planStretch([x,y],x,1000,g).list),[[1,1020,1040],[2,1090,1130]]);
  assert.deepEqual(at(a.planFit([x,y],[{a:480,b:540},{a:1060,b:1200}])),[[1,1060,1120],[2,1120,1160]]);
  assert.deepEqual(at(a.planFit([x,y],[{a:480,b:540}])),[[1,480,540]]);
+});
+/* 직접 만든 할 일 블록 (v20261226-D) */
+test('no ready-made blocks, blocks timed before stay, and a chosen colour is used everywhere',()=>{
+ const data=fixture([],[]);assert.deepEqual(planner(data).planJobList(),[]);
+ data.studyDiary['pref:jobs']={mins:{'문제 풀기':25}};let a=planner(data);
+ assert.deepEqual(a.planJobList().map(j=>[j.title,j.duration]),[['문제 풀기',25]]);assert.equal(a.penOf('문제 풀기'),'#b2ccf1');
+ data.studyDiary['pref:jobs']={mins:{'문제 풀기':25},events:[{id:'j',title:'수학 숙제',duration:40,color:'#a9dce0'},{id:'bad'},null]};a=planner(data);
+ assert.deepEqual(a.planJobList().map(j=>j.title),['수학 숙제']);assert.equal(a.penOf('수학 숙제'),'#a9dce0');assert.equal(a.penOf('수학 숙제 2'),'#a9dce0');
+ data.studyDiary['pref:jobs'].events=[];assert.deepEqual(planner(data).planJobList(),[]);
 });

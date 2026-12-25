@@ -2133,7 +2133,7 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #study-diary .sd-cell.wait img.new{opacity:0}#study-diary .sd-cell.land{animation:dp-land .9s ease-out}#study-diary .sd-cell.land .sum{animation:dp-tick .8s ease-out}@keyframes dp-tick{30%{transform:scale(1.22)}}
 @keyframes dp-land{0%{background-color:#ffdf85}to{background-color:transparent}}
 /* ── 하루 계획: 루틴 먼저, 블록 끌어다 놓기 (v20261225-Q) ── */
-:is(#study-diary,#dp-plan){--pl-rt:#e0e0ec}html[data-theme=dark] :is(#study-diary,#dp-plan),html[data-tone=black] :is(#study-diary,#dp-plan){--pl-rt:color-mix(in srgb,#aeb4c8 34%,var(--dp-base))}/* 고정루틴은 어느 화면에서나 이 한 가지 색 */
+:is(#study-diary,#dp-plan){--pl-rt:#dccff5}html[data-theme=dark] :is(#study-diary,#dp-plan),html[data-tone=black] :is(#study-diary,#dp-plan){--pl-rt:color-mix(in srgb,#b7a0ea 40%,var(--dp-base))}/* 고정루틴은 어느 화면에서나 이 한 가지 색: 라벤더 (v20261226-D) */
 #dp-plan{box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden auto;overscroll-behavior:contain;background:var(--dp-base);color:var(--dp-ink);font:400 16px/1.5 var(--dp-text);word-break:keep-all;-webkit-text-stroke:.2px currentColor;-webkit-tap-highlight-color:transparent}
 #dp-plan *{box-sizing:border-box;min-width:0}
 #dp-plan .pl-page{display:flex;flex-direction:column;width:100%;max-width:440px;min-height:100%;margin:0 auto;padding:calc(8px + env(safe-area-inset-top,0px)) 18px 0}
@@ -2237,3 +2237,12 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #dp-plan .pl-span{min-height:48px;margin:0;padding:0;border:0;background:none;color:var(--dp-soft);font:400 15px/1.25 var(--dp-text);text-align:left;cursor:pointer}.pl-span u{text-underline-offset:4px}
 #dp-plan :is(.pl-len,.pl-span):focus-visible{outline:2px solid var(--dp-ink)}#dp-plan .pl-sheet>h3+.dp-len,#dp-plan .pl-sheet>.nm+.dp-len{margin-top:14px}
 @media(max-width:374px){#dp-plan .pl-tray .pl-bk{gap:3px;padding:0 9px;font-size:14px}#dp-plan .pl-len{min-width:48px;padding:0 9px 0 2px;font-size:12px}#study-diary .dp-list .dp-mins{padding:0;font-size:14px}#study-diary .dp-list .sd-add .when{padding:0 7px;font-size:14px!important}#study-diary .dp-list .sd-add{gap:5px}}
+/* 할 일 블록 직접 만들기, 이날 쉬는 루틴 (v20261226-D) */
+#dp-plan .pl-new{width:calc(100% - 6px);min-height:52px;margin:0;border:2px dashed color-mix(in srgb,var(--dp-ink) 45%,var(--dp-base));border-radius:9px;background:none;color:var(--dp-ink);font:400 18px/1.2 var(--dp-text);cursor:pointer}#dp-plan .pl-new b{font-weight:400;font-size:22px}
+.pl-eg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px;font-size:14px;color:var(--dp-soft)}#dp-plan .pl-jobs .pl-eg{justify-content:space-between;gap:0 6px;margin-right:6px}#dp-plan .pl-eg button{min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--dp-soft);font:400 14px var(--dp-text);text-decoration:underline;text-underline-offset:4px;white-space:nowrap;cursor:pointer}
+#dp-plan .pl-more:not(:has(.pl-b)){grid-template-columns:1fr}
+#dp-plan .pl-tray.many{grid:auto auto/auto-flow 43%;overflow-x:auto;overscroll-behavior-x:contain;margin-right:-18px;padding:0 18px 8px 0;touch-action:pan-x;scrollbar-width:none}.pl-tray.many::-webkit-scrollbar{display:none}#dp-plan .many .pl-bk,#dp-plan .many .pl-len{touch-action:pan-x}
+.pl-off{display:flex;align-items:center;gap:8px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none;font-size:14px;line-height:1.25;color:var(--dp-soft)}.pl-off span{flex:none;white-space:nowrap}#dp-plan .pl-off .pl-b{flex:none;min-height:44px;font-size:16px;white-space:nowrap}#dp-plan .pl-off .on{--c:var(--pl-rt)}
+.pl-pens{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:16px}#dp-plan .pl-pens button{height:44px;min-height:0;margin:0;padding:0;border:0;background:linear-gradient(var(--pen),var(--pen)) center/100% 30px no-repeat;clip-path:var(--dp-shape);cursor:pointer}#dp-plan .pl-pens [aria-pressed=true]{background-size:100% 100%;box-shadow:inset 0 -5px 0 var(--dp-ink)}
+#dp-plan .pl-no{min-height:20px;margin:2px 0 0;font-size:14px;color:var(--dp-soft)}
+#dp-plan .pl-job .pl-bk span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
