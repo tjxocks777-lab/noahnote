@@ -10,7 +10,7 @@ jobs:
     # 맥 자리가 없으면 15분 뒤 취소된다. 두 종류에 걸어 먼저 나는 자리에서 확인한다
     strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, xcode: '' }, { os: macos-15, xcode: /Applications/Xcode_26.3.app }] } }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - if: matrix.xcode
@@ -33,7 +33,7 @@ jobs:
           for d in "$APP" "$APP/PlugIns/NoahTimerWidget.appex"; do echo "$d"; grep -c ToggleTimer "$d/Metadata.appintents/extract.actionsdata"; done
       - name: Button log
         if: failure()
-        run: xcrun simctl spawn booted log show --last 6m --style compact --predicate 'eventMessage CONTAINS "ToggleTimer" OR (eventMessage CONTAINS "app.noahnote" AND (subsystem CONTAINS "appintents" OR subsystem CONTAINS "ActivityKit" OR subsystem CONTAINS "chrono"))' | grep -vE 'keepalive|tasksession|taskservice' | cut -c1-400 | tail -120
+        run: xcrun simctl spawn booted log show --last 15m --style compact --predicate 'eventMessage CONTAINS "ToggleTimer" OR (eventMessage CONTAINS "app.noahnote" AND (subsystem CONTAINS "appintents" OR subsystem CONTAINS "ActivityKit" OR subsystem CONTAINS "chrono"))' | grep -vE 'keepalive|tasksession|taskservice' | cut -c1-400 | tail -120
       - if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots"
       - if: always()
