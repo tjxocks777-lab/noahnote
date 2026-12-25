@@ -569,8 +569,10 @@ try:
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.locator('[data-na-tab=settings]').click()
+            page.locator('#nf-open').click()
             assert page.locator('#na-font').evaluate("(el)=>el.getBoundingClientRect().right<=el.parentElement.getBoundingClientRect().right+1")
-            assert page.locator('#na-paper').evaluate("(el)=>el.getBoundingClientRect().width>90")
+            assert page.locator('#nf-room [data-paper]').evaluate_all("(els)=>els.length===6&&els.every(e=>e.getBoundingClientRect().width>80&&e.scrollWidth<=e.clientWidth+1)")
+            page.locator('[data-nf-close]').click()
             assert page.locator('#na-font option[value=handwritten]').count()==0
             # Retired notebook font is safely normalized on reopening, without touching learning data.
             page.evaluate("let a=JSON.parse(localStorage.getItem('noah-atelier-v7-appearance'));a.TEST.interior='handwritten';localStorage.setItem('noah-atelier-v7-appearance',JSON.stringify(a))")
@@ -580,10 +582,11 @@ try:
             page.locator('[data-na-tab=settings]').click()
             assert page.locator('#na-font').input_value()=='editorial'
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
+            page.locator('#nf-open').click()
             # Each typography choice updates settings titles, form fields, tabs, and group labels together.
             for key,body,head in [('editorial','InteriorDM','AtelierCormorant'),('classic','AtelierLora','AtelierPlayfair'),('modern','InteriorDM','InteriorDM'),('focus','InteriorInter','InteriorInter'),('academic','InteriorMerriweather','InteriorMerriweather'),('quiet','InteriorInter','InteriorInter'),('softline','InteriorManrope','InteriorManrope'),('french','InteriorJost','AtelierCormorant'),('atelier','InteriorManrope','InteriorFraunces')]:
                 page.locator('#na-font').select_option(key)
-                for selector in ['#na-font','#na-paper','#settings-search','#na-edit-cover','#na-tabs button','#panel-settings .sb-tt','#beta-block .btn']:
+                for selector in ['#na-font','#nf-room [data-paper]','#settings-search','#na-edit-cover','#na-tabs button','#panel-settings .sb-tt','#beta-block .btn']:
                     assert body in page.locator(selector).first.evaluate('(el)=>getComputedStyle(el).fontFamily'), (key,selector)
                 for selector in ['#panel-settings .na-appearance h3','#panel-settings .set-group','#beta-block>h3']:
                     assert body in page.locator(selector).first.evaluate('(el)=>getComputedStyle(el).fontFamily'), (key,selector)
@@ -591,14 +594,41 @@ try:
                 assert body in page.locator('#ai-title').evaluate('(el)=>getComputedStyle(el).fontFamily')
                 assert body in page.locator('#ai-close').evaluate('(el)=>getComputedStyle(el).fontFamily')
                 assert page.locator('#panel-settings .na-appearance h3').evaluate('(el)=>getComputedStyle(el).fontFamily')==page.locator('#settings-search').evaluate('(el)=>getComputedStyle(el).fontFamily')
+            # 글씨체 한 벌: 보기 칸을 누르면 설정 · 요점 · 일지 글꼴이 함께 바뀌고 저장된다.
+            for key,family in [('pretend','Pretendard Variable'),('maru','Noah Maru'),('hahm','Hahmlet'),('mallang','Noah Round'),('mungu','Noah Seed'),('batang','Gowun Batang'),('pov','Fraunces'),('tajagi','Noah Type'),('dambaek','Work Sans')]:
+                page.locator(f'[data-nf={key}]').click()
+                assert page.locator('#na-font').input_value()==key
+                assert page.locator('.nf-pick [aria-pressed=true]').evaluate_all('(els)=>els.map(e=>e.dataset.nf)')==[key]
+                assert page.evaluate("JSON.parse(localStorage.getItem('noah-atelier-v7-appearance')).TEST.interior")==key
+                assert family in page.locator('#panel-settings .na-appearance h3').evaluate("(el)=>getComputedStyle(el).getPropertyValue('--na-head')"), key
+                assert family in page.locator('#note-list').evaluate("(el)=>getComputedStyle(el).getPropertyValue('--k-title')"), key
+                assert family in page.locator('.nf-scr[data-scr=card] .nf-t').first.evaluate("(el)=>getComputedStyle(el).fontFamily"), key
+                assert page.locator('.nf-pick').evaluate("(el)=>[...el.children].every(b=>[...b.children].every(c=>c.scrollWidth<=b.clientWidth))"), key
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            # 색 테마 · 표지 색 · 글씨 크기도 이 화면 한곳에서 바뀐다.
+            assert page.locator('#look-block #pf-theme, #look-block #pf-size').count()==0
+            page.locator('#nf-room #pf-theme [data-v=cream]').click()
+            assert page.evaluate("document.documentElement.dataset.theme")=='cream'
+            page.locator('#nf-room #pf-theme [data-v=default]').click()
+            page.locator('#nf-room #pf-size [data-v="1.12"]').click()
+            assert page.evaluate("document.documentElement.style.getPropertyValue('--fs')")=='1.12'
+            page.locator('#nf-room #pf-size [data-v="1"]').click()
+            cover=page.evaluate("JSON.parse(localStorage.getItem('noah-atelier-v7-appearance')).TEST.color")
+            page.locator('#nf-room [data-cover="#397d80"]').click()
+            assert page.locator('#app-shell').evaluate("(el)=>el.style.getPropertyValue('--na-cover')")=='#397d80'
+            page.evaluate("(c)=>document.querySelector('#nf-room [data-cover=\"'+c+'\"]')?.click()",cover)
+            assert page.evaluate('JSON.stringify(data.questions)')==snapshot
+            page.locator('[data-nf-close]').click()
             page.locator('#settings-search').fill('속지 글꼴')
             assert page.locator('.na-appearance').is_visible() and page.locator('#settings-empty').is_hidden()
             page.locator('#settings-search').fill('복습 주기')
             assert page.locator('.na-appearance').is_hidden()
             page.locator('#settings-search').fill('')
             assert page.locator('.na-appearance').is_visible()
+            page.locator('#nf-open').click()
             page.locator('#na-font').select_option('classic')
-            page.locator('#na-paper').select_option('ruled')
+            page.locator('#nf-room [data-paper=ruled]').click()
+            page.locator('[data-nf-close]').click()
             assert page.locator('#app-shell').get_attribute('data-na-interior')=='classic'
             assert page.locator('#app-shell').get_attribute('data-na-paper')=='ruled'
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
