@@ -1353,6 +1353,7 @@ function rainMake(){
 }
 /* 타이머가 바뀔 때마다 부른다. 전화나 다른 앱이 소리를 끊어도 타이머는 그대로 간다 */
 function rainSync(){
+ phoneTimer();
  if(!rain&&!rainOn())return;const run=!!window.Ark.timer.get()&&tmState()==='run';
  if((run||rainTry)&&rainOn()){const a=rainMake();a.muted=false;if(a.paused)a.play().catch(()=>{});}else rain?.pause();
  rainShow(true);
@@ -1367,6 +1368,20 @@ function rainSheet(){
  });
  const draw=()=>{for(const b of d.querySelectorAll('[data-sd^=snd-]'))b.setAttribute('aria-pressed',String(b.dataset.sd==='snd-'+(rainOn()||'off')));if(timing)timerDraw();};
  d.addEventListener('close',()=>{rainTry=false;rainSync();if(timing)timerDraw();});rainTry=!!rainOn();rainSync();draw();rainNote();
+}
+/* ── 아이폰 앱의 잠금화면 타이머 (v20261225-AG) ──
+   앱스토어용 앱(ios 폴더) 안에서 열렸을 때만 움직인다. 앱에 시각을 넘기면 숫자는 폰이 스스로 센다. */
+function phoneTimer(){
+ const post=window.webkit?.messageHandlers?.noahTimer;if(!post)return;const t=window.Ark.timer.get();
+ if(!t){post.postMessage({});return;}
+ const now=Date.now(),done=t.duration-window.Ark.timer.left();
+ post.postMessage({id:t.id,title:t.task?goalText(t.task.title):t.subject+' 공부',start:now-done,goal:(t.open||t.duration)/1000,open:!!t.open,...(t.running?{}:{pausedAt:now})});
+}
+/* 잠금화면에서 누른 멈춤과 이어하기를 누른 시각 그대로 옮긴다. 다 옮겼을 때만 true 를 돌려준다 */
+function timerPresses(list){
+ if(!dataReady||TM.busy)return false;const A=window.Ark.timer;
+ for(const x of array(list))if(A.get()?.id===x.timer){if(x.kind==='pause')A.pause(x.at);else if(x.kind==='resume')A.resume(x.at);}
+ setTimeout(()=>{rainSync();if(timing)timerDraw();void alarmSync();});return true;
 }
 function timerBegin(file=null){
  const t=window.Ark.timer.start(TM.goal,TM.task);if(!t)return;TM.rung=null;rainSync();timerDraw();void alarmSync();if(!file)hush('on');
@@ -1458,7 +1473,7 @@ renderJournal=function(){original();mount(document.getElementById('journal-area'
 window.addEventListener('beforeunload',e=>{if(unsavedBooks.size){e.preventDefault();e.returnValue='';}});
 setInterval(plannerTick,60000);
 setInterval(lateCheck,1200);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;lateFor=null;if(dataReady&&host?.isConnected)void alarmSync();if(timing)render();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;lateFor=null;if(dataReady)phoneTimer();if(dataReady&&host?.isConnected)void alarmSync();if(timing)render();});
 /* 잠금화면 배너로 들어오면 그 공책을 펴고 타이머를 연다 (v20261225-AF). 복습은 noah-pro.js 의 quick 이 맡는다.
    'late' 는 공책만 편다. 시간이 지난 계획을 묻는 창이 스스로 뜬다. 무언가 쓰던 중이면 화면을 바꾸지 않는다. */
 function bannerOpen(href,fresh=false){
@@ -1476,5 +1491,5 @@ navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='noah-
  const wait=setInterval(()=>{if(!dataReady)return;clearInterval(wait);try{bannerOpen(href,true);}catch(e){console.error(e);}},150);setTimeout(()=>clearInterval(wait),20000);}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&timing&&host?.getClientRects().length&&!document.querySelector('dialog[open]')&&!document.querySelector('#confirm-modal.show'))timerLeave();});
 document.fonts?.addEventListener?.('loadingdone',()=>{if(timing)timerFit();});window.addEventListener('resize',()=>{if(timing)timerFit();});
-window.NoahDiary={fonts:plannerFonts,timer:openTimer,timerChanged:()=>{rainSync();if(timing)render();},alarmOn:()=>!!alarmState().on,refresh:()=>{if(host?.isConnected&&!saving&&!host.contains(document.activeElement))render();},key,week,month,makePlan,effectiveEvents,render:()=>renderJournal()};
+window.NoahDiary={open:bannerOpen,timerPresses,fonts:plannerFonts,timer:openTimer,timerChanged:()=>{rainSync();if(timing)render();},alarmOn:()=>!!alarmState().on,refresh:()=>{if(host?.isConnected&&!saving&&!host.contains(document.activeElement))render();},key,week,month,makePlan,effectiveEvents,render:()=>renderJournal()};
 })();

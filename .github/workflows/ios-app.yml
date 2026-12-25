@@ -1,0 +1,41 @@
+# 아이폰 앱 확인 (v20261225-AG): 개발자 서명 없이(임시 서명) 시뮬레이터에서 빌드하고 잠금화면을 찍는다. 앱스토어에는 아무것도 올리지 않는다.
+name: iOS app check
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios-app.yml']
+permissions:
+  contents: read
+jobs:
+  simulator:
+    # 맥 자리가 없으면 15분 뒤 취소된다. 두 종류에 걸어 먼저 나는 자리에서 확인한다
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, xcode: '' }, { os: macos-15, xcode: /Applications/Xcode_26.3.app }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.xcode
+        run: sudo xcode-select -s '${{ matrix.xcode }}'
+      - run: brew install xcodegen
+      - run: xcodegen
+        working-directory: ios
+      - name: Build and photograph the lock screen
+        working-directory: ios
+        run: |
+          set -o pipefail
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID"
+          xcodebuild test -project NoahNote.xcodeproj -scheme NoahNote -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -testLanguage ko -testRegion KR CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO | tee "$RUNNER_TEMP/build.log" | grep -vE "^\s*(cd|export|builtin-)" | tail -150
+      - name: Button metadata
+        if: always()
+        run: |
+          grep -iE 'appintentsmetadataprocessor.*(warning|error|extracted|skipped)' "$RUNNER_TEMP/build.log" || true
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-iphonesimulator/NoahNote.app' | head -1)
+          for d in "$APP" "$APP/PlugIns/NoahTimerWidget.appex"; do echo "$d"; grep -c ToggleTimer "$d/Metadata.appintents/extract.actionsdata"; done
+      - name: Button log
+        if: failure()
+        run: xcrun simctl spawn booted log show --last 15m --style compact --predicate 'eventMessage CONTAINS "ToggleTimer" OR (eventMessage CONTAINS "app.noahnote" AND (subsystem CONTAINS "appintents" OR subsystem CONTAINS "ActivityKit" OR subsystem CONTAINS "chrono"))' | grep -vE 'keepalive|tasksession|taskservice' | cut -c1-400 | tail -120
+      - if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'lock-screen-${{ matrix.os }}', path: '${{ runner.temp }}/shots' }
