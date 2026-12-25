@@ -1158,7 +1158,7 @@ const tmState=()=>{const t=window.Ark.timer.get();return !t?'set':window.Ark.tim
 function timerView(){
  plannerFonts();legacy.hidden=true;legacy.style.display='none';
  const run=window.Ark.timer.get(),task=run?run.task:TM.task,title=task?goalText(task.title):currentSubject+' 공부';
- host.innerHTML='<article id="dp-timer" class="sd-paper timer" style="--pen:'+penOf(task?.title||currentSubject)+'">'+dpBtn('tm-back','','back','tm-back','aria-label="일지로 돌아가기"')+'<button type="button" class="dp-btn tm-rain" data-sd="tm-rain" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 14.500a4 4 0 0 1 .4-8 5.200 5.200 0 0 1 9.900 1.200 3.500 3.500 0 0 1-.3 6.800zM8.500 18l-1 2.500M12.500 18l-1 2.500M16.500 18l-1 2.500"/></svg>빗소리</button>'+dpSign('오늘의 목표',title)+tmFace(m=>m,'목표 시간')+'<div class="tm-hours" aria-hidden="true" hidden></div><div class="tm-read">'+dpBtn('tm-less','−5','later','tm-step','aria-label="5분 줄이기"')+'<figure hidden></figure><div><span></span><b></b></div>'+dpBtn('tm-more','+5','later','tm-step','aria-label="5분 늘리기"')+'</div><p class="tm-sub"></p><p class="tm-note" role="status"></p><button type="button" class="dp-quiet" data-sd="tm-drop">기록 없이 끝내기</button><button type="button" class="dp-quiet" data-sd="tm-hush" hidden></button><input type="file" accept="image/*" capture="environment" hidden></article>';
+ host.innerHTML='<article id="dp-timer" class="sd-paper timer" style="--pen:'+penOf(task?.title||currentSubject)+'">'+dpBtn('tm-back','','back','tm-back','aria-label="일지로 돌아가기"')+'<button type="button" class="dp-btn tm-rain" data-sd="tm-rain" aria-haspopup="dialog"></button>'+dpSign('오늘의 목표',title)+tmFace(m=>m,'목표 시간')+'<div class="tm-hours" aria-hidden="true" hidden></div><div class="tm-read">'+dpBtn('tm-less','−5','later','tm-step','aria-label="5분 줄이기"')+'<figure hidden></figure><div><span></span><b></b></div>'+dpBtn('tm-more','+5','later','tm-step','aria-label="5분 늘리기"')+'</div><p class="tm-sub"></p><p class="tm-note" role="status"></p><button type="button" class="dp-quiet" data-sd="tm-drop">기록 없이 끝내기</button><button type="button" class="dp-quiet" data-sd="tm-hush" hidden></button><input type="file" accept="image/*" capture="environment" hidden></article>';
  const M=host.querySelector('#dp-timer'),cam=M.querySelector('input[type=file]');timerBind(M,cam);timerFit();timerDraw(true);
  clearInterval(TM.tick);TM.tick=setInterval(()=>{if(!timing||!M.isConnected)clearInterval(TM.tick);else timerDraw();},250);
 }
@@ -1171,7 +1171,7 @@ function timerDraw(all=false){
  const span=set?TM.pos:open?Math.max(goal,done):goal,lap=set?Math.max(0,Math.ceil(TM.pos/60)-1):open?Math.floor(done/60):Math.min(Math.floor(done/60),Math.ceil(goal/60)-1),face=Math.max(0,Math.min(60,(open?goal:span)-lap*60)),real=done-lap*60;
  $('.tm-plan').setAttribute('d',tmWedge(face));$('.tm-real').setAttribute('d',tmWedge(real));$('.tm-edge').setAttribute('d',done>0?'M180 235L'+tmAt(real,60):'');$('.tm-hand').setAttribute('transform','rotate('+(open?real:face)*6+' 180 235)');
  M.dataset.deg=Math.min(360,real*6);
- $('.tm-rain').setAttribute('aria-pressed',String(s==='run'?!!rain&&!rain.paused:rainOn()));
+ const snd=$('.tm-rain'),sk=rainOn();if(snd.dataset.kind!==sk){snd.dataset.kind=sk;snd.innerHTML=planIcon(rainKinds[sk]?.[1]||rainOff,22)+rainName();snd.setAttribute('aria-label','공부 소리: '+(sk?rainName():'없음'));}snd.classList.toggle('on',!!sk&&(s!=='run'||!!rain&&!rain.paused));
  const n=Math.ceil(span/60),hours=$('.tm-hours');hours.hidden=span<=60;hours.innerHTML=span<=60?'':Array.from({length:n},(_,k)=>{const w=Math.min(60,span-k*60);return '<i style="width:'+(w/60*100/Math.max(4,n)).toFixed(2)+'%"><b style="width:'+(Math.max(0,Math.min(1,(done-k*60)/w))*100).toFixed(1)+'%"></b></i>';}).join('');
  const whole=Math.floor(done),big=$('.tm-read b'),value=set?spanText(goal):s==='done'?spanText(open?whole:goal):A.text(open?run.duration-A.left():A.left()).replace(/^0(\d)/,'$1');
  if(big.textContent!==value)big.textContent=value;big.classList.toggle('long',value.length>5);
@@ -1228,7 +1228,7 @@ function timerClick(a){
  if(a==='tm-back')timerLeave();
  else if(a==='tm-less'||a==='tm-more')host.querySelector('#dp-timer').step(a==='tm-more'?5:-5);
  else if(a==='tm-hush')hushSheet();
- else if(a==='tm-rain')rainToggle();
+ else if(a==='tm-rain')rainSheet();
  else if(a==='tm-drop')showConfirmModal('지금까지 잰 시간을 기록하지 않고 끝낼까요?',()=>{window.Ark.timer.discard();rainSync();void alarmSync();if(timing)render();hush('off');},null,'기록 없이 끝내기','계속 할게요');
 }
 /* 1분이 안 되면 적을 시간이 없다. 카메라를 켜기 전에 먼저 묻는다. */
@@ -1281,17 +1281,35 @@ function hushSheet(kind=/Android/i.test(navigator.userAgent)?'droid':'ios'){
  });
  document.getElementById('dp-sheet').scrollTop=0;
 }
-/* ── 빗소리와 잠금화면 타이머 (v20261225-AF) ──
+/* ── 공부 소리와 잠금화면 타이머 (v20261225-AF) ──
    웹앱은 잠금화면에 자기 그림을 띄울 수 없지만, 소리를 트는 동안에는 폰의 재생 화면에 제목과 그림, 진행 막대, 멈춤 버튼이 뜬다.
-   그래서 공부하는 동안 빗소리를 틀고 그 자리에 할 일과 시계를 넣는다. 듣던 음악이 멈추므로 켠 사람에게만 튼다.
+   그래서 공부하는 동안 고른 소리를 틀고 그 자리에 할 일과 시계를 넣는다. 듣던 음악이 멈추므로 켠 사람에게만 튼다.
    소리는 파일 없이 여기서 만든다. 화면이 꺼져도 도는 것은 소리뿐이라, 목표를 채웠는지는 소리의 timeupdate 로 본다. */
-const RAIN_KEY='noah-note-rain',rainOn=()=>{try{return localStorage.getItem(RAIN_KEY)==='1';}catch(_){return false;}};
-let rain=null,rainArt='',rainMark='',rainAt=0,rainSeen=0;
-/* 20초짜리 빗소리: 부드러운 바탕 소리에 물방울을 뿌리고, 끝을 처음과 겹쳐 이음매를 없앤다 */
-function rainWav(rate=22050,secs=20){
- const n=rate*secs,lap=rate*2,x=new Float32Array(n+lap);let a=0,b=0,c=0;
- for(let i=0;i<x.length;i++){const w=Math.random()*2-1;a+=(w-a)*.32;b+=(w-b)*.03;c+=(a-b-c)*.6;x[i]=c*.42+b*.5;}
- for(let k=0;k<secs*26;k++){const at=Math.floor(Math.random()*(x.length-1400)),f=900+Math.random()*2600,v=.02+Math.random()**3*.1;for(let i=0;i<1300;i++)x[at+i]+=Math.sin(i*f*6.2832/rate)*Math.exp(-i/170)*v;}
+const RAIN_KEY='noah-note-rain',rainKinds={
+ rain:['빗소리','<path d="M7 14.500a4 4 0 0 1 .4-8 5.200 5.200 0 0 1 9.900 1.200 3.500 3.500 0 0 1-.3 6.800zM8.500 18l-1 2.500M12.500 18l-1 2.500M16.500 18l-1 2.500"/>'],
+ library:['도서관 소리','<path d="M12 7c-2-1.700-5-2-8.500-1.500v12.500c3.500-.5 6.500-.2 8.500 1.500 2-1.700 5-2 8.500-1.500V5.500C17 5 14 5.300 12 7zM12 7v12.500"/>'],
+ white:['백색소음','<path d="M3.500 10v4M7 7v10M10.500 9.500v5M14 5v14M17.500 8.500v7M21 10.500v3"/>']},
+ rainOff='<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>';
+const rainOn=()=>{try{const k=localStorage.getItem(RAIN_KEY);return k==='1'?'rain':rainKinds[k]?k:'';}catch(_){return '';}},rainName=()=>rainKinds[rainOn()]?.[0]||'소리';
+let rain=null,rainKind='',rainUrls={},rainTry=false,rainArt='',rainMark='',rainAt=0,rainSeen=0;
+/* 소리 만들기. 끝을 처음과 겹쳐 이음매를 없앤다. 도서관은 책장 넘기는 소리가 금방 되풀이되지 않게 1분, 나머지는 20초 */
+function rainWav(kind='rain',rate=22050){
+ const secs=kind==='library'?60:20,n=rate*secs,lap=rate*2,x=new Float32Array(n+lap),R=Math.random;let a=0,b=0,c=0;
+ if(kind==='white')for(let i=0;i<x.length;i++){a+=(R()*2-1-a)*.62;x[i]=a*.24;}
+ else if(kind==='library'){
+  /* 바탕은 아주 낮은 환기 소리. 그 위에 책장, 연필, 먼 발소리를 띄엄띄엄 놓는다 */
+  for(let i=0;i<x.length;i++){const w=R()*2-1;a+=(w-a)*.02;b+=(a-b)*.05;c+=(w-c)*.25;x[i]=b*.7+a*.4+c*.03;}
+  /* 종이와 연필: 낮은 쪽을 깎은 잡음에 모양을 입힌다 */
+  const hiss=(at,len,v,cut,shape)=>{let l=0,h=0;const m=Math.floor(len*rate),o=Math.floor(at*rate);for(let i=0;i<m&&o+i<x.length;i++){const w=R()*2-1;l+=(w-l)*cut;h+=(l-h)*.18;x[o+i]+=(l-h)*v*shape(i/m);}};
+  const page=at=>{const v=.28+R()*.14;hiss(at,.34+R()*.15,v*.6,.5,u=>Math.sin(Math.PI*u)**2*(.65+.35*Math.sin(u*70+R()*.4)));hiss(at+.3,.22,v,.62,u=>Math.min(1,u*14)*Math.exp(-u*5));};
+  const pencil=at=>{for(let k=0,m=7+Math.floor(R()*9);k<m;k++){const len=.06+R()*.1;hiss(at,len,.075+R()*.05,.42,u=>Math.sin(Math.PI*u));at+=len+.03+(R()<.2?.25:R()*.07);}};
+  const steps=at=>{for(let k=0;k<5;k++){const o=Math.floor((at+k*.62)*rate),v=.07*Math.sin(Math.PI*(k+1)/6);for(let i=0;i<2600&&o+i<x.length;i++)x[o+i]+=Math.sin(i*2*Math.PI*(95-i*.008)/rate)*Math.min(1,i/60)*Math.exp(-i/420)*v;}};
+  let at=1.5;const order=[page,pencil,pencil,page,steps,pencil];for(let k=0;at<secs-4;k++){order[k%order.length](at);at+=3.2+R()*3.6;}
+ }else{
+  /* 부드러운 바탕 소리에 물방울을 뿌린다 */
+  for(let i=0;i<x.length;i++){const w=R()*2-1;a+=(w-a)*.32;b+=(w-b)*.03;c+=(a-b-c)*.6;x[i]=c*.42+b*.5;}
+  for(let k=0;k<secs*26;k++){const at=Math.floor(R()*(x.length-1400)),f=900+R()*2600,v=.02+R()**3*.1;for(let i=0;i<1300;i++)x[at+i]+=Math.sin(i*f*6.2832/rate)*Math.exp(-i/170)*v;}
+ }
  for(let i=0;i<lap;i++){const g=i/lap;x[i]=x[i]*Math.sqrt(g)+x[n+i]*Math.sqrt(1-g);}
  const buf=new ArrayBuffer(44+n*2),d=new DataView(buf),s=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i));};
  s(0,'RIFF');d.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,rate,true);d.setUint32(28,rate*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);s(36,'data');d.setUint32(40,n*2,true);
@@ -1316,16 +1334,18 @@ function rainShow(force=false){
  const s=tmState();if(!t||!rainOn()){S.metadata=null;S.playbackState='none';rainMark='';try{S.setPositionState?.();}catch(_){}return;}
  const total=t.open||t.duration,done=t.duration-window.Ark.timer.left(),hour=Math.floor(done/3600000)*60,real=done/60000-hour,face=Math.max(0,Math.min(60,total/60000-hour)),mark=[t.id,s,!!t.open,Math.floor(done/300000)].join();
  if(force||mark!==rainMark){rainMark=mark;
-  try{rainArt=rainClock(real,face);S.metadata=new MediaMetadata({title:s==='done'?'목표 '+spanText(Math.round(total/60000))+'을 채웠어요':t.task?goalText(t.task.title):t.subject+' 공부',artist:'NOAH NOTE · '+(s==='done'?'앱을 열어 끝내 주세요':s==='pause'?'쉬는 중':t.open?'이어서 하는 중':'빗소리'),artwork:[{src:rainArt,sizes:'512x512',type:'image/png'}]});}catch(_){}
+  try{rainArt=rainClock(real,face);S.metadata=new MediaMetadata({title:s==='done'?'목표 '+spanText(Math.round(total/60000))+'을 채웠어요':t.task?goalText(t.task.title):t.subject+' 공부',artist:'NOAH NOTE · '+(s==='done'?'앱을 열어 끝내 주세요':s==='pause'?'쉬는 중':t.open?'이어서 하는 중':rainName()),artwork:[{src:rainArt,sizes:'512x512',type:'image/png'}]});}catch(_){}
  }
  S.playbackState=s==='run'?'playing':'paused';
- // 진행 막대는 20초짜리 소리가 아니라 목표 시간이다. 소리가 되감기면 폰이 되돌리므로 그때마다 다시 알린다
+ // 진행 막대는 되풀이되는 소리가 아니라 목표 시간이다. 소리가 되감기면 폰이 되돌리므로 그때마다 다시 알린다
  try{S.setPositionState?.({duration:t.open?Infinity:total/1000,position:done/1000,playbackRate:1});}catch(_){try{S.setPositionState?.();}catch(_){}}
 }
 function rainMake(){
- if(rain)return rain;const a=rain=new Audio(URL.createObjectURL(rainWav()));a.loop=true;a.volume=.7;a.setAttribute('playsinline','');
+ const k=rainOn()||rainKind||'rain',url=()=>rainUrls[k]||(rainUrls[k]=URL.createObjectURL(rainWav(k)));
+ if(rain){if(k!==rainKind){rainKind=k;rainSeen=0;rain.src=url();}return rain;}
+ rainKind=k;const a=rain=new Audio(url());a.loop=true;a.volume=.7;a.setAttribute('playsinline','');
  a.addEventListener('timeupdate',()=>{
-  if(!window.Ark.timer.get()||tmState()!=='run'){rainSync();return;}
+  if(!window.Ark.timer.get()||tmState()!=='run'){if(!rainTry)rainSync();return;}
   const now=Date.now();if(a.currentTime<rainSeen||now-rainAt>10000){rainAt=now;rainShow();}rainSeen=a.currentTime;
  });
  a.addEventListener('playing',()=>rainShow());
@@ -1337,14 +1357,19 @@ function rainMake(){
 /* 타이머가 바뀔 때마다 부른다. 전화나 다른 앱이 소리를 끊어도 타이머는 그대로 간다 */
 function rainSync(){
  if(!rain&&!rainOn())return;const run=!!window.Ark.timer.get()&&tmState()==='run';
- if(run&&rainOn()){const a=rainMake();a.muted=false;if(a.paused)a.play().catch(()=>{});}else rain?.pause();
+ if((run||rainTry)&&rainOn()){const a=rainMake();a.muted=false;if(a.paused)a.play().catch(()=>{});}else rain?.pause();
  rainShow(true);
 }
 /* 사진을 찍고 돌아온 뒤에는 손가락이 막 누른 것이 아니라서 소리가 막힌다. 누른 순간 소리 없이 한 번 틀어 둔다 */
 function rainReady(){if(!rainOn())return;const a=rainMake();a.muted=true;a.play().then(()=>{if(a.muted){a.pause();a.muted=false;}}).catch(()=>{a.muted=false;});}
-function rainToggle(){
- const run=tmState()==='run',on=run?!rain||rain.paused:!rainOn();try{localStorage.setItem(RAIN_KEY,on?'1':'0');}catch(_){}
- if(on)rainMake();rainSync();timerDraw();showToast(on?(run?'빗소리를 틀었어요. 잠금화면에도 타이머가 보여요.':'타이머를 시작하면 빗소리도 같이 나와요.'):'빗소리를 껐어요.');
+/* 소리 고르기. 창이 열려 있는 동안에는 타이머를 켜기 전에도 고른 소리를 바로 들려준다 */
+function rainSheet(){
+ const pick=(k,name,art)=>'<button type="button" class="dp-btn" data-sd="snd-'+k+'" aria-pressed="false">'+planIcon(art,24)+'<span>'+name+'</span></button>';
+ const d=sheet('<section class="dp-sound"><h2>공부 소리</h2><p>누르면 바로 들려요. 잠금화면에도 타이머가 보여요.</p><div role="group" aria-label="소리">'+Object.entries(rainKinds).map(([k,[name,art]])=>pick(k,name,art)).join('')+pick('off','소리 없이',rainOff)+'</div><div class="dp-acts">'+dpBtn('close','다 골랐어요','check','main')+'</div></section>','공부 소리 고르기',a=>{
+  if(!a.startsWith('snd-'))return true;const k=a.slice(4);try{localStorage.setItem(RAIN_KEY,k==='off'?'0':k);}catch(_){}rainTry=k!=='off';rainSync();draw();return false;
+ });
+ const draw=()=>{for(const b of d.querySelectorAll('[data-sd^=snd-]'))b.setAttribute('aria-pressed',String(b.dataset.sd==='snd-'+(rainOn()||'off')));if(timing)timerDraw();};
+ d.addEventListener('close',()=>{rainTry=false;rainSync();if(timing)timerDraw();});rainTry=!!rainOn();rainSync();draw();
 }
 function timerBegin(file=null){
  const t=window.Ark.timer.start(TM.goal,TM.task);if(!t)return;TM.rung=null;rainSync();timerDraw();void alarmSync();if(!file)hush('on');
