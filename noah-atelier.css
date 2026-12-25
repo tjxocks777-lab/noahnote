@@ -1756,11 +1756,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    3. 펜글씨는 제목에만 쓰고, 읽을 글은 고운돋움으로 또렷하게 쓴다. */
 :is(#study-diary,#dp-sheet,#dp-plan,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-real:color-mix(in srgb,var(--pen,var(--dp-yellow)) var(--dp-strong),var(--dp-base));--dp-plan:color-mix(in srgb,var(--pen,var(--dp-yellow)) var(--dp-pale),var(--dp-base));--dp-gold:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base))}
 /* 공부한 시간: 계획과 같은 색을 진하게. 색을 풀어 쓰지 못하는 오래된 브라우저에서는 먹을 섞는다 */
-:is(#study-diary,#dp-sheet,#dp-plan,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,color-mix(in srgb,var(--pen,var(--dp-yellow)) 82%,#3b2f12) var(--dp-deepen),var(--dp-base))}
-@supports(color:oklch(from red l c h)){:is(#study-diary,#dp-sheet,#dp-plan,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,oklch(from var(--pen,var(--dp-yellow)) calc(l*.9) calc(c*1.4) h) var(--dp-deepen),var(--dp-base))}}
+:is(#study-diary,#dp-sheet,#dp-plan,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,color-mix(in srgb,var(--pen,var(--dp-yellow)) 95%,#6b5a3a) var(--dp-deepen),var(--dp-base))}
+@supports(color:oklch(from red l c h)){:is(#study-diary,#dp-sheet,#dp-plan,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,oklch(from var(--pen,var(--dp-yellow)) calc(l*.965) calc(c*1.14) h) var(--dp-deepen),var(--dp-base))}}
 :is(#study-diary,#dp-sheet,#dp-plan,.dp-fly){--c:var(--dp-dab);--dp-base:var(--page-bg,#fffefb);--dp-pale:42%;--dp-strong:100%;--dp-deepen:100%;--dp-line:#e6e2d9;--dp-dab:#f1ede3;--dp-ink:#23211e;--dp-soft:#625d54;--dp-text:'Gowun Dodum',var(--font-body,system-ui);--dp-title:'Nanum Pen Script','Gowun Dodum',var(--font-body,system-ui);--dp-yellow:#ffdf85;--dp-shape:polygon(3px 6%,42% 2%,100% 0,calc(100% - 4px) 96%,55% 98%,0 100%)}
-html[data-theme=dark] :is(#study-diary,#dp-sheet,#dp-plan,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:74%;--dp-line:#2d3a59;--dp-dab:#26324f;--dp-ink:#f4f1ea;--dp-soft:#b9c0d2}
-html[data-tone=black] :is(#study-diary,#dp-sheet,#dp-plan,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:74%;--dp-line:#2c2c2c;--dp-dab:#262626;--dp-ink:#f4f1ea;--dp-soft:#bdbab4}
+html[data-theme=dark] :is(#study-diary,#dp-sheet,#dp-plan,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:70%;--dp-line:#2d3a59;--dp-dab:#26324f;--dp-ink:#f4f1ea;--dp-soft:#b9c0d2}
+html[data-tone=black] :is(#study-diary,#dp-sheet,#dp-plan,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:70%;--dp-line:#2c2c2c;--dp-dab:#262626;--dp-ink:#f4f1ea;--dp-soft:#bdbab4}
 /* 일간 화면에서는 뒤의 줄과 겹종이를 걷어 한 장으로 보이게 한다 */
 html #app-shell .panel.active:has(#study-diary .dp-top){background-image:none!important}
 #study-diary .sd-paper.day.layout-A{--na-body:var(--dp-text);--na-head:var(--dp-title);--sd-muted:var(--dp-soft);--sd-ink:var(--dp-ink);padding:14px 6px 20px;border:0;border-radius:0;box-shadow:none;font-family:var(--dp-text);font-size:16px;line-height:1.55;color:var(--dp-ink);background:none}
@@ -2126,8 +2126,8 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #study-diary .dp-hour i.rt{clip-path:polygon(3px 5%,100% 0,calc(100% - 3px) 96%,0 100%)}
 #study-diary .dp-hour em.rt,.pl-h em.rt{display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1}
 #study-diary em.rt b,.pl-h em.rt b{font-weight:400;overflow:hidden;text-overflow:ellipsis}#study-diary em.rt small,.pl-h em.rt small{flex:none;font-size:13px;color:var(--dp-soft);font-variant-numeric:tabular-nums}
-#study-diary i.real{background:linear-gradient(90deg,#0000001c 0,#0000 5px calc(100% - 6px),#0000001c),linear-gradient(180deg,#ffffff4d 0 12%,#fff0 30% 74%,#00000012),var(--dp-deep);clip-path:polygon(4px 0,38% 4%,72% 0,100% 5%,calc(100% - 4px) 98%,60% 95%,26% 100%,0 95%)}
+#study-diary i.real{background:linear-gradient(90deg,#0000000d 0,#0000 5px calc(100% - 6px),#0000000d),linear-gradient(180deg,#ffffff40 0 12%,#fff0 30% 78%,#00000008),var(--dp-deep);clip-path:polygon(4px 0,38% 4%,72% 0,100% 5%,calc(100% - 4px) 98%,60% 95%,26% 100%,0 95%)}
 .dp-fly .tube{fill:var(--dp-real)}.dp-fly .lit{fill:#fff;opacity:.55}.dp-fly .cap{fill:var(--dp-base)}.dp-fly .band{fill:var(--dp-deep)}
 .dp-plus{position:relative;isolation:isolate;padding:0 12px;white-space:nowrap}.dp-plus:before{content:'';position:absolute;z-index:-1;inset:2px 0 0;background:var(--dp-real);clip-path:var(--dp-shape)}
-.dp-roll path{fill:var(--dp-deep);transition:fill .7s}.dp-roll{filter:drop-shadow(0 5px 7px #0000001f);transition:filter .7s}.dp-roll.land path{fill:var(--dp-real)}.dp-roll.land{filter:none}
-#study-diary i.real.seat{background:var(--dp-real)}
+.dp-roll path{fill:var(--dp-deep);transition:fill .7s}.dp-roll{filter:drop-shadow(0 5px 7px #0000001f);transition:filter .7s}.dp-roll.land path{fill:color-mix(in srgb,var(--dp-real) 72%,var(--dp-base))}.dp-roll.land{filter:none}
+#study-diary i.real.seat{background:color-mix(in srgb,var(--dp-real) 72%,var(--dp-base))}

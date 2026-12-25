@@ -1164,9 +1164,9 @@ async function land(r,M,endUrl){
    nib.style.opacity=0;const b2=box(G[0]);fx(nib,[{transform:tip(b2.x+30,b2.y-34)+' rotate(14deg)',opacity:0},{transform:tip(b2.x+4,b2.y+b2.height/2+6),opacity:1}],300);fx(blob,[{opacity:1},{opacity:0}],180).then(()=>gone(blob));await wait(330);try{navigator.vibrate?.(10);}catch(_){}
    const sum=G.reduce((n,g)=>n+box(g).width,0)||1,slow=Math.min(3000,1150+G.length*420);let past=0;
    for(const g of G){let b=box(g);if(!hurry&&!inView(b)){g.scrollIntoView({block:'center'});b=box(g);}const part=b.width/sum,ms=Math.max(260,slow*part),y=b.y+b.height/2+6,t=performance.now(),ease={easing:'cubic-bezier(.35,.1,.45,1)'};
-    fx(nib,[0,.25,.5,.75,1].map((k,i)=>({transform:tip(b.x+3+(b.width-5)*k,y+(i%2?-3:2))+' rotate('+(i%2?3:-2)+'deg)'})),ms,ease);const paint=g.animate([{clipPath:'inset(0 100% 0 0)',filter:'brightness(1.12)'},{clipPath:'inset(0 0 0 0)',filter:'brightness(1.12)'}],{duration:hurry?1:ms,fill:'both',...ease});
+    fx(nib,[0,.25,.5,.75,1].map((k,i)=>({transform:tip(b.x+3+(b.width-5)*k,y+(i%2?-3:2))+' rotate('+(i%2?3:-2)+'deg)'})),ms,ease);const paint=g.animate([{clipPath:'inset(0 100% 0 0)',filter:'brightness(1.03)'},{clipPath:'inset(0 0 0 0)',filter:'brightness(1.03)'}],{duration:hurry?1:ms,fill:'both',...ease});
     while(!hurry){const f=Math.min(1,(performance.now()-t)/ms);if(total)total.textContent=spanText(was+Math.round(r.minutes*(past+part*f)));if(f>=1)break;await new Promise(ok=>setTimeout(ok,16));}
-    past+=part;g.style.clipPath='';paint.cancel();if(!hurry)g.animate([{filter:'brightness(1.12)'},{filter:'none'}],{duration:500});}
+    past+=part;g.style.clipPath='';paint.cancel();if(!hurry)g.animate([{filter:'brightness(1.03)'},{filter:'none'}],{duration:500});}
    for(const e of seats)e.remove();
    /* 방금 칠한 시간을 한 번 크게 말해 주고 합계로 올려 보낸다 */
    if(!hurry){const b=box(G.at(-1)),w=150,x=Math.max(10,Math.min(vw-w-10,b.x+b.width/2-w/2)),y=Math.max(70,b.y-58),say=fly('<span></span>',{x,y,width:w,height:50},'font:400 42px/50px var(--dp-title);text-align:center');say.firstChild.textContent='+'+spanText(r.minutes);say.firstChild.className='dp-plus';
