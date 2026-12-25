@@ -45,7 +45,7 @@ final class T: XCTestCase {
   func testAll() {
     continueAfterFailure = true
     let e = ProcessInfo.processInfo.environment
-    for n in ["hash", "cookie", "both"] { if let u = e["URL_" + n] { add(u, n) } }
+    for n in (e["ONLY"] ?? "both").components(separatedBy: ",") { if let u = e["URL_" + n] { add(u, n) } }
     launchAll()
   }
 }

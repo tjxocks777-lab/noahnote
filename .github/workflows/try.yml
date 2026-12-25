@@ -3,9 +3,10 @@ on: { push: { branches: [try/ios-invite] } }
 permissions: { contents: read }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, xcode: '' }, { os: macos-15, xcode: '' }] } }
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, only: hash }, { os: macos-26, only: cookie }, { os: macos-26, only: both }] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env: { TEST_RUNNER_ONLY: '${{ matrix.only }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,4 +45,4 @@ jobs:
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots" && cd $RUNNER_TEMP/shots && for f in *.png; do sips -Z 700 $f >/dev/null; done; cat manifest.json | grep -E "suggested|exported"
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'shots-${{ matrix.os }}', path: '${{ runner.temp }}/shots' }
+        with: { name: 'shots-${{ matrix.only }}', path: '${{ runner.temp }}/shots' }
