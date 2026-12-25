@@ -679,7 +679,9 @@ try:
             if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
             assert page.evaluate("Object.hasOwn(allSubjects,'NEW')")
             page.wait_for_function("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.NEW.arkFocus?.['closed-app']?.minutes===7",timeout=20000)
-            assert page.evaluate("[allSubjects.NEW.arkFocus['closed-app'].app,JSON.parse(localStorage.getItem('noah-ark-study-v1')).done.length].join()")=='memo,0'
+            # The waiting list is cleared only after the save has come back, a moment after the record shows up in storage.
+            page.wait_for_function("JSON.parse(localStorage.getItem('noah-ark-study-v1')).done.length===0",timeout=10000)
+            assert page.evaluate("allSubjects.NEW.arkFocus['closed-app'].app")=='memo'
             assert page.locator('#nn-tools-picker').is_visible()
             assert page.locator('#subject-list .na-book').count()==1
             page.close()

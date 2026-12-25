@@ -2300,9 +2300,9 @@ html[data-na-active-interior] .ark-app,html[data-na-active-interior] .ark-dashbo
 /* Summary sheets: folder index, then individual loose-leaf study notes. */
 #panel-memo #note-list:has(.sn-folders){background:none;border-radius:0;overflow:visible}
 /* 요점 파일 (v20261225-X): 단원마다 화면을 꽉 채운 색 파일 하나. 색은 파일에만 쓰고 종이와 글씨는 단순하게 둔다. */
-.kp{--f0:#ffd25e;--k-on:#191919;--k-sheet:#fff;--k-base:#fff;--k-ink:#191919;--k-soft:#6b6761;--k-line:#e8e5df;--k-dab:#f1efea;--k-r:#ffd3ca;--k-text:'Gothic A1',var(--font-body,system-ui);--k-title:'Gothic A1',var(--font-body,system-ui);--k-en:'Newsreader','Gothic A1',Georgia,serif;color:var(--k-ink);font-family:var(--k-text);letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
-.kp,.kp-file{--f:var(--f0);--k-tint:color-mix(in srgb,var(--f) 42%,var(--k-sheet));--k-y:var(--k-tint);--k-g:var(--k-tint);--k-b:var(--k-tint)}
-html[data-theme=dark] :is(.kp,.kp-file){--f:color-mix(in srgb,var(--f0) 84%,#000);--k-tint:color-mix(in srgb,var(--f) 38%,var(--k-sheet))}
+.kp{--f0:#faedc9;--k-on:#2b2725;--k-deep:#777488;--k-sheet:#fff;--k-base:#fff;--k-ink:#191919;--k-soft:#6b6761;--k-line:#e8e5df;--k-dab:#f1efea;--k-r:#ffd3ca;--k-text:'Gothic A1',var(--font-body,system-ui);--k-title:'Gothic A1',var(--font-body,system-ui);--k-en:'Newsreader','Gothic A1',Georgia,serif;color:var(--k-ink);font-family:var(--k-text);letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
+.kp,.kp-file{--f:var(--f0);--k-tint:color-mix(in srgb,var(--f) 88%,var(--k-sheet));--k-y:var(--k-tint);--k-g:var(--k-tint);--k-b:var(--k-tint)}
+html[data-theme=dark] :is(.kp,.kp-file){--f:color-mix(in srgb,var(--f0) 74%,#000);--k-tint:color-mix(in srgb,var(--f) 38%,var(--k-sheet))}
 html[data-theme=dark] .kp{--k-sheet:#1f2638;--k-base:#1f2638;--k-ink:#f4f1ea;--k-soft:#b9c0d2;--k-line:#36415e;--k-dab:#2d3750;--k-r:#7a4640}
 html[data-tone=black] .kp{--k-sheet:#1b1b1b;--k-base:#1b1b1b;--k-soft:#bdbab4;--k-line:#353535;--k-dab:#2b2b2b}
 .kp-card{display:flex;flex-direction:column;gap:22px;white-space:normal}
@@ -2321,7 +2321,7 @@ html[data-tone=black] .kp{--k-sheet:#1b1b1b;--k-base:#1b1b1b;--k-soft:#bdbab4;--
 .kp-steps b{flex:none;width:58px;align-self:flex-start;box-sizing:border-box;padding:4px 3px;text-align:center;font-weight:700;font-size:15px;line-height:1.4;background:var(--c);border-radius:15px;position:relative}
 .kp-steps div{min-width:0;padding-top:2px;display:flex;flex-direction:column;gap:2px}
 .kp-btn,.kp-cover{min-height:54px;border:0;border-radius:27px;background:var(--k-dab);color:var(--k-ink);font:700 17px var(--k-text);letter-spacing:-.03em;cursor:pointer;padding:0 18px}
-.kp-btn.main{background:var(--k-ink);color:var(--k-sheet)}.kp-btn:disabled{opacity:.55;cursor:default}
+.kp-btn.main{background:var(--k-deep);color:#fff}.kp-btn:disabled{opacity:.55;cursor:default}
 .kp :is(button,summary,input,textarea,select):focus-visible{outline:2px solid currentColor;outline-offset:-4px}
 .kp-two{display:flex;gap:10px}.kp-two .kp-btn{flex:1 1 0;min-width:0}
 /* 요점 탭 · 파일이 판 가장자리까지 닿는다 */
@@ -2346,12 +2346,12 @@ html #app-shell .panel.active:is(#panel-memo[data-view=note]:has(.kp-note,.kp-ru
 #note-list .kp-file[data-tab="1"] .kp-tab{left:calc(50% - 100px)}#note-list .kp-file[data-tab="2"] .kp-tab{left:auto;right:-34px}
 #app-shell #note-list .sn-folder-label{margin:0;font:800 clamp(25px,7.6vw,31px)/1.2 var(--k-title)!important;letter-spacing:-.065em;min-width:0;overflow-wrap:anywhere}
 #note-list .memo-group-count{flex:none;font:700 17px var(--k-text);color:inherit}
-#panel-memo #note-list .kp-file.kp-again{--f:var(--k-ink);--k-on:var(--k-sheet)}
+#panel-memo #note-list .kp-file.kp-again{--f:var(--k-deep);--k-on:#fff}
 #note-list .memo-group-rows{padding:0;background:var(--f)}#note-list .kp-file .memo-group-rows{display:none}#note-list .kp-file.expanded .memo-group-rows{display:flex;flex-direction:column}
-#note-list:not(.sn-focused) .kp-dock .kp-btn{background:#191919;color:#fff}#note-list .kp-dock{position:sticky;bottom:env(safe-area-inset-bottom);z-index:3;margin:-90px 20px 0;padding-bottom:18px;display:flex;pointer-events:none}
-#note-list.sn-focused .kp-dock .kp-btn{background:var(--k-ink);color:var(--k-sheet)}#note-list .kp-dock .kp-btn{pointer-events:auto;flex:1;min-height:58px;border-radius:29px;font-size:18px;box-shadow:0 5px 16px #0000002e}#note-list.sn-filtering .kp-dock{display:none}#note-list .kp-dock[hidden]{display:none}
+#note-list .kp-dock{position:sticky;bottom:env(safe-area-inset-bottom);z-index:3;margin:-90px 20px 0;padding-bottom:18px;display:flex;pointer-events:none}
+#note-list .kp-dock .kp-btn{background:var(--k-deep);color:#fff;pointer-events:auto;flex:1;min-height:58px;border-radius:29px;font-size:18px;box-shadow:0 5px 16px #0000002e}#note-list.sn-filtering .kp-dock{display:none}#note-list .kp-dock[hidden]{display:none}
 /* 연 파일: 판 전체가 그 파일의 색이 되고 흰 종이가 겹쳐 놓인다 */
-#panel-memo #note-list.sn-focused{background:var(--f)}#panel-memo #note-list.sn-again{--f:var(--k-ink);--k-on:var(--k-sheet)}#note-list.sn-focused :is(.v-tools,.sn-tool-row .mn-tool){color:var(--k-on)!important}
+#panel-memo #note-list.sn-focused{background:var(--f)}#panel-memo #note-list.sn-again{--f:var(--k-deep);--k-on:#fff}#note-list.sn-focused :is(.v-tools,.sn-tool-row .mn-tool){color:var(--k-on)!important}
 #panel-memo #note-list.sn-focused .sn-tool-row .mn-tool:is([aria-pressed=true],[aria-expanded=true]){background:#ffffff80!important}#note-list.sn-focused .sn-tool-row #v-all svg:last-child{background:var(--f)}
 #note-list.sn-focused .kp-files{padding:0}#panel-memo #note-list.sn-focused .kp-file:not(.sn-current){display:none}#panel-memo #note-list.sn-focused .kp-file{flex:1;display:flex;flex-direction:column;background:none;padding:0}
 #panel-memo #note-list.sn-focused .sn-folder{display:block;margin:0;padding:14px 24px 26px}#note-list.sn-focused .kp-tab{display:none}
@@ -2420,7 +2420,6 @@ html #app-shell .panel.active:is(#panel-memo[data-view=note]:has(.kp-note,.kp-ru
 .kp-foot{margin-top:auto;padding-top:26px}.kp-foot p{margin:0 0 10px;min-height:22px;text-align:center;font-size:15px;color:var(--k-soft)}
 #kp-recall,#kp-recall::backdrop{background:var(--f)}#kp-recall .kp-page{padding-bottom:0;color:var(--k-on)}#kp-recall :is(.kp-bar,.kp-x,.kp-lead,.kp-end p){color:var(--k-on)}#kp-recall .kp-lead{margin-bottom:22px}
 .kp-sheet{flex:1;display:flex;flex-direction:column;margin:0 -24px;padding:28px 24px calc(24px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--k-sheet);color:var(--k-ink)}@media(min-width:620px){#kp-recall .kp-page{padding-bottom:24px}.kp-sheet{border-radius:26px}}
-#kp-recall .kp-end .kp-btn{background:#191919;color:#fff}
 @media(prefers-reduced-motion:reduce){#note-list.sn-focused .memo-group-rows{animation:none}}
 .kp-end{justify-content:center;text-align:center}.kp-end p{margin:8px 0 30px;font-size:17px;color:var(--k-soft)}
 /* Category index: bookmark is the first, pinned index, with tools outside the sheet. */
@@ -3401,7 +3400,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT198-CRAYON-COVERS</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261225-INT199-SOFT-FILES</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -6956,8 +6955,8 @@ function kpQueue(notes,today,max=10){
 function kpFonts(){if(document.getElementById('kp-fonts'))return;const l=document.createElement('link');l.id='kp-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700;800&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap';document.head.append(l);}
 
 /* 암기에 담긴 문법을 단원 한 장으로 보여 준다 (v20261225-L). 항목을 요점 글로 바꿔 저장하지 않아서 복습 기록과 고치기가 그대로 이어진다. */
-/* 단원마다 파일 색 하나 (v20261225-X). 목록에 보이는 순서대로 돌려 쓴다. */
-const KP_FILES=['#ff9d7a','#ffd25e','#b9dc7d','#86c9ee','#b9a7f2','#ff9fc0'];
+/* 단원마다 연한 파일 색 하나 (v20261225-AB). 목록에 보이는 순서대로 돌려 쓴다. */
+const KP_FILES=['#f8dccf','#faedc9','#dfead1','#d3e4ee','#e0d9ee','#f6dae3'];
 function kpParts(units=ruleUnits()){
   const cats=[...new Set(data.notes.map(n=>n.part||'기타'))].sort(naturalCompare);
   for(const u of units)if(!cats.includes(u.part))cats.push(u.part);
