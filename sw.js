@@ -1,11 +1,11 @@
 /* NOAH NOTE 서비스워커 — 앱 껍데기를 저장해 두어 오프라인에서도 열리게 함 */
-const BUILD = '20261226-INT232-WEEK-REVIEW';
+const BUILD = '20261226-INT233-ALL-SUBJECTS';
 // Every release must use its own cache: never stage new files into the active release.
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png','icon-maskable-512.png','noah-tools.css','ark.css','ark-core.js','ark.js','ark-harbor.css','ark-harbor-core.js','ark-harbor.js','noah-pro-core.js','noah-exam-safe.js','noah-pdf-quick.js','noah-ocr-review.js','noah-variant-core.js','noah-planner-core.js','noah-tutor-evidence.js','noah-review-priority.js','noah-pro.js','noah-pro.css','noah-white.css','noah-studio.css','noah-studio-core.js','noah-studio.js','noah-studio-backup.js','noah-pdf-session.js','noah-learning-records.js','noah-xlsx.js','noah-viewport.css','noah-viewport.js','ark-chart.webp','ark-ocean.webp','noah-atelier.css','noah-atelier.js','noah-cover.css','noah-cover.js','noah-cover-art.js','noah-kind.css','noah-kind.js','pdf-engine-5.6.205.mjs','pdf-resources-5.6.205-0.mjs','pdf-resources-5.6.205-1.mjs','pdf-resources-5.6.205-2.mjs','pdf-resources-5.6.205-3.mjs','pdf-resources-5.6.205-4.mjs','pdf-resources-5.6.205.mjs','pdf-worker-5.6.205.mjs','openjpeg_nowasm_fallback.js','CGATS001Compat-v2-micro.icc'];
 // RELEASE_HASHES_BEGIN
 const RELEASE_HASHES = Object.freeze({
-  "./": "fae0f04ef282bae05faa7b6a92092000f609cdef5e0ce6ec511940e48f7c48f3",
-  "index.html": "fae0f04ef282bae05faa7b6a92092000f609cdef5e0ce6ec511940e48f7c48f3",
+  "./": "cb3e0347edb41da1f9c9b35318d180372fc5d4dbcbcfb7ba35083f8ca80df452",
+  "index.html": "cb3e0347edb41da1f9c9b35318d180372fc5d4dbcbcfb7ba35083f8ca80df452",
   "manifest.webmanifest": "decfa788b657374509322742b026a1518c096a9e726b26fd73ac1142d8ce156e",
   "icon-192.png": "8b4040592b3c3ac3bde0d2f9bfeb8f2259da207d55a67e57d1900d2da958a54e",
   "icon-512.png": "a75bd8e9c04866cb78c481d5a9166c6b4740e1db74ecea52348d673b01cd25ca",
@@ -58,7 +58,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "4e39070860e956eb"
+const RELEASE_ID = "e073c640b2fc988f"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.
