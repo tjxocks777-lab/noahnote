@@ -1,11 +1,11 @@
 /* NOAH NOTE 서비스워커 — 앱 껍데기를 저장해 두어 오프라인에서도 열리게 함 */
-const BUILD = '20261226-INT224-HOME-ICON';
+const BUILD = '20261226-INT228-OWN-BLOCKS';
 // Every release must use its own cache: never stage new files into the active release.
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png','icon-maskable-512.png','noah-tools.css','ark.css','ark-core.js','ark.js','ark-harbor.css','ark-harbor-core.js','ark-harbor.js','noah-pro-core.js','noah-exam-safe.js','noah-pdf-quick.js','noah-ocr-review.js','noah-variant-core.js','noah-planner-core.js','noah-tutor-evidence.js','noah-review-priority.js','noah-pro.js','noah-pro.css','noah-white.css','noah-studio.css','noah-studio-core.js','noah-studio.js','noah-studio-backup.js','noah-pdf-session.js','noah-learning-records.js','noah-xlsx.js','noah-viewport.css','noah-viewport.js','ark-chart.webp','ark-ocean.webp','noah-atelier.css','noah-atelier.js','noah-cover.css','noah-cover.js','noah-cover-art.js','noah-kind.css','noah-kind.js','pdf-engine-5.6.205.mjs','pdf-resources-5.6.205-0.mjs','pdf-resources-5.6.205-1.mjs','pdf-resources-5.6.205-2.mjs','pdf-resources-5.6.205-3.mjs','pdf-resources-5.6.205-4.mjs','pdf-resources-5.6.205.mjs','pdf-worker-5.6.205.mjs','openjpeg_nowasm_fallback.js','CGATS001Compat-v2-micro.icc'];
 // RELEASE_HASHES_BEGIN
 const RELEASE_HASHES = Object.freeze({
-  "./": "c85a1a3620c20f2d7020be79bc4955812552e77773f858d0517a05a525d9dc0d",
-  "index.html": "c85a1a3620c20f2d7020be79bc4955812552e77773f858d0517a05a525d9dc0d",
+  "./": "6e358e8eddbc4d69d1ba53e04003858729fb1e4396b585825f6ae038541c0c75",
+  "index.html": "6e358e8eddbc4d69d1ba53e04003858729fb1e4396b585825f6ae038541c0c75",
   "manifest.webmanifest": "decfa788b657374509322742b026a1518c096a9e726b26fd73ac1142d8ce156e",
   "icon-192.png": "8b4040592b3c3ac3bde0d2f9bfeb8f2259da207d55a67e57d1900d2da958a54e",
   "icon-512.png": "a75bd8e9c04866cb78c481d5a9166c6b4740e1db74ecea52348d673b01cd25ca",
@@ -40,8 +40,8 @@ const RELEASE_HASHES = Object.freeze({
   "noah-viewport.js": "5aa05ef8c292b3a38eedd6538e63778aadcd470568aa9f2b82fef5953c13647f",
   "ark-chart.webp": "9bfd5a498a6add2e12f59d1d8efaac2c153d45e9e2067b410bfaa6af6e64960f",
   "ark-ocean.webp": "f320c2fbd374dfb9c13c3dc3dcc643e78b68987670728c498d6724fbc2aca486",
-  "noah-atelier.css": "6c91ad43863f8639c5f35147b000ab4973c1739e1386d51573b957bb28c4a794",
-  "noah-atelier.js": "605109464ad54212747dd19615f163e1ce563a0538f9a315945a68d31f93f9f1",
+  "noah-atelier.css": "ab5e88317b05ce3747850c9104768846615613592c09b30cf2d8bff0eebf8e3c",
+  "noah-atelier.js": "8fe45569604a4976104345fb6d7b5714e53d543d56c0a8a500ef79df176d86ff",
   "noah-cover.css": "0011d1311c1a17b35576c5242a29b9433e53a3830f41012abd6c4492163d88d1",
   "noah-cover.js": "054fe42fc12281f83b78fbac24d046ea7731519f656ff06d025accfc532d74e4",
   "noah-cover-art.js": "265112923b96f66d32dee9ce2a45e517bf016cedb74aa17f305d15719109a54c",
@@ -58,7 +58,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "59a8b6509710c3c7"
+const RELEASE_ID = "9462a488a3e2b2a9"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.
