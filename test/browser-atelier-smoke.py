@@ -187,6 +187,25 @@ try:
                     assert page.evaluate('JSON.stringify(data.questions)')==snapshot
                     assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
+                    # 주간 · 형광펜 한 줄 (v20261225-U): 적는 칸은 접혀 있고, 요일을 누르면 그날이 펼쳐지고, 목표는 바로 저장된다
+                    diary.locator('.sd-icon-tools [data-sd=layout]').click()
+                    diary.locator('[data-sd=layout-select][data-id=A]').click()
+                    assert diary.locator('.dw-day').count()==7
+                    assert diary.locator('.dw-s').count()==14
+                    assert diary.locator('.dw-goal form').count()==0
+                    assert diary.locator('.dw-g small').first.inner_text()=='7일 중 0일'
+                    diary.locator('.dw-row').nth(2).click()
+                    assert diary.locator('.dw-in:visible').count()==1 and diary.locator('.dw-row').nth(2).get_attribute('aria-expanded')=='true'
+                    diary.locator('[data-sd=week-write]').click()
+                    diary.locator('.dw-goal form[data-form=task] input').fill('주간 목표 확인')
+                    diary.locator('.dw-goal form[data-form=task] button').click()
+                    page.wait_for_function("Object.entries(data.studyDiary).some(([k,v])=>k.startsWith('week:')&&v.tasks?.some(t=>t.title==='주간 목표 확인'))",timeout=90000)
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    diary.locator('[data-sd=week-write]').click()
+                    diary.locator('.dw-g input').last.check()
+                    page.wait_for_function("Object.entries(data.studyDiary).some(([k,v])=>k.startsWith('week:')&&v.tasks?.some(t=>t.title==='주간 목표 확인'&&t.done))",timeout=90000)
+                    page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     # Create a repeating locked routine and a reusable manual tape.
                     diary.locator('[data-sd=mode][data-id=day]').click()
                     diary.locator('[data-sd=today]').click()

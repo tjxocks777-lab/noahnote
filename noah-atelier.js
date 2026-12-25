@@ -112,12 +112,13 @@ function monthView(v,l){
 }
 function habitView(v,start,count){const done=Array.from({length:count},(_,i)=>shift(start,i)).filter(d=>stats(d).done>0||stats(d).minutes>0).length;return '<div class="sd-habit-grid">'+Array.from({length:count},(_,i)=>{const d=shift(start,i),s=stats(d);return '<span class="'+(s.done||s.minutes?'marked':'')+'" title="'+d+'">'+(count>7?i+1:dayNames[i])+'</span>'}).join('')+'</div><small>학습 기록이 있는 날 '+done+'/'+count+'일</small>'}
 function weekView(v,l){
+ if(l==='A')return weekPaper(v);
  const first=week(selected),ds=Array.from({length:7},(_,i)=>shift(first,i));
  const rows=ds.map((d,i)=>{const r=record('day',d),ts=array(r.tasks),events=[...effectiveEvents(d,r),...linkedEvents(d)];return '<div class="sd-week-row">'+btn('date',dayNames[i]+' '+date(d).getDate(),'sd-week-day','data-date="'+d+'"')+'<div>'+ (ts.length?ts.slice(0,5).map(t=>'<div class="sd-week-task">'+(t.done?'✓':'□')+' '+E(t.title)+'</div>').join(''):'<small>계획 추가</small>')+(l==='C'&&r.memo?'<p>'+E(r.memo)+'</p>':'')+events.slice(0,2).map(x=>'<small>'+E(x.time||'')+' '+E(x.title)+'</small>').join('')+'</div></div>'}).join('');
  const blocks='<div class="sd-week-times"><div></div>'+ds.map((d,i)=>btn('date',dayNames[i]+' '+date(d).getDate(),'sd-time-day','data-date="'+d+'"')).join('')+Array.from({length:15},(_,i)=>{const h=String(i+8).padStart(2,'0');return '<span class="sd-hour">'+h+':00</span>'+ds.map(d=>'<button type="button" class="sd-time-cell" data-sd="date" data-date="'+d+'" aria-label="'+d+' '+h+'시">'+effectiveEvents(d).filter(t=>eventInHour(t,h)).map(t=>'<small>'+E(t.title)+'</small>').join('')+'</button>').join('')}).join('')+'</div>';
  const goal=cards('이번 주 목표',tasks(v,'목표')+periodEvents(v),v);
  const memo=cards('주간 회고',textarea('기록',v.memo,'data-field="memo"')+habitView(v,first,7),v);
- return l==='A'?goal+'<div class="sd-week-list">'+rows+'</div>'+memo:l==='B'?goal+blocks+memo:'<div class="sd-week-list diary">'+rows+'</div><div class="sd-pair">'+goal+memo+'</div>';
+ return l==='B'?goal+blocks+memo:'<div class="sd-week-list diary">'+rows+'</div><div class="sd-pair">'+goal+memo+'</div>';
 }
 const routineKinds={life:['생활','#dce4ec','gingham','▣'],study:['공부','#e8d29a','stripe','✎'],rest:['휴식','#d7e4d2','dots','☕'],special:['특별 일정','#e4d9ed','solid','✦']};
 let routineEdit=null,routineSelected=null;
@@ -444,7 +445,69 @@ function dayView(v,l){
  if(l==='B')return linked+tasks(v)+ '<div class="sd-pair">'+cards('학습 집중 영역',goals+study,v)+time+'</div>'+mood+memo;
  return linked+'<div class="sd-pair">'+cards('오늘의 우선순위',goals,v)+memo+'</div><div class="sd-pair">'+time+'<div>'+tasks(v,'오늘의 학습 성과')+study+mood+'</div></div>';
 }
+/* ── 주간 · 형광펜 한 줄 (v20261225-U) ──
+   맨 위에 이번 주 목표, 그 아래로 하루가 형광펜 한 줄. 연한 색은 계획, 그 위를 덮은 색은 공부한 시간이고 길이가 곧 시간이다.
+   요일을 누르면 그날 할 일이 펼쳐진다. 적는 칸은 '+ 적기'를 눌러야 나온다. 새로 저장하는 것은 없고 있던 기록만 읽는다. */
+const weekly=()=>mode==='week'&&layout()==='A';
+const weekName=d=>{const t=date(shift(week(d),3));return (t.getMonth()+1)+'월 '+['첫째','둘째','셋째','넷째','다섯째'][Math.ceil(t.getDate()/7)-1]+' 주';};
+let weekWrite=null,weekOpen=null,weekDrawn='';
+/* 하루치 형광펜: 할 일과 공부 루틴에 타이머·앱 공부 기록을 붙인다. 짝이 없는 기록은 따로 한 자루가 된다 */
+function weekItems(d,map){
+ const v=record('day',d),list=plannerTasks(v,d).map(t=>{const said=/(\d+)\s*분/.exec(t.title);return {id:t.id,title:t.title,done:!!t.done,pen:t.pen,start:t.start,end:t.end,plan:Number.isFinite(t.start)?t.end-t.start:said?Math.min(1440,Number(said[1])):0,real:0};});
+ for(const e of effectiveEvents(d,v))if(e.routineId&&e.kind==='study'&&!list.some(x=>x.title===e.title)){const a=timeMins(e.time);list.push({title:e.title,pen:penOf(e.title,map),start:a,end:a+rDuration(e),plan:rDuration(e),real:0});}
+ const runs=studyRuns(d);
+ for(const [id,r] of Object.entries(data.arkFocus||{})){
+  const min=Number(r?.minutes)||0;if(r?.day!==d||min<=0)continue;const mine=runs.filter(x=>x.id===id),title=text(r.title,180),meet=x=>mine.reduce((n,y)=>n+Math.max(0,Math.min(x.end,y.b)-Math.max(x.start,y.a)),0);
+  const to=(title&&!r.app&&list.find(x=>x.title===title))||((!title||r.app)&&list.filter(x=>Number.isFinite(x.start)&&meet(x)>0).sort((a,b)=>meet(b)-meet(a))[0])||list.find(x=>x.extra&&x.title===(title||'공부'));
+  if(to)to.real+=min;else list.push({extra:true,title:title||'공부',pen:title?penOf(title,map):pens[3],start:mine[0]?.a??NaN,end:NaN,plan:0,real:min});
+ }
+ const at=x=>Number.isFinite(x.start)?x.start:1e4;return list.map(x=>({...x,real:Math.round(x.real)})).sort((a,b)=>at(a)-at(b));
+}
+/* 형광펜 위에 적을 이름. 자리가 좁으면 앞말만, 그것도 안 들어가면 비운다. room 은 글자 수 */
+function weekLabel(title,room){const n=planBase(String(title).split(' · ').pop().replace(/\s*\d+\s*분$/,'').trim());return n.length<=room?n:(n=>n.length<=room?n:'')(n.split(' ')[0]);}
+/* 목표가 얼마나 됐는지는 이번 주 할 일에서 센다. 셀 것이 없는 목표는 눌러서 끝낸 표시만 한다 */
+function weekGoal(t,ds){
+ const title=String(t.title??''),made=/^(.*) · ([^·]+) \(\d+일, \d+분\)$/.exec(title),focus=made&&Object.keys(focusNames).find(k=>focusNames[k]===made[2]);
+ const days=ds.map(d=>array(record('day',d).tasks).filter(x=>{const n=String(x.title??'');return focus?planTopics[focus].some(p=>n.startsWith(made[1]+' · '+p+' ')):n===title||planBase(n)===title;})).filter(x=>x.length);
+ return {name:goalText(focus?made[1]+' · '+made[2]:title),all:days.length,ok:days.filter(x=>x.every(y=>y.done)).length};
+}
+function weekHead(){
+ const now=week(selected)===week(todayStr());
+ return '<div class="dp-top dw-top"><div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+'<label class="dp-date'+(weekName(selected).length>8?' long':'')+'"><strong>'+weekName(selected)+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>'+btn('next','›','','aria-label="다음 기간"')+'</div>'+diaryNav()+'</div>'+(now?'':'<p class="dp-back dw-back">'+btn('today','이번 주로 돌아가기')+'</p>');
+}
+function weekPaper(v){
+ const first=week(selected),ds=Array.from({length:7},(_,i)=>shift(first,i)),today=todayStr(),map=subjectPens(),writing=weekWrite===first,goals=array(v.tasks);
+ const open=weekOpen?.week===first?weekOpen.day:ds.includes(today)?today:'',fresh=weekDrawn!==book+first;weekDrawn=book+first;
+ const days=ds.map(d=>{const items=weekItems(d,map),plain=[...linkedEvents(d),...effectiveEvents(d).filter(e=>!e.routineId&&!items.some(x=>x.title===e.title))];return {d,items,plain,sum:stats(d).minutes};});
+ const total=Math.round(days.reduce((n,x)=>n+x.sum,0)),aim=ds.reduce((n,d)=>n+Math.max(0,Number(record('day',d).minutes)||0),0);
+ const used=days.some(x=>x.items.length),ended=ds[6]<today,thisWeek=ds.includes(today);
+ /* 가장 긴 날이 줄 끝에 닿게 맞추고, 짧은 주에도 세 시간을 한 줄로 잡아 조금 한 날이 길어 보이지 않게 한다.
+    여섯 시간이 넘는 날은 그 줄만 좁혀 담아서 다른 날의 이름이 사라지지 않게 한다 */
+ const wide=x=>Math.max(x.plan,x.real,18),long=x=>x.items.reduce((n,y)=>n+wide(y),0),scale=Math.min(360,Math.max(190,...days.map(long)));
+ const goal='<section class="dw-goal"><div class="dp-head"><h3>'+(thisWeek?'이번 주':'이 주의')+' 목표</h3><button type="button" class="dp-btn" data-sd="week-write" aria-expanded="'+writing+'">'+(writing?'다 적었어요':'<b aria-hidden="true">+</b> 적기')+'</button></div>'+
+  goals.map(t=>{const g=weekGoal(t,ds),part=t.done?100:g.all?Math.round(g.ok/g.all*100):0;return '<div class="dw-g" style="--pen:'+penOf(String(t.title??''),map)+';--part:'+part+'%"><label><input type="checkbox" data-task="'+E(t.id)+'"'+(t.done?' checked':'')+'><span>'+E(g.name)+'</span></label>'+(writing?btn('task-remove','×','sd-remove','aria-label="'+E(g.name)+' 삭제" data-id="'+E(t.id)+'"'):t.done||g.all?'<small>'+(t.done?'다 했어요':g.all+'일 중 '+g.ok+'일')+'</small>':'')+'</div>';}).join('')+
+  (goals.length||writing?'':'<p class="dw-none">꼭 해낼 일을 적어 보세요.</p>')+
+  (writing?'<form class="sd-add" data-form="task"><input aria-label="목표 추가" name="title" maxlength="180" placeholder="목표" required enterkeyhint="done"><button type="submit" aria-label="목표 추가">+</button></form><p class="dw-sub">날짜가 있는 일정</p>'+eventRows(v)+'<form class="sd-add sd-add-event" data-form="event"><input name="when" type="date" aria-label="날짜" value="'+(ds.includes(today)?today:first)+'" min="'+first+'" max="'+ds[6]+'" required><input name="title" aria-label="일정 내용" placeholder="일정" maxlength="120" required enterkeyhint="done"><button type="submit" aria-label="일정 추가">+</button></form>':'')+'</section>';
+ const line=(x,i)=>x.items.map((y,j)=>{const w=wide(y),full=Math.max(scale,long(x)),label=weekLabel(y.title,Math.floor((w/full*236-12)/13.5));return '<span class="dw-s" style="--pen:'+y.pen+';width:'+(w/full*100).toFixed(2)+'%">'+(y.real?'<i style="width:'+(y.real/w*100).toFixed(1)+'%;animation-delay:'+(i*90+j*130)+'ms"></i>':'')+(label?'<b>'+E(label)+'</b>':'')+'</span>';}).join('');
+ const row=(x,i)=>{
+  const {d,items,plain,sum}=x,on=d===open,past=d<today,now=d===today,n=new Date().getHours()*60+new Date().getMinutes();
+  /* 오늘은 지금 할 것 하나에만 시작 단추를 단다 */
+  const left=now?items.filter(y=>y.id&&!y.done):[],go=left.find(y=>y.start<=n&&n<y.end)||left.find(y=>y.start>n)||left[0];
+  const say='<span class="dw-d">'+dayNames[i]+'<small'+(plain.length?' class="has"':'')+'>'+date(d).getDate()+'</small></span>';
+  const told=(date(d).getMonth()+1)+'월 '+date(d).getDate()+'일 '+dayNames[i]+'요일, '+(sum?'공부 '+spanText(Math.round(sum)):'공부 기록 없음')+(items.length?', 할 일 '+items.map(y=>goalText(y.title)).join(', '):'')+(plain.length?', 일정 '+plain.map(y=>y.title).join(', '):'');
+  return '<div class="dw-day'+(now?' now':'')+'"><button type="button" class="dw-row" data-sd="week-day" data-date="'+d+'" aria-expanded="'+on+'" aria-controls="dw-'+d+'" aria-label="'+E(told)+'">'+say+'<span class="dw-l">'+(items.length?line(x,i):plain.length?'<em>'+E(plain[0].title)+'</em>':past&&used?'<strong>쉬었어요</strong>':'')+'</span><span class="dw-t">'+(sum?Math.floor(Math.round(sum)/60)+':'+String(Math.round(sum)%60).padStart(2,'0'):'')+'</span></button>'+
+   '<div class="dw-in" id="dw-'+d+'"'+(on?'':' hidden')+'>'+plain.map(y=>'<div class="dw-i"><span>'+E(y.title)+'</span><time>'+E(y.time||'일정')+'</time></div>').join('')+
+   items.map(y=>'<div class="dw-i"><span'+(y.done?' class="done" style="--pen:'+y.pen+'"':'')+'>'+E(goalText(y.title))+'</span>'+(y===go?dpBtn('planner-timer',y.real?'이어서 하기':'시작하기','play','main','data-id="'+E(y.id)+'"'):'<time>'+(y.real?spanText(y.real):y.done?'다 했어요':Number.isFinite(y.start)?clock(y.start)+(past?'':' 예정'):y.plan?spanText(y.plan):'')+'</time>')+'</div>').join('')+
+   '<div class="dw-more">'+btn('date',(now?'오늘':'이날')+' 일지 열기','dp-btn','data-date="'+d+'"')+'</div></div></div>';
+ };
+ const memo=String(v.memo||'');
+ return goal+'<section class="dw-week'+(fresh?' fresh':'')+'"><div class="dw-sum"><strong>'+(total?spanText(total):ended?'기록이 없어요':'아직 0분')+'</strong>'+(aim?'<span>목표 '+spanText(aim)+'</span>':'')+'</div>'+days.map(row).join('')+'</section>'+
+  '<label class="dp-line"><span>주간 회고 <small>안 써도 돼요</small></span><textarea data-field="memo" maxlength="2000" rows="'+Math.min(8,Math.max(1,memo.split('\n').length,Math.ceil(memo.length/26)))+'">'+E(memo)+'</textarea></label>'+
+  '<div class="sd-icon-tools dw-tools" role="group" aria-label="일지 도구">'+dpBtn('wizard','계획 짜기','plan','','aria-expanded="'+!!wizard+'"')+dpBtn('layout','속지 바꾸기','pen','','aria-expanded="'+layoutPicker+'"')+'</div>';
+}
 const focusNames={review:'복습',vocab:'단어 암기',questions:'문제 풀이',notes:'개념 정리',mixed:'균형 학습'};
+/* 질문으로 짠 계획이 하루에 넣는 할 일 이름. 주간 목표가 며칠이나 됐는지 셀 때도 이 이름으로 찾는다 */
+const planTopics={review:['밀린 복습','오답 다시 풀기'],vocab:['단어 암기','뜻 가리고 확인'],questions:['문제 풀이','오답 원인 정리'],notes:['핵심 개념 정리','개념 예제 확인'],mixed:['단어 · 개념 복습','문제 풀이 · 오답 정리']};
 const rhythmNames={light:'여유롭게',balanced:'균형 있게',focus:'집중해서'};
 const timeMins=s=>/^\d{2}:\d{2}$/.test(s||'')?Number(s.slice(0,2))*60+Number(s.slice(3)):NaN;
 const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
@@ -481,14 +544,13 @@ function makePlan(w){
  const a=w.answers,topic=a.topic==='all'?book:(a.topic||book),focus=focusNames[a.focus]?a.focus:'mixed',mins=[30,60,90,120,180,240].includes(+a.mins)?+a.mins:60;
  const scope=w.scope,startDay=w.day,first=scope==='month'?month(startDay):scope==='week'?week(startDay):startDay;
  const end=scope==='month'?dstr(new Date(date(first).getFullYear(),date(first).getMonth()+1,0,12)):scope==='week'?shift(first,6):first;
- const names={review:['밀린 복습','오답 다시 풀기'],vocab:['단어 암기','뜻 가리고 확인'],questions:['문제 풀이','오답 원인 정리'],notes:['핵심 개념 정리','개념 예제 확인'],mixed:['단어 · 개념 복습','문제 풀이 · 오답 정리']};
  const ratio=a.pace==='light'?.55:a.pace==='focus'?.75:.65,main=Math.max(5,Math.round(mins*ratio/5)*5),rest=mins-main;
  const exam=a.exam&&typeof a.exam==='object'?a.exam:null,days=[];
  const begin=scope==='day'?first:(first<todayStr()?todayStr():first);
  const cutoff=scope!=='day'&&exam&&exam.day<=end?shift(exam.day,-1):end;
  for(let d=begin,i=0;d<=cutoff&&i<32;d=shift(d,1),i++){
   const wd=date(d).getDay(),rule=a.days||'daily';if(scope!=='day'&&((rule==='weekdays'&&(wd===0||wd===6))||(rule==='weekends'&&wd!==0&&wd!==6)||(rule==='alternate'&&i%2)))continue;
-  const existing=record('day',d),titles=names[focus].map((n,j)=>topic+' · '+n+' '+(j?rest:main)+'분'),dur=[main,rest];
+  const existing=record('day',d),titles=planTopics[focus].map((n,j)=>topic+' · '+n+' '+(j?rest:main)+'분'),dur=[main,rest];
   // Respect manual and generated events. An event without duration reserves one hour.
   const busy=effectiveEvents(d,existing).map(x=>{const start=timeMins(x.time);return [start,start+Math.max(5,Number(x.duration)||60)]}).filter(x=>Number.isFinite(x[0]));
   let cursor=timeMins(a.start),adjusted=false;const tasks=[];
@@ -613,19 +675,20 @@ function diaryTools(){
 function diaryCustomizer(v,l){return !layoutPicker?'':'<section class="sd-customizer" aria-label="속지 선택 및 꾸미기"><div class="sd-wiz-head"><b>속지 선택 · 꾸미기</b>'+btn('layout','닫기')+'</div><h3>속지 선택</h3><div class="sd-layouts">'+['A','B','C'].map((x,i)=>btn('layout-select',modes[mode][i+1],'sd-layout-card '+x,'data-id="'+x+'" aria-pressed="'+(l===x)+'"')).join('')+'</div>'+decorateHtml(v)+'</section>';}
 /* 제목은 펜글씨(나눔손글씨 펜), 본문은 고운돋움. 일간 플래너를 처음 열 때만 받는다. 못 받으면 원래 글씨로 보인다. */
 function plannerFonts(){if(document.getElementById('dp-fonts'))return;const l=document.createElement('link');l.id='dp-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap';document.head.append(l);}
+const diaryNav=()=>'<div class="sd-nav" role="group" aria-label="일지 속지">'+['day','week','month'].map(k=>btn('mode',modes[k][0][0],mode===k?'active':'','data-id="'+k+'" aria-label="'+modes[k][0]+'" aria-pressed="'+(mode===k)+'"')).join('')+'</div>';
 function render(){
  if(!host||!host.isConnected||landing)return;
  if(timing){timerView();return;}
- if(planner())plannerFonts();
+ if(planner()||weekly())plannerFonts();
  legacy.hidden=true;legacy.style.display='none';
- const plan=planner();let header=(plan?'<div class="dp-top">'+diaryTools():'')+'<div class="sd-nav" role="group" aria-label="일지 속지">'+['day','week','month'].map(k=>btn('mode',modes[k][0][0],mode===k?'active':'','data-id="'+k+'" aria-label="'+modes[k][0]+'" aria-pressed="'+(mode===k)+'"')).join('')+'</div>'+(plan?'</div>':'');
+ const plan=planner(),wk=weekly();let header=wk?weekHead():(plan?'<div class="dp-top">'+diaryTools():'')+diaryNav()+(plan?'</div>':'');
  const v=page().value,l=layout(),title=mode==='month'?date(selected).getFullYear()+'년 '+(date(selected).getMonth()+1)+'월':mode==='week'?week(selected).slice(5).replace('-','.')+' – '+shift(week(selected),6).slice(5).replace('-','.'):(date(selected).getMonth()+1)+'월 '+date(selected).getDate()+'일 '+dayNames[(date(selected).getDay()+6)%7];
  host.innerHTML=header+
- '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'"><div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>')+diaryCustomizer(v,l)+wizardHtml()+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>';
+ '<article class="sd-paper '+mode+' layout-'+l+'" style="--diary-accent:'+ (colors[v.color]||colors.sage)+'">'+(wk?'':'<div class="sd-pagehead">'+btn('prev','‹','','aria-label="이전 기간"')+(plan?'<label class="dp-date"><strong>'+title+'</strong><input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'"></label>':'<strong>'+title+'</strong>')+btn('next','›','','aria-label="다음 기간"')+'</div>'+(plan?(selected===todayStr()?'':'<p class="dp-back">'+btn('today','오늘로 돌아가기')+'</p>'):'<div class="sd-date-tools">'+btn('today','오늘')+'<input type="date" aria-label="날짜 이동" data-date-select value="'+selected+'">'+diaryTools()+'</div>'))+diaryCustomizer(v,l)+wizardHtml()+decorations(v,'top')+(mode==='month'?monthView(v,l):mode==='week'?weekView(v,l):dayView(v,l))+(mode==='day'&&l!=='A'?oldJournal():'')+decorations(v,'bottom')+'</article><div class="sd-savebar"><span id="sd-status" role="status"></span>'+btn('save','저장하기','sd-primary')+'</div>';
  if(mode==='day'){hydrateNV(host);host.querySelectorAll('.sd-old-journal .nv[data-jd]').forEach(el=>el.addEventListener('click',()=>zvOpen('jr:'+selected)));}if(mode==='month')void cardFonts();hydrateCards(host);updateStatus();if(saving)host.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
 }
 const planner=()=>mode==='day'&&layout()==='A';
-function setMode(next){mode=next;routineEdit=routineSelected=null;layoutPicker=decorate=false;wizard=null;render();}
+function setMode(next){if(next!==mode)weekDrawn='';weekWrite=null;mode=next;routineEdit=routineSelected=null;layoutPicker=decorate=false;wizard=null;render();}
 async function save(){
  if(saving||!dirty)return;const ow=owner,b=book,workingDrafts=drafts;const fresh=()=>data===ow&&currentSubject===b&&dataReady&&!loadFailed&&!storageBlocked&&!syncApplying&&!Rescue.lock();
  if(!fresh()){status='저장 상태를 확인해 주세요.';updateStatus();return;}
@@ -651,6 +714,9 @@ function click(e){const pick=e.target.closest('.dp-date input,.dp-time input');i
   if(a==='card'){cardSheet(id);return;}
  if(a.startsWith('tm-')){timerClick(a);return;}
  if(a==='alarm'){void alarmToggle();return;}
+ /* 요일을 펴고 접을 때는 다시 그리지 않는다. 쓰던 회고와 누른 자리가 그대로 남는다 */
+ if(a==='week-day'){const d=b.dataset.date,on=b.getAttribute('aria-expanded')!=='true';weekOpen={week:week(selected),day:on?d:''};host.querySelectorAll('.dw-row').forEach(x=>{const y=on&&x===b;x.setAttribute('aria-expanded',String(y));x.nextElementSibling.hidden=!y;});return;}
+ if(a==='week-write'){weekWrite=weekWrite===week(selected)?null:week(selected);render();host.querySelector(weekWrite?'.dw-goal form[data-form=task] input':'[data-sd=week-write]')?.focus();return;}
  if(a==='planner-write'){plannerWrite=selected;render();host.querySelector('.dp-list input[name=title]')?.focus();return;}
  if(a==='planner-done'){change(v=>v.tasks=array(v.tasks).map(x=>x.id===id?{...x,done:true}:x));render();void save();return;}
  if(a==='layout'){layoutPicker=!layoutPicker;decorate=layoutPicker;if(layoutPicker)wizard=null;}
@@ -670,19 +736,21 @@ function click(e){const pick=e.target.closest('.dp-date input,.dp-time input');i
  else if(a==='sticker'){if(array(page().value.stickers).length>=16){status='한 페이지에 스티커는 최대 16개예요.';updateStatus();return;}change(v=>{v.stickers=[...array(v.stickers),{id:uid(),kind:id,slot:'top',color:v.color||'sage'}]});}
  else if(a==='sticker-remove'){change(v=>v.stickers=array(v.stickers).filter(x=>x.id!==id));}
  else if(a==='sticker-move'){change(v=>v.stickers=array(v.stickers).map(x=>x.id===id?{...x,slot:x.slot==='top'?'bottom':'top'}:x));}
- else if(a==='task-remove'){change(v=>v.tasks=array(v.tasks).filter(x=>x.id!==id));if(planner()){render();void save();return;}}
- else if(a==='event-remove'){change(v=>v.events=array(v.events).filter(x=>x.id!==id));}
+ else if(a==='task-remove'){change(v=>v.tasks=array(v.tasks).filter(x=>x.id!==id));if(planner()||weekly()){render();void save();return;}}
+ else if(a==='event-remove'){change(v=>v.events=array(v.events).filter(x=>x.id!==id));if(weekly()){render();void save();return;}}
  else if(a==='mood'){change(v=>v.mood=Number(id));}
  render();
+ /* 주간에서는 도구가 맨 아래에 있어서, 위에 펼쳐진 칸이 보이게 올려 준다 */
+ if(weekly()&&(a==='layout'||a==='wizard'))host.querySelector('.sd-customizer,.sd-wizard')?.scrollIntoView({block:'center'});
 }
 function input(e){if(saving)return;const el=e.target;if(el.dataset.field){const k=el.dataset.field;change(v=>v[k]=k==='minutes'?Math.min(1440,Math.max(0,Number(el.value)||0)):el.value);}}
-function changed(e){if(saving)return;const el=e.target;if(el.dataset.dateSelect!==undefined){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value)){selected=el.value;render();}}else if(el.dataset.taskTime){if(el.value&&!Number.isFinite(timeMins(el.value)))return;setTaskTime(el.dataset.taskTime,el.value);const s=el.parentElement.querySelector('span');s.textContent=el.value||'시각';s.parentElement.classList.toggle('none',!el.value);timeLater(2500);}else if(el.dataset.alarmLead!==undefined){alarmNote='';alarmStore({...alarmState(),lead:Number(el.value)||0});render();void alarmSync();}else if(el.dataset.custom){change(v=>v[el.dataset.custom]=el.value);render();}else if(el.dataset.task){change(v=>v.tasks=array(v.tasks).map(x=>x.id===el.dataset.task?{...x,done:el.checked}:x));justDone=el.checked?{id:el.dataset.task,at:Date.now()}:null;render();if(planner())void save();}}
+function changed(e){if(saving)return;const el=e.target;if(el.dataset.dateSelect!==undefined){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value)){selected=el.value;render();}}else if(el.dataset.taskTime){if(el.value&&!Number.isFinite(timeMins(el.value)))return;setTaskTime(el.dataset.taskTime,el.value);const s=el.parentElement.querySelector('span');s.textContent=el.value||'시각';s.parentElement.classList.toggle('none',!el.value);timeLater(2500);}else if(el.dataset.alarmLead!==undefined){alarmNote='';alarmStore({...alarmState(),lead:Number(el.value)||0});render();void alarmSync();}else if(el.dataset.custom){change(v=>v[el.dataset.custom]=el.value);render();}else if(el.dataset.task){change(v=>v.tasks=array(v.tasks).map(x=>x.id===el.dataset.task?{...x,done:el.checked}:x));justDone=el.checked?{id:el.dataset.task,at:Date.now()}:null;render();if(planner()||weekly())void save();}}
 function submit(e){const f=e.target;if(!f.dataset.form)return;e.preventDefault();if(saving)return;const fd=new FormData(f);if(f.dataset.form.startsWith('routine')){routineSubmit(f,fd);return;}if(f.dataset.form==='wizard-topic'){const topic=text(fd.get('topic'),80).trim();if(topic&&wizard){wizard.answers.topic=topic;wizard.step++;render();}return;}if(f.dataset.form==='wizard-exam'){const title=text(fd.get('title'),80).trim(),day=text(fd.get('day'),10);if(title&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=todayStr()&&wizard){wizard.answers.exam={title,day};wizard.step++;render();}return;}const title=text(fd.get('title'),180).trim();if(!title)return;
  if(f.dataset.form==='task')change(v=>v.tasks=[...array(v.tasks),{id:uid(),title,done:false}]);
- else {const when=text(fd.get('when'),20);if(!when)return;change(v=>v.events=[...array(v.events),{id:uid(),title,...(mode==='day'?{time:when}:{day:when})}]);}render();if(planner())void save();
+ else {const when=text(fd.get('when'),20);if(!when)return;change(v=>v.events=[...array(v.events),{id:uid(),title,...(mode==='day'?{time:when}:{day:when})}]);}render();if(weekly())void save().then(()=>{if(weekly()&&weekWrite)host.querySelector('.dw-goal form[data-form='+f.dataset.form+'] input[name=title]')?.focus();});else if(planner())void save();
 }
 /* 지금 펴 놓은 공책의 초안을 잡는다. 일지 탭을 열지 않아도 계획을 읽고 고칠 수 있게 따로 둔다. */
-function own(){if(owner===data&&book===currentSubject)return;timing=timing&&book===currentSubject;owner=data;book=currentSubject;selected=todayStr();routineEdit=routineSelected=null;mode='day';plannerWrite=null;layoutPicker=decorate=false;wizard=null;drafts=bookDrafts.get(owner)||new Map();bookDrafts.set(owner,drafts);dirty=[...drafts.values()].some(x=>x.dirty);status=dirty?'저장 대기 중':'';}
+function own(){if(owner===data&&book===currentSubject)return;timing=timing&&book===currentSubject;owner=data;book=currentSubject;selected=todayStr();routineEdit=routineSelected=null;mode='day';plannerWrite=weekWrite=weekOpen=null;layoutPicker=decorate=false;wizard=null;drafts=bookDrafts.get(owner)||new Map();bookDrafts.set(owner,drafts);dirty=[...drafts.values()].some(x=>x.dirty);status=dirty?'저장 대기 중':'';}
 function mount(box){
  if(!box||!currentSubject)return;
  own();
