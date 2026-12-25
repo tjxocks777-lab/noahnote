@@ -24,7 +24,7 @@ struct StudyTimerWidget: Widget {
                 DynamicIslandExpandedRegion(.leading) { Clock(s: c.state, done: finished(c), line: .white).frame(width: 58, height: 62) }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(c.state.title).font(.custom("NanumPen", size: 24)).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(c.state.title).font(.custom("NanumPen-Regular", size: 24)).lineLimit(1).minimumScaleFactor(0.6)
                         Left(s: c.state, done: finished(c)).font(.system(size: 24, weight: .bold))
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -50,7 +50,7 @@ struct LockTimer: View {
             Clock(s: s, done: done, line: ink).frame(width: 122, height: 132)
             VStack(alignment: .leading, spacing: 0) {
                 Text(done ? "목표를 채웠어요" : "오늘의 목표").font(.system(size: 13)).foregroundStyle(soft)
-                Text(s.title).font(.custom("NanumPen", size: 29)).lineLimit(1).minimumScaleFactor(0.55)
+                Text(s.title).font(.custom("NanumPen-Regular", size: 29)).lineLimit(1).minimumScaleFactor(0.55)
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Left(s: s, done: done).font(.system(size: 28, weight: .bold))
                     if !done { Text(s.pausedAt != nil ? "쉬는 중" : s.open ? "공부 중" : "남음").font(.system(size: 14)).foregroundStyle(soft).fixedSize() }
