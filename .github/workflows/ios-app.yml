@@ -1,4 +1,4 @@
-# 아이폰 앱 확인 (v20261225-AG): 서명 없이 시뮬레이터에서 빌드하고 잠금화면을 찍는다. 앱스토어에는 아무것도 올리지 않는다.
+# 아이폰 앱 확인 (v20261225-AG): 개발자 서명 없이(임시 서명) 시뮬레이터에서 빌드하고 잠금화면을 찍는다. 앱스토어에는 아무것도 올리지 않는다.
 name: iOS app check
 on:
   pull_request:
@@ -20,7 +20,10 @@ jobs:
           set -o pipefail
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID"
-          xcodebuild test -project NoahNote.xcodeproj -scheme NoahNote -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -testLanguage ko -testRegion KR CODE_SIGNING_ALLOWED=NO | grep -vE "^\s*(cd|export|builtin-)" | tail -150
+          xcodebuild test -project NoahNote.xcodeproj -scheme NoahNote -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -testLanguage ko -testRegion KR CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO | grep -vE "^\s*(cd|export|builtin-)" | tail -150
+      - name: Button log
+        if: failure()
+        run: xcrun simctl spawn booted log show --last 6m --style compact --predicate 'eventMessage CONTAINS "ToggleTimer" OR (eventMessage CONTAINS "app.noahnote" AND (subsystem CONTAINS "appintents" OR subsystem CONTAINS "ActivityKit" OR subsystem CONTAINS "chrono"))' | cut -c1-400 | tail -120
       - if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots"
       - if: always()
