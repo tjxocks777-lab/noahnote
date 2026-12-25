@@ -32,6 +32,10 @@ const CREAM='#faf6ec',SPINES=[['올리브','#6d7840'],['코발트','#2f4f9e'],['
 const crayVars=a=>'--nc-bg:'+mix(a,'#ffffff',.84)+';--nc-on:'+darker(a,mix(a,'#ffffff',.84),6);
 const fontOf=k=>FONTS.find(f=>f[0]===k)||FONTS[0];
 const vars=(t,f)=>['c','a','k','bg','on','deep','h','h2','w','l','ld'].map(k=>'--nc-'+k+':'+t[k]).join(';')+";--nc-f:'"+f[2]+"','Noto Sans KR',sans-serif;--nc-fw:"+f[3]+";--nc-f2:'"+(f[0]==='bold'?'Noto Sans KR':f[2])+"','Noto Sans KR',sans-serif;--nc-fs:"+f[5]+'px';
+/* 글씨체 한 벌이 쓰는 글꼴 (v20261225-AD). 고른 공책을 펼칠 때만 받는다. 나머지 글꼴은 noah-cover.css 의 @font-face 가 쓰일 때 받는다. */
+const PRET='https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css',GF=f=>'https://fonts.googleapis.com/css2?'+f+'&display=swap';
+const SUITS={pretend:[PRET],maru:[PRET],hahm:[PRET,GF('family=Hahmlet:wght@500&family=Newsreader:opsz,wght@6..72,400')],mallang:[PRET],pov:[PRET,GF('family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@400;500;600;700&family=Noto+Serif+KR:wght@500')],tajagi:[GF('family=Noto+Sans+KR:wght@300')],dambaek:[GF('family=Work+Sans:wght@400;500;700&family=Gothic+A1:wght@400;500;700')],mungu:[PRET,GF('family=Wix+Madefor+Text:wght@400;500;600;700')]};
+function suitFonts(k){for(const u of SUITS[k]||[]){if([...document.querySelectorAll('link[data-nf-src]')].some(l=>l.href===new URL(u).href))continue;const l=document.createElement('link');l.rel='stylesheet';l.dataset.nfSrc='';l.href=u;document.head.append(l)}}
 function loadFonts(list){for(const f of list){if(f==='Noto Sans KR')continue;const id='nc-font-'+f.replace(/ /g,'-');if(document.getElementById(id))continue;const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+(f==='Gowun Batang'?':wght@400;700':'')+'&display=swap';document.head.append(l)}}
 /* 표지 하나. o={c:custom, name, src, cls} */
 function book(o){
@@ -57,6 +61,7 @@ const ready=(async()=>{try{const d=await db();await new Promise((ok,no)=>{const 
 const cover=(v,subject)=>book({c:v.custom,name:v.name||subject,src:urlOf(pics.get(subject))});
 function paint(shell,v,subject){
   const c=v?.custom,btn=document.getElementById('switch-subject-btn');btn?.querySelector('.nc-mark')?.remove();
+  suitFonts(v?.interior);const suit=document.documentElement;if(v&&(SUITS[v.interior]||v.interior==='batang'))suit.dataset.nf='';else delete suit.dataset.nf;
   for(const f of FONTS)if(f[6]===v?.interior&&f[6]!=='editorial')loadFonts([f[2]]);
   // 아래 값이 바뀌면 apply() 가 다시 불린다. 지웠다가 다시 쓰면 끝없이 돌아서, 바뀔 때만 손댄다.
   if(!c?.cray&&shell.dataset.ncCray){delete shell.dataset.ncCray;shell.style.removeProperty('--nc-pic')}
