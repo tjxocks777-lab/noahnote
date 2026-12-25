@@ -2133,7 +2133,7 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #study-diary .sd-cell.wait img.new{opacity:0}#study-diary .sd-cell.land{animation:dp-land .9s ease-out}#study-diary .sd-cell.land .sum{animation:dp-tick .8s ease-out}@keyframes dp-tick{30%{transform:scale(1.22)}}
 @keyframes dp-land{0%{background-color:#ffdf85}to{background-color:transparent}}
 /* ── 하루 계획: 루틴 먼저, 블록 끌어다 놓기 (v20261225-Q) ── */
-:is(#study-diary,#dp-plan){--pl-rt:#e0e0ec}html[data-theme=dark] :is(#study-diary,#dp-plan),html[data-tone=black] :is(#study-diary,#dp-plan){--pl-rt:color-mix(in srgb,#aeb4c8 34%,var(--dp-base))}/* 고정루틴은 어느 화면에서나 이 한 가지 색 */
+:is(#study-diary,#dp-plan){--pl-rt:#dccff5}html[data-theme=dark] :is(#study-diary,#dp-plan),html[data-tone=black] :is(#study-diary,#dp-plan){--pl-rt:color-mix(in srgb,#b7a0ea 40%,var(--dp-base))}/* 고정루틴은 어느 화면에서나 이 한 가지 색: 라벤더 (v20261226-D) */
 #dp-plan{box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden auto;overscroll-behavior:contain;background:var(--dp-base);color:var(--dp-ink);font:400 16px/1.5 var(--dp-text);word-break:keep-all;-webkit-text-stroke:.2px currentColor;-webkit-tap-highlight-color:transparent}
 #dp-plan *{box-sizing:border-box;min-width:0}
 #dp-plan .pl-page{display:flex;flex-direction:column;width:100%;max-width:440px;min-height:100%;margin:0 auto;padding:calc(8px + env(safe-area-inset-top,0px)) 18px 0}
