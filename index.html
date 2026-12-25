@@ -2327,6 +2327,8 @@ html[data-tone=black] .kp{--k-sheet:#1b1b1b;--k-base:#1b1b1b;--k-soft:#bdbab4;--
 /* 요점 탭 · 파일이 판 가장자리까지 닿는다 */
 html #app-shell .panel.active:is(#panel-memo[data-view=note]:has(.kp-note,.kp-rule,.kp-files),#panel-scaninput:has(.kp-scan)){background-image:none!important}
 #panel-memo #note-list.kp:has(.kp-files){margin:0 -12px -12px;border-radius:0 0 7px 5px;overflow:clip;scroll-margin-top:64px}
+/* '타자기'는 획이 가늘어 색 탭 위에서 흐려 보인다. 이름만 조금 두껍게 (v20261225-AC) */
+html[data-na-active-interior=tajagi] #note-list .kp-tab .sn-folder-label{-webkit-text-stroke:.5px currentColor}
 @media(min-width:601px){#panel-memo #note-list.kp:has(.kp-files){--pad:calc(-1*clamp(13px,3.5vw,30px));margin:0 var(--pad) var(--pad)}}
 #panel-memo #note-list .v-tools{background:none;box-shadow:none;border:0;border-radius:0;padding:6px 14px 0;margin:0}
 #note-list .sn-tool-row{display:flex;align-items:center;gap:2px;min-height:46px}
