@@ -47,3 +47,12 @@ test('embedded manifest matches real file hashes and all shell entries',()=>{con
 import "./noah-invite-entry.test.mjs";
 
 test('server-confirmed newer root navigates to network entry without mixing cache or losing query',async()=>{const a=setup();const b='20271222-INT999-ENTRY';a.setNet(async()=>new Response('<html><span id=\"app-ver\">'+b+'</span></html>',{headers:{'Content-Type':'text/html','X-Noah-Build':b}}));const r=await a.request('/?quick=review',{mode:'navigate'});assert.equal(r.status,302);assert.equal(r.headers.get('location'),scope+'start/?quick=review');assert.ok(!a.actions.some(x=>['put','delete','claim','skipWaiting'].includes(x[0])));});
+
+test('tapping a lock screen banner tells the open app where to go, opens a new one otherwise, and never leaves the app',async()=>{
+ const run=async(url,open)=>{const ev={},log=[],client={postMessage:m=>log.push(m.url),focus:async()=>log.push('focus')};
+  const self={registration:{scope},addEventListener(k,f){ev[k]=f;},clients:{matchAll:async()=>open?[client]:[],openWindow:async u=>log.push('open '+u)}};
+  vm.runInNewContext(code,{self,caches:{},URL,Request,Response,crypto:webcrypto});let p;ev.notificationclick({notification:{close(){},data:{url}},waitUntil:x=>p=x});await p;return log;};
+ assert.deepEqual(await run('./?quick=timer&book=T',true),[scope+'?quick=timer&book=T','focus']);
+ assert.deepEqual(await run('./?quick=review',false),['open '+scope+'?quick=review']);
+ assert.deepEqual(await run('https://evil.test/',false),['open ./']);
+});
