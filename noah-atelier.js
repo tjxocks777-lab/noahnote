@@ -1108,7 +1108,7 @@ async function timerEndNow(file){
  finally{TM.busy=false;landing=false;if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);if(timing){timing=false;render();}}
  if(!A.get())hush('off');if(shown&&host?.getClientRects().length&&!document.querySelector('dialog[open]'))void cardSheet(shown,true);
 }
-/* 시계에 칠해진 색이 방울로 모여 시간표로 날아가고, 형광펜이 되어 공부한 시간을 칠한 뒤 할 일에 줄을 긋는다.
+/* 시계에 칠해진 부채꼴이 돌지 않고 그 자리에서 펴져, 시간표에서 공부한 길이와 똑같은 네모 띠가 된다. 띠가 그 시간 칸으로 내려앉으면 형광펜이 공부한 시간을 칠한 뒤 할 일에 줄을 긋는다.
    칠하는 동안 다른 곳은 옅어지고, 짧게 공부한 날은 시간표가 다가와 몇 분이라도 칠해지는 게 보인다 (v20261225-T).
    저장된 일지 위에 그리는 장면일 뿐이라, 화면을 누르면 바로 끝 모습이 된다. */
 async function land(r,M,endUrl){
@@ -1122,7 +1122,14 @@ async function land(r,M,endUrl){
   const c=box(M.querySelector('.tm-dial .face')),D={x:c.x,y:c.y,width:c.width,height:c.height},sign=M.querySelector('.dp-sign strong'),S=box(sign),zoom=S.width/(sign.offsetWidth||S.width),size=parseFloat(getComputedStyle(sign).fontSize)*zoom,mini=M.querySelector('.tm-read figure img'),mb=mini&&box(mini),deg=parseFloat(M.dataset.deg)||0;
   let snap=null;
   if(endUrl){const w=Math.min(230,vw*.6);snap=fly('<img alt="" src="'+endUrl+'">',{x:(vw-w)/2,y:vh*.28,width:w,height:w},'z-index:2147483001');const flash=fly('',{x:0,y:0,width:vw,height:vh},'background:#fff;z-index:2147483002');fx(flash,[{opacity:.9},{opacity:0}],380).then(()=>gone(flash));await fx(snap,[{transform:'scale(1.25) rotate(-5deg)',opacity:0},{transform:'rotate(-2deg)',opacity:1}],420);await wait(380);}
-  const blob=fly('<i style="background:conic-gradient(var(--dp-deep) '+deg+'deg,#0000 0)"></i><i class="dot"></i>',D),name=fly('',S,'font:400 '+size+'px/1.05 var(--dp-title);display:grid;place-items:center;text-align:center;white-space:'+sign.style.whiteSpace);name.textContent=sign.textContent;
+  const blob=fly('<svg></svg>',{x:0,y:0,width:vw,height:vh}),R=D.width/2,arc=Math.max(3,Math.min(360,deg))*Math.PI/180,cx=D.x+R,cy=D.y+R;
+  blob.classList.add('dp-roll');
+  /* 휜 띠 하나로 부채꼴과 네모를 함께 그린다: 안쪽 반지름 0이면 부채꼴, 휨이 0이면 네모. 12시 쪽 변은 늘 똑바로 서 있다 */
+  const bend=(x,y,a,long,thick)=>{const n=a>.002?48:1,out=[],inn=[];for(let i=0;i<=n;i++){const t=a*i/n,px=x+(a>.002?long/a*Math.sin(t):long*i/n),py=y+(a>.002?long/a*(1-Math.cos(t)):0),sx=Math.sin(t)*thick/2,sy=Math.cos(t)*thick/2;out.push((px+sx).toFixed(1)+' '+(py-sy).toFixed(1));inn.unshift((px-sx).toFixed(1)+' '+(py+sy).toFixed(1));}return 'M'+out.concat(inn).join('L')+'Z';};
+  const roll=ds=>{const g=blob.firstChild;while(g.children.length<ds.length)g.append(document.createElementNS('http://www.w3.org/2000/svg','path'));ds.forEach((d,i)=>g.children[i].setAttribute('d',d));};
+  const run=async(ms,f)=>{const t=performance.now();for(;;){const k=hurry?1:Math.min(1,(performance.now()-t)/ms);f(k<.5?4*k**3:1-(2-2*k)**3/2);if(k>=1)return;await new Promise(ok=>{let on=true;const go=()=>{if(on){on=false;ok();}};requestAnimationFrame(go);setTimeout(go,60);});}};
+  roll([bend(cx,cy-R/2,arc,arc*R/2,R)]);
+  const name=fly('',S,'font:400 '+size+'px/1.05 var(--dp-title);display:grid;place-items:center;text-align:center;white-space:'+sign.style.whiteSpace);name.textContent=sign.textContent;
   const first=mb?fly('<img alt="" src="'+mini.src+'">',mb):null;
   M.classList.add('leave');await wait(330);
   timing=false;landing=false;selected=todayStr();mode='day';render();landing=true;
@@ -1139,23 +1146,28 @@ async function land(r,M,endUrl){
   else settle.push(fx(name,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-30px)'}],420).then(()=>gone(name)));
   for(const [k,e] of [['start',first],['end',snap]]){const t=shots(k);if(!e)continue;const f=box(e);if(!t){gone(e);continue;}const b=box(t),see=inView(b);t.style.opacity=0;settle.push(fx(e,[{transform:e===snap?'rotate(-2deg)':'none',opacity:1},{transform:go({x:parseFloat(e.style.left),y:parseFloat(e.style.top),width:parseFloat(e.style.width),height:parseFloat(e.style.height)},b.x+b.width/2,see?b.y+b.height/2:vh+b.height,b.width/parseFloat(e.style.width)),opacity:see?1:.4}],680).then(()=>{t.style.opacity='';gone(e);}));}
   await wait(420);
-  let nib=null;const tip=(x,y)=>'translate('+(x-16)+'px,'+(y-90)+'px)';
+  let nib=null;const seats=[],tip=(x,y)=>'translate('+(x-16)+'px,'+(y-90)+'px)';
   if(G.length){
-   const b0=box(G[0]);fx(blob.children[1],[{opacity:0},{opacity:1}],420);
-   await fx(blob,[{transform:'none'},{transform:go(D,D.x+D.width/2,D.y+D.height/2-26,.55)+' rotate(120deg)',offset:.45},{transform:go(D,b0.x+5,b0.y+b0.height/2,26/D.width)+' rotate(360deg)'}],820);
-   await Promise.all(settle.splice(0));
-   const grid=G[0].closest('.dp-grid'),wide=G.reduce((n,g)=>n+box(g).width,0)||1,zoom=Math.max(1,Math.min(2,120/wide)),dim=zoom>1.05?0:.18,back=parts.filter(e=>!e.contains(grid)),g1=box(grid),mid=b0.y+b0.height/2;
+   const b0=box(G[0]),grid=G[0].closest('.dp-grid'),wide=G.reduce((n,g)=>n+box(g).width,0)||1,zoom=Math.max(1,Math.min(2,120/wide)),dim=zoom>1.05?0:.18,back=parts.filter(e=>!e.contains(grid)),g1=box(grid),mid=b0.y+b0.height/2;
    /* 다가가도 칠할 자리가 화면 안에 남게 옆으로 옮긴다 */
    const shift=Math.min(Math.max(b0.x,26),vw-26-b0.width*zoom)-b0.x,near='translateX('+shift.toFixed(1)+'px) scale('+zoom.toFixed(3)+')';
-   if(!hurry){host.style.overflow='clip';for(const e of back)fx(e,[{opacity:1},{opacity:dim}],320);grid.style.transformOrigin=(b0.x-g1.x)+'px '+(mid-g1.y)+'px';}
+   const long=Math.min(vw-36,wide*zoom),tall=b0.height*zoom,x1=(vw-long)/2,y1=cy-R*.2,mix=(a,b,k)=>a+(b-a)*k;
+   const closer=Promise.all(settle.splice(0)).then(async()=>{if(hurry)return;host.style.overflow='clip';for(const e of back)fx(e,[{opacity:1},{opacity:dim}],320);grid.style.transformOrigin=(b0.x-g1.x)+'px '+(mid-g1.y)+'px';if(zoom>1.05)await fx(grid,[{transform:'none'},{transform:near}],460);});
+   await run(1000,k=>roll([bend(mix(cx,x1,k),mix(cy-R/2,y1,k),arc*(1-k),mix(arc*R/2,long,k),mix(R,tall,k))]));
+   await closer;await wait(260);
+   /* 두 시간에 걸쳐 공부했으면 띠도 칸이 나뉘는 곳에서 잘려 저마다의 줄로 내려앉는다 */
+   const at=G.map(box);let from=x1;const cut=at.map(b=>{const w=long*b.width/(wide*zoom),x=from;from+=w;return {x,w};});blob.classList.add('land');
+   await run(760,k=>roll(at.map((b,i)=>bend(mix(cut[i].x,b.x,k),mix(y1,b.y+b.height/2,k),0,mix(cut[i].w,b.width,k),mix(tall,b.height,k)))));
+   for(const g of G){const e=document.createElement('i');e.className='real seat';e.style.left=g.style.left;e.style.width=g.style.width;if(g.style.getPropertyValue('--pen'))e.style.setProperty('--pen',g.style.getPropertyValue('--pen'));g.before(e);seats.push(e);}
+   try{navigator.vibrate?.(8);}catch(_){}
    nib=fly('<svg viewBox="0 0 120 120"><g transform="rotate(38 17 98)"><path class="ink" d="M10 98L24 91V76H10Z"/><path class="ln" d="M10 98L24 91V76H10Z"/><path class="cap" d="M5 77L9 63H25L29 77Z"/><path class="ln" d="M5 77L9 63H25L29 77Z"/><rect class="tube" x="1" y="-14" width="32" height="77" rx="7"/><rect class="lit" x="7" y="-8" width="5" height="62" rx="2.500"/><rect class="band" x="1" y="34" width="32" height="10"/><rect class="ln" x="1" y="-14" width="32" height="77" rx="7"/></g></svg>',{x:0,y:0,width:110,height:110});
-   nib.style.opacity=0;if(zoom>1.05)await fx(grid,[{transform:'none'},{transform:near}],460);
-   const b2=box(G[0]);fx(nib,[{transform:tip(b2.x+30,b2.y-34)+' rotate(14deg)',opacity:0},{transform:tip(b2.x+4,b2.y+b2.height/2+6),opacity:1}],300);fx(blob,[{opacity:1},{opacity:0}],260).then(()=>gone(blob));await wait(330);try{navigator.vibrate?.(10);}catch(_){}
-   const sum=G.reduce((n,g)=>n+box(g).width,0)||1,long=Math.min(3000,1150+G.length*420);let past=0;
-   for(const g of G){let b=box(g);if(!hurry&&!inView(b)){g.scrollIntoView({block:'center'});b=box(g);}const part=b.width/sum,ms=Math.max(260,long*part),y=b.y+b.height/2+6,t=performance.now(),ease={easing:'cubic-bezier(.35,.1,.45,1)'};
+   nib.style.opacity=0;const b2=box(G[0]);fx(nib,[{transform:tip(b2.x+30,b2.y-34)+' rotate(14deg)',opacity:0},{transform:tip(b2.x+4,b2.y+b2.height/2+6),opacity:1}],300);fx(blob,[{opacity:1},{opacity:0}],180).then(()=>gone(blob));await wait(330);try{navigator.vibrate?.(10);}catch(_){}
+   const sum=G.reduce((n,g)=>n+box(g).width,0)||1,slow=Math.min(3000,1150+G.length*420);let past=0;
+   for(const g of G){let b=box(g);if(!hurry&&!inView(b)){g.scrollIntoView({block:'center'});b=box(g);}const part=b.width/sum,ms=Math.max(260,slow*part),y=b.y+b.height/2+6,t=performance.now(),ease={easing:'cubic-bezier(.35,.1,.45,1)'};
     fx(nib,[0,.25,.5,.75,1].map((k,i)=>({transform:tip(b.x+3+(b.width-5)*k,y+(i%2?-3:2))+' rotate('+(i%2?3:-2)+'deg)'})),ms,ease);const paint=g.animate([{clipPath:'inset(0 100% 0 0)',filter:'brightness(1.12)'},{clipPath:'inset(0 0 0 0)',filter:'brightness(1.12)'}],{duration:hurry?1:ms,fill:'both',...ease});
     while(!hurry){const f=Math.min(1,(performance.now()-t)/ms);if(total)total.textContent=spanText(was+Math.round(r.minutes*(past+part*f)));if(f>=1)break;await new Promise(ok=>setTimeout(ok,16));}
     past+=part;g.style.clipPath='';paint.cancel();if(!hurry)g.animate([{filter:'brightness(1.12)'},{filter:'none'}],{duration:500});}
+   for(const e of seats)e.remove();
    /* 방금 칠한 시간을 한 번 크게 말해 주고 합계로 올려 보낸다 */
    if(!hurry){const b=box(G.at(-1)),w=150,x=Math.max(10,Math.min(vw-w-10,b.x+b.width/2-w/2)),y=Math.max(70,b.y-58),say=fly('<span></span>',{x,y,width:w,height:50},'font:400 42px/50px var(--dp-title);text-align:center');say.firstChild.textContent='+'+spanText(r.minutes);say.firstChild.className='dp-plus';
     await fx(say,[{transform:'translateY(16px) scale(.6)',opacity:0},{transform:'translateY(-4px) scale(1.12)',opacity:1,offset:.6},{transform:'none',opacity:1}],380);await wait(420);
@@ -1174,7 +1186,7 @@ async function land(r,M,endUrl){
   const film=host.querySelector('.dp-shots');if(film&&!hurry&&!inView(box(film))){await wait(250);film.scrollIntoView({block:'end',behavior:'smooth'});}
   await wait(560);
    if(calm){for(const g of G)g.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease-out'});await new Promise(ok=>setTimeout(ok,950));}   // 동작 줄이기: 움직임 없이 색만 천천히 배어든다
- }finally{landing=false;shield.remove();for(const e of [...flying])gone(e);if(host)host.style.overflow='';if(host?.isConnected){timing=false;const y=scrollY;render();window.scrollTo(0,y);}}
+ }finally{landing=false;shield.remove();for(const e of [...flying])gone(e);host?.querySelectorAll('.seat').forEach(e=>e.remove());if(host)host.style.overflow='';if(host?.isConnected){timing=false;const y=scrollY;render();window.scrollTo(0,y);}}
 }
 const original=renderJournal;
 renderJournal=function(){original();mount(document.getElementById('journal-area'));};
