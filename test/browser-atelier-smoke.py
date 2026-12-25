@@ -24,7 +24,9 @@ try:
             # The planner below is filled with plans from 08:00 on. Later in the day the app rightly asks about a late plan, and on a
             # slow runner that question opens in the middle of the wizard. Start the page's own clock at 07:00, before any of them;
             # the late question has its own check further down.
-            page.clock.install(time=datetime.now().replace(hour=7,minute=0,second=0,microsecond=0))
+            # On a Sunday the app holds next week's plans until the week is reviewed, so run those days as Monday; the review check sets Sunday itself.
+            start=datetime.now().replace(hour=7,minute=0,second=0,microsecond=0)
+            page.clock.install(time=start+timedelta(days=start.weekday()==6))
             page.goto(base)
             page.wait_for_function('dataReady===true')
             assert page.locator('html').get_attribute('data-font') is None
@@ -215,14 +217,22 @@ try:
                     if not diary.locator('.dw-day').count():
                         diary.locator('.sd-icon-tools [data-sd=layout]').click()
                         diary.locator('[data-sd=layout-select][data-id=A]').click()
-                    # 돌아보기는 일요일에만 나온다 (v20261226-H): 토요일에는 없고, 일요일로 옮기면 나온다
+                    # 돌아보기는 일요일에 열려 마칠 때까지 남고, 마치기 전에는 다음 주 계획을 못 세운다 (v20261226-H)
                     real=datetime.fromisoformat(page.evaluate("todayStr()")+'T07:00')
                     sunday=real+timedelta(days=6-real.weekday())
                     page.clock.set_system_time(sunday-timedelta(days=1))
                     page.evaluate('NoahDiary.render()')
                     assert diary.locator('.dw-day').count()==7 and diary.locator('[data-sd=review]').count()==0
-                    page.clock.set_system_time(sunday)
-                    page.evaluate('NoahDiary.render()')
+                    for now in (sunday+timedelta(days=2),sunday):
+                        page.clock.set_system_time(now)
+                        page.evaluate('NoahDiary.render()')
+                        assert diary.locator('.dw-ask [data-sd=review]').count()==1
+                        diary.locator('[data-sd=next]').click()
+                        diary.locator('[data-sd=week-write]').click()
+                        page.locator('#dp-plan.rv [data-pl=close]').click()
+                        page.wait_for_function("!document.getElementById('dp-plan')",timeout=90000)
+                        assert diary.locator('.dw-goal form[data-form=task]').count()==0
+                        diary.locator('[data-sd=prev]').click()
                     for again in (False,True):
                         diary.locator('[data-sd=review]').first.click()
                         review=page.locator('#dp-plan')
@@ -240,7 +250,7 @@ try:
                         diary.locator('[data-sd=prev]').click()
                     page.clock.set_system_time(real)
                     page.evaluate('NoahDiary.render()')
-                    assert diary.locator('[data-sd=review]').count()==(1 if real==sunday else 0)
+                    assert diary.locator('[data-sd=review]').count()==0
                     assert '꾸준히 했어요' in diary.locator('.dw-look').inner_text()
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     # Create a repeating locked routine and a reusable manual tape.
