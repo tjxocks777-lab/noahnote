@@ -72,7 +72,7 @@ test('예문을 채울 대상만 고르고, 암기에 저장된 문법은 원래
   assert.equal(K.kpMemoNeeds({type:'memo',question:'명사 자리',answer:'명사',kpx:'x'}),false);
   assert.equal(K.kpMemoEx({question:'x'}),'');assert.doesNotMatch(K.kpMemoEx({kpx:'<img src=x> **<b>**\n→ <i>'}),/<img|<i>|<b>(?!AI)|<b><\/b>/);
 });
-const S=new Function(code+cut('/* ---------- 말로 설명하기 · 순수 함수 (','/* ---------- 말로 설명하기 · 순수 함수 끝')+';return {sayPoints,sayAsk,sayUnit,sayPrompt,sayRead,sayWav,sayNote};')();
+const S=new Function(code+cut('/* ---------- 말로 설명하기 · 순수 함수 (','/* ---------- 말로 설명하기 · 순수 함수 끝')+';return {sayPoints,sayAsk,sayUnit,sayPrompt,sayRead,sayWav,sayNote,sayNext,sayJoin};')();
 test('말로 설명하기: 말해야 할 줄에는 예문이 빠지고, 표와 순서는 한 줄씩 나뉜다',()=>{
   const c='■ 한 줄 핵심\n뒤에 오는 말이 달라요.\n■ 비교\nduring | + 명사 | during the meeting | 회의하는 동안\nwhile | + 주어 + 동사\n■ AI 예문\nHe slept **during** it.\n■ 이렇게 구별해요\n뒤를 봐요\n■ 자주 틀려요\n**while** 뒤에 명사만 쓰면 틀려요.';
   assert.deepEqual(S.sayPoints(c).map(p=>p.text),['뒤에 오는 말이 달라요.','during: + 명사 · 회의하는 동안','while: + 주어 + 동사','while 뒤에 명사만 쓰면 틀려요.']);
@@ -90,6 +90,15 @@ test('말로 설명하기: AI 가 빠뜨리거나 지어낸 번호는 말하지 
   assert.equal(S.sayRead({heard:'',points:[{n:0,s:'o'}]},1),null);
   assert.equal(S.sayRead({heard:'',points:[{n:0,s:'o'}]},1,'내가 쓴 글').heard,'내가 쓴 글');
   assert.throws(()=>S.sayRead({heard:'x'},1),/형식/);
+});
+test('말로 설명하기: 빠뜨린 줄만 하나씩 되묻고, 처음에 맞게 말한 줄은 지워지지 않는다',()=>{
+  const pts=[{text:'가'},{head:'공식',text:'나'},{text:'다'}],first={...S.sayRead({heard:'가',points:[{n:0,s:'o'},{n:1,s:'x'},{n:2,s:'p',q:'다는요?'}]},3),asked:[],late:[false,false,false]};
+  assert.deepEqual(S.sayNext(first,pts),{n:1,q:'어떤 모양으로 쓰는지 떠올려 볼까요?'});first.asked.push(1);
+  const next=S.sayJoin(first,S.sayRead({heard:'나',points:[{n:0,s:'x'},{n:1,s:'o'}]},3));
+  assert.deepEqual(next.marks,['o','o','p']);assert.deepEqual(next.late,[false,true,false]);assert.equal(next.ok,false);assert.equal(next.heard,'가\n나');
+  assert.deepEqual(S.sayNext(next,pts),{n:2,q:'다는요?'});next.asked.push(2);assert.equal(S.sayNext(next,pts),null);   // 같은 줄은 두 번 묻지 않는다
+  assert.equal(S.sayNext({...first,asked:[],marks:['x','x','x']},pts),null);
+  assert.match(S.sayPrompt({points:pts},'','다는요?'),/"되물은_질문":"다는요\?"/);
 });
 test('말로 설명하기: 마이크 소리가 16kHz WAV 로 바뀐다',()=>{
   const w=S.sayWav([new Float32Array(24000).fill(.5),new Float32Array(24000).fill(-2)],48000),v=new DataView(w.buffer);

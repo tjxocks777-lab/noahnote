@@ -194,12 +194,16 @@ try:
             assert not spoken and page.evaluate('window.micOff')==1 # silence costs nothing and the microphone is off
             page.evaluate('window.micLevel=.4');page.locator('[data-say-go]').click()
             page.wait_for_function("document.querySelector('.say-time')?.textContent>='0:02'");page.locator('[data-say-done]').click()
-            page.locator('.say-list li').first.wait_for()
+            page.locator('.say-list.told').wait_for()
+            assert page.locator('.told .yes').count()==1 and page.locator('.told .blank').count()>=1 and page.locator('.told .no').count()==0 # what was missed is asked for, not shown
             assert [x['type'] for x in spoken[0]]==['audio','text'] and spoken[0][0]['source']['data'].startswith('UklGR') and title in spoken[0][1]['text']
-            assert page.evaluate('window.micOff')==2 and page.locator('.say-list .yes').count()==1 and page.locator('.say-list .no').count()>=1
+            assert page.evaluate('window.micOff')==2;page.locator('[data-say-show]').click()
+            assert page.locator('.say-list .yes').count()==1 and page.locator('.say-list .no').count()>=1
             assert page.locator('.say-fix b').count()==0 and page.locator('.say-fix s').inner_text()=='<b>x</b>'
             page.locator('[data-say-back]').click();page.locator('[data-say-write]').click();page.locator('.say-write').fill('반대로 말할 때 써요');page.locator('[data-say-check]').click()
-            page.locator('.say-list li').first.wait_for();assert [x['type'] for x in spoken[1]]==['text'] and '반대로 말할 때 써요' in spoken[1][0]['text']
+            page.locator('.say-list.told').wait_for();page.locator('[data-say-write]').click();page.locator('.say-write').fill('이어서 답해요');page.locator('[data-say-check]').click()
+            page.wait_for_function("!document.querySelector('.say-write')&&document.querySelector('.say-list')");assert '되물은_질문' in spoken[2][0]['text'];page.locator('[data-say-show]').click() if page.locator('[data-say-show]').count() else None
+            page.locator('[data-say-g]').first.wait_for();assert [x['type'] for x in spoken[1]]==['text'] and '반대로 말할 때 써요' in spoken[1][0]['text']
             kept=page.evaluate("t=>data.notes.find(n=>n.title===t).kp.m",title)
             page.locator('[data-say-g="0"]').click();page.wait_for_function("([t,m])=>data.notes.find(n=>n.title===t).kp.m===m+1",arg=[title,kept])
             page.locator('#kp-say [data-kp-x]').first.click();page.wait_for_function("!document.getElementById('kp-say')")
