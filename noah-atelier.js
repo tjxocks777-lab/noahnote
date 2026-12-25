@@ -146,8 +146,8 @@ function oldJournal(){const entry=data.journal?.[selected],has=jrHas(entry);if(!
 /* 일간 · 공부 플래너 (v20261224-O)
    비어 있으면 물음 하나, 공부 중이면 지금 할 것 하나와 10분 표, 다 끝내면 한마디.
    화면만 새로 그린다. 할 일·일정·기록은 전과 같은 자리(studyDiary · arkFocus · journal)에서 읽고 쓴다. */
-/* 과목마다 형광펜 한 자루 (v20261224-Q) */
-const pens=['#ffb8a9','#a5dfbb','#a9cffa','#ffdf85','#cbbcf4','#9ddedb','#f8b6d0','#ffcd94'];
+/* 과목마다 형광펜 한 자루 (v20261224-Q) · 초록과 빨강을 뺀 '분홍과 버터' 조합 (v20261225-U) */
+const pens=['#f4c0d3','#f8dd90','#b2ccf1','#fbcfaa','#ccbef0','#a9dce0','#e9bfe6','#dcd3c3'];
 /* 플래너 버튼 (v20261224-S): 형광펜 자국 위에 작은 그림과 말. 주된 버튼은 'main'. */
 const dpIcons={play:'<path d="M7 4.5v15l12-7.5z"/>',check:'<path d="m4.5 12.5 5 5 10-11"/>',pen:'<path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19zM14 6.500l3.500 3.500"/>',plan:'<path d="M4 6h10M4 12h7M4 18h5M18.500 9v9m-4.500-4.500h9"/>',photo:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>',later:'<path d="M12 7v5l3.500 2M4.500 12a7.500 7.500 0 1 0 2.500-5.600M4 4v4h4"/>',back:'<path d="m14.500 5-7 7 7 7"/>',share:'<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11H5v9h14v-9h-1"/>',trash:'<path d="M4.500 7h15M9.500 7V4h5v3M6.500 7l1 13h9l1-13M10.500 11v5M13.500 11v5"/>',save:'<path d="M12 4v11M8 11.500l4 4 4-4M5 20h14"/>'};
 const dpBtn=(action,label,icon,cls='',extra='')=>'<button type="button" class="dp-btn '+cls+'" data-sd="'+action+'" '+extra+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+dpIcons[icon]+'</svg>'+E(label)+'</button>';
@@ -588,7 +588,7 @@ function applyPlan(plan){
    1 매번 같은 일(루틴)을 적고 2 남는 시간에 할 일 블록을 끌어다 놓는다 (v20261225-Q).
    새 저장 자리는 만들지 않는다. 루틴은 pref:routines, 공부는 그날 쪽의 tasks·events(band 표시), 다음에 또 쓸 시간대는 pref:bands.
    잠은 repeat:'none' 이라 시간표에 나오지 않고, 하루의 처음과 끝만 정한다. */
-const planJobs=[['단어 외우기','#a5dfbb',60],['문제 풀기','#a9cffa',60],['오답 다시 보기','#cbbcf4',40],['개념 정리','#ffb8a9',40]];
+const planJobs=[['단어 외우기','#f8dd90',60],['문제 풀기','#b2ccf1',60],['오답 다시 보기','#ccbef0',40],['개념 정리','#f4c0d3',40]];
 const planBase=t=>String(t||'').replace(/ \d+$/,'');
 const planSleep=()=>routineList().find(r=>r.sleep&&Number.isFinite(timeMins(r.time)));
 const nowMins=()=>{const d=new Date();return d.getHours()*60+d.getMinutes();};

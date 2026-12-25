@@ -1971,10 +1971,10 @@ html #app-shell .panel.active:has(#study-diary .dp-top){background-image:none!im
 #study-diary .dw-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 #study-diary .dw-tools .dp-btn{flex:1 1 140px}
 @media(max-width:350px){#study-diary .dw-top .sd-pagehead .dp-date:nth-child(n) strong{font-size:26px;line-height:1.5}#study-diary .dw-top .dp-date{padding:0 4px}#study-diary .dw-top .sd-pagehead>button{width:24px}#study-diary .dw-top .sd-nav{gap:2px}#study-diary .dw-top .sd-nav button:nth-child(n){flex-basis:34px}#study-diary .dw-d{flex-basis:36px}#study-diary .dw-in{padding-left:0}}
-#study-diary .layout-A.day .sd-wiz-options button{--c:color-mix(in srgb,var(--w,#ffb8a9) calc(var(--dp-pale) + 16%),var(--dp-base));min-height:60px;font-size:17px!important}
-#study-diary .layout-A.day .sd-wiz-options button:nth-child(4n+2){--w:#ffdf85}
-#study-diary .layout-A.day .sd-wiz-options button:nth-child(4n+3){--w:#a9cffa}
-#study-diary .layout-A.day .sd-wiz-options button:nth-child(4n){--w:#a5dfbb}
+#study-diary .layout-A:is(.day,.week) .sd-wiz-options button{--c:color-mix(in srgb,var(--w,#f4c0d3) calc(var(--dp-pale) + 16%),var(--dp-base));min-height:60px;font-size:17px!important}
+#study-diary .layout-A:is(.day,.week) .sd-wiz-options button:nth-child(4n+2){--w:#f8dd90}
+#study-diary .layout-A:is(.day,.week) .sd-wiz-options button:nth-child(4n+3){--w:#b2ccf1}
+#study-diary .layout-A:is(.day,.week) .sd-wiz-options button:nth-child(4n){--w:#ccbef0}
 @media(max-width:430px){html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary .sd-paper.day.layout-A .dp-date strong{font-size:34px}html:is([style*="--fs: 1.25"],[style*="--fs: 1.12"]) #study-diary :is(.dp-ask,.dp-finish) strong{font-size:38px}}
 @media(max-width:360px){html[style*="--fs: 1.25"] #study-diary .sd-paper.day.layout-A{padding-inline:2px}html[style*="--fs: 1.25"] #study-diary .sd-paper.day.layout-A .dp-date strong{font-size:29px}html[style*="--fs: 1.25"] #study-diary .dp-top :is(.sd-nav button:nth-child(n),.sd-icon-tools .sd-icon-tool){width:36px;flex-basis:36px}html[style*="--fs: 1.25"] #study-diary .dp-top :is(.sd-nav,.sd-icon-tools){gap:3px}html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task{position:relative}html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task>label:first-child{padding-bottom:46px}html[style*="--fs: 1.25"] #study-diary .dp-list .sd-task .dp-time{position:absolute;left:39px;bottom:3px}}
 #study-diary .dp-finish strong span{white-space:nowrap}
