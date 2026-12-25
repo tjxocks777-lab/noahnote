@@ -7,7 +7,6 @@ noah-sound-rain.mp3
   Stereo Interior Rain on Window (loopable), AderuMoro   https://freesound.org/people/AderuMoro/sounds/845591/
 noah-sound-library.mp3
   Quiet library ambience, xkeril                          https://freesound.org/people/xkeril/sounds/620683/
-  pencil on paper scratching writing, groupe1bts          https://freesound.org/people/groupe1bts/sounds/448968/
   Turning pages in a book, Mateusz_Chenc                  https://freesound.org/people/Mateusz_Chenc/sounds/519102/
 noah-sound-white.mp3
   Room Tone - Empty room with AC & desktop computer running, seventhsamurai  https://freesound.org/people/seventhsamurai/sounds/332417/
