@@ -16,6 +16,44 @@ try:
     with sync_playwright() as p:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
         b=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+        for w in [320,390,1280]:
+            phone=b.new_page(viewport={'width':w,'height':800},has_touch=True,is_mobile=w<700,service_workers='block',reduced_motion='reduce')
+            phone.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+            phone.goto(base)
+            phone.wait_for_function('dataReady===true')
+            if phone.locator('#cover-screen').is_visible(): phone.locator('#cover-screen').click()
+            phone.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
+            phone.locator('#na-create').click()
+            phone.locator('[data-na-design="7"]').click()
+            phone.locator('#na-dialog [name=name]').fill('PAPER')
+            phone.locator('.na-submit').click()
+            phone.wait_for_function("currentSubject==='PAPER'")
+            baseline=phone.evaluate("""()=>{
+                data.questions=['복합명사','헷갈리는명사','자동사vs타동사','목적격보어(toV)','be+형용사+전치사','직접분류'].map((part,i)=>({id:'p'+i,part,type:'memo',question:'word'+i,answer:'test',nextReviewDate:todayStr()}));
+                data.unitOrg={'u:직접분류':{folder:'직접 만든 폴더',label:'별칭'}};
+                renderReviewHome();return JSON.stringify([data.questions,data.unitOrg]);
+            }""")
+            phone.locator('#cs-setup').click()
+            L=phone.locator
+            assert L('#rc-list .rc-g').count()==5
+            L('#rc-list [data-t="명사"]').click()
+            assert L('#rc-list .rc-sub').count()==2
+            L('#rc-list [data-c="복합명사"]').click()
+            assert L('#rc-list [data-g="명사"]').get_attribute('aria-checked')=='mixed'
+            L('#rc-q').fill('헷갈리는')
+            L('#rc-list [data-g="명사"]').click()
+            assert phone.evaluate("RV.draft.size===4")
+            L('#rc-q').fill('별칭')
+            assert L('#rc-list [data-c="직접분류"]').is_visible()
+            L('#rc-q').fill('')
+            L('#rc-list [data-g="명사"]').click()
+            assert phone.evaluate("RV.draft.size===6")
+            assert L('#rc-list').evaluate('e=>e.scrollWidth<=e.clientWidth+2')
+            L('#rv-back').click()
+            assert L('#cs-start').is_visible()
+            assert phone.evaluate("JSON.stringify([data.questions,data.unitOrg])")==baseline
+            print('PAPER OK',engine,w,flush=True)
+            phone.close()
         for width in [390,1280]:
             page=b.new_page(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce',**({'user_agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15','is_mobile':True,'has_touch':True} if width==390 else {}))
             if width==390: page.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
