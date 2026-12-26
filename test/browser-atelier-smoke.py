@@ -718,16 +718,24 @@ try:
             if width==390 and engine=='chromium':
                 cdp=page.context.new_cdp_session(page)
                 def browser_gesture(dx,hold=False):
-                    node=leaf.locator('.wa-question-text')
+                    node=leaf.locator('.note-item-title')
                     node.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
-                    box=node.bounding_box()
-                    x,y=box['x']+box['width']/2,box['y']+box['height']/2
-                    assert node.evaluate('(e,[x,y])=>e.contains(document.elementFromPoint(x,y))',[x,y])
+                    node.tap(trial=True,timeout=5000)
+                    point=node.evaluate('''e=>{
+                        const r=e.getBoundingClientRect();
+                        const x=r.left+r.width/2;
+                        for(const f of [.5,.3,.7,.85,.15]){
+                            const y=r.top+r.height*f, target=document.elementFromPoint(x,y);
+                            if(e.contains(target))return [x,y];
+                        }
+                        throw Error('Question title obstructed at '+JSON.stringify(r)+' by '+document.elementFromPoint(x,r.top+r.height/2)?.className)
+                    }''')
+                    x,y=point
                     assert 0<x+dx<width
                     def send(kind,at):
                         cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[] if kind=='End' else [dict(x=at,y=y,id=7)]))
                     send('Start',x)
-                    if hold:page.clock.fast_forward(620)
+                    if hold:page.locator('#nn-ops').wait_for(state='visible',timeout=4000)
                     else:
                         for i in range(1,9):send('Move',x+dx*i/8)
                     send('End',x+dx)
