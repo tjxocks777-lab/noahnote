@@ -536,6 +536,18 @@ try:
                 if tab=='settings':
                     assert page.locator('#panel-settings>.rv-title,.sb-tt small').count()==0
                     assert page.locator('#settings-search').is_visible()
+                    categories=page.locator('#panel-settings .nn-section:visible')
+                    account=categories.filter(has_text='내 데이터')
+                    assert categories.count()>=2 and page.locator('#sync-block').is_hidden()
+                    account.click()
+                    assert categories.count()==1 and account.get_attribute('aria-expanded')=='true'
+                    assert page.locator('#sync-block > h3').is_visible()
+                    account.click()
+                    assert categories.count()>=2 and page.locator('#sync-block').is_hidden()
+                    page.locator('#settings-search').fill('동기화')
+                    assert categories.count()==0 and page.locator('#sync-block > h3').is_visible()
+                    page.locator('#settings-search').fill('')
+                    assert categories.count()>=2 and page.locator('#sync-block').is_hidden()
                 if tab=='review':
                     assert page.locator('#rv-home>.rv-title').count()==0
                     assert page.locator('#rv-date').is_visible()
@@ -547,6 +559,7 @@ try:
                 if tab=='scaninput':
                     assert page.locator('#nn-scan-title,.type-toggle:visible').count()==0
                     assert page.locator('#tut-help').is_visible()
+                    assert page.locator('#ni-home').get_by_role('button', name='사용법', exact=True).count()==1
                     assert page.locator('#ni-home .ni-tile:visible').count()==4
                     assert page.locator('#tut').count()==0 # 자료가 있는 공책에는 저절로 뜨지 않는다
                     page.locator('#tut-help').click()
@@ -592,6 +605,28 @@ try:
             page.locator('.wa-unit:visible .nn-more:visible').first.click()
             for op in ['수정','삭제']: assert page.locator('#nn-ops').get_by_text(op,exact=True).is_visible()
             page.locator('#nn-ops button').last.click()
+            # Exercise the pointer recognizer independently of OS-generated touch events.
+            def finger(event,x,y):
+                leaf.locator('.wa-question-text').dispatch_event('pointer'+event,dict(pointerId=3,pointerType='touch',isPrimary=True,
+                    button=0,buttons=0 if event in ('up','cancel') else 1,clientX=x,clientY=y))
+            counter=page.locator('.wa-unit:visible .wa-counter')
+            finger('down',210,270)
+            page.clock.fast_forward(600)
+            finger('up',210,270)
+            for op in ['수정','삭제','취소']:
+                assert page.locator('#nn-ops').get_by_text(op,exact=True).is_visible()
+            page.locator('#nn-ops').get_by_text('취소',exact=True).click()
+            finger('down',210,270)
+            finger('move',209,310)
+            page.clock.fast_forward(600)
+            finger('up',80,310)
+            assert page.locator('#nn-ops').is_hidden() and counter.inner_text()=='1 / 2'
+            for x,end,expected in [(210,80,'2 / 2'),(80,210,'1 / 2')]:
+                finger('down',x,270)
+                finger('move',end,274)
+                finger('up',end,274)
+                assert counter.inner_text()==expected
+            assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             page.locator('.wa-unit:visible .wa-next').click()
             assert 'Second RC5 question' in page.locator('.wa-unit:visible .note-item:visible .wa-question-text').inner_text()
             assert page.locator('.wa-unit:visible .wa-counter').inner_text()=='2 / 2'
