@@ -36,6 +36,7 @@ try:
             phone.locator('#cs-setup').click()
             L=phone.locator
             assert L('#rc-list .rc-g').count()==5
+            assert L('#rc-list [data-t="보어"]').count()==1 and L('#rc-list [data-t="형용사"]').count()==1
             L('#rc-list [data-t="명사"]').click()
             assert L('#rc-list .rc-sub').count()==2
             L('#rc-list [data-c="복합명사"]').click()
