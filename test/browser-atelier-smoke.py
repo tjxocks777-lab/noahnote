@@ -16,6 +16,94 @@ try:
     with sync_playwright() as p:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
         b=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+        # Standalone test profile. No production URLs, API, account or user-provided content.
+        for w,h in [(375,667),(390,844),(430,932)]:
+            phone=b.new_page(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,
+                service_workers='block',reduced_motion='reduce',user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1')
+            phone.set_default_timeout(12000)
+            phone.on('pageerror',lambda err:print('gesture page error',err))
+            phone.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+            phone.goto(base)
+            phone.wait_for_function('dataReady===true')
+            if phone.locator('#cover-screen').is_visible(): phone.locator('#cover-screen').tap()
+            phone.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
+            phone.locator('#na-create').tap()
+            phone.locator('[data-na-design="7"]').tap()
+            phone.locator('#na-dialog [name=name]').fill('GESTURE')
+            phone.locator('.na-submit').tap()
+            phone.wait_for_function("currentSubject==='GESTURE'")
+            phone.evaluate("""async()=>{data.questions.push({id:'touch-fixture',type:'memo',part:'단어장',question:'gesture',answer:'동작'});
+                data.journal={[todayStr()]:{text:'테스트용 기록',at:123}};await saveData()}""")
+            baseline=phone.evaluate("JSON.stringify([data.questions,data.notes,data.journal])")
+            phone.locator('[data-na-tab=journal]').tap()
+            d=phone.locator('#study-diary')
+            d.locator('.sd-icon-tools [data-sd=layout]').tap()
+            d.locator('[data-sd=layout-select][data-id=C]').tap()
+            def saved():
+                phone.wait_for_function("document.querySelector('#sd-status')?.textContent==='저장했어요' && !document.querySelector('[data-sd=routine-new]').disabled",timeout=30000)
+            for name,lock in [('고정연습',True),('이동연습',False)]:
+                d.locator('[data-sd=routine-new]').tap()
+                f=d.locator('form[data-form=routine]')
+                f.locator('[name=title]').fill(name)
+                f.locator('[name=time]').fill('10:00')
+                f.locator('[name=duration]').fill('30')
+                f.locator('[name=repeat]').select_option('none')
+                f.locator('[name=locked]').set_checked(lock)
+                f.locator('[type=submit]').tap()
+                saved()
+            def stored_events():
+                return phone.evaluate("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.GESTURE.studyDiary['day:'+todayStr()]?.events||[]")
+            session=phone.context.new_cdp_session(phone) if engine=='chromium' else None
+            def drag(item,minute,cancel=False):
+                item.evaluate("n=>n.scrollIntoView({behavior:'instant',block:'center'})")
+                box=item.bounding_box()
+                track=d.locator('[data-rt-track]').bounding_box()
+                x=box['x']+box['width']/2
+                y=box['y']+box['height']/2
+                tx=track['x']+track['width']/2
+                ty=track['y']+track['height']*minute/1440
+                assert 0<x<w and 0<tx<w and 0<y<h and 0<ty<h,(w,x,y,tx,ty)
+                assert item.evaluate('(n,[x,y])=>n.contains(document.elementFromPoint(x,y))',[x,y])
+                assert phone.evaluate("([x,y])=>!!document.elementFromPoint(x,y)?.closest('[data-rt-track]')",[tx,ty])
+                assert item.evaluate("el=>getComputedStyle(el).touchAction==='none'")
+                def emit(kind,px,py):
+                    if session:
+                        session.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[] if kind in ('End','Cancel') else [dict(x=px,y=py,id=1)]))
+                    else:
+                        item.dispatch_event('pointer'+dict(Start='down',Move='move',End='up',Cancel='cancel')[kind],
+                           dict(pointerId=12,pointerType='touch',isPrimary=True,button=0,buttons=int(kind not in ('End','Cancel')),clientX=px,clientY=py))
+                emit('Start',x,y)
+                for i in range(1,9):emit('Move',x+(tx-x)*i/8,y+(ty-y)*i/8)
+                assert phone.locator('.sd-rt-ghost').is_visible()
+                emit('Cancel' if cancel else 'End',tx,ty)
+                phone.locator('.sd-rt-ghost').wait_for(state='detached')
+                assert not d.locator('.drag-over').count()
+            locked=d.locator('.sd-rt-grab').filter(has_text='고정연습')
+            unlocked=d.locator('.sd-rt-grab').filter(has_text='이동연습')
+            drag(locked,60,cancel=True)
+            assert not stored_events()
+            drag(locked,60)
+            saved()
+            assert [(x['title'],x['time'],x['locked']) for x in stored_events()]==[('고정연습','01:00',True)]
+            pin=d.locator('.sd-rt-event-title').filter(has_text='고정연습')
+            assert pin.is_visible() and pin.get_attribute('data-rt-drag') is None
+            drag(unlocked,60)
+            assert len(stored_events())==1 and '이미 일정' in d.locator('#sd-status').inner_text()
+            drag(unlocked,120)
+            saved()
+            move=d.locator('.sd-rt-event-title').filter(has_text='이동연습')
+            assert move.get_attribute('data-rt-drag')=='event'
+            drag(move,165)
+            saved()
+            assert sorted((e['title'],e['time']) for e in stored_events())==[('고정연습','01:00'),('이동연습','02:45')]
+            before=stored_events()
+            assert phone.evaluate('JSON.stringify([data.questions,data.notes,data.journal])')==baseline
+            phone.reload()
+            phone.wait_for_function('dataReady===true')
+            assert before==stored_events()
+            assert phone.evaluate("JSON.stringify([allSubjects.GESTURE.questions,allSubjects.GESTURE.notes,allSubjects.GESTURE.journal])")==baseline
+            print('PHONE-ROUTINE PASS',engine,w,h,'CDP touch' if session else 'DOM touch pointers','cancel, drop, locked, overlap, move, reload',flush=True)
+            phone.close()
         for width in [390,1280]:
             page=b.new_page(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce',**({'user_agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15','is_mobile':True,'has_touch':True} if width==390 else {}))
             if width==390: page.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
@@ -627,6 +715,30 @@ try:
                 finger('up',end,274)
                 assert counter.inner_text()==expected
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
+            if width==390 and engine=='chromium':
+                cdp=page.context.new_cdp_session(page)
+                def browser_gesture(dx,hold=False):
+                    node=leaf.locator('.wa-question-text')
+                    node.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+                    box=node.bounding_box()
+                    x,y=box['x']+box['width']/2,box['y']+box['height']/2
+                    assert node.evaluate('(e,[x,y])=>e.contains(document.elementFromPoint(x,y))',[x,y])
+                    assert 0<x+dx<width
+                    def send(kind,at):
+                        cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[] if kind=='End' else [dict(x=at,y=y,id=7)]))
+                    send('Start',x)
+                    if hold:page.clock.fast_forward(620)
+                    else:
+                        for i in range(1,9):send('Move',x+dx*i/8)
+                    send('End',x+dx)
+                browser_gesture(0,True)
+                page.locator('#nn-ops').get_by_text('취소',exact=True).tap()
+                for dx,expected in [(-96,'2 / 2'),(96,'1 / 2')]:
+                    browser_gesture(dx)
+                    assert counter.inner_text()==expected
+                assert page.evaluate('JSON.stringify(data.questions)')==snapshot
+                print('PHONE-QUESTION PASS Chromium CDP hold, cancel and swipes',flush=True)
+            if width==390:print('PHONE-POINTER PASS',engine,'hold, scroll cancellation and swipes',flush=True)
             page.locator('.wa-unit:visible .wa-next').click()
             assert 'Second RC5 question' in page.locator('.wa-unit:visible .note-item:visible .wa-question-text').inner_text()
             assert page.locator('.wa-unit:visible .wa-counter').inner_text()=='2 / 2'
