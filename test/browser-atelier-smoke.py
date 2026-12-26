@@ -107,7 +107,9 @@ try:
                     page.locator('#note-list .sn-folder').first.click()
                     page.locator('#note-list .note-item-title:visible').first.click()
                     assert page.locator('#note-list .note-item-body:visible').inner_text()=='In and on'
-                    assert page.locator('#note-list .note-edit-btn:visible').is_visible()
+                    page.locator('#note-list .nn-more:visible').first.click()
+                    assert page.locator('#nn-ops').get_by_text('수정',exact=True).is_visible()
+                    page.locator('#nn-ops button').last.click()
                     page.locator('#note-list .note-item-title:visible').first.click()
                     page.locator('#note-list .sn-folder:visible').click()
                     assert page.locator('#note-list .sn-folder:visible').count()==2
@@ -468,7 +470,7 @@ try:
                     # 하루 계획: 루틴을 먼저 적고, 빈 시간에 할 일 블록을 놓아 채운다. 다음 날은 묻기만 한다 (v20261225-O)
                     plan_day=page.evaluate("addDays(todayStr(),20)");next_day=page.evaluate("addDays(todayStr(),21)")
                     diary.locator('.dp-date input').fill(plan_day)
-                    diary.locator('.dp-ask [data-sd=wizard]').click()
+                    diary.locator('.sd-icon-tools [data-sd=wizard]').click()
                     plan=page.locator('#dp-plan')
                     plan.locator('[data-pl=preset]').filter(has_text='저녁').click()
                     plan.locator('.pl-sheet [data-pl=put]').click()
@@ -561,6 +563,7 @@ try:
             assert page.locator('#na-tabs').evaluate("e=>getComputedStyle(e).position")=='sticky'
             assert page.locator('.wa-book-card:visible').count()==2
             assert page.locator('.wa-unit:visible').count()==0
+            page.locator('#nn-filter summary').click()
             page.locator('.wa-search').fill('RC5')
             assert page.locator('.wa-book-card:visible').count()==1
             page.locator('.wa-book-card:visible').click()
@@ -586,8 +589,9 @@ try:
             assert leaf.locator('.wa-answer').is_hidden() and leaf.locator('.wa-right,.wa-miss,.wa-picked').count()==0
             leaf.locator('.wa-choice[data-k=A]').click()
             assert leaf.locator('.wa-verdict').inner_text()=='정답' and leaf.locator('.wa-miss').count()==0
-            assert page.locator('.wa-unit:visible .wa-edit:visible').is_visible()
-            assert page.locator('.wa-unit:visible .wa-del:visible').is_visible()
+            page.locator('.wa-unit:visible .nn-more:visible').first.click()
+            for op in ['수정','삭제']: assert page.locator('#nn-ops').get_by_text(op,exact=True).is_visible()
+            page.locator('#nn-ops button').last.click()
             page.locator('.wa-unit:visible .wa-next').click()
             assert 'Second RC5 question' in page.locator('.wa-unit:visible .note-item:visible .wa-question-text').inner_text()
             assert page.locator('.wa-unit:visible .wa-counter').inner_text()=='2 / 2'
@@ -604,6 +608,7 @@ try:
             page.locator('.wa-back').click()
             page.locator('#wrong-f-wrong').click()
             assert page.locator('.wa-book-card:visible').count()==1
+            page.locator('#nn-filter summary').click()
             page.locator('#wrong-f-all').click()
             assert page.locator('.wa-book-card:visible').count()==2
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
@@ -795,6 +800,7 @@ try:
             # The waiting list is cleared only after the save has come back, a moment after the record shows up in storage.
             page.wait_for_function("JSON.parse(localStorage.getItem('noah-ark-study-v1')).done.length===0",timeout=10000)
             assert page.evaluate("allSubjects.NEW.arkFocus['closed-app'].app")=='memo'
+            page.locator('#nn-books summary').click()
             assert page.locator('#nn-tools-picker').is_visible()
             assert page.locator('#subject-list .na-book').count()==1
             page.close()

@@ -3078,15 +3078,15 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
     <div id="re-cloud" role="status"></div>
     <label for="re-file" tabindex="0">백업 파일에서 찾기</label><input type="file" id="re-file" accept="application/json,.json,.nnsync,.nndiag,.nnemergency" hidden>
     </details>
-    <div class="picker-account"><button class="f-account v-btn" type="button">로그인 · 계정 백업 (선택)</button><button id="nn-tools-picker" class="v-btn" type="button">전체 학습 도구</button></div>
-    <div class="picker-add-row" id="picker-add-row">
+        <div class="picker-add-row" id="picker-add-row">
       <input type="text" id="new-subject-input" placeholder="새 과목 이름" autocomplete="off">
       <button class="btn" id="new-subject-btn">추가</button>
     </div>
+<details class="nn-fold" id="nn-books"><summary>공책 관리 · 백업</summary><div class="picker-account"><button class="f-account v-btn" type="button">로그인 · 계정 백업 (선택)</button><button id="nn-tools-picker" class="v-btn" type="button">전체 학습 도구</button></div>
     <div class="picker-foot">
       <button type="button" id="picker-restore-btn">백업에서 복구</button>
       <button type="button" id="picker-edit-btn">공책 정리</button>
-    </div>
+    </div></details>
   </div>
 </div>
 
@@ -3125,7 +3125,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
         <button class="rv-start" id="cs-start" type="button">학습 시작</button>
       </div>
       <div id="rv-recent" hidden><p class="rv-sec">최근 공부한 단원</p><div id="rv-recent-list"></div></div>
-      <p class="rv-sec">자유 학습</p>
+      <details class="nn-fold" id="nn-study"><summary>다른 학습 방식</summary>
       <div class="rv-list" id="rv-modes"><button class="rv-mode" id="v-exam" type="button"><span class="rv-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14v17H5zM9 2h6v4H9zM8 11l2 2 5-5m-7 9h8"/></svg></span><span class="rv-mt"><b>실전 모의고사</b><small id="v-mock-label"></small></span><span>›</span></button>
         <button class="rv-mode" data-mode="quiz" type="button"><span class="rv-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 4.8M3.5 12l1.2 1.2L7 10.8M3.5 18l1.2 1.2L7 16.8"/></svg></span><span class="rv-mt"><b>문제풀이</b><small id="rv-sub-quiz"></small></span><svg class="rv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
         <button class="rv-mode" data-mode="test" type="button"><span class="rv-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l3.2-9h.6L11 18M5.2 15h4.6"/><path d="M14 8h6M14 12h6M14 16h6"/></svg></span><span class="rv-mt"><b>단어시험 · 미니게임</b><small id="rv-sub-test"></small></span><svg class="rv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -3137,7 +3137,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
         <button class="rv-wrong" id="rv-wrong" type="button"><span>틀린 문제</span><span class="rv-wrong-n"><b id="rv-wrong-n">0</b><svg class="rv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
       </div>
 
-    </div>
+    </details></div>
 
     <!-- 안쪽 화면: 풀기 · 범위 선택 · 틀린 문제 · 빈칸 -->
     <div id="rv-sub" style="display:none;">
@@ -3201,11 +3201,11 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
     <div id="favorite-list" style="display:none;"></div>
     <div id="journal-area" style="display:none;"></div>
     <div id="wrong-note-area" style="display:none;">
-      <div class="wrong-filter">
+      <details class="nn-fold" id="nn-filter"><summary>검색 · 필터</summary><div class="wrong-filter">
         <button class="active" id="wrong-f-all">전체</button>
         <button id="wrong-f-wrong">틀린 것만</button><button id="f-wrong">원인별 오답</button>
       </div>
-      <div id="wrong-note-list"></div>
+      </details><div id="wrong-note-list"></div>
     </div>
   </section>
 
@@ -3442,7 +3442,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261226-INT233-ALL-SUBJECTS</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261226-INT234-FOCUS</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -7531,7 +7531,7 @@ function renderMemoList(){
  const scoped=MN.favorite?items.filter(q=>q.favorite):scope.flatMap(([c])=>groups[c]||[]);
  const progress=(rows)=>{const qs=rows.flatMap(([c])=>groups[c]||[]);return {done:hitDone(qs),total:qs.length,counts:hitCounts(qs)};};
  const meter=({done,total,counts})=>hitBar(counts,'mn-meter')+'<span class="mn-small">맞힌 단어 '+done+'/'+total+'</span>';
- const manage='<button type="button" class="mn-tool" data-unit-manage aria-label="카테고리 관리" title="카테고리 관리">'+mnIcon('settings')+'</button>';
+ const manage='<button type="button" class="mn-tool" data-unit-manage aria-label="카테고리 관리" title="카테고리 관리">'+'<span aria-hidden="true">···</span></button>';
  const breadcrumb=folder?'<button type="button" class="mn-back">'+mnIcon('back')+escapeHtml(alias?folder.name:'카테고리')+'</button>':'';
  const title=alias?alias.label:folder?folder.name:'';
  const reader=!!alias, paged=reader||MN.favorite;
@@ -12739,7 +12739,7 @@ function renderSubjectList(){
       ? `${s.total.toLocaleString('ko-KR')}장 중 ${(s.total-s.hits[0]).toLocaleString('ko-KR')}장 맞힘`
       : [s.notes?'요점 '+s.notes+'개':'',s.drafts?'임시 '+s.drafts+'개':'',s.journal?'일지 '+s.journal+'개':''].filter(Boolean).join(' · ')||'아직 비어 있어요';
     const right = s.due
-      ? `<span class="subject-due">${s.due}</span><span class="subject-due-label">장 복습</span>`
+      ? `<span class="subject-due-label">오늘 학습 </span><span class="subject-due">${s.due}</span><span class="subject-due-label">장</span>`
       : `<span class="subject-rest">${s.next ? '다음 복습은 ' + escapeHtml(whenText(s.next)) : (s.total?'복습 대기':'')}</span>`;
     return `
     <button type="button" class="subject-row${s.due ? '' : ' is-rest'}" data-name="${escapeAttr(name)}">
@@ -18122,7 +18122,7 @@ const Rescue=(()=>{
     document.querySelectorAll('.tu-slip').forEach(n=>n.remove());
     for(const [id,ref] of [['panel-review',$('rv-home')],['panel-scaninput',$('ni-home')]].slice(old?1:0)){
       const n=el('div','tu-slip','<b>'+(ans?'AI 답을 받아 왔나요?':old?'크레딧 아끼는 법도 있어요':'처음이세요?')+'</b><button type="button" class="ni-tape">'+(ans?'붙여넣기':old?'사용법':'1분 연습')+'</button><button type="button" class="tu-x" aria-label="닫기">✕</button>');
-      n.querySelector('.ni-tape').onclick=ans?()=>{ go('scaninput'); $('ni-go-paste').click(); }:old?()=>{ mark(); menu(); }:put; n.querySelector('.tu-x').onclick=ans?got:()=>{ mark(); clear(); };
+      if(old&&!ans)n.classList.add('tu-help');n.querySelector('.ni-tape').onclick=ans?()=>{ go('scaninput'); $('ni-go-paste').click(); }:old?()=>{ mark(); menu(); }:put; n.querySelector('.tu-x').onclick=ans?got:()=>{ mark(); clear(); };
       if(id==='panel-review') ref.before(n); else ref.prepend(n);
     }
   }
@@ -18164,5 +18164,102 @@ const Rescue=(()=>{
 <script src="noah-studio.js"></script>
 <script src="noah-viewport.js"></script>
 <script src="noah-cover.js"></script><script src="noah-kind.js"></script><script src="noah-atelier.js"></script>
+<style>
+.nn-fold>summary,.nn-section,.nn-more{cursor:pointer;color:inherit;font:inherit;background:transparent;border:0;min-height:44px;padding:10px 12px;line-height:1.5}
+.nn-fold>summary{font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
+.nn-fold>summary::after{content:'⌄';margin-left:auto}
+.nn-fold[open]>summary::after{content:'⌃'}
+.nn-fold{margin:8px auto;border-bottom:1px solid var(--line)}
+#nn-books{max-width:440px}
+#nn-books .picker-account,#nn-books .picker-foot{flex-wrap:wrap}
+#nn-books button,#na-tabs button,#na-study button,#panel-settings .sb-tt,#panel-settings .settings-block>h3,#memo-list .mn-tool,#memo-list .mn-turn,.nn-more,#nn-ops button{min-height:44px}
+#na-tabs button,#na-study button,.nn-more,#memo-list .mn-tool,#memo-list .mn-turn{min-width:44px}
+.nn-section{display:flex;width:100%;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);text-align:left}
+#panel-settings .nn-away,#panel-settings .nn-section[hidden],#note-list #v-all,#ni-home:has(.tu-help) #tut-help,#rv-home #rv-wrong:has(b:empty){display:none!important}
+#nn-filter:not([open])~#wrong-note-list .wa-search-label{display:none}
+#nn-filter>summary{justify-content:flex-end}
+#nn-filter:has(#wrong-f-wrong.active) summary:before{content:'틀린 것만 · '}
+#nn-ops{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;width:min(320px,90vw)}
+#nn-ops::backdrop{background:#15151060}
+#nn-ops button{display:block;width:100%;border:none;background:none;color:inherit;font:inherit}
+#nn-ops button:last-child{border-top:1px solid var(--line)}
+#app-shell .row-actions.nn-actions>button:not(.nn-more){display:none!important}
+#app-shell .row-actions.nn-actions>.nn-more{display:inline-flex;align-items:center;justify-content:center;font:600 18px system-ui;min-width:44px;min-height:44px;padding:0}
+#memo-list .mn-reader .mn-word-grid,#wrong-note-list .wa-unit .note-item{touch-action:pan-y pinch-zoom}
+</style>
+<dialog id="nn-ops" aria-label="항목 관리"></dialog>
+<script>
+(()=>{
+const one=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+const btn=(name,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=name;b.onclick=fn;return b};
+document.addEventListener("click",e=>{if(e.target.closest("[data-sd=wizard],[data-sd=planner-write],[data-sd=add-task]"))try{localStorage.setItem("nn-plan-intro-seen","1")}catch{}},true);
+const search=one('#settings-search'), groups=all('#panel-settings .set-group');
+let active=null;
+const rows=groups.map(g=>{
+ const nodes=[];let n=g.nextElementSibling;
+ while(n?.matches('.settings-block:not(#beta-block)')){nodes.push(n);n=n.nextElementSibling}
+ const b=btn('',()=>{active=active===g?null:g;paint();b.focus();b.scrollIntoView({block:'nearest'})},'nn-section');
+ g.before(b);return {g,nodes,b};
+});
+function paint(){
+ const query=!!search.value.trim();
+ for(const {g,nodes,b} of rows){
+  b.hidden=query||!!(active&&active!==g)||!nodes.length;
+  b.textContent=active===g?'‹ 설정 목록　'+g.textContent:g.textContent+'　›';
+  b.setAttribute('aria-expanded',String(active===g));
+  g.classList.toggle('nn-away',!query&&!!nodes.length);
+  nodes.forEach(n=>n.classList.toggle('nn-away',!query&&active!==g));
+ }
+}
+search.addEventListener('input',()=>{active=null;paint()});paint();
+one('#panel-settings').addEventListener('click',e=>{const g=rows.find(r=>r.nodes.includes(e.target.closest('.settings-block.nn-away')));if(g){active=g.g;paint()}},true);
+const filter=one('#nn-filter');
+filter.addEventListener('toggle',()=>{const s=one('.wa-search');if(!filter.open&&s?.value){s.value='';s.dispatchEvent(new Event('input'))}});
+for(const id of ['wrong-f-all','wrong-f-wrong'])one('#'+id).addEventListener('click',()=>filter.open=false);
+const ops=one('#nn-ops');
+function show(box){
+ if(ops.open)return;
+ const items=[...box.children].filter(b=>b.matches('button:not(.nn-more):not([hidden])')&&!b.disabled&&b.style.display!=='none');
+ ops.replaceChildren(...items.map(b=>btn(({'↑':'위로 이동','↓':'아래로 이동'})[b.textContent]||b.textContent,()=>{ops.close();b.click()})),btn('취소',()=>ops.close()));
+ ops.showModal();
+}
+for(const id of ['memo-list','wrong-note-list','note-list']){
+ const root=one('#'+id);
+ const setup=()=>root.querySelectorAll('.row-actions:not(.nn-actions)').forEach(box=>{
+  if(!box.querySelector('.memo-edit-btn,.note-edit-btn,.wa-edit'))return;
+  const b=btn('···',e=>{e.stopPropagation();show(box)},'nn-more');b.setAttribute('aria-label','더보기 · 항목 관리');
+  box.append(b);box.classList.add('nn-actions');
+ });
+ setup();new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('.row-actions')||n.querySelector('.row-actions')))))setup()}).observe(root,{childList:true,subtree:true});
+}
+let start,timer,blocked;
+function cancel(){clearTimeout(timer);start=null}
+document.addEventListener('pointerdown',e=>{
+ cancel();blocked=null;
+ if(!e.isPrimary||e.button||e.target.closest('button,input,select,textarea,a,summary,[contenteditable]'))return;
+ const row=e.target.closest('#memo-list .memo-row,#wrong-note-list .note-item,#note-list .note-item');
+ if(!row||row.closest('.selecting'))return;
+ start={row,x:e.clientX,y:e.clientY};
+ const box=row.querySelector('.nn-actions');
+ if(box)timer=setTimeout(()=>{if(row.isConnected){blocked=row;show(box)}cancel()},550);
+});
+document.addEventListener('pointermove',e=>{
+ if(!start)return;
+ const x=Math.abs(e.clientX-start.x),y=Math.abs(e.clientY-start.y);
+ if(x+y>10)clearTimeout(timer);
+ if(y>18&&y>x)cancel();
+});
+document.addEventListener('pointercancel',cancel);
+document.addEventListener('pointerup',e=>{
+ if(!start)return;
+ const {row,x,y}=start;cancel();
+ const dx=e.clientX-x;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(e.clientY-y))return;
+ const next=dx<0, unit=row.closest('.wa-unit');
+ const b=unit?unit.querySelector(next?'.wa-next':'.wa-prev'):row.closest('.mn-binder-shell')?.querySelector(next?'[data-mn-next]':'[data-mn-prev]');
+ if(b&&!b.disabled){blocked=row;b.click()}
+});
+document.addEventListener('click',e=>{if(blocked?.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();blocked=null}},true);
+})();
+</script>
 </body>
 </html>

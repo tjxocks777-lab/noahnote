@@ -34,7 +34,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261226-INT233-ALL-SUBJECTS'
+            assert page.locator('#app-ver').text_content()=='20261226-INT234-FOCUS'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
@@ -71,6 +71,7 @@ try:
                 assert page.evaluate("data.questions.length===1 && document.querySelector('#bulk-text').value===''")
             page.locator('[data-na-tab=study]').click()
             page.locator('[data-na-tab=review]').click()
+            page.locator('#nn-study summary').click()
             assert page.locator('#rv-modes').evaluate("(e)=>getComputedStyle(e).display==='grid'")
             assert page.locator('#rv-modes .rv-mode').first.evaluate("(e)=>e.getBoundingClientRect().height>=100")
             page.locator('[data-na-tab=settings]').click()
@@ -111,6 +112,7 @@ try:
             page.locator('#beta-feedback-reports').get_by_text('격리 테스트 의견',exact=True).first.wait_for()
             page.locator('#beta-block .beta-admin summary').click()
 
+            page.locator('#settings-search').fill('동기화')
             if not page.locator('#nn-tools-settings').is_visible(): page.locator('#sync-block > h3').click()
             page.locator('#nn-tools-settings').click()
             page.locator('[data-nn-tool=teacher]').click()

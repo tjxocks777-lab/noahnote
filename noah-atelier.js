@@ -491,7 +491,7 @@ function setTaskTime(id,time){change(v=>{
 let timeSave=0;const timeLater=ms=>{clearTimeout(timeSave);timeSave=setTimeout(()=>{if(!dirty||!host?.isConnected)return;if(saving){timeLater(400);return;}void save();},ms);};
 function plannerView(v,s,time,extra){
  const today=selected===todayStr(),past=selected<todayStr();
- if(plannerEmpty(v,s)&&plannerWrite!==selected&&!routineEdit){if(wizard)return '';const again=planAgain(selected);if(again)return planAsk(again);return '<section class="dp-ask"><strong>'+(past?'이날은 적어 둔 게 없어요':(today?'오늘':'이날')+' 뭐 할지<br>제가 짜 볼까요?')+'</strong><p>'+(past?'그날 한 것을 지금 적어 둘 수도 있어요.':'몇 가지만 고르면 할 일과 시간을 채워 드려요.')+'</p><div>'+(past?'':dpBtn('wizard','좋아요, 짜 주세요','plan','main'))+dpBtn('planner-write',past?'적어 두기':'직접 적을게요','pen')+'</div></section>';}
+ if(plannerEmpty(v,s)&&plannerWrite!==selected&&!routineEdit){if(wizard)return '';const again=planAgain(selected);if(again)return planAsk(again);let intro=true;try{intro=!localStorage.getItem("nn-plan-intro-seen")}catch{}if(intro)return '<section class="dp-ask"><strong>'+(past?'이날은 적어 둔 게 없어요':(today?'오늘':'이날')+' 뭐 할지<br>제가 짜 볼까요?')+'</strong><p>'+(past?'그날 한 것을 지금 적어 둘 수도 있어요.':'몇 가지만 고르면 할 일과 시간을 채워 드려요.')+'</p><div>'+(past?'':dpBtn('wizard','좋아요, 짜 주세요','plan','main'))+dpBtn('planner-write',past?'적어 두기':'직접 적을게요','pen')+'</div></section>';}
  const list=array(v.tasks),finished=list.length>0&&list.every(t=>t.done),memo=String(v.memo||'');
  const head=finished?'<section class="dp-finish"><strong>'+(today?'오늘':'이날')+' 할 일, <span>다 했어요</span></strong><p><span>할 일 '+list.length+'개</span>'+(s.minutes?'<span>공부 '+spanText(s.minutes)+'</span>':'')+(s.done?'<span>복습 '+s.done+'문제</span>':'')+'</p></section>':plannerNow(v);
  const links=linkedEvents(selected);
