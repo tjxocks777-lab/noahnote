@@ -798,6 +798,9 @@ try:
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==('a'*64)
             assert page.locator('#rescue').evaluate('(e)=>!e.open')
             assert page.locator('#nn-tools-picker').is_hidden()
+            assert page.locator('#subject-picker .f-account').is_hidden()
+            page.locator('#nn-books summary').click()
+            assert page.locator('#nn-tools-picker').is_hidden()
             page.locator('#subject-picker .f-account').click()
             if mode=='register':
                 page.locator('#f-swap').click()
@@ -837,6 +840,12 @@ try:
             assert page.evaluate("allSubjects.NEW.arkFocus['closed-app'].app")=='memo'
             page.locator('#nn-books summary').click()
             assert page.locator('#nn-tools-picker').is_visible()
+            page.locator('#picker-edit-btn').click()
+            assert page.locator('.subject-del-btn').is_visible()
+            page.locator('#nn-books summary').click()
+            page.locator('.subject-del-btn').wait_for(state='detached')
+            assert page.evaluate("Object.keys(allSubjects).join(',')")=='NEW'
+            assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==('a'*64)
             assert page.locator('#subject-list .na-book').count()==1
             page.close()
         # 공책 꾸미기 (v20261225-R): 내 그림을 넣어 만든 표지가 새로 열어도 남고, 학습 기록은 그대로여야 한다.
