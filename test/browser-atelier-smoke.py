@@ -16,6 +16,74 @@ try:
     with sync_playwright() as p:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
         b=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+        for w in [320,390,1280]:
+            phone=b.new_page(viewport={'width':w,'height':800},has_touch=True,is_mobile=w<700,service_workers='block',reduced_motion='reduce')
+            phone.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+            if w==390:
+                phone.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true});Object.defineProperty(navigator,'userAgent',{get:()=> 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15'})")
+            phone.goto(base)
+            phone.wait_for_function('dataReady===true')
+            if phone.locator('#cover-screen').is_visible(): phone.locator('#cover-screen').click()
+            phone.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
+            phone.locator('#na-create').click()
+            phone.locator('[data-na-design="7"]').click()
+            phone.locator('#na-dialog [name=name]').fill('PAPER')
+            phone.locator('.na-submit').click()
+            phone.wait_for_function("currentSubject==='PAPER'")
+            baseline=phone.evaluate("""()=>{
+                data.questions=['복합명사','헷갈리는명사','자동사vs타동사','목적격보어(toV)','be+형용사+전치사','직접분류'].map((part,i)=>({id:'p'+i,part,type:'memo',question:'word'+i,answer:'test',nextReviewDate:todayStr()}));
+                data.unitOrg={'u:직접분류':{folder:'직접 만든 폴더',label:'별칭'}};
+                renderReviewHome();return JSON.stringify([data.questions,data.unitOrg]);
+            }""")
+            phone.locator('#cs-setup').click()
+            L=phone.locator
+            assert L('#rc-list .rc-g').count()==5
+            assert L('#rc-list [data-t="보어"]').count()==1 and L('#rc-list [data-t="형용사"]').count()==1
+            L('#rc-list [data-t="명사"]').click()
+            assert L('#rc-list .rc-sub').count()==2
+            L('#rc-list [data-c="복합명사"]').click()
+            assert L('#rc-list [data-g="명사"]').get_attribute('aria-checked')=='mixed'
+            L('#rc-q').fill('헷갈리는')
+            L('#rc-list [data-g="명사"]').click()
+            assert phone.evaluate("RV.draft.size===4")
+            L('#rc-q').fill('별칭')
+            assert L('#rc-list [data-c="직접분류"]').is_visible()
+            L('#rc-q').fill('')
+            L('#rc-list [data-g="명사"]').click()
+            assert phone.evaluate("RV.draft.size===6")
+            assert L('#rc-list').evaluate('e=>e.scrollWidth<=e.clientWidth+2')
+            L('#rv-back').click()
+            assert L('#cs-start').is_visible()
+            quiz=L('#rv-modes [data-mode=quiz]')
+            quiz.evaluate("b=>{const d=b.closest('details');if(d)d.open=true}")
+            quiz.click()
+            assert L('.rv-bar #rc-title').inner_text()=='문제풀이'
+            assert L('#rc-list .rc-band h3').all_text_contents()==['문법','내 카테고리']
+            L('[data-only="문법"]').click()
+            assert phone.evaluate("RV.draft.size===5 && !RV.draft.has('직접분류')")
+            L('#rc-q').fill('문법')
+            assert L('#rc-list .rc-sub').count()==5
+            L('#rc-q').fill('')
+            L('#rc-seg [data-m=all]').click()
+            assert L('#rc-go').evaluate('b=>{const r=b.getBoundingClientRect();return r.bottom<=innerHeight+1 && r.top>0 && r.height>=44}')
+            L('#rc-seg [data-m=pick]').click()
+            assert L('#rc-go').is_disabled() and phone.evaluate('RV.draft.size===0')
+            L('#rc-q').fill('명사')
+            L('#rc-clear').click()
+            assert phone.evaluate("RV.draft.size===2 && RV.draft.has('복합명사')")
+            assert L('#rc-q').input_value()==''
+            L('#rc-q').fill('없는단원')
+            assert L('#rc-clear').is_disabled()
+            L('#rc-q').fill('')
+            L('#rc-seg [data-m=all]').click()
+            assert phone.evaluate('RV.draft.size===6')
+            L('#rc-list .rc-gh').last.scroll_into_view_if_needed()
+            assert L('#rc-go').evaluate('b=>{const r=b.getBoundingClientRect();return r.bottom<=innerHeight+1 && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b}')
+            L('#rv-back').click()
+            assert L('#rc-go').is_hidden()
+            assert phone.evaluate("JSON.stringify([data.questions,data.unitOrg])")==baseline
+            print('PAPER OK',engine,w,flush=True)
+            phone.close()
         for width in [390,1280]:
             page=b.new_page(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce',**({'user_agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15','is_mobile':True,'has_touch':True} if width==390 else {}))
             if width==390: page.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
@@ -109,7 +177,9 @@ try:
                     page.locator('#note-list .sn-folder').first.click()
                     page.locator('#note-list .note-item-title:visible').first.click()
                     assert page.locator('#note-list .note-item-body:visible').inner_text()=='In and on'
-                    assert page.locator('#note-list .note-edit-btn:visible').is_visible()
+                    page.locator('#note-list .nn-more:visible').first.click()
+                    assert page.locator('#nn-ops').get_by_text('수정',exact=True).is_visible()
+                    page.locator('#nn-ops button').last.click()
                     page.locator('#note-list .note-item-title:visible').first.click()
                     page.locator('#note-list .sn-folder:visible').click()
                     assert page.locator('#note-list .sn-folder:visible').count()==2
@@ -217,7 +287,7 @@ try:
                     if not diary.locator('.dw-day').count():
                         diary.locator('.sd-icon-tools [data-sd=layout]').click()
                         diary.locator('[data-sd=layout-select][data-id=A]').click()
-                    # 돌아보기는 일요일에 열려 마칠 때까지 남고, 마치기 전에는 다음 주 계획을 못 세운다 (v20261226-H)
+                    # 돌아보기는 일요일에 열려 마칠 때까지 남고, 마치기 전에는 다음 주 계획을 못 세운다 (v20261227-H)
                     real=datetime.fromisoformat(page.evaluate("todayStr()")+'T07:00')
                     sunday=real+timedelta(days=6-real.weekday())
                     page.clock.set_system_time(sunday-timedelta(days=1))
@@ -490,7 +560,7 @@ try:
                     # 하루 계획: 루틴을 먼저 적고, 빈 시간에 할 일 블록을 놓아 채운다. 다음 날은 묻기만 한다 (v20261225-O)
                     plan_day=page.evaluate("addDays(todayStr(),20)");next_day=page.evaluate("addDays(todayStr(),21)")
                     diary.locator('.dp-date input').fill(plan_day)
-                    diary.locator('.dp-ask [data-sd=wizard]').click()
+                    diary.locator('.sd-icon-tools [data-sd=wizard]').click()
                     plan=page.locator('#dp-plan')
                     plan.locator('[data-pl=preset]').filter(has_text='저녁').click()
                     plan.locator('.pl-sheet [data-pl=put]').click()
@@ -556,6 +626,18 @@ try:
                 if tab=='settings':
                     assert page.locator('#panel-settings>.rv-title,.sb-tt small').count()==0
                     assert page.locator('#settings-search').is_visible()
+                    categories=page.locator('#panel-settings .nn-section:visible')
+                    account=categories.filter(has_text='내 데이터')
+                    assert categories.count()>=2 and page.locator('#sync-block').is_hidden()
+                    account.click()
+                    assert categories.count()==1 and account.get_attribute('aria-expanded')=='true'
+                    assert page.locator('#sync-block > h3').is_visible()
+                    account.click()
+                    assert categories.count()>=2 and page.locator('#sync-block').is_hidden()
+                    page.locator('#settings-search').fill('동기화')
+                    assert categories.count()==0 and page.locator('#sync-block > h3').is_visible()
+                    page.locator('#settings-search').fill('')
+                    assert categories.count()>=2 and page.locator('#sync-block').is_hidden()
                 if tab=='review':
                     assert page.locator('#rv-home>.rv-title').count()==0
                     assert page.locator('#rv-date').is_visible()
@@ -567,6 +649,7 @@ try:
                 if tab=='scaninput':
                     assert page.locator('#nn-scan-title,.type-toggle:visible').count()==0
                     assert page.locator('#tut-help').is_visible()
+                    assert page.locator('#ni-home').get_by_role('button', name='사용법', exact=True).count()==1
                     assert page.locator('#ni-home .ni-tile:visible').count()==4
                     assert page.locator('#tut').count()==0 # 자료가 있는 공책에는 저절로 뜨지 않는다
                     page.locator('#tut-help').click()
@@ -583,6 +666,7 @@ try:
             assert page.locator('#na-tabs').evaluate("e=>getComputedStyle(e).position")=='sticky'
             assert page.locator('.wa-book-card:visible').count()==2
             assert page.locator('.wa-unit:visible').count()==0
+            page.locator('#nn-filter summary').click()
             page.locator('.wa-search').fill('RC5')
             assert page.locator('.wa-book-card:visible').count()==1
             page.locator('.wa-book-card:visible').click()
@@ -608,8 +692,31 @@ try:
             assert leaf.locator('.wa-answer').is_hidden() and leaf.locator('.wa-right,.wa-miss,.wa-picked').count()==0
             leaf.locator('.wa-choice[data-k=A]').click()
             assert leaf.locator('.wa-verdict').inner_text()=='정답' and leaf.locator('.wa-miss').count()==0
-            assert page.locator('.wa-unit:visible .wa-edit:visible').is_visible()
-            assert page.locator('.wa-unit:visible .wa-del:visible').is_visible()
+            page.locator('.wa-unit:visible .nn-more:visible').first.click()
+            for op in ['수정','삭제']: assert page.locator('#nn-ops').get_by_text(op,exact=True).is_visible()
+            page.locator('#nn-ops button').last.click()
+            # Exercise the pointer recognizer independently of OS-generated touch events.
+            def finger(event,x,y):
+                leaf.locator('.wa-question-text').dispatch_event('pointer'+event,dict(pointerId=3,pointerType='touch',isPrimary=True,
+                    button=0,buttons=0 if event in ('up','cancel') else 1,clientX=x,clientY=y))
+            counter=page.locator('.wa-unit:visible .wa-counter')
+            finger('down',210,270)
+            page.clock.fast_forward(600)
+            finger('up',210,270)
+            for op in ['수정','삭제','취소']:
+                assert page.locator('#nn-ops').get_by_text(op,exact=True).is_visible()
+            page.locator('#nn-ops').get_by_text('취소',exact=True).click()
+            finger('down',210,270)
+            finger('move',209,310)
+            page.clock.fast_forward(600)
+            finger('up',80,310)
+            assert page.locator('#nn-ops').is_hidden() and counter.inner_text()=='1 / 2'
+            for x,end,expected in [(210,80,'2 / 2'),(80,210,'1 / 2')]:
+                finger('down',x,270)
+                finger('move',end,274)
+                finger('up',end,274)
+                assert counter.inner_text()==expected
+            assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             page.locator('.wa-unit:visible .wa-next').click()
             assert 'Second RC5 question' in page.locator('.wa-unit:visible .note-item:visible .wa-question-text').inner_text()
             assert page.locator('.wa-unit:visible .wa-counter').inner_text()=='2 / 2'
@@ -626,6 +733,7 @@ try:
             page.locator('.wa-back').click()
             page.locator('#wrong-f-wrong').click()
             assert page.locator('.wa-book-card:visible').count()==1
+            page.locator('#nn-filter summary').click()
             page.locator('#wrong-f-all').click()
             assert page.locator('.wa-book-card:visible').count()==2
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
@@ -780,6 +888,9 @@ try:
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==('a'*64)
             assert page.locator('#rescue').evaluate('(e)=>!e.open')
             assert page.locator('#nn-tools-picker').is_hidden()
+            assert page.locator('#subject-picker .f-account').is_hidden()
+            page.locator('#nn-books summary').click()
+            assert page.locator('#nn-tools-picker').is_hidden()
             page.locator('#subject-picker .f-account').click()
             if mode=='register':
                 page.locator('#f-swap').click()
@@ -817,7 +928,14 @@ try:
             # The waiting list is cleared only after the save has come back, a moment after the record shows up in storage.
             page.wait_for_function("JSON.parse(localStorage.getItem('noah-ark-study-v1')).done.length===0",timeout=10000)
             assert page.evaluate("allSubjects.NEW.arkFocus['closed-app'].app")=='memo'
+            page.locator('#nn-books summary').click()
             assert page.locator('#nn-tools-picker').is_visible()
+            page.locator('#picker-edit-btn').click()
+            assert page.locator('.subject-del-btn').is_visible()
+            page.locator('#nn-books summary').click()
+            page.locator('.subject-del-btn').wait_for(state='detached')
+            assert page.evaluate("Object.keys(allSubjects).join(',')")=='NEW'
+            assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==('a'*64)
             assert page.locator('#subject-list .na-book').count()==1
             page.close()
         # 공책 꾸미기 (v20261225-R): 내 그림을 넣어 만든 표지가 새로 열어도 남고, 학습 기록은 그대로여야 한다.

@@ -3078,15 +3078,15 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
     <div id="re-cloud" role="status"></div>
     <label for="re-file" tabindex="0">백업 파일에서 찾기</label><input type="file" id="re-file" accept="application/json,.json,.nnsync,.nndiag,.nnemergency" hidden>
     </details>
-    <div class="picker-account"><button class="f-account v-btn" type="button">로그인 · 계정 백업 (선택)</button><button id="nn-tools-picker" class="v-btn" type="button">전체 학습 도구</button></div>
-    <div class="picker-add-row" id="picker-add-row">
+        <div class="picker-add-row" id="picker-add-row">
       <input type="text" id="new-subject-input" placeholder="새 과목 이름" autocomplete="off">
       <button class="btn" id="new-subject-btn">추가</button>
     </div>
+<details class="nn-fold" id="nn-books"><summary>공책 관리 · 백업</summary><div class="picker-account"><button class="f-account v-btn" type="button">로그인 · 계정 백업 (선택)</button><button id="nn-tools-picker" class="v-btn" type="button">전체 학습 도구</button></div>
     <div class="picker-foot">
       <button type="button" id="picker-restore-btn">백업에서 복구</button>
       <button type="button" id="picker-edit-btn">공책 정리</button>
-    </div>
+    </div></details>
   </div>
 </div>
 
@@ -3121,11 +3121,11 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       <div class="rv-card" id="cs-home">
         <div class="cs-name-row"><span class="cs-badge" id="cs-mode">스마트 누적</span><button type="button" id="cs-setup">선택 학습</button></div>
         <div id="cs-preview"></div>
-        <div id="coach-home" hidden></div>
         <button class="rv-start" id="cs-start" type="button">학습 시작</button>
+        <div id="coach-home" hidden></div>
       </div>
       <div id="rv-recent" hidden><p class="rv-sec">최근 공부한 단원</p><div id="rv-recent-list"></div></div>
-      <p class="rv-sec">자유 학습</p>
+      <details class="nn-fold" id="nn-study"><summary>다른 학습 방식</summary>
       <div class="rv-list" id="rv-modes"><button class="rv-mode" id="v-exam" type="button"><span class="rv-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14v17H5zM9 2h6v4H9zM8 11l2 2 5-5m-7 9h8"/></svg></span><span class="rv-mt"><b>실전 모의고사</b><small id="v-mock-label"></small></span><span>›</span></button>
         <button class="rv-mode" data-mode="quiz" type="button"><span class="rv-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 4.8M3.5 12l1.2 1.2L7 10.8M3.5 18l1.2 1.2L7 16.8"/></svg></span><span class="rv-mt"><b>문제풀이</b><small id="rv-sub-quiz"></small></span><svg class="rv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
         <button class="rv-mode" data-mode="test" type="button"><span class="rv-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l3.2-9h.6L11 18M5.2 15h4.6"/><path d="M14 8h6M14 12h6M14 16h6"/></svg></span><span class="rv-mt"><b>단어시험 · 미니게임</b><small id="rv-sub-test"></small></span><svg class="rv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -3137,7 +3137,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
         <button class="rv-wrong" id="rv-wrong" type="button"><span>틀린 문제</span><span class="rv-wrong-n"><b id="rv-wrong-n">0</b><svg class="rv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
       </div>
 
-    </div>
+    </details></div>
 
     <!-- 안쪽 화면: 풀기 · 범위 선택 · 틀린 문제 · 빈칸 -->
     <div id="rv-sub" style="display:none;">
@@ -3149,7 +3149,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       </div>
 
       <div id="rv-v-cat" style="display:none;">
-        <h2 class="rv-title" id="rc-title" style="margin-top:0;">문제풀이</h2>
+        <h2 class="rv-title" id="rc-title">문제풀이</h2>
         <div id="cs-config" hidden>
           <div id="cs-modes" class="cs-seg">
             <button type="button" data-pace="smart">스마트</button><button type="button" data-pace="all">전체 누적</button><button type="button" data-pace="focus">집중</button>
@@ -3166,10 +3166,10 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
           <button type="button" data-m="wrong">틀린 단원</button>
           <button type="button" data-m="pick">직접 선택</button>
         </div>
-        <div class="rc-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="text" id="rc-q" placeholder="단원 검색" autocomplete="off"></div>
-        <div class="rc-bar"><button type="button" id="rc-clear"></button></div>
+        <div class="rc-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="rc-q" enterkeyhint="search" placeholder="문법, 카테고리, 단원 검색" aria-label="문법, 카테고리, 단원 검색" autocomplete="off"></div>
+        <div class="rc-bar"><span id="rc-summary" role="status"></span><button type="button" id="rc-clear"></button></div>
         <div class="rc-list" id="rc-list"></div>
-        <div class="rc-dock"><button class="rv-start" id="rc-go" type="button"></button></div>
+        <div class="rc-dock"><button class="rv-start" id="rc-go" aria-live="polite" type="button"></button></div>
       </div>
 
       <div id="rv-v-wrong" style="display:none;">
@@ -3201,11 +3201,11 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
     <div id="favorite-list" style="display:none;"></div>
     <div id="journal-area" style="display:none;"></div>
     <div id="wrong-note-area" style="display:none;">
-      <div class="wrong-filter">
+      <details class="nn-fold" id="nn-filter"><summary>검색 · 필터</summary><div class="wrong-filter">
         <button class="active" id="wrong-f-all">전체</button>
         <button id="wrong-f-wrong">틀린 것만</button><button id="f-wrong">원인별 오답</button>
       </div>
-      <div id="wrong-note-list"></div>
+      </details><div id="wrong-note-list"></div>
     </div>
   </section>
 
@@ -3224,7 +3224,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
         <button type="button" class="ni-tile" id="ni-go-paste"><svg viewBox="0 0 74 74" aria-hidden="true"><rect x="13" y="13" width="48" height="52" rx="4" fill="#c79f73" stroke="#4a4640" stroke-width="1.8"/><rect x="18" y="20" width="38" height="40" fill="#fffdf6" stroke="#4a4640" stroke-width="1.3"/><rect x="26" y="8" width="22" height="11" rx="3" fill="#a9b0b5" stroke="#4a4640" stroke-width="1.7"/><rect x="23" y="27" width="28" height="7" fill="var(--ni-2)"/><path d="M24 41h26M24 47h26M24 53h15" stroke="#b9b2a4" stroke-width="2" stroke-linecap="round"/></svg>붙여넣기</button>
       </div>
       <form class="ni-idea" id="ni-idea" hidden><b>자료가 없어도 돼요</b><input type="text" id="ni-idea-q" maxlength="80" enterkeyhint="go" autocomplete="off" aria-label="공부할 주제" placeholder="뭐 공부할까요? 예: 토익 수일치"><button class="ni-tape">만들기</button></form>
-      <div class="ni-foot"><button type="button" class="ni-flag" id="ni-resume" hidden></button><button type="button" class="ni-flag" id="tut-help">사용법</button></div>
+      <div class="ni-foot"><button type="button" class="ni-flag" id="ni-resume" hidden></button><button type="button" class="ni-flag" id="tut-help" title="사용법" aria-label="사용법"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14M12 17v.1"/></svg></button></div>
     </div>
 
     <div id="ni-head" hidden><button type="button" id="ni-back" aria-label="넣기 첫 화면으로"><i></i><em></em><b id="ni-title"></b></button><small id="ni-sub"></small><button type="button" id="scan-next" class="ni-flag" hidden>건너뛰기</button></div>
@@ -3442,7 +3442,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261226-INT234-REVIEW-SUNDAY</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261227-INT238-REVIEW-SUNDAY</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -7531,7 +7531,7 @@ function renderMemoList(){
  const scoped=MN.favorite?items.filter(q=>q.favorite):scope.flatMap(([c])=>groups[c]||[]);
  const progress=(rows)=>{const qs=rows.flatMap(([c])=>groups[c]||[]);return {done:hitDone(qs),total:qs.length,counts:hitCounts(qs)};};
  const meter=({done,total,counts})=>hitBar(counts,'mn-meter')+'<span class="mn-small">맞힌 단어 '+done+'/'+total+'</span>';
- const manage='<button type="button" class="mn-tool" data-unit-manage aria-label="카테고리 관리" title="카테고리 관리">'+mnIcon('settings')+'</button>';
+ const manage='<button type="button" class="mn-tool" data-unit-manage aria-label="카테고리 관리" title="카테고리 관리">'+'<span aria-hidden="true">···</span></button>';
  const breadcrumb=folder?'<button type="button" class="mn-back">'+mnIcon('back')+escapeHtml(alias?folder.name:'카테고리')+'</button>':'';
  const title=alias?alias.label:folder?folder.name:'';
  const reader=!!alias, paged=reader||MN.favorite;
@@ -8127,8 +8127,8 @@ function coachHome(plan,saved,p){
     const reasons=new Map();
     for(const q of cards){const why=plan.reasons.get(q.id);reasons.set(why,(reasons.get(why)||0)+1);}
     const reason=[...reasons].map(([k,v])=>k+' '+v+'개').join(' · ');
-    el.innerHTML='<div class="coach-top"><b>오늘 먼저 볼 '+(cards.every(q=>q.type==='memo')?'단어':'항목')+'</b></div><p>'+nnHint(cards,bank,reason)+'</p><button id="coach-start"><span class="nn-mark">약점 '+cards.length+'개 먼저 보기</span> ›</button>'+
-      '<details><summary>추천 이유 보기</summary>'+cards.map(q=>{
+    el.innerHTML='<button type="button" id="coach-start"><span class="nn-mark">약점 '+Math.min(cards.length,effDailyLimit())+'개 먼저 보기</span> ›</button>'+
+      '<details><summary>추천 이유</summary><p>'+nnHint(cards,bank,reason)+'</p>'+cards.map(q=>{
         const pair=coachPair(q,bank),stat=plan.weakParts.get(q.part||'기타');
         return '<div class="coach-row"><small>'+escapeHtml(q.part||'기타')+' · '+escapeHtml(plan.reasons.get(q.id))+(stat?' · 지난 7일 '+stat.count+'회 중 '+stat.misses+'회 오답':'')+'</small><b>'+escapeHtml(q.question.slice(0,80))+'</b>'+(pair?'<p>지난번에 고른 보기 · '+escapeHtml(pair)+'</p>':'')+'</div>';
       }).join('')+'</details>';
@@ -8188,11 +8188,11 @@ function csHome(){
   $id('cs-setup').hidden=!!saved||!data.questions.length;
   $id('cs-preview').innerHTML=saved?
     ({learn:'암기 중',play:'미니게임',exam:'시험 중',retry:'오답 다시 풀기'})[saved.phase]+'<small>오늘 하던 학습이 남아 있어요</small>':
-    n?`복습 ${plan.old.length}개 <em>+</em> 새 학습 ${plan.fresh.length}개`:
+    n?[[plan.old.length,'복습'],[plan.fresh.length,'새 학습']].filter(([v])=>v).map(([v,label])=>'<span class="np-num">'+label+' <b>'+v.toLocaleString('ko-KR')+'</b>개</span>').join('') :
     !data.questions.length?'첫 학습을 준비해요':plan.available?'오늘 분량을 마쳤어요':'오늘은 여기까지예요';
-  b.textContent=saved?'이어서 학습하기':!data.questions.length?'첫 자료 넣기':n?'학습 시작':'학습 범위 고르기';
-  if(!saved&&data.questions.length)$id('cs-preview').innerHTML+='<small>전날 오답 '+recentWrong+'개 · 오늘 풀이 완료 '+finished+'개</small>';
-  if(n>effDailyLimit()&&!saved)$id('cs-preview').innerHTML+='<small>한 번에 '+effDailyLimit()+'개씩 나눠서 학습해요</small>';
+  b.textContent=saved?'이어서 학습하기':!data.questions.length?'첫 자료 넣기':n?(n>effDailyLimit()?effDailyLimit().toLocaleString('ko-KR')+'개로 시작':'학습 시작'):'학습 범위 고르기';
+  const stats=[recentWrong&&'어제 오답 '+recentWrong+'개',finished&&'오늘 완료 '+finished+'개'].filter(Boolean);
+  if(!saved&&stats.length)$id('cs-preview').innerHTML+='<small>'+stats.join(' · ')+'</small>';
   window.NoahKind?.home({plan:{old:plan.old.length,fresh:plan.fresh.length},saved:!!saved,finished});   // 다이어리의 주인공 그림 (v20261225-AE)
 }
 function csPick(){
@@ -8531,6 +8531,14 @@ function $id(id){ return document.getElementById(id); }
 const RV_TITLES = { session:'', cat:'', wrong:'', blank:'' };
 function rvShow(view){
   RV.view = view;
+  const footer=$id('rc-go').parentElement;
+  if(view==='cat'){
+    $id('app-shell').append(footer);
+    $id('rv-back').parentElement.append($id('rc-title'));
+  }else{
+    $id('rv-v-cat').append(footer);
+    $id('rv-v-cat').prepend($id('rc-title'));
+  }
   const home = view === 'home';
   $id('rv-home').style.display = home ? 'block' : 'none';
   $id('rv-sub').style.display = home ? 'none' : 'block';
@@ -8635,23 +8643,36 @@ $id('rv-modes').addEventListener('click', e=>{
 });
 
 /* 범위 선택 (문제풀이): 유형별로 묶어 보여주고 한 번에 고른다 */
-function rcGroupKey(c){
-  if(/^Day\s*\d+/i.test(c)) return 'Day';
-  if(/^RC\d*/.test(c)) return 'RC';
-  if(/^접속/.test(c)) return '접속';
-  const i = c.indexOf(' '); return i > 0 ? c.slice(0, i) : c;
-}
-function rcUnitName(c, g){ return c.indexOf(g+' ') === 0 ? c.slice(g.length+1) : c; }
 function rcGroups(){
-  const { cats, counts, totals } = catPickData();
-  const gs = [], idx = {};
-  cats.forEach(c=>{
-    const k = rcGroupKey(c);
-    if(!(k in idx)){ idx[k] = gs.length; gs.push({ k, cats:[], n:0 }); }
-    const g = gs[idx[k]]; g.cats.push(c); g.n += totals[c];
-  });
-  gs.sort((a,b)=> (a.k==='기타') - (b.k==='기타') || b.n - a.n);   // 문제 많은 묶음 먼저, 기타는 맨 아래
-  return { gs, cats, totals, counts };
+  const {cats,totals,counts}=catPickData(), org=unitOrgRead(data.unitOrg);
+  for(const c of cats){
+    const m=c.match(/^(Day|RC|LC)\s*\d/i);
+    if(m&&!org['u:'+c]&&unitCategory(c)==='기타 단원')org['u:'+c]={folder:m[1].toLowerCase()==='day'?'Day':m[1].toUpperCase(),label:''};
+  }
+  const groups=unitGroups(cats.map(c=>[c,totals[c]]),org);
+  const gs=groups.map(({name,rows,total})=>({k:name,cats:rows.map(([c])=>c),n:total}));
+  const grammar=['동사','준동사','명사','대명사','형용사','부사','전치사','접속사','보어','관사·한정사','구문·문법'];
+  const sections=['문법','어휘·표현','듣기·독해','내 카테고리','기타'];
+  for(const g of gs){
+    const k=g.k;
+    g.section=grammar.includes(k)?sections[0]:
+      ['단어장','Day','숙어·표현','다의어','오답 단어'].includes(k)?sections[1]:
+      ['LC','RC','사진묘사'].includes(k)?sections[2]:
+      k==='기타 단원'?sections[4]:sections[3];
+  }
+  gs.sort((a,b)=>sections.indexOf(a.section)-sections.indexOf(b.section));
+  return {gs,cats,totals,counts,org};
+}
+function rcVisible(){
+  const {gs,totals,org}=rcGroups();
+  const key=s=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');
+  const kw=key($id('rc-q').value);
+  const matches=gs.map(g=>{
+    const full=!kw||key(g.k).includes(kw)||key(g.section).includes(kw);
+    const visible=full?g.cats:g.cats.filter(c=>key(c).includes(kw)||key(unitTitle(c,org)).includes(kw));
+    return {...g,visible};
+  }).filter(g=>g.visible.length);
+  return {matches,totals,org,kw};
 }
 function rcWrongCats(){
   const s = new Set();
@@ -8662,7 +8683,7 @@ function rcOpen(){
   const { cats } = catPickData();
   if(reviewCats.size){ RV.draft = new Set(Array.from(reviewCats).filter(c=>cats.includes(c))); RV.catMode = 'pick'; }
   else { RV.draft = new Set(cats); RV.catMode = 'all'; }
-  RV.catOpen = new Set(); $id('rc-q').value = '';
+  RV.catOpen = new Set(); RV.searchClosed=new Set(); $id('rc-q').value = '';
 }
 function rcQueueSize(){
   const { cats } = catPickData(), keep = reviewCats;
@@ -8672,39 +8693,47 @@ function rcQueueSize(){
   } finally { reviewCats = keep; }
 }
 function rcFoot(){
-  if(csPicking){
-    $id('rc-seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.m===RV.catMode));
-    $id('rc-clear').textContent=RV.draft.size?'전체 해제':'전체 선택';
-    csPickFoot();return;
-  }
+  if(csPicking){csPickFoot();return;}
   const b = $id('rc-go'), n = RV.draft.size ? rcQueueSize() : 0;
   b.textContent = n ? `${n.toLocaleString()}문제 풀기` : (RV.draft.size ? '풀 문제가 없어요' : '단원을 골라 주세요');
   b.disabled = !n; b.classList.toggle('rv-idle', !n);
-  $id('rc-seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.m === RV.catMode));
-  $id('rc-clear').textContent = RV.draft.size ? '전체 해제' : '전체 선택';
 }
 const RC_CHEV = '<svg class="rv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const RC_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg>';
 function rcRender(){
-  const { gs, totals } = rcGroups();
-  const kw = $id('rc-q').value.trim().toLowerCase();
-  const html = gs.map(g=>{
-    const gm = !kw || g.k.toLowerCase().includes(kw);
-    const subs = g.cats.filter(c=>gm || c.toLowerCase().includes(kw));
-    if(!subs.length) return '';
-    const multi = g.cats.length > 1;
-    const sel = g.cats.filter(c=>RV.draft.has(c)).length;
-    const st = sel === 0 ? '' : (sel === g.cats.length ? 'on' : 'part');
-    const open = multi && (RV.catOpen.has(g.k) || (!!kw && !gm));
-    const title = multi ? g.k : g.cats[0];
-    const meta = multi ? `${g.cats.length}개 단원 · ${g.n.toLocaleString()}문제` : `${g.n.toLocaleString()}문제`;
-    return `<div class="rc-g${open ? ' open' : ''}">
-      <div class="rc-gr"><button type="button" class="rc-chk ${st}" data-g="${escapeAttr(g.k)}" aria-label="${escapeAttr(title)} 선택">${RC_CHECK}</button>
-      <button type="button" class="rc-gh" data-t="${escapeAttr(g.k)}"><span class="rc-gt"><b>${escapeHtml(title)}</b><small>${meta}</small></span>${multi ? RC_CHEV : ''}</button></div>
-      ${open ? `<div class="rc-subs">${subs.map(c=>`<button type="button" class="rc-sub" data-c="${escapeAttr(c)}"><span class="rc-chk sm ${RV.draft.has(c) ? 'on' : ''}">${RC_CHECK}</span><span class="nm">${escapeHtml(rcUnitName(c, g.k))}</span><span class="ct">${totals[c]}</span></button>`).join('')}</div>` : ''}
+  const {matches,totals,org,kw}=rcVisible();
+  const found=matches.reduce((n,g)=>n+g.visible.length,0);
+  $id('rc-summary').textContent=(kw?'검색 '+found+'개 · ':'')+RV.draft.size+'개 단원 선택';
+  const clear=$id('rc-clear');
+  clear.textContent=kw?'검색 결과만 선택':RV.draft.size?'전체 해제':'전체 선택';
+  clear.disabled=!!kw&&!found;
+  if(!kw&&RV.draft.size===catPickData().cats.length&&RV.catMode==='pick')RV.catMode='all';
+  $id('rc-seg').querySelectorAll('button').forEach(btn=>{
+    const active=btn.dataset.m===RV.catMode;
+    btn.setAttribute('aria-pressed',String(active));btn.classList.toggle('on',active);
+  });
+  const list=$id('rc-list');
+  const sections=new Map();
+  for(const group of matches){
+    if(!sections.has(group.section))sections.set(group.section,[]);
+    sections.get(group.section).push(group);
+  }
+  list.innerHTML=Array.from(sections,([label,groups])=>{
+    const units=groups.flatMap(g=>g.visible);
+    const only=units.length===RV.draft.size&&units.every(c=>RV.draft.has(c));
+    return `<section class="rc-topic" aria-label="${label}"><div class="rc-band"><h3>${label}</h3><button type="button" data-only="${label}" aria-label="${label}만 선택" aria-pressed="${only}">${only?'선택됨':'이 분류만'}</button></div>`+groups.map(g=>{
+    const subs=g.visible,sel=subs.filter(c=>RV.draft.has(c)).length;
+    const st=!sel?'':sel===subs.length?'on':'part';
+    const open=kw?!RV.searchClosed.has(g.k):RV.catOpen.has(g.k);
+    const title=escapeHtml(g.k),k=escapeAttr(g.k);
+    const count=subs.reduce((s,c)=>s+totals[c],0).toLocaleString('ko-KR');
+    return `<div class="rc-g${open?' open':''}">
+      <div class="rc-gr"><button type="button" role="checkbox" aria-checked="${st==='part'?'mixed':String(!!sel)}" class="rc-chk ${st}" data-g="${k}" aria-label="${k} ${kw?'검색 결과 ':''}전체 선택">${RC_CHECK}</button>
+      <button type="button" class="rc-gh" data-t="${k}" aria-expanded="${open}"><span class="rc-gt"><b>${title}</b><small>${sel}/${subs.length}단원 선택 · ${count}문제</small></span>${RC_CHEV}</button></div>
+      ${open?`<div class="rc-subs">${subs.map(c=>`<button type="button" class="rc-sub" data-c="${escapeAttr(c)}" aria-pressed="${RV.draft.has(c)}"><span class="rc-chk sm ${RV.draft.has(c)?'on':''}">${RC_CHECK}</span><span class="nm">${escapeHtml(unitTitle(c,org))}</span><span class="ct">${totals[c].toLocaleString('ko-KR')}</span></button>`).join('')}</div>`:''}
     </div>`;
-  }).join('');
-  $id('rc-list').innerHTML = html || '<div class="empty" style="padding:24px 0;">검색 결과가 없어요</div>';
+    }).join('')+'</section>';
+  }).join('')||'<div class="empty" style="padding:24px 0">검색 결과가 없어요</div>';
 }
 function rcToggleCats(list){
   const all = list.every(c=>RV.draft.has(c));
@@ -8713,23 +8742,40 @@ function rcToggleCats(list){
 }
 $id('rc-list').addEventListener('click', e=>{
   const chk = e.target.closest('.rc-chk[data-g]'), gh = e.target.closest('.rc-gh'), sub = e.target.closest('.rc-sub');
-  const { gs } = rcGroups();
-  if(chk){ const g = gs.find(x=>x.k === chk.dataset.g); if(g) rcToggleCats(g.cats); }
-  else if(gh){
-    const g = gs.find(x=>x.k === gh.dataset.t); if(!g) return;
-    if(g.cats.length > 1){ RV.catOpen.has(g.k) ? RV.catOpen.delete(g.k) : RV.catOpen.add(g.k); }
-    else rcToggleCats(g.cats);
+  const only=e.target.closest('button[data-only]');
+  if(only){
+    const section=only.dataset.only;
+    const cats=rcVisible().matches.filter(g=>g.section===section).flatMap(g=>g.visible);
+    if(!cats.length)return;
+    RV.draft=new Set(cats);RV.catMode='section';
+    rcRender();rcFoot();
+    Array.from($id('rc-list').querySelectorAll('[data-only]')).find(b=>b.dataset.only===section)?.focus({preventScroll:true});
+    return;
   }
-  else if(sub) rcToggleCats([sub.dataset.c]);
-  else return;
+  if(!chk&&!gh&&!sub)return;
+  const {matches,kw}=rcVisible();
+  if(sub)rcToggleCats([sub.dataset.c]);
+  else if(chk){
+    const g=matches.find(x=>x.k===chk.dataset.g);if(g)rcToggleCats(g.visible);
+  }else{
+    const set=kw?RV.searchClosed:RV.catOpen,k=gh.dataset.t;
+    set.has(k)?set.delete(k):set.add(k);
+  }
+  const target=chk||gh||sub,attr=chk?'data-g':gh?'data-t':'data-c';
   rcRender(); rcFoot();
+  Array.from($id('rc-list').querySelectorAll('['+attr+']')).find(x=>x.getAttribute(attr)===target.getAttribute(attr))?.focus({preventScroll:true});
 });
 $id('rc-clear').addEventListener('click', ()=>{
-  if(RV.draft.size){ RV.draft = new Set(); RV.catMode = 'pick'; }
+  if($id('rc-q').value.trim()){
+    const {matches}=rcVisible();
+    if(!matches.length)return;
+    RV.draft=new Set(matches.flatMap(g=>g.visible));RV.catMode='pick';
+    RV.catOpen=new Set(matches.map(g=>g.k));$id('rc-q').value='';
+  }else if(RV.draft.size){ RV.draft = new Set(); RV.catMode = 'pick'; }
   else { RV.draft = new Set(catPickData().cats); RV.catMode = 'all'; }
   rcRender(); rcFoot();
 });
-$id('rc-q').addEventListener('input', rcRender);
+$id('rc-q').addEventListener('input',()=>{RV.searchClosed.clear();rcRender()});
 $id('rc-seg').addEventListener('click', e=>{
   const b = e.target.closest('button[data-m]'); if(!b) return;
   const m = b.dataset.m, { cats } = catPickData();
@@ -8739,6 +8785,9 @@ $id('rc-seg').addEventListener('click', e=>{
     if(!w.length){ showToast('틀린 단원이 없어요'); return; }
     RV.draft = new Set(w);
   }
+  else if(m==='pick'&&RV.catMode!=='pick')RV.draft=new Set();
+  if(m!=='pick')$id('rc-q').value='';
+  RV.searchClosed.clear();
   RV.catMode = m; rcRender(); rcFoot();
 });
 $id('rc-go').addEventListener('click', ()=>{
@@ -12739,7 +12788,7 @@ function renderSubjectList(){
       ? `${s.total.toLocaleString('ko-KR')}장 중 ${(s.total-s.hits[0]).toLocaleString('ko-KR')}장 맞힘`
       : [s.notes?'요점 '+s.notes+'개':'',s.drafts?'임시 '+s.drafts+'개':'',s.journal?'일지 '+s.journal+'개':''].filter(Boolean).join(' · ')||'아직 비어 있어요';
     const right = s.due
-      ? `<span class="subject-due">${s.due}</span><span class="subject-due-label">장 복습</span>`
+      ? `<span class="nn-shelf-due subject-due-label">학습 대기 <span class="subject-due">${s.due}</span>장</span>`
       : `<span class="subject-rest">${s.next ? '다음 복습은 ' + escapeHtml(whenText(s.next)) : (s.total?'복습 대기':'')}</span>`;
     return `
     <button type="button" class="subject-row${s.due ? '' : ' is-rest'}" data-name="${escapeAttr(name)}">
@@ -16678,7 +16727,7 @@ const Voyage=(()=>{
    else{NE.penSize=style==='fine'?1.5:style==='bold'?6:3;neSetMode('pen');}
  };
  el('v-search').innerHTML=icon('chart').replace(icons.chart,'M17 17l5 5M19 10a9 9 0 1 1-18 0 9 9 0 1 1 18 0');
- el('v-search').onclick=()=>search();
+ el('v-search').onclick=()=>search(el('v-find')?.getClientRects().length?el('v-find').value:'');
  el('v-exam').onclick=examMenu;
  el('cover-screen').setAttribute('tabindex','0');
  el('cover-screen').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el('cover-screen').click();}};
@@ -18130,7 +18179,7 @@ const Rescue=(()=>{
     if(on) return;
     if(waiting()) return slip(false,true);
     if(seen()){ document.querySelectorAll('.tu-slip').forEach(n=>n.remove()); return; }
-    if(!blank()) slip(true); else if(tester()||localStorage.getItem(OLD)==='1') slip(); else if(!busy()) welcome();
+    if(!blank()){document.querySelectorAll('.tu-slip').forEach(n=>n.remove());return;} else if(tester()||localStorage.getItem(OLD)==='1') slip(); else if(!busy()) welcome();
   }
   window.NoahTutorial={opened(){ if(on) end(); setTimeout(maybe,500); }, start(){ back=$('tut-help'); menu(); }, save(){ ask(); }, wait(){ wait(); if(!on) maybe(); }};
   try{
@@ -18164,5 +18213,193 @@ const Rescue=(()=>{
 <script src="noah-studio.js"></script>
 <script src="noah-viewport.js"></script>
 <script src="noah-cover.js"></script><script src="noah-kind.js"></script><script src="noah-atelier.js"></script>
+<style>
+.nn-fold>summary,.nn-section,.nn-more{cursor:pointer;color:inherit;font:inherit;background:transparent;border:0;min-height:44px;padding:10px 12px;line-height:1.5}
+.nn-fold>summary{font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
+.nn-fold>summary::after{content:'⌄';margin-left:auto}
+.nn-fold[open]>summary::after{content:'⌃'}
+.nn-fold{margin:8px auto;border-bottom:1px solid var(--line)}
+#ni-home #tut-help{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px}
+.nn-shelf-due{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#nn-books{max-width:440px}
+#nn-books .picker-account,#nn-books .picker-foot{flex-wrap:wrap}
+#nn-books button,#na-tabs button,#na-study button,#panel-settings .sb-tt,#panel-settings .settings-block>h3,#memo-list .mn-tool,#memo-list .mn-turn,.nn-more,#nn-ops button{min-height:44px}
+#na-tabs button,#na-study button,.nn-more,#memo-list .mn-tool,#memo-list .mn-turn{min-width:44px}
+.nn-section{display:flex;width:100%;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);text-align:left}
+#panel-settings .nn-away,#panel-settings .nn-section[hidden],#note-list #v-all,#rv-home #rv-wrong[hidden]{display:none!important}
+#nn-filter:not([open])~#wrong-note-list .wa-search-label{display:none}
+#nn-filter>summary{justify-content:flex-end}
+#nn-filter:has(#wrong-f-wrong.active) summary:before{content:'틀린 것만 · '}
+#nn-ops{margin:auto;max-height:80vh;max-height:80dvh;overflow:auto;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;width:min(320px,90vw)}
+#nn-ops::backdrop{background:#15151060}
+#nn-ops button{display:block;width:100%;border:none;background:none;color:inherit;font:inherit}
+#nn-ops button:last-child{border-top:1px solid var(--line)}
+#app-shell .row-actions.nn-actions>button:not(.nn-more){display:none!important}
+#app-shell .row-actions.nn-actions>.nn-more{display:inline-flex;align-items:center;justify-content:center;font:600 18px system-ui;min-width:44px;min-height:44px;padding:0}
+#memo-list .mn-word-grid,#wrong-note-list .wa-unit .note-item{touch-action:pan-y pinch-zoom}
+#memo-list .memo-term,#wrong-note-list .note-item-title,#note-list .note-item-title{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#app-shell .wa-page-turn button,#app-shell .mn-leaf-nav button,#app-shell .sd-icon-tool{min-height:44px;min-width:44px}
+/* Paper index — only the three navigation surfaces. */
+#panel-settings .nn-section,#rc-list .rc-g{--tab:#bdd4ba;position:relative;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:5px 11px 9px 5px;box-shadow:1px 3px 0 color-mix(in srgb,var(--ink) 7%,transparent);margin:12px 0}
+#panel-settings .nn-section[data-paper="1"],#rc-list .rc-g:nth-child(4n+2){--tab:#cfbfeb}
+#panel-settings .nn-section[data-paper="2"],#rc-list .rc-g:nth-child(4n+3){--tab:#f2cf94}
+#rc-list .rc-g:nth-child(4n){--tab:#b6d4e9}
+#panel-settings button.nn-section{display:grid;grid-template-columns:42px minmax(0,1fr) 10px;gap:14px;align-items:center;padding:15px 19px 15px 13px;font-family:var(--na-body,var(--font-body));line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+#panel-settings .nn-section:after{content:'';width:8px;height:8px;border:solid var(--ink-soft);border-width:1.6px 1.6px 0 0;transform:rotate(45deg)}
+#panel-settings .nn-section[aria-expanded=true]:after{transform:rotate(225deg)}
+#panel-settings .nn-section b{font-size:17px;font-weight:650}
+#panel-settings .nn-section small{display:block;font-size:13px;color:var(--ink-soft);margin-top:3px}
+#panel-settings .np-tool{display:grid;place-items:center;width:40px;height:42px;background:color-mix(in srgb,var(--tab) 65%,white);color:#33312d;transform:rotate(-4deg);border-radius:2px 2px 7px 2px;box-shadow:1px 2px 1px #3023101c}
+#panel-settings .np-tool:before{content:'';position:absolute;top:-4px;width:26px;height:9px;transform:rotate(8deg);background:repeating-linear-gradient(130deg,#fff6 0 3px,transparent 3px 6px),var(--tab)}
+#panel-settings .np-tool svg{width:23px;height:23px}
+#panel-settings button.nn-section[aria-expanded=true]{display:flex;justify-content:flex-start;flex-direction:row-reverse;justify-content:flex-end;padding:12px 16px}
+#panel-settings .nn-section[aria-expanded=true] :is(.np-tool,small){display:none}
+#panel-settings .nn-section[aria-expanded=true] b{font-size:15px}
+#rv-home #cs-home .cs-name-row{margin:0 0 8px;gap:6px}
+#rv-home #cs-mode{background:linear-gradient(transparent 50%,#bdabd865 50% 93%,transparent 93%);padding:2px;transform:none;font-weight:600}
+#rv-home #cs-preview{display:flex;flex-wrap:wrap;align-items:center;gap:5px 18px;margin-bottom:16px}
+#rv-home #cs-preview .np-num{white-space:nowrap;font-size:15px;font-weight:500;letter-spacing:-.3px}
+#rv-home .np-num b{font-size:clamp(22px,5.8vw,27px);font-weight:700;font-variant-numeric:tabular-nums;background:linear-gradient(transparent 69%,#aac98066 69% 95%,transparent 95%)}
+#rv-home .np-num+.np-num b{background:linear-gradient(transparent 69%,#eabe6066 69% 95%,transparent 95%)}
+#rv-home #cs-preview small{margin:0;flex-basis:100%;font-size:13px;letter-spacing:0}
+#rv-home #coach-home{padding:0;margin:8px 0 0;background:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 8px}
+#rv-home #coach-home p{flex-basis:100%}
+#rv-home #coach-home :is(button,summary){display:flex;align-items:center;min-height:44px;padding:0;gap:5px;list-style:none;font:600 14px/1.5 var(--na-body,var(--font-body))}
+#rv-home #coach-home summary{font-size:13px;font-weight:500;justify-content:flex-end}
+#rv-home #coach-home summary::-webkit-details-marker{display:none}
+#rv-home #coach-home summary:after{content:'⌄'}
+#rv-home #coach-home details[open]{width:100%}
+#rv-home #coach-home details[open] summary:after{content:'⌃'}
+#rv-home #coach-start .nn-mark{background:linear-gradient(transparent 63%,#d1b7f06b 63% 95%,transparent 95%)}
+#rv-home #rv-recent-list .rr-row{min-height:48px;padding-block:9px}
+#rv-v-cat #rc-list{background:none;overflow:visible;border-radius:0;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+#rc-list .rc-gr{padding:0 13px 0 5px;gap:6px}
+#rc-list .rc-g{border-left:5px solid var(--tab)}
+#rc-list .rc-gt b{width:fit-content;background:linear-gradient(transparent 65%,color-mix(in srgb,var(--tab) 45%,transparent) 65% 95%,transparent 95%)}
+#rc-list .rc-gr button.rc-chk{position:relative;border-radius:7px;width:24px;height:24px;margin:10px;background:var(--card);border-color:var(--line)}
+#rc-list .rc-gr button.rc-chk:before{content:'';position:absolute;inset:-12px}
+#rc-list .rc-chk:is(.on,.part){background:var(--tab);border-color:transparent;color:#292821}
+#rc-list .rc-chk.part:after{background:#292821}
+#rc-list .rc-subs{padding:0 14px 0 17px}
+#rc-list .rc-sub{min-height:48px;padding:9px 0;gap:10px;font-size:15px;line-height:1.5;border-top:1px dashed var(--line);text-align:left}
+#rc-list .rc-chk.sm{border-radius:6px;width:20px;height:20px}
+#rc-list .rc-sub .ct{font-variant-numeric:tabular-nums;flex:none}
+#rc-clear{min-height:44px}
+/* Compact range picker. Keep the fixed action outside the notebook scroll surface. */
+body.rv-hide-tabs #rv-sub .rv-bar{display:flex;align-items:center;gap:6px;margin:0 0 12px -6px;min-height:44px;height:auto}
+body.rv-hide-tabs #rv-back{width:44px;height:44px;flex:none}
+#rv-sub .rv-bar #rc-title{font:700 20px/1.4 var(--na-body,var(--font-body));margin:0;padding:0;background:linear-gradient(transparent 68%,#bace9f88 68% 96%,transparent 96%)}
+#rv-v-cat #rc-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);padding:3px;border-radius:11px;margin-bottom:10px}
+#rc-seg button[data-m]{height:auto;min-height:44px;line-height:1.3;padding:6px 2px;font-size:14px;border-radius:7px;word-break:keep-all;overflow-wrap:anywhere}
+#rc-seg button[data-m].on{background:color-mix(in srgb,#a7be8d 42%,var(--card));box-shadow:inset 0 -2px #81996677;color:var(--ink)}
+#rv-v-cat .rc-search{border:1px solid var(--line);border-radius:8px;min-height:44px;margin:0}
+#rv-v-cat #rc-q{min-width:0;font-size:16px;height:44px;border:none;background:transparent;color:var(--ink);padding-block:0}
+#rv-v-cat .rc-bar{align-items:center;justify-content:space-between;gap:6px;margin:4px 0 0;background:var(--card);padding:0 10px;border-radius:6px;font-size:13px;line-height:1.45;word-break:keep-all}
+#rv-v-cat #rc-clear{font-size:13px;flex:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+#rv-v-cat #rc-clear:disabled{opacity:.5}
+#rc-list .rc-gr button.rc-chk:is(.on,.part){background:var(--tab);border-color:transparent}
+#rv-v-cat #rc-list .rc-g{margin:8px 0}
+#rv-v-cat #rc-list .rc-gt b{font-size:16px}
+#rv-v-cat #rc-list .rc-gt small{font-size:13px;line-height:1.4}
+#rv-v-cat .rc-chk:focus-visible,#rv-v-cat button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+#app-shell>.rc-dock{padding:9px 16px calc(9px + env(safe-area-inset-bottom,0px));background:var(--card);box-shadow:0 -4px 14px #463b2410}
+#app-shell:not(:has(#panel-review.active))>.rc-dock{display:none}
+#app-shell>.rc-dock #rc-go{box-sizing:border-box;min-height:48px;height:auto;padding:12px;border-radius:10px;line-height:1.45;word-break:keep-all;font:650 16px/1.45 var(--na-body,var(--font-body))}
+html.nn-ios-standalone #rv-v-cat #rc-list{padding-bottom:8px}
+html.nn-ios-keyboard #app-shell>.rc-dock{bottom:var(--nn-keyboard-inset,0px)}
+#rc-list .rc-topic{margin:6px 0 18px;min-width:0}
+#rc-list .rc-band{display:flex;align-items:center;justify-content:space-between;padding:0 5px;gap:8px}
+#rc-list .rc-band h3{margin:0;padding:0 5px;background:linear-gradient(transparent 60%,#b2d09b88 60% 95%,transparent 95%);font:700 18px/1.5 var(--na-body,var(--font-body));color:var(--ink)}
+#rc-list .rc-topic:nth-child(even) h3{background:linear-gradient(transparent 60%,#d3bce788 60% 95%,transparent 95%)}
+#rc-list .rc-band button{padding:0 8px;min-height:44px;border:0;background:none;font:600 13px var(--na-body,var(--font-body));color:var(--ink-soft);cursor:pointer}
+#rc-list .rc-band button[aria-pressed=true]:before{content:'✓ '}
+#rv-v-cat #rc-list .rc-band+.rc-g{margin-top:0}
+</style>
+<dialog id="nn-ops" aria-label="항목 관리"></dialog>
+<script>
+(()=>{
+const one=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+const btn=(name,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=name;b.onclick=fn;return b};
+document.addEventListener("click",e=>{if(e.target.closest("[data-sd=wizard],[data-sd=planner-write],[data-sd=add-task]"))try{localStorage.setItem("nn-plan-intro-seen","1")}catch{}},true);
+const search=one('#settings-search'), groups=all('#panel-settings .set-group');
+let active=null;
+const icons=['M4 20l4-1L21 6l-4-4L4 15z M14 5l4 4M4 15l4 4','M3 19V5h7l2 3h9v11z M3 11h18','M5 3h14v18H5z M9 3v18 M12 8h4m-4 4h3'];
+const hints=['복습 주기 · 알림','백업 · 동기화 · 휴지통','앱 설치 · 스캔 · 그룹'];
+const rows=groups.map((g,i)=>{
+ const nodes=[];let n=g.nextElementSibling;
+ while(n?.matches('.settings-block:not(#beta-block)')){nodes.push(n);n=n.nextElementSibling}
+ const b=btn('',()=>{active=active===g?null:g;paint();b.focus();b.scrollIntoView({block:'nearest'})},'nn-section');
+ b.dataset.paper=i%3;
+ b.innerHTML='<span class="np-tool"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i%3]+'"/></svg></span><span><b></b><small></small></span>';
+ b.querySelector('b').textContent=g.textContent;
+ b.querySelector('small').textContent=hints[i]||'';
+ g.before(b);return {g,nodes,b};
+});
+function paint(){
+ const query=!!search.value.trim();
+ for(const {g,nodes,b} of rows){
+  b.hidden=query||!!(active&&active!==g)||!nodes.length;
+  b.querySelector('b').textContent=active===g?'설정':g.textContent;
+  if(active===g)b.querySelector('b').textContent+=' · '+g.textContent;
+  b.setAttribute('aria-expanded',String(active===g));
+  g.classList.toggle('nn-away',!query&&!!nodes.length);
+  nodes.forEach(n=>n.classList.toggle('nn-away',!query&&active!==g));
+ }
+}
+search.addEventListener('input',()=>{active=null;paint()});paint();
+one('#panel-settings').addEventListener('click',e=>{const g=rows.find(r=>r.nodes.includes(e.target.closest('.settings-block.nn-away')));if(g){active=g.g;paint()}},true);
+one('#picker-sync-go').addEventListener('click',()=>{search.value='';search.dispatchEvent(new Event('input'));active=rows.find(r=>r.nodes.includes(one('#sync-block')))?.g;paint()},true);
+const books=one('#nn-books');
+books.addEventListener('toggle',()=>{
+ if(!books.open && typeof pickerEditing!=='undefined' && pickerEditing)one('#picker-edit-btn').click();
+});
+const filter=one('#nn-filter');
+filter.addEventListener('toggle',()=>{const s=one('.wa-search');if(!filter.open&&s?.value){s.value='';s.dispatchEvent(new Event('input'))}});
+for(const id of ['wrong-f-all','wrong-f-wrong'])one('#'+id).addEventListener('click',()=>filter.open=false);
+const ops=one('#nn-ops');
+function show(box){
+ if(ops.open)return;
+ const items=[...box.children].filter(b=>b.matches('button:not(.nn-more):not([hidden])')&&!b.disabled&&b.style.display!=='none');
+ ops.replaceChildren(...items.map(b=>btn(({'↑':'위로 이동','↓':'아래로 이동'})[b.textContent]||b.textContent,()=>{ops.close();b.click()})),btn('취소',()=>ops.close()));
+ ops.showModal();
+}
+for(const id of ['memo-list','wrong-note-list','note-list']){
+ const root=one('#'+id);
+ const setup=()=>root.querySelectorAll('.row-actions:not(.nn-actions)').forEach(box=>{
+  if(!box.querySelector('.memo-edit-btn,.note-edit-btn,.wa-edit'))return;
+  const b=btn('···',e=>{e.stopPropagation();show(box)},'nn-more');b.setAttribute('aria-label','더보기 · 항목 관리');
+  box.append(b);box.classList.add('nn-actions');
+ });
+ setup();new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('.row-actions')||n.querySelector('.row-actions')))))setup()}).observe(root,{childList:true,subtree:true});
+}
+let start,timer,blocked;
+function cancel(){clearTimeout(timer);start=null}
+document.addEventListener('pointerdown',e=>{
+ cancel();blocked=null;
+ if(!e.isPrimary||e.button||e.target.closest('button:not(.note-item-title),input,select,textarea,a,summary,[contenteditable]'))return;
+ const row=e.target.closest('#memo-list .memo-row,#wrong-note-list .note-item,#note-list .note-item');
+ if(!row||row.closest('.selecting')||(row.draggable&&e.pointerType==='mouse'))return;
+ start={row,x:e.clientX,y:e.clientY,id:e.pointerId};
+ const box=row.querySelector('.nn-actions');
+ if(box)timer=setTimeout(()=>{if(row.isConnected){blocked=row;show(box)}cancel()},550);
+});
+document.addEventListener('pointermove',e=>{
+ if(!start||start.id!==e.pointerId)return;
+ const x=Math.abs(e.clientX-start.x),y=Math.abs(e.clientY-start.y);
+ if(x+y>10)clearTimeout(timer);
+ if(y>18&&y>x)cancel();
+});
+document.addEventListener('pointercancel',cancel);
+document.addEventListener('pointerup',e=>{
+ if(!start||start.id!==e.pointerId)return;
+ const {row,x,y}=start;cancel();
+ const dx=e.clientX-x;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(e.clientY-y))return;
+ const next=dx<0, unit=row.closest('.wa-unit');
+ const b=unit?unit.querySelector(next?'.wa-next':'.wa-prev'):row.closest('.mn-binder-shell')?.querySelector(next?'[data-mn-next]':'[data-mn-prev]');
+ if(b&&!b.disabled){blocked=row;b.click()}
+});
+document.addEventListener('click',e=>{if(e.detail&&blocked?.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();blocked=null}},true);
+})();
+</script>
 </body>
 </html>
