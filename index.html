@@ -3166,7 +3166,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
           <button type="button" data-m="wrong">틀린 단원</button>
           <button type="button" data-m="pick">직접 선택</button>
         </div>
-        <div class="rc-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="rc-q" enterkeyhint="search" placeholder="카테고리 또는 단원 검색" aria-label="카테고리 또는 단원 검색" autocomplete="off"></div>
+        <div class="rc-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="rc-q" enterkeyhint="search" placeholder="문법, 카테고리, 단원 검색" aria-label="문법, 카테고리, 단원 검색" autocomplete="off"></div>
         <div class="rc-bar"><span id="rc-summary" role="status"></span><button type="button" id="rc-clear"></button></div>
         <div class="rc-list" id="rc-list"></div>
         <div class="rc-dock"><button class="rv-start" id="rc-go" aria-live="polite" type="button"></button></div>
@@ -3442,7 +3442,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261227-INT236-PICK</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261227-INT237-TOPICS</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -8651,6 +8651,16 @@ function rcGroups(){
   }
   const groups=unitGroups(cats.map(c=>[c,totals[c]]),org);
   const gs=groups.map(({name,rows,total})=>({k:name,cats:rows.map(([c])=>c),n:total}));
+  const grammar=['동사','준동사','명사','대명사','형용사','부사','전치사','접속사','보어','관사·한정사','구문·문법'];
+  const sections=['문법','어휘·표현','듣기·독해','내 카테고리','기타'];
+  for(const g of gs){
+    const k=g.k;
+    g.section=grammar.includes(k)?sections[0]:
+      ['단어장','Day','숙어·표현','다의어','오답 단어'].includes(k)?sections[1]:
+      ['LC','RC','사진묘사'].includes(k)?sections[2]:
+      k==='기타 단원'?sections[4]:sections[3];
+  }
+  gs.sort((a,b)=>sections.indexOf(a.section)-sections.indexOf(b.section));
   return {gs,cats,totals,counts,org};
 }
 function rcVisible(){
@@ -8658,7 +8668,7 @@ function rcVisible(){
   const key=s=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');
   const kw=key($id('rc-q').value);
   const matches=gs.map(g=>{
-    const full=!kw||key(g.k).includes(kw);
+    const full=!kw||key(g.k).includes(kw)||key(g.section).includes(kw);
     const visible=full?g.cats:g.cats.filter(c=>key(c).includes(kw)||key(unitTitle(c,org)).includes(kw));
     return {...g,visible};
   }).filter(g=>g.visible.length);
@@ -8703,7 +8713,15 @@ function rcRender(){
     btn.setAttribute('aria-pressed',String(active));btn.classList.toggle('on',active);
   });
   const list=$id('rc-list');
-  list.innerHTML=matches.map(g=>{
+  const sections=new Map();
+  for(const group of matches){
+    if(!sections.has(group.section))sections.set(group.section,[]);
+    sections.get(group.section).push(group);
+  }
+  list.innerHTML=Array.from(sections,([label,groups])=>{
+    const units=groups.flatMap(g=>g.visible);
+    const only=units.length===RV.draft.size&&units.every(c=>RV.draft.has(c));
+    return `<section class="rc-topic" aria-label="${label}"><div class="rc-band"><h3>${label}</h3><button type="button" data-only="${label}" aria-label="${label}만 선택" aria-pressed="${only}">${only?'선택됨':'이 분류만'}</button></div>`+groups.map(g=>{
     const subs=g.visible,sel=subs.filter(c=>RV.draft.has(c)).length;
     const st=!sel?'':sel===subs.length?'on':'part';
     const open=kw?!RV.searchClosed.has(g.k):RV.catOpen.has(g.k);
@@ -8714,6 +8732,7 @@ function rcRender(){
       <button type="button" class="rc-gh" data-t="${k}" aria-expanded="${open}"><span class="rc-gt"><b>${title}</b><small>${sel}/${subs.length}단원 선택 · ${count}문제</small></span>${RC_CHEV}</button></div>
       ${open?`<div class="rc-subs">${subs.map(c=>`<button type="button" class="rc-sub" data-c="${escapeAttr(c)}" aria-pressed="${RV.draft.has(c)}"><span class="rc-chk sm ${RV.draft.has(c)?'on':''}">${RC_CHECK}</span><span class="nm">${escapeHtml(unitTitle(c,org))}</span><span class="ct">${totals[c].toLocaleString('ko-KR')}</span></button>`).join('')}</div>`:''}
     </div>`;
+    }).join('')+'</section>';
   }).join('')||'<div class="empty" style="padding:24px 0">검색 결과가 없어요</div>';
 }
 function rcToggleCats(list){
@@ -8723,6 +8742,16 @@ function rcToggleCats(list){
 }
 $id('rc-list').addEventListener('click', e=>{
   const chk = e.target.closest('.rc-chk[data-g]'), gh = e.target.closest('.rc-gh'), sub = e.target.closest('.rc-sub');
+  const only=e.target.closest('button[data-only]');
+  if(only){
+    const section=only.dataset.only;
+    const cats=rcVisible().matches.filter(g=>g.section===section).flatMap(g=>g.visible);
+    if(!cats.length)return;
+    RV.draft=new Set(cats);RV.catMode='section';
+    rcRender();rcFoot();
+    Array.from($id('rc-list').querySelectorAll('[data-only]')).find(b=>b.dataset.only===section)?.focus({preventScroll:true});
+    return;
+  }
   if(!chk&&!gh&&!sub)return;
   const {matches,kw}=rcVisible();
   if(sub)rcToggleCats([sub.dataset.c]);
@@ -18278,6 +18307,13 @@ body.rv-hide-tabs #rv-back{width:44px;height:44px;flex:none}
 #app-shell>.rc-dock #rc-go{box-sizing:border-box;min-height:48px;height:auto;padding:12px;border-radius:10px;line-height:1.45;word-break:keep-all;font:650 16px/1.45 var(--na-body,var(--font-body))}
 html.nn-ios-standalone #rv-v-cat #rc-list{padding-bottom:8px}
 html.nn-ios-keyboard #app-shell>.rc-dock{bottom:var(--nn-keyboard-inset,0px)}
+#rc-list .rc-topic{margin:6px 0 18px;min-width:0}
+#rc-list .rc-band{display:flex;align-items:center;justify-content:space-between;padding:0 5px;gap:8px}
+#rc-list .rc-band h3{margin:0;padding:0 5px;background:linear-gradient(transparent 60%,#b2d09b88 60% 95%,transparent 95%);font:700 18px/1.5 var(--na-body,var(--font-body));color:var(--ink)}
+#rc-list .rc-topic:nth-child(even) h3{background:linear-gradient(transparent 60%,#d3bce788 60% 95%,transparent 95%)}
+#rc-list .rc-band button{padding:0 8px;min-height:44px;border:0;background:none;font:600 13px var(--na-body,var(--font-body));color:var(--ink-soft);cursor:pointer}
+#rc-list .rc-band button[aria-pressed=true]:before{content:'✓ '}
+#rv-v-cat #rc-list .rc-band+.rc-g{margin-top:0}
 </style>
 <dialog id="nn-ops" aria-label="항목 관리"></dialog>
 <script>

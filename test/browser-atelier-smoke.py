@@ -58,6 +58,13 @@ try:
             quiz.evaluate("b=>{const d=b.closest('details');if(d)d.open=true}")
             quiz.click()
             assert L('.rv-bar #rc-title').inner_text()=='문제풀이'
+            assert L('#rc-list .rc-band h3').all_text_contents()==['문법','내 카테고리']
+            L('[data-only="문법"]').click()
+            assert phone.evaluate("RV.draft.size===5 && !RV.draft.has('직접분류')")
+            L('#rc-q').fill('문법')
+            assert L('#rc-list .rc-sub').count()==5
+            L('#rc-q').fill('')
+            L('#rc-seg [data-m=all]').click()
             assert L('#rc-go').evaluate('b=>{const r=b.getBoundingClientRect();return r.bottom<=innerHeight+1 && r.top>0 && r.height>=44}')
             L('#rc-seg [data-m=pick]').click()
             assert L('#rc-go').is_disabled() and phone.evaluate('RV.draft.size===0')
