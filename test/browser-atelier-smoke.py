@@ -19,6 +19,8 @@ try:
         for w in [320,390,1280]:
             phone=b.new_page(viewport={'width':w,'height':800},has_touch=True,is_mobile=w<700,service_workers='block',reduced_motion='reduce')
             phone.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+            if w==390:
+                phone.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true});Object.defineProperty(navigator,'userAgent',{get:()=> 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15'})")
             phone.goto(base)
             phone.wait_for_function('dataReady===true')
             if phone.locator('#cover-screen').is_visible(): phone.locator('#cover-screen').click()
@@ -52,6 +54,26 @@ try:
             assert L('#rc-list').evaluate('e=>e.scrollWidth<=e.clientWidth+2')
             L('#rv-back').click()
             assert L('#cs-start').is_visible()
+            quiz=L('#rv-modes [data-mode=quiz]')
+            quiz.evaluate("b=>{const d=b.closest('details');if(d)d.open=true}")
+            quiz.click()
+            assert L('.rv-bar #rc-title').inner_text()=='문제풀이'
+            assert L('#rc-go').evaluate('b=>{const r=b.getBoundingClientRect();return r.bottom<=innerHeight+1 && r.top>0 && r.height>=44}')
+            L('#rc-seg [data-m=pick]').click()
+            assert L('#rc-go').is_disabled() and phone.evaluate('RV.draft.size===0')
+            L('#rc-q').fill('명사')
+            L('#rc-clear').click()
+            assert phone.evaluate("RV.draft.size===2 && RV.draft.has('복합명사')")
+            assert L('#rc-q').input_value()==''
+            L('#rc-q').fill('없는단원')
+            assert L('#rc-clear').is_disabled()
+            L('#rc-q').fill('')
+            L('#rc-seg [data-m=all]').click()
+            assert phone.evaluate('RV.draft.size===6')
+            L('#rc-list .rc-gh').last.scroll_into_view_if_needed()
+            assert L('#rc-go').evaluate('b=>{const r=b.getBoundingClientRect();return r.bottom<=innerHeight+1 && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b}')
+            L('#rv-back').click()
+            assert L('#rc-go').is_hidden()
             assert phone.evaluate("JSON.stringify([data.questions,data.unitOrg])")==baseline
             print('PAPER OK',engine,w,flush=True)
             phone.close()
