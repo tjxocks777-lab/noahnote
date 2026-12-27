@@ -509,12 +509,12 @@ try:
                     assert page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")==before
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
-                    # 일정 넣기: 일간·주간·월간 어디서나 버튼 하나로 적고, 적은 약속은 눌러서 고치거나 지운다 (v20261225-Z)
+                    # 일정 넣기: 일간·주간에서 버튼 하나로 적고(월간에는 버튼이 없다), 적은 약속은 눌러서 고치거나 지운다 (v20261225-Z)
                     far=page.evaluate("addDays(todayStr(),40)");quick=page.locator('#dp-sheet.quick')
                     stored="JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary"
                     for view in ['week','month','day']:
                         diary.locator('[data-sd=mode][data-id='+view+']').click()
-                        assert diary.locator('.dp-fab').is_visible(),view
+                        assert diary.locator('.dp-fab').count()==(view!='month'),view
                     diary.locator('.dp-fab').click()
                     assert page.evaluate("document.activeElement.className")=='nm'
                     quick.locator('[data-sd=q-put]').click()
