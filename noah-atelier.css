@@ -2329,3 +2329,7 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #dp-plan .pl-sum{margin:0 0 6px;text-align:center}.pl-sum b{font-weight:400;color:var(--dp-ink)}#dp-plan .pl-foot :disabled{opacity:.45}
 .ex-bars{display:flex;align-items:flex-end;gap:6px;max-width:300px;margin:0 auto 14px}.ex-bars span{display:grid;flex:1;justify-items:center;gap:3px;font-size:12px;line-height:1.1}.ex-bars b{font-weight:400!important;font-size:12px!important;font-family:inherit!important}.ex-bars i{width:100%;background:#f8dd90}#pg#pg .ex-bars{margin:0 0 2px}#pg#pg .ex-bars b{font:inherit;font-size:12px}#pg#pg .ex-bars i{background:#ffd666}#pg#pg.ring .ex-bars i{background:#fffdf4}html[data-theme=dark] #pg#pg .ex-bars i{background:#b08d3f}
 #study-diary .dp-ask.missed{margin-bottom:26px}#dp-timer .tm-study{margin:4px auto 2px}#dp-timer .tm-study[hidden]{display:none}
+/* 두 번 이상 틀린 것 (v20261229-B) */
+#dp-plan .pl-range.weak button{align-items:start;padding:14px 0}.pl-share .pl-tray+.pl-head2{margin-top:8px}
+/* 20분 블록은 높이가 글자만 해서, 이름이 잘리지 않게 넘침을 풀고 테두리를 바깥으로 뺀다 */
+#dp-plan .pl-board .pl-bk.thin span{overflow:visible;flex:none;font-size:10.5px;line-height:10px}#dp-plan .pl-board .pl-bk.thin.sel{outline-offset:1px}#dp-plan .pl-board .thin .grip:after{display:none}

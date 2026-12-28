@@ -206,7 +206,7 @@ function subjectPens(){const names=[...new Set([...array(data.questions),...arra
 /* 다이어리를 고른 공책은 과목 색도 그 다이어리의 색으로 (v20261225-AE) */
 const penShow=pen=>{const g=globalThis.NoahKind?.pens();return g?g[Math.max(0,pens.indexOf(pen))%g.length]:pen;};
 /* '단어 13개'처럼 개수가 붙은 몫도 원래 할 일과 같은 색으로 (v20261228-V) */
-const shareJob=t=>String(t||'').replace(/^(단어|문제) \d+개( \d+)?$/,(_,k)=>k==='단어'?'단어 외우기':'문제 풀기');
+const shareJob=t=>String(t||'').replace(/^(단어|문제|다시 볼 것) \d+개( \d+)?$/,(_,k)=>({단어:'단어 외우기',문제:'문제 풀기'})[k]||'오답 다시 보기');
 function penOf(title,map=subjectPens()){title=shareJob(title);const n=subjectOf(title),own=planJobList().find(j=>pens.includes(j.color)&&(j.title===title||j.title===planBase(title)||j.title===n)),pen=own?.color||map.get(n)||planJobs.find(([j])=>j===planBase(n))?.[1]||pens[[...n].reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,7)%pens.length];return penShow(pen);}
 const spanText=n=>n>=60?Math.floor(n/60)+'시간'+(n%60?' '+n%60+'분':''):n+'분';
 /* 집중 타이머가 남긴 시작·끝 시각. 시각 없이 분만 남은 예전 기록은 합계에만 넣는다. */
@@ -573,7 +573,7 @@ function setTaskTime(id,time){change(v=>{
 });}
 let timeSave=0;const timeLater=ms=>{clearTimeout(timeSave);timeSave=setTimeout(()=>{if(!dirty||!host?.isConnected)return;if(saving){timeLater(400);return;}void save();},ms);};
 function plannerView(v,s,time,extra){
- const today=selected===todayStr(),past=selected<todayStr(),ask=today&&!routineEdit&&!wizard?missedAsk(v,plannerEmpty(v,s)):'';
+ const today=selected===todayStr(),past=selected<todayStr(),ask=today&&!routineEdit&&!wizard?missedAsk(v,plannerEmpty(v,s))||weakAsk(v):'';
  if(ask&&plannerEmpty(v,s)&&plannerWrite!==selected)return ask;
  if(plannerEmpty(v,s)&&plannerWrite!==selected&&!routineEdit){if(wizard)return '';const again=planAgain(selected);if(again)return planAsk(again);let intro=true;try{intro=!localStorage.getItem("nn-plan-intro-seen")}catch{}if(intro)return '<section class="dp-ask"><strong>'+(past?'이날은 적어 둔 게 없어요':(today?'오늘':'이날')+' 뭐 할지<br>제가 짜 볼까요?')+'</strong><p>'+(past?'그날 한 것을 지금 적어 둘 수도 있어요.':'몇 가지만 고르면 할 일과 시간을 채워 드려요.')+'</p><div>'+(past?'':dpBtn('wizard','좋아요, 짜 주세요','plan','main'))+dpBtn('planner-write',past?'적어 두기':'직접 적을게요','pen')+'</div></section>';}
  const list=array(v.tasks),finished=list.length>0&&list.every(t=>t.done),memo=String(v.memo||'');
@@ -775,11 +775,11 @@ function planAgain(d){
 /* ── 시험까지 나눈 하루 몫 (v20261228-V) ──
    시험일이 있으면 아직 안 본 단어와 문제를 시험 전날까지 똑같이 나눠 '단어 13개' 같은 블록으로 권한다. 날마다 남은 것으로 다시 나누므로 못 한 날이 있어도 밀리지 않는다.
    할 일에는 study:{kind,n,ids} 가 붙는다. ids 는 처음 시작할 때 정해져서 다시 열어도 같은 것이 나온다. 시험에 안 나오는 단원(off)과 지난번 몫은 pref:share 에 적는다. */
-const shareNames={memo:'단어',quiz:'문제'},shareKinds=Object.keys(shareNames),shareTitle=(k,n)=>shareNames[k]+' '+n+'개';
+const shareNames={memo:'단어',quiz:'문제',weak:'다시 볼 것'},shareKinds=['memo','quiz'],shareTitle=(k,n)=>shareNames[k]+' '+n+'개';
 const shareExam=(exam='')=>{const e=data.goal?.examDate>=todayStr()?data.goal.examDate:exam;return e>todayStr()?e:'';},shareWeek=()=>Array.isArray(data.goal?.week)&&data.goal.week.length?data.goal.week:[0,1,2,3,4,5,6];
 const shareOff=()=>new Set(array(record('pref','share').off)),studyOf=t=>t?.study&&shareNames[t.study.kind]&&Number(t.study.n)>0?t.study:null;
 /* 그날 할 일에 이미 잡아 둔 개수. open 이면 아직 안 끝낸 것만 */
-const shareHeld=(d,skip=[],open=false)=>array(record('day',d).tasks).reduce((o,t)=>{const x=studyOf(t);if(x&&!skip.includes(t.title)&&!(open&&t.done))o[x.kind]+=Number(x.n);return o;},{memo:0,quiz:0});
+const shareHeld=(d,skip=[],open=false)=>array(record('day',d).tasks).reduce((o,t)=>{const x=studyOf(t);if(x&&x.kind in o&&!skip.includes(t.title)&&!(open&&t.done))o[x.kind]+=Number(x.n);return o;},{memo:0,quiz:0});
 function shareOf(d,{planned=shareHeld(d),exam='',extra,off=shareOff()}={}){
  const C=globalThis.NoahPlannerCore,t=todayStr(),end=shareExam(exam);if(!C?.shares||!end||d<t||d>=end)return null;
  const bank=courseUniqueBank(data.questions),held={memo:0,quiz:0};for(let x=t;x<d;x=shift(x,1)){const h=shareHeld(x,[],true);for(const k of shareKinds)held[k]+=h[k];}
@@ -788,7 +788,28 @@ function shareOf(d,{planned=shareHeld(d),exam='',extra,off=shareOff()}={}){
  return {all,exam:end,left:Math.round((Date.parse(end)-Date.parse(d))/86400000),list:shareKinds.filter(k=>all[k].n>0).map(k=>({id:'share:'+k,title:shareTitle(k,all[k].n),duration:all[k].min,study:{kind:k,n:all[k].n}}))};
 }
 /* 지난번 시간대에 그날의 새 몫을 넣는다. 남은 몫이 없으면 그 자리는 비운다 */
-function shareInto(bands,d){const list=shareOf(d)?.list||[],used=new Set();return bands.flatMap(b=>{if(!b.study)return [b];const x=list.find(x=>x.study.kind===b.study.kind);if(!x||used.has(x.id))return [];used.add(x.id);return [{...b,title:x.title,study:x.study}];});}
+function shareInto(bands,d){const list=[...shareOf(d)?.list||[],weakJob(d)].filter(Boolean),used=new Set();return bands.flatMap(b=>{if(!b.study)return [b];const x=list.find(x=>x.study.kind===b.study.kind);if(!x||used.has(x.id))return [];used.add(x.id);return [{...b,title:x.title,study:x.study}];});}
+/* ── 두 번 이상 틀린 것을 다음 계획으로 (v20261229-B) ──
+   시험일이 없어도 나온다. 단어와 문제를 한 블록에 담고, 많아도 한 번에 열 개만 권한다. 어떤 것을 볼지는 놓을 때 정해져서 study.ids 에 적힌다. */
+const WEAK_MAX=10;
+function weakList(d,mine=[]){
+ const t=todayStr(),C=globalThis.NoahPlannerCore;if(!C?.weak||d<t)return [];
+ const skip=new Set();for(let x=t;x<=d;x=shift(x,1))for(const y of array(record('day',x).tasks))if(!y.done&&studyOf(y)?.kind==='weak'&&!(x===d&&mine.includes(y.title)))for(const id of array(y.study.ids))skip.add(String(id));
+ return C.weak(courseUniqueBank(data.questions),{today:t,day:d,off:shareOff(),skip,last:q=>courseLast(q,t),score:q=>coachRisk(q,t).score});
+}
+function weakJob(d,{mine=[],ids}={}){
+ if(array(record('day',d).tasks).some(t=>!t.done&&studyOf(t)?.kind==='weak'&&!mine.includes(t.title)))return null;
+ const all=weakList(d,mine),list=ids?all.filter(q=>ids.has(String(q.id))):all.slice(0,WEAK_MAX);if(!list.length)return null;
+ const C=globalThis.NoahPlannerCore,bank=courseUniqueBank(data.questions),n=list.length,sec=shareKinds.reduce((s,k)=>s+list.filter(q=>(q.type==='memo')===(k==='memo')).length*C.pace(bank,k),0);
+ return {id:'weak',title:shareTitle('weak',n),duration:C.minutes(n,sec/n),study:{kind:'weak',n,ids:list.map(q=>q.id)},all};
+}
+/* 오늘 할 일을 다 끝낸 뒤, 오늘 또 틀린 것이 있으면 내일 계획에 넣을지 한 번 묻는다 */
+function weakAsk(v){
+ const t=todayStr(),list=array(v.tasks);if(!list.length||list.some(x=>!x.done)||record('pref','weak').hide===t)return '';
+ const x=weakJob(shift(t,1));if(!x||!x.all.some(q=>q.lastWrong===t))return '';
+ const some=[...x.all].sort((a,b)=>(a.type!=='memo')-(b.type!=='memo')).slice(0,3).map(q=>text(q.question,16)+(String(q.question).length>16?'…':''));
+ return '<section class="dp-ask missed weak"><strong>두 번 이상 틀린 것 '+x.all.length+'개</strong><p>'+E(some.join(', '))+(x.all.length>3?' 외 '+(x.all.length-3)+'개예요. ':'예요. ')+(x.all.length>x.study.n?'헷갈리는 것부터 '+x.study.n+'개를 ':'')+'내일 계획에 넣어 둘까요?</p><div>'+dpBtn('plan-weak','내일 계획에 넣기','plan','main')+btn('weak-hide','괜찮아요','dp-quiet')+'</div></section>';
+}
 /* 계획을 채울 때 그날의 몫을 적어 둔다. 다음에 열었을 때 얼마나 못 했는지는 이것과 견준다 */
 function shareNote(d){
  const x=shareOf(d,{planned:{memo:0,quiz:0}});if(!x)return;const put=shareHeld(d),ahead=d>todayStr()?shareHeld(todayStr(),[],true):{memo:0,quiz:0},per={},seen={};
@@ -798,7 +819,7 @@ function shareNote(d){
 }
 /* 못 하고 지나간 날이 있으면 오늘 몫을 새로 알려 준다. 오늘 몫을 이미 놓았으면 묻지 않는다 */
 function missedAsk(v,empty){
- if(array(v.tasks).some(studyOf))return '';const base=record('pref','share');if(!base.day||base.day>=todayStr())return '';
+ if(array(v.tasks).some(t=>shareKinds.includes(studyOf(t)?.kind)))return '';const base=record('pref','share');if(!base.day||base.day>=todayStr())return '';
  const x=shareOf(todayStr());if(!x?.list.length)return '';const gone=globalThis.NoahPlannerCore.missed(base,x.all,todayStr(),shareWeek()),kinds=shareKinds.filter(k=>gone[k]>0),sum=kinds.reduce((n,k)=>n+gone[k],0);if(!sum)return '';
  const more=kinds.reduce((n,k)=>n+Math.max(0,x.all[k].quota-(Number(base.per?.[k])||0)),0),days=x.all[kinds[0]].days,top=Math.max(1,...days.map((_,i)=>shareKinds.reduce((n,k)=>n+(x.all[k].days[i]?.n||0),0)));
  const bars='<div class="ex-bars" aria-hidden="true">'+days.slice(0,7).map((y,i)=>{const n=shareKinds.reduce((n,k)=>n+(x.all[k].days[i]?.n||0),0);return '<span><b>'+n+'</b><i style="height:'+Math.round(6+n/top*22)+'px"></i>'+(i?dayNames[(date(y.day).getDay()+6)%7]:'오늘')+'</span>';}).join('')+'</div>';
@@ -809,6 +830,7 @@ const shareTask=id=>array(record('day',todayStr()).tasks).find(t=>t.id===id);
 function shareIds(task){
  const x=studyOf(task);if(!x)return [];const bank=courseUniqueBank(data.questions),t=todayStr(),have=new Map(bank.map(q=>[String(q.id),q]));
  if(array(x.ids).length)return x.ids.filter(id=>have.has(String(id)));
+ if(x.kind==='weak')return array(weakJob(t,{mine:[task.title]})?.study.ids);
  const off=shareOff(),taken=new Set(array(record('day',t).tasks).filter(y=>y.id!==task.id&&!y.done).flatMap(y=>array(studyOf(y)?.ids)).map(String));
  return bank.filter(q=>(q.type==='memo')===(x.kind==='memo')&&!off.has(q.part||'기타')&&!taken.has(String(q.id))&&courseNew(q,t)).slice(0,x.n).map(q=>q.id);
 }
@@ -923,7 +945,7 @@ function click(e){const at=e.target.closest('.t24');if(at){if(!saving&&!at.disab
  if(a==='alarm'){void alarmToggle();return;}
  /* 요일을 펴고 접을 때는 다시 그리지 않는다. 쓰던 회고와 누른 자리가 그대로 남는다 */
  if(a==='week-day'){const d=b.dataset.date,on=b.getAttribute('aria-expanded')!=='true';weekOpen={week:week(selected),day:on?d:''};host.querySelectorAll('.dw-row').forEach(x=>{const y=on&&x===b;x.setAttribute('aria-expanded',String(y));x.nextElementSibling.hidden=!y;});return;}
- const planDay=a==='wizard'&&!wizard?(mode==='month'?shift(todayStr(),1):selected<todayStr()?todayStr():selected):['plan-paint','plan-same','plan-share','plan-extra','planner-write'].includes(a)||(a==='week-write'&&weekWrite!==week(selected))?selected:'';
+ const planDay=a==='plan-weak'?shift(todayStr(),1):a==='wizard'&&!wizard?(mode==='month'?shift(todayStr(),1):selected<todayStr()?todayStr():selected):['plan-paint','plan-same','plan-share','plan-extra','planner-write'].includes(a)||(a==='week-write'&&weekWrite!==week(selected))?selected:'';
  if(planDay&&holdPlan(planDay,()=>click({target:b})))return;
  if(a==='week-write'){weekWrite=weekWrite===week(selected)?null:week(selected);render();host.querySelector(weekWrite?'.dw-goal form[data-form=task] input':'[data-sd=week-write]')?.focus();return;}
  if(a==='review'){if(!reviewDay()&&b.dataset.date!==reviewDue()){render();return;}reviewOpen(b.dataset.date);return;}
@@ -938,6 +960,8 @@ function click(e){const at=e.target.closest('.t24');if(at){if(!saving&&!at.disab
  else if(a==='wizard'&&mode==='day'){layoutPicker=decorate=false;wizard=null;render();planOpen(selected<todayStr()?todayStr():selected);return;}
  else if(a==='plan-paint'){planOpen(selected,2,planAgain(selected)?.bands);return;}
  else if(a==='plan-share'||a==='plan-extra'){planOpen(selected,2,planAgain(selected)?.bands,a==='plan-extra');return;}
+ else if(a==='plan-weak'){const d=shift(todayStr(),1);planOpen(d,2,planAgain(d)?.bands,false,true);return;}
+ else if(a==='weak-hide'){const t=todayStr();void planCommit(book,()=>planChange('pref:weak',v=>{v.hide=t;}));return;}
  else if(a==='plan-same'){const x=planAgain(selected),d=selected;if(!x){render();return;}void planCommit(book,()=>{planApply(d,x.bands,[],null);planFresh=Date.now();}).then(ok=>{if(!ok)showToast('저장하지 못했어요. 저장하기를 다시 눌러 주세요.');});window.scrollTo(0,0);return;}
  else if(a==='wizard'){layoutPicker=decorate=false;wizard=wizard?null:{step:0,answers:{},scope:mode,day:selected};}
  else if(a==='wizard-close'){wizard=null;}
@@ -1086,7 +1110,7 @@ function planBoard(d,o){
  const seen=new ResizeObserver(()=>{if(!G&&!flat)frame();});seen.observe(board);
  return {show:frame,quick,size,resize,chosen,remove,flat(v){flat=v;sel=null;board.classList.toggle('flat',v);$('.pl-page').classList.toggle('done',v);all();},stop(){ac.abort();seen.disconnect();G=W=null;}};
 }
-function planOpen(day,step=1,from=[],eager=false){
+function planOpen(day,step=1,from=[],eager=false,put=false){
  own();plannerFonts();if(document.getElementById('dp-plan'))return;
  const name=book,v=record('day',day),open=new Set(array(v.tasks).filter(t=>!t.done).map(t=>t.title)),mine=array(v.events).filter(e=>e.band&&open.has(e.title)&&Number.isFinite(timeMins(e.time))),was=mine.map(e=>e.id);
  let nid=1,bands=(mine.length?mine.map(e=>({a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+(Number(e.duration)||60)),title:e.title,eid:e.id,study:studyOf(array(v.tasks).find(t=>!t.done&&t.title===e.title))||undefined})):from).map(x=>({...x,k:nid++})),again=record('pref','bands').on!==false,ring=alarmWant(),lead=Number(alarmState().lead)||0,exam='',B=null,tt=0,busy=false;
@@ -1104,20 +1128,23 @@ function planOpen(day,step=1,from=[],eager=false){
  const moreHtml=()=>(planJobList().length?planBtn('own','+ 할 일 만들기'):'')+'<button type="button" class="pl-again" role="switch" aria-checked="'+again+'" data-pl="again"><span>다음에도<br>이 시간에</span><i></i></button><div class="pl-ring">'+planIcon('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/>',22)+'<span>알람도 같이</span>'+(ring?alarmSelect(lead,'data-ring'):'')+'<button type="button" class="pl-again" role="switch" aria-checked="'+ring+'" aria-label="알람도 같이 맞추기" data-pl="ring"><i></i></button></div>';
  /* 시험까지 나눈 몫: 먼저 놓아 두지 않고 점선 블록으로 권한다. 놓으면 사라지고, 빼면 다시 나온다 */
  let extra;const share=()=>{const planned=shareHeld(day,mine.map(e=>e.title));for(const b of bands)if(b.study)planned[b.study.kind]+=b.study.n;return shareOf(day,{planned,exam,extra});};
+ let picks=null;const weak=()=>bands.some(b=>b.study?.kind==='weak')?null:weakJob(day,{mine:mine.map(e=>e.title),ids:picks});
  if(eager){const x=shareOf(day,{planned:{memo:0,quiz:0}}),gone=x&&globalThis.NoahPlannerCore.missed(record('pref','share'),x.all,todayStr(),shareWeek());if(gone)extra={memo:Math.min(gone.memo,x.all.memo.quota),quiz:Math.min(gone.quiz,x.all.quiz.quota)};if(extra)bands=bands.filter(b=>!b.study||b.eid);}
- const shareHtml=()=>{const x=share();if(!x?.list.length)return '';const heavy=x.list.reduce((n,y)=>n+y.duration,0)>120;return '<div class="pl-head2"><span>시험까지 '+x.left+'일, '+when+' 몫</span><button type="button" data-pl="range">'+(heavy?'많으면 범위 줄이기':'시험 범위')+'</button></div><div class="pl-tray share" role="group" aria-label="시험까지 나눈 '+when+' 몫">'+x.list.map(y=>'<div class="pl-job"><button type="button" class="pl-bk" data-job="'+y.id+'" style="--pen:'+penOf(y.title)+'" aria-label="'+y.title+', '+spanText(y.duration)+' 블록 놓기"><span>'+y.title+'</span><b aria-hidden="true">'+spanText(y.duration)+'</b></button></div>').join('')+'</div>';};
+ const jobHtml=y=>'<div class="pl-job"><button type="button" class="pl-bk" data-job="'+y.id+'" style="--pen:'+penOf(y.title)+'" aria-label="'+y.title+', '+spanText(y.duration)+' 블록 놓기"><span>'+y.title+'</span><b aria-hidden="true">'+spanText(y.duration)+'</b></button></div>';
+ const weakHtml=()=>{const x=weak();return x?'<div class="pl-head2"><span>두 번 이상 틀린 것</span><button type="button" data-pl="weak">무엇인지 보기</button></div><div class="pl-tray share" role="group" aria-label="두 번 이상 틀린 것">'+jobHtml(x)+'</div>':'';};
+ const shareHtml=()=>examHtml()+weakHtml(),examHtml=()=>{const x=share();if(!x?.list.length)return '';const heavy=x.list.reduce((n,y)=>n+y.duration,0)>120;return '<div class="pl-head2"><span>시험까지 '+x.left+'일, '+when+' 몫</span><button type="button" data-pl="range">'+(heavy?'많으면 범위 줄이기':'시험 범위')+'</button></div><div class="pl-tray share" role="group" aria-label="시험까지 나눈 '+when+' 몫">'+x.list.map(jobHtml).join('')+'</div>';};
  const shareDraw=()=>{const e=$('.pl-share'),h=step===2?shareHtml():'';if(e&&e.innerHTML!==h)e.innerHTML=h;};
  const trayDraw=()=>{if(step!==2||!$('.pl-jobs'))return;const x=$('.pl-tray')?.scrollLeft||0;$('.pl-jobs').innerHTML=trayHtml();$('.pl-more').innerHTML=moreHtml();if($('.pl-tray'))$('.pl-tray').scrollLeft=x;B?.show();};
  const fit=()=>{bands=planFit(bands,planGaps(slots()));};
  const bar=n=>'<div class="pl-bar">'+planBtn(n===1?'close':'back',planIcon(n===1?'<path d="M6 6l12 12M18 6L6 18"/>':dpIcons.back),'','aria-label="'+(n===1?'닫기':'이전')+'"')+'<div class="pl-steps" role="img" aria-label="2단계 중 '+n+'단계">'+[1,2].map(i=>'<i class="'+(i<=n?'on':'')+'"></i>').join('')+'</div></div>';
  function draw(top){
-  const all=list();B?.stop();B=null;pageEl.classList.toggle('blocks',step===2);if(step===3){rangeDraw();if(top)d.scrollTo(0,0);return;}
+  const all=list();B?.stop();B=null;pageEl.classList.toggle('blocks',step===2);if(step>2){step===3?rangeDraw():weakDraw();if(top)d.scrollTo(0,0);return;}
   pageEl.innerHTML=step===1?bar(1)+'<h2>매번 똑같은 일부터<br>적어 둘까요?</h2><p>정해진 시간을 먼저 빼고, 남는 시간에 공부를 넣어요.</p><div class="pl-chips">'+planPresets.map(([n],i)=>planBtn('preset',n,all.some(r=>r.title===n)?'on':'','data-id="'+i+'"')).join('')+planBtn('custom',planIcon(dpIcons.pen,18)+'직접 적기')+'</div><div class="pl-head"><h3>내 루틴</h3>'+(all.length?'<span>'+when+' 비는 시간 <b>'+spanText(planSlots(day,was).free)+'</b></span>':'')+'</div>'+
    (all.length?'<div>'+all.map(r=>{const a=timeMins(r.time);return '<div class="pl-rt"><button type="button" class="name" data-pl="edit" data-id="'+E(r.id)+'">'+E(r.title)+'<small>'+planDayText(r)+(isOff(r)?' · '+when+'은 '+wday+'이라 쉬어요':'')+'</small></button>'+planBtn('edit',clock(a)+' – '+clock((a+rDuration(r))%1440),'','data-id="'+E(r.id)+'" aria-label="'+E(r.title)+' 시간 고치기"')+'<button type="button" class="x" data-pl="drop" data-id="'+E(r.id)+'" aria-label="'+E(r.title)+' 지우기">×</button></div>';}).join('')+'</div>':'<p class="pl-empty">위에서 하나만 눌러 보세요.</p>')+
    (typeof takeExam==='function'&&!(data.goal?.examDate>=todayStr())?'<label class="pl-exam"><span>시험 보는 날 <small>있으면</small></span><b class="pl-b">'+(exam?+exam.slice(5,7)+'월 '+ +exam.slice(8)+'일':'날짜 고르기')+'</b><input type="date" data-exam min="'+todayStr()+'" value="'+exam+'" aria-label="시험 보는 날"></label>':'')+
    '<div class="pl-foot">'+(all.length?planBtn('go','이제 공부 시간 정하기','main','data-id="2"'):planBtn('go','<span>루틴 없이 할게요</span>','quiet','data-id="2"'))+'</div>'
   :bar(2)+'<div class="pl-title"><h2>언제 무엇을 할까요?</h2><b></b></div>'+offHtml()+'<div class="pl-board" role="group" aria-label="하루 시간판"></div><div class="pl-info" aria-live="polite"></div><div class="pl-share">'+shareHtml()+'</div><div class="pl-jobs">'+trayHtml()+'</div><div class="pl-more">'+moreHtml()+'</div><div class="pl-foot">'+planBtn('fill',planIcon(dpIcons.check)+'일지에 채우기','main')+'</div>';
-  if(step===2)B=planBoard(d,{slots,get list(){return bands;},set list(x){const n=l=>l.filter(b=>b.study).map(b=>b.k).join(),was=n(bands);bands=x;if(n(x)!==was)shareDraw();},job:id=>share()?.list.find(j=>j.id===id)||planJobList().find(j=>j.id===id),id:()=>nid++,say,hint:()=>planJobList().length?'아래 블록을 끌어다 시간판에 놓아 보세요.':'할 일을 만들어서 시간판에 놓아 보세요.',empty:when+'은 남은 시간이 없어요. 다음 날 쪽에서 짜 보세요.'});
+  if(step===2)B=planBoard(d,{slots,get list(){return bands;},set list(x){const n=l=>l.filter(b=>b.study).map(b=>b.k).join(),was=n(bands);bands=x;if(n(x)!==was)shareDraw();},job:id=>(id==='weak'?weak():share()?.list.find(j=>j.id===id))||planJobList().find(j=>j.id===id),id:()=>nid++,say,hint:()=>planJobList().length?'아래 블록을 끌어다 시간판에 놓아 보세요.':'할 일을 만들어서 시간판에 놓아 보세요.',empty:when+'은 남은 시간이 없어요. 다음 날 쪽에서 짜 보세요.'});
   if(top)d.scrollTo(0,0);
  }
  /* 시험 범위: 안 나오는 단원을 빼면 남은 것만 다시 나눈다 */
@@ -1126,6 +1153,11 @@ function planOpen(day,step=1,from=[],eager=false){
  function rangeDraw(){
   const rows=rangeRows(),x=shareOf(day,{planned:{memo:0,quiz:0},exam,off}),q=shareKinds.filter(k=>x?.all[k].quota).map(k=>shareTitle(k,x.all[k].quota)),all=!off.size,y=d.scrollTop;
   pageEl.innerHTML='<div class="pl-bar">'+planBtn('unrange',planIcon(dpIcons.back),'','aria-label="이전"')+'</div><h2>시험에 나오는 곳만<br>남겨 주세요</h2><p>고른 단원에서 아직 안 본 것을 시험 전날까지 똑같이 나눠요.</p><div class="pl-head"><h3>단원</h3><button type="button" class="pl-all" data-pl="offall">'+(all?'모두 빼기':'모두 고르기')+'</button></div><div class="pl-range">'+rows.map(([c,r],i)=>'<button type="button" data-pl="off" data-id="'+i+'" aria-pressed="'+!off.has(c)+'"><i>'+planIcon(dpIcons.check,17)+'</i><span>'+E(typeof unitTitle==='function'?unitTitle(c,unitOrgRead(data.unitOrg)):c)+'</span><small>'+(r.left?'안 본 것 '+r.left+'개':'다 봤어요')+'</small></button>').join('')+'</div><div class="pl-foot"><p class="pl-sum" role="status">'+(q.length?'하루에 <b>'+q.join(', ')+'</b>':'나눌 것이 없어요.')+'</p>'+planBtn('putrange','이 범위로 나누기','main',rows.some(([c])=>!off.has(c))?'':'disabled')+'</div>';d.scrollTop=y;
+ }
+ /* 두 번 이상 틀린 것: 무엇이 들어 있는지 보고, 빼거나 더한다 (v20261229-B) */
+ let wl=[],on=null;
+ function weakDraw(){
+  const y=d.scrollTop,n=on.size;pageEl.innerHTML='<div class="pl-bar">'+planBtn('unrange',planIcon(dpIcons.back),'','aria-label="이전"')+'</div><h2>두 번 이상<br>틀린 것이에요</h2><p>고른 것만 블록에 담겨요. 두 날을 맞히면 여기서 빠져요.</p><div class="pl-range weak">'+wl.map((q,i)=>'<button type="button" data-pl="pick" data-id="'+i+'" aria-pressed="'+on.has(String(q.id))+'"><i>'+planIcon(dpIcons.check,17)+'</i><span>'+E(text(q.question,90))+(String(q.question).length>90?'…':'')+'</span><small>'+Math.max(q.wrongCount||0,q.studyMisses||0)+'번</small></button>').join('')+'</div><div class="pl-foot"><p class="pl-sum" role="status">'+(n?'<b>'+n+'개</b>를 골랐어요.':'하나 이상 골라 주세요.')+'</p>'+planBtn('putweak','이대로 담기','main',n?'':'disabled')+'</div>';d.scrollTop=y;
  }
  /* 루틴 한 장 */
  let R=null;
@@ -1154,6 +1186,7 @@ function planOpen(day,step=1,from=[],eager=false){
  const acts={
   range(){off=shareOff();step=3;draw(true);},unrange(){step=2;draw(true);},off(id){const c=rangeRows()[id][0];off.has(c)?off.delete(c):off.add(c);rangeDraw();$('.pl-range [data-id="'+id+'"]')?.focus({preventScroll:true});},offall(){off=off.size?new Set():new Set(rangeRows().map(([c])=>c));rangeDraw();},
   putrange(){const next=[...off];extra=undefined;step=2;void planCommit(name,()=>planChange('pref:share',v=>{if(next.join('|')===array(v.off).join('|'))return;v.off=next;for(const k of ['day','per','put','seen'])delete v[k];})).then(ok=>{if(!d.isConnected)return;bands=bands.filter(b=>!b.study||b.eid);draw(true);if(!ok)say('저장하지 못했어요. 다시 시도해 주세요.');});},
+  weak(){const x=weak();if(!x)return;wl=x.all;on=new Set(x.study.ids.map(String));step=4;draw(true);},pick(id){const k=String(wl[id].id);on.has(k)?on.delete(k):on.add(k);weakDraw();$('.pl-range [data-id="'+id+'"]')?.focus({preventScroll:true});},putweak(){picks=on;step=2;draw(true);},
   close(){d.close();},back(){step--;draw(true);},
   go(id){step=+id;if(step===2)fit();draw(true);},
   preset(id){const [t,a,b,days]=planPresets[id],r=list().find(r=>r.title===t);openPaper(r?paperOf(r):{title:t,sleep:t==='잠',a,b,days});},
@@ -1204,6 +1237,8 @@ function planOpen(day,step=1,from=[],eager=false){
  });
  d.addEventListener('close',e=>{if(e.target===d){clearTimeout(tt);B?.stop();d.remove();}});
  if(step===2)fit();draw();d.showModal();
+ /* '내일 계획에 넣기'로 열었으면 다시 볼 것 블록을 바로 놓아 준다. 옮기거나 뺄 수 있다 */
+ if(put){const j=weak();if(j){B?.show();B?.quick(j.title,j.duration,j.study);}}
 }
 /* ── 한 주 돌아보기와 새 다짐 (v20261226-F) ── 화면을 덮는 종이 세 장: 얼마나 했나, 어땠나, 다음 주 다짐.
    모두 그 주의 쪽(week:월요일)에 적는다. rvTags(고른 말)·rvVow(다짐을 지켰는지)·rvAt(마친 때)·memo(주간 회고)는 돌아본 주에,
@@ -1241,7 +1276,7 @@ function vowSheet(first){
  }),el=d.querySelector('textarea');vowGrow(el);el.addEventListener('input',()=>vowGrow(el));el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();el.blur();}});
 }
 /* 할 일 이름에서 시간과 번호를 떼어, 같은 일을 한데 모은다 */
-const rvName=t=>goalText(planBase(String(t||'').replace(/\s*\d+\s*분( \d+)?$/,'').replace(/^(단어|문제) \d+개( \d+)?$/,'$1').trim()));
+const rvName=t=>goalText(planBase(String(t||'').replace(/\s*\d+\s*분( \d+)?$/,'').replace(/^(단어|문제|다시 볼 것) \d+개( \d+)?$/,'$1').trim()));
 function weekSum(first){
  const ds=weekDays(first),map=subjectPens(),jobs=new Map(),left=new Map(),goals=array(record('week',first).tasks).map(t=>({t,g:weekGoal(t,ds)}));let min=0,quiz=0,right=0,best=null;const on=[];
  for(const d of ds){
@@ -1499,7 +1534,7 @@ function timerDraw(all=false){
  const dial=$('.tm-dial');dial.setAttribute('aria-valuenow',goal);dial.setAttribute('aria-valuetext',spanText(goal));
  if(M.dataset.s===s&&!all)return;
  M.dataset.s=s;dial.setAttribute('aria-disabled',String(!set));dial.setAttribute('tabindex',set?'0':'-1');
- const st=$('.tm-study'),sx=st&&shareTask((run?run.task:TM.task)?.id),sn=sx?shareDone(sx):0,sall=array(sx?.study?.ids).length||sx?.study?.n;if(st){st.hidden=set||sn>=sall;st.lastChild.textContent=sn?shareNames[sx.study.kind]+(sx.study.kind==='quiz'?' 이어서 풀기 ':' 이어서 보기 ')+sn+'/'+sall:shareTitle(sx.study.kind,sall)+' 열기';}
+ const st=$('.tm-study'),sx=st&&shareTask((run?run.task:TM.task)?.id),sn=sx?shareDone(sx):0,sall=array(sx?.study?.ids).length||sx?.study?.n;if(st){st.hidden=set||sn>=sall;st.lastChild.textContent=sn?shareNames[sx.study.kind]+(sx.study.kind!=='memo'?' 이어서 풀기 ':' 이어서 보기 ')+sn+'/'+sall:shareTitle(sx.study.kind,sall)+' 열기';}
  const note=st&&set?{set:'시작하면 '+shareTitle(sx.study.kind,sall)+'가 바로 열려요.'}[s]:st&&sn>=sall?shareTitle(sx.study.kind,sall)+'를 다 했어요. 귀를 누르면 끝나요.':{set:'오른쪽 귀를 누르면 사진을 찍고 시작해요.',run:'가운데를 누르면 잠깐 멈춰요. 화면을 꺼도 시간은 가요.',pause:'가운데를 누르면 이어서 해요.',done:!open?'가운데 종을 누르면 끝낼 때까지 이어서 재요.':'시계를 누르면 종이 멈춰요.'}[s];$('.tm-note').textContent=note;
  (set?[['play','그냥 시작'],['cam','사진찍고 시작']]:[['check','그냥 끝내기'],['cam','사진찍고 끝내기']]).forEach(([i,t],k)=>{const g=$('.e'+k);g.querySelector('.ic').setAttribute('d',tmIcons[i]);g.querySelector('text').textContent=t;g.setAttribute('aria-label',t);});
  const hub=$('.tm-hub'),on=s==='run'||s==='pause';hub.style.display=on?'':'none';hub.querySelector('.ic').setAttribute('d',tmIcons[s==='run'?'pause':'play']);hub.setAttribute('aria-label',s==='run'?'잠깐 멈추기':'이어서 하기');

@@ -16,7 +16,7 @@ const weekName=s=>{const t=at(shift(mon(s),3));return (t.getMonth()+1)+'월 '+['
 /* 기록 읽기 */
 const rec=k=>data?.studyDiary?.[k]||{},day=d=>rec('day:'+d);
 const PENS=['#f4c0d3','#f8dd90','#b2ccf1','#fbcfaa','#ccbef0','#a9dce0','#e9bfe6','#dcd3c3'],JOB={'단어 외우기':'#f8dd90','문제 풀기':'#b2ccf1','오답 다시 보기':'#ccbef0','개념 정리':'#f4c0d3'};
-function pen(t){t=String(t||'').replace(/^(단어|문제) \d+개( \d+)?$/,(_,k)=>k==='단어'?'단어 외우기':'문제 풀기');const n=String(t||'').split(' · ')[0].trim(),b=n.replace(/ \d+$/,''),own=A(rec('pref:jobs').events).find(j=>PENS.includes(j?.color)&&(j.title===t||j.title===b)),parts=[...new Set([...A(data.questions),...A(data.notes)].map(x=>x?.part).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()))],i=parts.indexOf(n);
+function pen(t){t=String(t||'').replace(/^(단어|문제|다시 볼 것) \d+개( \d+)?$/,(_,k)=>({단어:'단어 외우기',문제:'문제 풀기'})[k]||'오답 다시 보기');const n=String(t||'').split(' · ')[0].trim(),b=n.replace(/ \d+$/,''),own=A(rec('pref:jobs').events).find(j=>PENS.includes(j?.color)&&(j.title===t||j.title===b)),parts=[...new Set([...A(data.questions),...A(data.notes)].map(x=>x?.part).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()))],i=parts.indexOf(n);
  return own?.color||(i>=0?PENS[i%8]:JOB[b])||PENS[[...n].reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,7)%8];}
 const nice=t=>String(t||'').split(' · ').join(' ');
 const occurs=(r,d)=>{const w=at(d).getDay();return !r.sleep&&d>=(r.since||'0')&&(r.repeat==='daily'||(r.repeat==='weekdays'&&w>0&&w<6)||(r.repeat==='weekends'&&(w===0||w===6))||(r.repeat==='custom'&&A(r.days).includes(w)));};
