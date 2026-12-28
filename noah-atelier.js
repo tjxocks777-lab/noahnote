@@ -440,13 +440,17 @@ function lateItems(now=Date.now()){
 function timerEnd(){const t=globalThis.Ark?.timer?.get();return t?.running&&!t.open?[{at:Date.now()+window.Ark.timer.left(),text:t.task?.title?text(goalText(t.task.title),60)+', 이제 끝내고 기록해요':'이제 끝내고 기록해요',kind:'end',n:Math.round(t.duration/60000),book:t.subject}]:[];}
 /* 오늘 이 일을 이미 타이머로 시작했는지 */
 function begun(t,d=todayStr()){const run=globalThis.Ark?.timer?.get();return (run?.subject===currentSubject&&run.task?.id===t.id)||Object.values(data.arkFocus||{}).some(r=>r?.day===d&&(r.title===t.title||(r.app&&Number.isFinite(t.start)&&studyRuns(d).some(x=>x.app&&Math.min(x.b,t.end)-Math.max(x.a,t.start)>=5))));}
+/* 울릴 때(by)를 정한다. 5분 전으로 맞췄는데 벌써 3분 남았으면 시작하는 시각에 울리고, 미리 알림이 이미 울린 일은 다시 울리지 않는다 (v20261228-U) */
+function alarmTimes(list,before,lead,now=Date.now()){
+ return array(list).map(x=>{const want=x.start-lead*60000,was=array(before).find(y=>y.start===x.start),rang=was?was.by??want:Infinity;return {...x,by:want>now?want:rang<=now?rang:x.start};});
+}
 async function alarmSync(){
  const s=alarmState();if(!s.on||!currentSubject)return;if(alarmBusy){alarmAgain=true;return;}
  alarmBusy=true;
  try{
   const known=typeof allSubjects==='object'&&allSubjects?new Set([...Object.keys(allSubjects),currentSubject]):null;
-  s.late={...s.late};s.books[currentSubject]=alarmItems();s.late[currentSubject]=lateItems();for(const m of [s.books,s.late])for(const k of Object.keys(m))if(known&&!known.has(k))delete m[k];
-  const now=Date.now(),lead=Number(s.lead)||0,of=(m,f)=>Object.entries(m).flatMap(([book,a])=>a.map(x=>({...f(x),book}))),items=of(s.books,x=>({at:x.start-lead*60000,text:clock(new Date(x.start).getHours()*60+new Date(x.start).getMinutes())+' '+x.titles.join(', '),n:lead})).concat(of(s.late,x=>({...x,kind:'late'})),timerEnd()).filter(x=>x.at>now).sort((a,b)=>a.at-b.at).slice(0,60);
+  const lead=Number(s.lead)||0,old=s.books;s.late={...s.late};s.books={...old,[currentSubject]:alarmItems()};for(const k of Object.keys(s.books))s.books[k]=alarmTimes(s.books[k],old[k],lead);s.late[currentSubject]=lateItems();for(const m of [s.books,s.late])for(const k of Object.keys(m))if(known&&!known.has(k))delete m[k];
+  const now=Date.now(),of=(m,f)=>Object.entries(m).flatMap(([book,a])=>a.map(x=>({...f(x),book}))),items=of(s.books,x=>({at:x.by,text:clock(new Date(x.start).getHours()*60+new Date(x.start).getMinutes())+' '+x.titles.join(', '),n:Math.round((x.start-x.by)/60000)})).concat(of(s.late,x=>({...x,kind:'late'})),timerEnd(),alarmTry?[{at:alarmTry,text:'공부',n:0}]:[]).filter(x=>x.at>now).sort((a,b)=>a.at-b.at).slice(0,60);
   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
   if(!sub||Notification.permission!=='granted'){alarmStore({...s,on:false,sent:''});alarmNote='폰에서 알림이 꺼져 있어서 알람도 꺼졌어요.';return;}
   const sent=JSON.stringify([sub.endpoint,items]);if(sent===s.sent)return;
@@ -454,13 +458,43 @@ async function alarmSync(){
   if(!r.ok)throw new Error();
   if(alarmState().on)alarmStore({...s,lead:alarmState().lead,sent});alarmNote='';
  }catch(_){alarmNote='알람을 아직 맡기지 못했어요. 인터넷에 연결되면 다시 시도해요.';}
- finally{alarmBusy=false;const el=host?.querySelector('.dp-alarm small');if(el)el.textContent=alarmText();const sw=host?.querySelector('[data-sd=alarm]');if(sw)sw.setAttribute('aria-checked',String(!!alarmState().on));if(alarmAgain){alarmAgain=false;void alarmSync();}}
+ finally{alarmBusy=false;globalThis.document?.dispatchEvent(new Event('noah-alarm'));const el=host?.querySelector('.dp-alarm small');if(el)el.textContent=alarmText();const sw=host?.querySelector('[data-sd=alarm]');if(sw)sw.setAttribute('aria-checked',String(!!alarmState().on));if(alarmAgain){alarmAgain=false;void alarmSync();}}
 }
 async function alarmToggle(){
  const s=alarmState();alarmNote='';
- if(s.on){alarmStore({...s,on:false,books:{},late:{},sent:''});render();try{const r=await fetch('/api/alarm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'off',id:pushId()})});if(!r.ok)throw new Error();}catch(_){alarmStore({...alarmState(),on:true});alarmNote='알람을 끄지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';render();}return;}
- try{await pushSubscribe();alarmStore({...s,on:true,sent:''});render();await alarmSync();}
+ if(s.on){alarmStore({...s,on:false,off:true,books:{},late:{},sent:''});render();try{const r=await fetch('/api/alarm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'off',id:pushId()})});if(!r.ok)throw new Error();}catch(_){alarmStore({...alarmState(),on:true,off:false});alarmNote='알람을 끄지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';render();}return;}
+ try{await pushSubscribe();alarmStore({...s,on:true,off:false,sent:''});render();await alarmSync();}
  catch(e){alarmNote=e?.message||'알람을 켜지 못했어요.';render();}
+}
+/* 계획을 세우면 알람도 함께 (v20261228-U). 계획 화면의 스위치는 처음부터 켜져 있고, 직접 끈 기기(off)에서만 꺼진 채로 나온다.
+   한 번 켜면 그 뒤로는 저장할 때마다 alarmSync 가 새 시각으로 통째로 다시 맡기므로, 옮기거나 지운 계획의 알람이 남지 않는다. */
+const alarmAble=()=>typeof pushSupported==='function'&&pushSupported();
+const alarmWant=()=>{const s=alarmState();return alarmAble()&&Notification.permission!=='denied'&&(!!s.on||!s.off);};
+const alarmWhy=()=>!alarmAble()?(/iP(hone|ad|od)/.test(navigator.userAgent)?'아이폰은 홈 화면에 넣은 앱에서 알람을 쓸 수 있어요.':'이 브라우저에서는 알람을 쓸 수 없어요.'):Notification.permission==='denied'?'폰 설정에서 이 앱의 알림을 허용해 주세요.':'';
+/* 서버에 정말 맡겨진 시작 알람의 시각. 속지의 종 표시가 이것을 본다 */
+const alarmHas=at=>{const s=alarmState();return !!s.on&&array(s.books?.[currentSubject]).some(x=>x.start===at&&x.by>Date.now());};
+const alarmSelect=(lead,extra)=>'<select '+extra+' aria-label="언제 울릴까요">'+Object.entries(alarmLeads).map(([k,n])=>'<option value="'+k+'"'+(Number(k)===Number(lead)?' selected':'')+'>'+n+'</option>').join('')+'</select>';
+/* 저장이 끝난 계획의 알람을 켜고 맡긴 뒤, 몇 개가 맞춰졌는지 한 줄로 돌려준다. asked 는 누른 그 순간에 시작한 허용 물음이다 */
+async function alarmAfterPlan(day,asked,lead){
+ try{await asked;}catch(e){return '계획은 채웠어요. '+(alarmWhy()||e?.message||'알람은 켜지 못했어요.');}
+ alarmNote='';alarmStore({...alarmState(),on:true,off:false,lead,sent:''});while(alarmBusy)await new Promise(r=>setTimeout(r,50));await alarmSync();if(alarmNote)return '계획은 채웠어요. '+alarmNote;
+ const mine=array(alarmState().books?.[currentSubject]).filter(x=>dstr(new Date(x.start))===day&&x.by>Date.now());return mine.length?'알람 '+mine.length+'개도 맞췄어요. 첫 알람 '+hm(mine[0].by):'일지에 채웠어요. 앞으로 울릴 알람은 없어요.';
+}
+/* 공부 알람 한 장: 켜고 끄기, 언제 울릴지, 맞춰진 알람, 10초 뒤 한 번 울려 보기 */
+let alarmTry=0;
+function alarmSheet(){
+ const body=()=>{const s=alarmState(),lead=Number(s.lead)||0,list=s.on?array(s.books?.[currentSubject]).filter(x=>x.by>Date.now()):[],why=alarmWhy();
+  const on=d=>d===todayStr()?'오늘':d===shift(todayStr(),1)?'내일':dayNames[(date(d).getDay()+6)%7]+'요일';
+  return '<h3>공부 알람</h3><button type="button" class="al-on" role="switch" aria-checked="'+!!s.on+'" data-sd="al-on"><span>계획한 시각에 알려 주기</span><i></i></button>'+
+   (s.on?'<div class="al-lead" role="group" aria-label="언제 울릴까요">'+Object.entries(alarmLeads).map(([k,n])=>'<button type="button" data-sd="al-lead" data-id="'+k+'" aria-pressed="'+(+k===lead)+'">'+n+'</button>').join('')+'</div>'+
+   (list.length?'<ul>'+list.slice(0,6).map(x=>'<li><time>'+hm(x.by)+'</time><b>'+E(x.titles.map(goalText).join(', '))+'</b><span>'+on(dstr(new Date(x.start)))+'</span></li>').join('')+'</ul>'+(list.length>6?'<p>그 뒤로 '+(list.length-6)+'개 더 있어요.</p>':''):'<p>아직 맞춰진 알람이 없어요. 계획을 세우면 여기에 나와요.</p>'):'<p>'+(why||'켜 두면 계획을 세울 때마다 알람도 함께 맞춰요.')+'</p>')+
+   '<p class="al-say" role="status">'+E(alarmNote)+'</p>'+(s.on?dpBtn('al-try','10초 뒤에 울려 보기','later'):'')+'<button type="button" class="dp-quiet" data-sd="close">닫기</button>';};
+ const d=sheet(body(),'공부 알람',(a,id)=>{
+  const draw=()=>{if(d.isConnected)d.firstElementChild.innerHTML=body();};
+  if(a==='al-on'){const why=alarmWhy();if(!alarmState().on&&why){alarmNote=why;draw();alarmNote='';return false;}void alarmToggle().then(draw);return false;}
+  if(a==='al-lead'){alarmStore({...alarmState(),lead:Number(id)});draw();void alarmSync().then(draw);return false;}
+  if(a==='al-try'){alarmTry=Date.now()+10000;void alarmSync().then(()=>{draw();if(!alarmNote){const e=d.querySelector('.al-say');if(e)e.textContent='10초 뒤에 울려요. 화면을 잠그고 기다려 보세요.';}});return false;}
+  return true;},'alarm');
 }
 function alarmText(){
  if(alarmNote)return alarmNote;const s=alarmState();if(!s.on)return '정한 시각이 되면 폰으로 알려 드려요.';
@@ -469,7 +503,7 @@ function alarmText(){
 }
 function alarmRow(v){
  if(!array(v.tasks).length)return '';const s=alarmState();
- return '<section class="dp-alarm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><div><b>공부 시작 알람</b><small role="status">'+E(alarmText())+'</small>'+(s.on?'<select data-alarm-lead aria-label="언제 알릴까요">'+Object.entries(alarmLeads).map(([k,n])=>'<option value="'+k+'"'+(Number(k)===Number(s.lead)?' selected':'')+'>'+n+'</option>').join('')+'</select>':'')+'</div><button type="button" role="switch" class="dp-switch" data-sd="alarm" aria-checked="'+!!s.on+'" aria-label="공부 시작 알람"></button></section>';
+ return '<section class="dp-alarm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><div><b>공부 시작 알람</b><small role="status">'+E(alarmText())+'</small>'+(s.on?alarmSelect(s.lead,'data-alarm-lead'):'')+'</div><button type="button" role="switch" class="dp-switch" data-sd="alarm" aria-checked="'+!!s.on+'" aria-label="공부 시작 알람"></button></section>';
 }
 /* 할 일에 시작 시각을 정하면 같은 이름의 일정으로 적는다. 시간표·10분 표·알람이 모두 그 일정을 본다. */
 /* 걸리는 시간 (v20261225-Z): 할 일에 직접 적은 분(mins)이 먼저고, 없으면 이름에 적힌 'NN분'을 읽는다. 둘 다 없으면 0 */
@@ -1001,7 +1035,7 @@ function planBoard(d,o){
 function planOpen(day,step=1,from=[]){
  own();plannerFonts();if(document.getElementById('dp-plan'))return;
  const name=book,v=record('day',day),open=new Set(array(v.tasks).filter(t=>!t.done).map(t=>t.title)),mine=array(v.events).filter(e=>e.band&&open.has(e.title)&&Number.isFinite(timeMins(e.time))),was=mine.map(e=>e.id);
- let nid=1,bands=(mine.length?mine.map(e=>({a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+(Number(e.duration)||60)),title:e.title,eid:e.id})):from).map(x=>({...x,k:nid++})),again=record('pref','bands').on!==false,exam='',B=null,tt=0,busy=false;
+ let nid=1,bands=(mine.length?mine.map(e=>({a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+(Number(e.duration)||60)),title:e.title,eid:e.id})):from).map(x=>({...x,k:nid++})),again=record('pref','bands').on!==false,ring=alarmWant(),lead=Number(alarmState().lead)||0,exam='',B=null,tt=0,busy=false;
  const d=document.createElement('dialog');d.id='dp-plan';d.setAttribute('aria-label','하루 계획 짜기');d.innerHTML='<div class="pl-page"></div><dialog class="pl-sheet" aria-label="루틴 적기"></dialog><p class="pl-toast" role="status"></p>';document.body.append(d);
  const $=q=>d.querySelector(q),pageEl=$('.pl-page'),paper=$('.pl-sheet'),slots=()=>planSlots(day,was,true),when=day===todayStr()?'오늘':'이날';
  const say=t=>{const e=$('.pl-toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200);};
@@ -1013,7 +1047,7 @@ function planOpen(day,step=1,from=[]){
  const egHtml=()=>{const had=new Set(planJobList().map(j=>j.title));return planJobs.map(([n],i)=>had.has(n)?'':'<button type="button" data-pl="eg" data-id="'+i+'">'+n+'</button>').join('');};
  const trayHtml=()=>{const js=planJobList();return js.length?'<div class="pl-tray'+(js.length>4?' many':'')+'" role="group" aria-label="할 일 블록">'+js.map(j=>'<div class="pl-job"><button type="button" class="pl-bk" data-job="'+E(j.id)+'" style="--pen:'+penOf(j.title)+'" aria-label="'+E(j.title)+' 블록 놓기"><span>'+E(j.title)+'</span><time aria-hidden="true">'+spanText(jobMins(j.duration))+'</time></button><button type="button" class="pl-len" data-pl="job" data-id="'+E(j.id)+'" aria-label="'+E(j.title)+' 고치기">'+spanText(jobMins(j.duration))+'</button></div>').join('')+'</div>'
   :'<button type="button" class="pl-new" data-pl="own"><b>+</b> 할 일 만들기</button><div class="pl-eg"><span>예시</span>'+egHtml()+'</div>';};
- const moreHtml=()=>(planJobList().length?planBtn('own','+ 할 일 만들기'):'')+'<button type="button" class="pl-again" role="switch" aria-checked="'+again+'" data-pl="again"><span>다음에도<br>이 시간에</span><i></i></button>';
+ const moreHtml=()=>(planJobList().length?planBtn('own','+ 할 일 만들기'):'')+'<button type="button" class="pl-again" role="switch" aria-checked="'+again+'" data-pl="again"><span>다음에도<br>이 시간에</span><i></i></button><div class="pl-ring">'+planIcon('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/>',22)+'<span>알람도 같이</span>'+(ring?alarmSelect(lead,'data-ring'):'')+'<button type="button" class="pl-again" role="switch" aria-checked="'+ring+'" aria-label="알람도 같이 맞추기" data-pl="ring"><i></i></button></div>';
  const trayDraw=()=>{if(step!==2||!$('.pl-jobs'))return;const x=$('.pl-tray')?.scrollLeft||0;$('.pl-jobs').innerHTML=trayHtml();$('.pl-more').innerHTML=moreHtml();if($('.pl-tray'))$('.pl-tray').scrollLeft=x;B?.show();};
  const fit=()=>{bands=planFit(bands,planGaps(slots()));};
  const bar=n=>'<div class="pl-bar">'+planBtn(n===1?'close':'back',planIcon(n===1?'<path d="M6 6l12 12M18 6L6 18"/>':dpIcons.back),'','aria-label="'+(n===1?'닫기':'이전')+'"')+'<div class="pl-steps" role="img" aria-label="2단계 중 '+n+'단계">'+[1,2].map(i=>'<i class="'+(i<=n?'on':'')+'"></i>').join('')+'</div></div>';
@@ -1066,6 +1100,7 @@ function planOpen(day,step=1,from=[]){
   },
   today(id){const r=list().find(r=>r.id===id);if(!r)return;const on=hasOn(r);save1(()=>planChange(key('day',day),v=>{v.events=array(v.events).filter(e=>e.id!=='routine:'+id+':'+day);if(!on)v.events.push(instance(r,day));}));},
   again(id,b){again=!again;b.setAttribute('aria-checked',String(again));},
+  ring(){const why=alarmWhy();if(!ring&&why){say(why);return;}ring=!ring;$('.pl-more').innerHTML=moreHtml();$('.pl-ring .pl-again').focus();},
   len(){const x=B?.chosen();if(x)openLen(x.title,x.b-x.a,'',n=>B?.resize(n));},
   putlen(){const n=L.get();if(n<20){paper.querySelector('.pl-err').textContent='20분보다 길게 정해 주세요.';return;}paper.close();lenDone(n);},
   size(id){B?.size(+id);},pull(){B?.remove();},
@@ -1085,16 +1120,19 @@ function planOpen(day,step=1,from=[]){
    if(busy)return;const at=JSON.stringify(bands.map(x=>[x.k,x.a,x.b]).sort((x,y)=>x[1]-y[1]));fit();
    if(!bands.length&&!was.length){B?.show();say('블록을 하나 이상 놓아 주세요.');return;}
    if(JSON.stringify(bands.map(x=>[x.k,x.a,x.b]))!==at){B?.show();say('시간이 지나서 블록을 옮겼어요. 한 번 더 봐 주세요.');return;}
+   /* 허용 물음은 누른 그 순간에 띄워야 폰이 받아 준다. 그래서 저장을 기다리기 전에 먼저 묻는다 */
+   const asked=ring&&bands.length?pushSubscribe():null;asked?.catch(()=>{});
    busy=true;B?.flat(true);const pressed=new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion:reduce)').matches?0:620+bands.length*90));
    const ok=await planCommit(name,()=>{selected=day;mode='day';wizard=null;plannerWrite=null;planApply(day,bands,was,again);if(exam)takeExam(exam);});busy=false;if(ok&&day===todayStr())lateHush();
    if(!ok){B?.flat(false);say('저장하지 못했어요. 다시 눌러 주세요.');bands=bands.map(b=>{const e=array(record('day',day).events).find(e=>e.band&&timeMins(e.time)===b.a);return e?{...b,eid:e.id,title:e.title}:b;});was.push(...bands.map(b=>b.eid).filter(x=>x&&!was.includes(x)));return;}
    await pressed;planFresh=Date.now();render();d.close();window.scrollTo(0,0);
+   if(asked)showToast(await alarmAfterPlan(day,asked,lead));else if(!ring&&alarmState().on&&alarmAble())await alarmToggle();
   }
  };
  d.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b&&!b.disabled){void acts[b.dataset.pl](b.dataset.id,b);return;}const i=e.target.closest('label')?.querySelector('input[type=date]');if(i)try{i.showPicker();}catch(_){}});
  d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();if(e.target.matches('.nm'))R?acts.put():acts.make();else e.target.blur();}});
  d.addEventListener('change',e=>{
-  const el=e.target;if(el.dataset.exam!==undefined){exam=el.value>=todayStr()?el.value:'';draw();}
+  const el=e.target;if(el.dataset.ring!==undefined){lead=Number(el.value)||0;return;}if(el.dataset.exam!==undefined){exam=el.value>=todayStr()?el.value:'';draw();}
  });
  d.addEventListener('close',e=>{if(e.target===d){clearTimeout(tt);B?.stop();d.remove();}});
  if(step===2)fit();draw();d.showModal();
@@ -1688,5 +1726,5 @@ navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='noah-
  const wait=setInterval(()=>{if(!dataReady)return;clearInterval(wait);try{bannerOpen(href,true);}catch(e){console.error(e);}},150);setTimeout(()=>clearInterval(wait),20000);}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&timing&&host?.getClientRects().length&&!document.querySelector('dialog[open]')&&!document.querySelector('#confirm-modal.show'))timerLeave();});
 document.fonts?.addEventListener?.('loadingdone',()=>{if(timing)timerFit();});window.addEventListener('resize',()=>{if(timing)timerFit();});
-window.NoahDiary={fonts:plannerFonts,timer:openTimer,timerChanged:()=>{rainSync();if(timing)render();},alarmOn:()=>!!alarmState().on,refresh:()=>{if(host?.isConnected&&!saving&&!host.contains(document.activeElement))render();},key,week,month,makePlan,effectiveEvents,render:()=>renderJournal()};
+window.NoahDiary={fonts:plannerFonts,timer:openTimer,timerChanged:()=>{rainSync();if(timing)render();},alarmOn:()=>!!alarmState().on,alarmHas,alarmSheet,refresh:()=>{if(host?.isConnected&&!saving&&!host.contains(document.activeElement))render();},key,week,month,makePlan,effectiveEvents,render:()=>renderJournal()};
 })();
