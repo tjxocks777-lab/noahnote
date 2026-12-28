@@ -1286,6 +1286,9 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
 
   body.cs-open{overflow:hidden}
   #cs-start{height:52px}
+  /* 문제 몫에는 외우기와 게임이 없다 */
+  #course[data-block=quiz] #cs-steps>:nth-child(-n+4){display:none}
+  #course[data-block] #cs-name:after{content:attr(data-left);margin-left:8px;font-weight:500;opacity:.6;font-variant-numeric:tabular-nums}
   #cs-home{margin-bottom:18px}
   #cs-setup{min-height:40px;padding:6px 0 6px 12px}
   #cs-setup:after{content:' ›';font-size:19px}
@@ -8254,7 +8257,9 @@ function courseLevel(q){
 /* 누적 학습 UI */
 
 let CS=null,csPicking=false,csDraft=null,csGame=false,csIndex=new Map(),csWriting=false,csOwner=null,csBook=null;
-const csKey=(name=currentSubject)=> 'noah-note-course:1:'+name;
+/* 계획의 몫(단어 13개 …)은 오늘의 학습과 따로 이어 간다. 하던 오늘의 학습이 지워지지 않게 저장 자리도 다르다 (v20261228-V) */
+let csBlock=null;
+const csKey=(name=currentSubject)=> (csBlock?'noah-note-block:1:':'noah-note-course:1:')+name;
 // Treat session checkpoints as untrusted, and reconcile with durable first-attempt grades.
 function courseResumeState(saved,questions,t,allowPast=false){
   if(!saved||!ArkHarborCore.validDate(saved.date)||saved.date>t||(!allowPast&&saved.date!==t)||!['learn','play','exam','retry'].includes(saved.phase)||!Array.isArray(saved.batch)||!Array.isArray(saved.todo))return null;
@@ -8510,16 +8515,39 @@ function csOpen(focusOnly=false){
   $id('app-shell').setAttribute('inert','');
   csRender();
 }
+/* 계획에서 시작한 몫을 연다. 단어는 외우기부터, 문제는 바로 풀기부터. 다 한 몫이면 false (v20261228-V) */
+function csOpenBlock(ids,kind,name,after){
+  if(CS)return false;
+  csOwner=data;csBook=currentSubject;
+  /* 공부하는 동안에도 남은 시간이 이름 옆에 보인다 */
+  const left=()=>{const k=globalThis.Ark?.timer,on=k?.get();$id('cs-name').dataset.left=on?k.text(on.open?on.duration-k.left():k.left()):'';};
+  csBlock={kind,name,after,tick:setInterval(left,1000)};left();
+  csIndex=new Map(courseUniqueBank(data.questions).map(q=>[q.id,q]));
+  const t=todayStr(),batch=ids.filter(id=>csIndex.has(id)),saved=csResume();
+  CS=saved&&saved.batch.join()===batch.join()?saved:null;
+  if(!CS){
+    const todo=batch.filter(id=>courseLast(csIndex.get(id),t)!==t);
+    if(!todo.length){clearInterval(csBlock.tick);csBlock=null;csOwner=csBook=null;csIndex.clear();return false;}
+    CS={date:t,batch,fresh:batch.filter(id=>courseNew(csIndex.get(id),t)),phase:kind==='quiz'?'exam':'learn',todo,miss:[],game:[],round:0,graded:0,total:todo.length};
+  }
+  $id('course').hidden=false;
+  document.body.classList.add('cs-open');
+  $id('app-shell').setAttribute('inert','');
+  csRender();
+  return true;
+}
 function csExit(){
   if(csWriting){showToast('학습 기록을 저장하고 있어요.');return;}
   if(!CS)return;
   if(csGame){csGame=false;wtClose();}
   if(data===csOwner&&currentSubject===csBook)csSave();
+  const block=csBlock;csBlock=null;clearInterval(block?.tick);delete $id('course').dataset.block;
   CS=null;csOwner=csBook=null;csIndex.clear();$id('course').hidden=true;
   $id('app-shell').removeAttribute('inert');
   document.body.classList.remove('cs-open');
   $id('cs-body').innerHTML='';$id('cs-foot').innerHTML='';
   rvShow('home');renderStatStrip();
+  block?.after?.();
 }
 function csCurrent(){
   if(!CS)return false;
@@ -8599,6 +8627,7 @@ function csRender(){
   const fill=$id('coach-fill');
   const total=c.phase==='learn'?c.batch.length:c.total;
   $id('course').dataset.phase=c.phase;
+  if(csBlock){$id('course').dataset.block=csBlock.kind;if(step===2||step===0)$id('cs-name').textContent=csBlock.name;}
   $id('nn-meter').hidden=!['learn','exam','retry'].includes(c.phase)||!total;
   $id('nn-fraction').textContent=(total-c.todo.length)+' / '+total;
   fill.style.width=total?Math.min(100,Math.max(0,100*(total-c.todo.length)/total))+'%':'0%';
@@ -8607,6 +8636,7 @@ function csRender(){
     const due=c.batch.filter(id=>{const q=csIndex.get(id);return q&&q.nextReviewDate===addDays(c.date,1);}).length;
     nnFinish(c,body,due);
     if(csPrefs().adaptive)coachResult(c,body);
+    if(csBlock){csButton('시계로 돌아가기',csExit);return;}
     csButton('마치기',csExit,!!remaining);
     if(remaining)csButton('다음 묶음 · '+Math.min(remaining,effDailyLimit())+'개',()=>{CS=null;csOpen();});
     return;
@@ -15023,7 +15053,7 @@ async function restoreFromObject(obj,attMap,valid=()=>true,fetchMissing=null){
     const chosen=Object.hasOwn(books,verified.object.lastSubject)?verified.object.lastSubject:Object.keys(books)[0]||null;
     restoreSaved=await persistCandidate({subjects:books,lastSubject:chosen},expected,()=>{
       allSubjects=books;lastSubject=chosen;currentSubject=null;loadFailed=false;
-      for(const name of Object.keys(books))lsSet('noah-note-course:1:'+name,null);
+      for(const name of Object.keys(books)){lsSet('noah-note-course:1:'+name,null);lsSet('noah-note-block:1:'+name,null);}
     },valid);
     if(!restoreSaved)throw Error('복구하지 못했어요. 기존 공책을 유지했어요.');
     try{Voyage.saved(true);Voyage.onSave(true);if(!syncApplying)syncMarkDirty();}catch(_){}
