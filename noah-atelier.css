@@ -2163,7 +2163,7 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #dp-plan .pl-sheet{width:min(394px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:0 18px 10px;overflow:auto;border:2.6px solid var(--dp-ink);border-radius:12px;background:var(--dp-base);color:var(--dp-ink);text-align:center}#dp-plan .pl-sheet::backdrop{background:#1b1a1866}
 #dp-plan .pl-sheet .dp-sign{--dp-real:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base));--dp-gold:var(--dp-yellow);width:min(100%,270px);margin-top:50px;color:var(--dp-soft)}
 #dp-plan .nm{width:100%;height:46px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--dp-ink);text-align:center;font:var(--dp-w,400) calc(39px*var(--dp-k,1))/1.1 var(--dp-title);-webkit-text-stroke:0}#dp-plan .nm::placeholder{color:var(--dp-soft);opacity:.8}
-.pl-times{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;margin:22px 0 4px}#dp-plan .pl-times .pl-b{flex-direction:column;gap:0;min-height:68px;font-size:26px;font-variant-numeric:tabular-nums}#dp-plan .pl-times b{font-weight:400}#dp-plan .pl-times .on small{color:inherit}
+
 .pl-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:14px}#dp-plan .pl-days .pl-b{padding:0}.pl-quick{display:flex;justify-content:center;gap:10px;color:var(--dp-soft)}#dp-plan .pl-quick button{min-width:52px;min-height:44px}#dp-plan .pl-err{min-height:24px;color:#a5321c}html[data-theme=dark] #dp-plan .pl-err,html[data-tone=black] #dp-plan .pl-err{color:#f0a592}
 #dp-plan .pl-toast{position:fixed;z-index:9;left:50%;bottom:calc(104px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 40px);padding:10px 18px;transform:translateX(-50%);background:var(--dp-ink);color:var(--dp-base);clip-path:var(--dp-shape);opacity:0;transition:opacity .2s;pointer-events:none}#dp-plan .pl-toast.on{opacity:1}
 /* 블록 시간판: 종이에 파인 홈 위에 도톰한 블록을 놓는다. 두께는 그림자를 1px 씩 겹쳐 만든다 */
@@ -2224,11 +2224,22 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #dp-sheet .dp-quick .set .on{--c:var(--dp-gold);-webkit-text-stroke:.35px currentColor}
 #dp-sheet .dp-quick .pick input{position:absolute;inset:0;display:block;width:100%;min-width:0;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
 #dp-sheet .dp-quick>.main{--c:var(--dp-gold);margin-top:16px}#dp-sheet .dp-quick .more{display:flex;justify-content:center;gap:6px}#dp-sheet .dp-quick .more .dp-quiet{margin:0}
-/* 24시 시각판 (v20261228-P): 0시부터 23시까지 한눈에 놓고 시와 분을 한 번씩 누른다 */
-.dp-pad{margin-top:8px;text-align:left}.dp-pad[hidden]{display:none}.dp-pad>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 5px}.dp-pad span{grid-column:1/-1;margin-top:4px;font-size:14px;line-height:1.4;color:var(--dp-soft)}
-:is(#dp-sheet,#dp-plan) .dp-pad button{position:relative;isolation:isolate;min-width:0;min-height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--dp-ink);font:400 17px var(--dp-text);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation}.dp-pad button:before{content:'';position:absolute;z-index:-1;inset:2px 0;background:var(--dp-dab);clip-path:var(--dp-shape)}
-.dp-pad button[aria-pressed=true]:before{background:color-mix(in srgb,var(--dp-yellow) var(--dp-strong),var(--dp-base))}.dp-pad button[aria-pressed=true]{-webkit-text-stroke:.35px currentColor}.dp-pad button:active:before{transform:scale(.95,.9)}.dp-pad button:focus-visible{outline:2px solid var(--dp-ink)}
-#study-diary .t24{cursor:pointer;font-variant-numeric:tabular-nums}#dp-sheet .t24-now{margin:4px 0 0;font-variant-numeric:tabular-nums}#dp-sheet .t24-end{margin-top:14px}#dp-sheet .t24-end .dp-quiet{display:inline-block}#dp-sheet .t24-end .main:disabled{--c:var(--dp-dab);color:var(--dp-soft)}
+/* 하루 시계 (v20261228-P): 하루가 한 바퀴. 끌 수 있는 블록은 두께가 있고, 들면 떠오른다 */
+.dp-wheel{--w:var(--pen,var(--dp-yellow));--w1:color-mix(in srgb,var(--w) var(--dp-strong),var(--dp-base));position:relative;width:min(100%,318px);margin:10px auto 4px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.dp-wheel[hidden]{display:none}
+.dp-wheel svg{display:block;width:100%;height:auto;overflow:visible;touch-action:none;cursor:pointer}.dp-wheel svg :is(path,circle){fill:none}
+.dp-wheel .track{stroke:var(--dp-dab);stroke-width:46}.dp-wheel .night{stroke:color-mix(in srgb,var(--dp-ink) 9%,var(--dp-dab));stroke-width:46}
+.dp-wheel .tick{stroke:var(--dp-soft);stroke-width:1.4;opacity:.55}.dp-wheel .tick.q{stroke:var(--dp-ink);stroke-width:2.4;opacity:1}
+.dp-wheel text{font:400 15px var(--dp-text);fill:var(--dp-soft);text-anchor:middle;dominant-baseline:central}.dp-wheel text.q{font-size:18px;fill:var(--dp-ink)}
+.dp-wheel g{outline:0;cursor:grab}.dp-wheel .base{stroke:color-mix(in srgb,var(--w1) 72%,#3b3122);stroke-width:42;transform:translateY(5px)}.dp-wheel .top{stroke:var(--w1);stroke-width:42}
+.dp-wheel .blk{filter:drop-shadow(0 3px 3px #1b1a1830);transition:filter .15s}.dp-wheel :is(.top,.end){transition:transform .15s}
+.dp-wheel.up .blk{filter:drop-shadow(0 10px 8px #1b1a184d)}.dp-wheel.up :is(.top,.end){transform:translateY(-4px)}.dp-wheel.up g{cursor:grabbing}
+.dp-wheel .hold{stroke:transparent;stroke-width:46}.dp-wheel .grip{stroke:#23211e;stroke-width:2.6;stroke-linecap:round;opacity:.75}
+.dp-wheel g:focus-visible :is(.top,.hold){stroke:color-mix(in srgb,var(--w1) 70%,var(--dp-ink))}
+.dp-wheel .mid{position:absolute;inset:29%;display:grid;place-content:center;text-align:center;color:var(--dp-soft);font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}.dp-wheel .mid b{color:var(--dp-ink);font:var(--dp-w,400) 38px/1.1 var(--dp-text);font-variant-numeric:tabular-nums}
+:is(#dp-sheet,#dp-plan) .dp-wheel button{position:absolute;isolation:isolate;bottom:-4px;left:-4px;width:52px;min-height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--dp-ink);font:400 15px var(--dp-text);cursor:pointer;touch-action:manipulation}:is(#dp-sheet,#dp-plan) .dp-wheel button~button{left:auto;right:-4px}
+.dp-wheel button:before{content:'';position:absolute;z-index:-1;inset:4px 0;background:var(--dp-dab);clip-path:var(--dp-shape)}.dp-wheel button:active:before{transform:scale(.95,.9)}.dp-wheel button:focus-visible{outline:2px solid var(--dp-ink)}
+@media(prefers-reduced-motion:reduce){.dp-wheel *{transition:none!important}}
+#study-diary .t24{cursor:pointer;font-variant-numeric:tabular-nums}#dp-sheet .t24-end{margin-top:14px}#dp-sheet .t24-end .dp-quiet{display:inline-block}
 /* 걸리는 시간을 직접 적는 칸 */
 .dp-len{display:grid;grid-template-columns:52px 1fr 1fr 52px;gap:8px;align-items:center}
 :is(#dp-sheet,#dp-plan) .dp-len button{position:relative;isolation:isolate;min-width:0;min-height:48px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--dp-ink);font:400 16px var(--dp-text);cursor:pointer}.dp-len button:before{content:'';position:absolute;z-index:-1;inset:2px 0;background:var(--dp-dab);clip-path:var(--dp-shape)}.dp-len button:active:before{transform:scale(.95,.9)}
