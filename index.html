@@ -3453,7 +3453,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261228-INT251-SHARE</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261229-INT252-SOUND</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -8749,7 +8749,7 @@ function csRender(){
     // these writes is reconciled from the saved grade by courseResumeState.
     if(!(await saveData()))throw Error('학습 기록을 저장하지 못했어요.');
     }catch(e){rollback();csWriting=false;csRender();showToast('저장하지 못했어요. 기존 학습 기록은 유지했어요. 다시 풀어 주세요.');return;}
-    csWriting=false;
+    csWriting=false;window.NoahSfx?.play(good?'ok':'no');
     if(uncertain)uncertain.disabled=true;
     if(!good)c.miss.push(q.id);
     c.todo.shift();c.graded++;$id('nn-fraction').textContent=(n-c.todo.length)+' / '+n;fill.style.width=Math.min(100,100*(n-c.todo.length)/n)+"%";
@@ -9493,6 +9493,7 @@ async function finishGrading(q, isCorrect){
   if(!saved){if(visible())renderReview();showToast('저장하지 못했어요. 기존 학습 기록은 유지했어요. 다시 풀어 주세요.');return;}
   if(slot)reviewCommittedSlots.add(slot);
   if(!visible())return;
+  window.NoahSfx?.play(isCorrect?'ok':'no');
   if(isCorrect)session.correctCount++;
   if(guess)guess.disabled=true;
   const bar=document.querySelector('#review-area .nn-quiz-progress');
@@ -14227,7 +14228,7 @@ function rainRound(q){
     if(g!==MG||g.locked||g.paused)return;
     g.locked=true;cancelAnimationFrame(g.frame);
     if(i>=0&&g.elapsed+Math.max(0,performance.now()-g.last)>=g.time)i=-1;
-    const ok=opts[i]===q;
+    const ok=opts[i]===q;window.NoahSfx?.play(ok?'ok':'no');
     buttons.forEach((b,k)=>{b.disabled=true;if(opts[k]===q)b.classList.add('mini-good');else if(i===k)b.classList.add('mini-bad');});
     if(!ok){miniMiss(q);g.lives--;g.streak=0;}else g.streak++;
     $id('rain-hearts').innerHTML='♥'.repeat(g.lives)+'<i>'+'♡'.repeat(3-g.lives)+'</i>';
@@ -14296,7 +14297,7 @@ function spellRound(q){
   }
   function finish(ok){
     if(g.locked||MG!==g)return;
-    g.locked=true;
+    g.locked=true;window.NoahSfx?.play(ok?'ok':'no');
     if(!ok)miniMiss(q);
     draw();slots.classList.add(ok?'right':'wrong');
     $id('spell-hint').disabled=true;
@@ -14404,7 +14405,7 @@ function memoryRound(){
     if(!one){one=b;return;}
     const a=one;one=null;g.locked=true;g.tries++;
     $id('mem-tries').textContent='시도 '+g.tries+'회';
-    const ok=a.dataset.id===b.dataset.id;
+    const ok=a.dataset.id===b.dataset.id;window.NoahSfx?.play(ok?'ok':'no');
     if(ok){g.i++;miniProgress();message.textContent='짝을 찾았어요!';}
     else{miniMiss(batch[+(a.dataset.face==='0'?a:b).dataset.id]);message.textContent='다시 기억해 봐요';}
     for(const el of [a,b]){el.classList.add(ok?'mini-good':'mini-bad');el.disabled=true;}
@@ -14504,7 +14505,7 @@ function pairPick(b){
   }
   p.locked=true;p.selected=null;
   const term=a.dataset.side==='term'?a:b;
-  const i=Number(term.dataset.pair),ok=a.dataset.pair===b.dataset.pair;
+  const i=Number(term.dataset.pair),ok=a.dataset.pair===b.dataset.pair;window.NoahSfx?.play(ok?'ok':'no');
   if(ok){p.done++;p.streak++;p.best=Math.max(p.best,p.streak);pairProgress();}
   else{p.miss.add(p.cards[i]);p.streak=0;if(csGame)csPlayMiss(p.cards[i]);}
   $id('pair-combo').textContent=p.streak+' 연속';
@@ -14574,7 +14575,7 @@ $id('wt-stage').addEventListener('click', e=>{
   if(WT.lock){ if(!e.target.closest('button') || b) wtNext(); return; }
   if(!b) return;
   WT.lock = true;
-  const c = WT.qs[WT.i], pick = c.opts[+b.dataset.k], good = pick === c.right;
+  const c = WT.qs[WT.i], pick = c.opts[+b.dataset.k], good = pick === c.right;window.NoahSfx?.play(good?'ok':'no');
   $id('wt-stage').querySelectorAll('.wt-opt').forEach((x,k)=>{ if(c.opts[k] === c.right) x.classList.add('ok'); else if(x === b) x.classList.add('no'); });
   if(good) WT.ok++; else WT.miss.push(c);
   WT.timer = setTimeout(wtNext, good ? 700 : 1700);
@@ -17554,6 +17555,7 @@ const Voyage=(()=>{
    const box=el('f-resolution');
    const next=ok=>practice(list,i+1,points+Number(ok),back,finish);
    function reveal(ok){
+     if(ok!=null)window.NoahSfx?.play(ok?'ok':'no');
      body.querySelectorAll('[data-option]').forEach(b=>b.disabled=true);
      box.innerHTML='<div class="v-card"><b>'+(ok==null?'정답':ok?'맞았어요':'다시 확인하세요')+' · '+esc(q.choices?.[q.answer]||q.answer)+'</b><p>'+esc(expText(q))+'</p>'+(ok==null?'<div class="v-flex">'+btn('f-no','몰랐어요')+btn('f-yes','알았어요','dark')+'</div>':btn('f-yes',i+1===list.length?'결과 보기':'다음 문제','dark'))+'</div>';
      el('f-yes').onclick=()=>next(ok??true);if(ok==null)el('f-no').onclick=()=>next(false);box.scrollIntoView({block:'nearest'});
@@ -18659,6 +18661,8 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('click',e=>{if(e.detail&&blocked?.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();blocked=null}},true);
 })();
 </script>
+<!-- 노트 효과음 (v20261229-A): 소리가 없어도 앱은 그대로 돈다 -->
+<script src="noah-sfx.js"></script>
 <!-- 간소화한 화면 (v20261228-I): 앞의 모든 스크립트가 만든 화면 위에 얹으므로 맨 끝에 둔다 -->
 <script src="noah-simple.js"></script>
 <!-- 일지 속지 (v20261228-M): 간소화한 일지 위에 그린다 -->

@@ -358,7 +358,7 @@ async function cardPaste(run,src,from){
  const b=t.getBoundingClientRect(),e=document.createElement('div');e.className='dp-fly dp-paste';e.style.cssText='left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px;height:'+b.height+'px';e.innerHTML='<img alt="" src="'+src+'">';document.body.append(e);pasting=run;t.closest('.mount').classList.add('wait');
  const k=from.width/b.width,start='translate('+(from.x+from.width/2-b.x-b.width/2)+'px,'+(from.y+from.height/2-b.y-b.height/2)+'px) scale('+k+')';
  try{await e.animate([{transform:start},{transform:'translateY(-10px) scale(1.05)',offset:.72,easing:'ease-in'},{transform:'none'}],{duration:720,easing:'cubic-bezier(.3,.1,.2,1)',fill:'both'}).finished;}catch(_){}
- e.remove();pasting='';for(const n of host.querySelectorAll('.mount.wait')){n.classList.remove('wait');n.classList.add('set');}try{navigator.vibrate?.(12);}catch(_){}
+ e.remove();pasting='';for(const n of host.querySelectorAll('.mount.wait')){n.classList.remove('wait');n.classList.add('set');}window.NoahSfx?.play('paste');try{navigator.vibrate?.(12);}catch(_){}
 }
 /* 일지에 붙은 카드가 떠올라 월간 달력의 그날 칸으로 들어간다 (v20261225-A). 그사이 화면을 누르면 바로 끝 모습이 된다 */
 async function cardToMonth(run,src){
@@ -380,7 +380,7 @@ async function cardToMonth(run,src){
   void fx(host.querySelector('.sd-paper'),[{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:380});
   [...host.querySelectorAll('.sd-cell.proof .pile')].filter(i=>!i.contains(t)).forEach((i,n)=>void fx(i,[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:260,delay:160+Math.min(n,14)*35,easing:'cubic-bezier(.3,1.4,.5,1)'}));
   await wait(620);const b=cell()?.getBoundingClientRect();if(!b?.width)return;
-  await fx(fly,[{transform:'none'},{transform:'translateY(-14px) scale(1.06)',offset:.22},{transform:to(b,1.18),offset:.84,easing:'ease-in'},{transform:to(b)}],{duration:820,easing:'cubic-bezier(.45,.05,.2,1)'});
+  await fx(fly,[{transform:'none'},{transform:'translateY(-14px) scale(1.06)',offset:.22},{transform:to(b,1.18),offset:.84,easing:'ease-in'},{transform:to(b)}],{duration:820,easing:'cubic-bezier(.45,.05,.2,1)'});window.NoahSfx?.play('paste');
   try{navigator.vibrate?.(12);}catch(_){}
  }catch(e){console.error(e);}
  finally{shield.remove();const was=arriving;arriving='';const c=host?.querySelector('.sd-cell.wait');c?.classList.remove('wait');const sum=c?.querySelector('.sum'),all=Number(sum?.dataset.m),add=Math.round(Number(data.arkFocus?.[run]?.minutes)||0);
@@ -1046,7 +1046,7 @@ function planBoard(d,o){
   const g=G,n=g.n;G=null;board.querySelectorAll('.pl-hole').forEach(h=>h.classList.remove('on'));
   if(g.pull){if(g.now&&!cancel)o.list=g.now;sel=g.k;n.classList.remove('pull');all();return;}
   const r=board.getBoundingClientRect(),from=n.getBoundingClientRect();n.classList.remove('up','out');n.style.transform=n.style.width='';
-  if(g.now&&!cancel){o.list=g.now.list;sel=g.x.k;buzz(18);}
+  if(g.now&&!cancel){o.list=g.now.list;sel=g.x.k;window.NoahSfx?.play('drop');buzz(18);}
   else if(g.fresh||(!g.on&&!cancel)){o.list=g.base;n.remove();if(!g.fresh)o.say('블록을 뺐어요.');else if(g.on)o.say('자리가 모자라요. 다른 곳에 놓아 주세요.');all();return;}
   else if(g.on&&!cancel)o.say('자리가 모자라서 제자리로 돌아왔어요.');
   all();if(still)return;n.style.transition='none';
@@ -1055,7 +1055,7 @@ function planBoard(d,o){
  /* 톡 누르면 비어 있는 자리에 저절로 놓인다. 아침보다 루틴 뒤의 빈칸을 먼저 본다 */
  function quick(title,len,study){
   if(flat)return;const from=Math.max(420,now),later=gaps.map(g=>({a:Math.max(g.a,from),b:g.b})).filter(g=>g.b-g.a>=PLAN_MIN),order=later.length>1&&later[0].b<=720?[...later.slice(1),later[0]]:later;if(!now)order.push(...gaps.map(g=>({a:g.a,b:Math.min(g.b,from)})).filter(g=>g.b-g.a>=PLAN_MIN));
-  for(const want of [len,PLAN_MIN])for(const g of order){let a=g.a;for(const x of [...o.list.filter(x=>x.b>g.a&&x.a<g.b).sort((x,y)=>x.a-y.a),{a:g.b,b:g.b}]){if(Math.min(x.a,g.b)-a>=want){const n={k:o.id(),title,a,b:Math.min(x.a,a+len),...(study?{study}:{})};o.list=[...o.list,n];sel=n.k;all();land(el(n));buzz(14);return;}a=Math.max(a,x.b);}}
+  for(const want of [len,PLAN_MIN])for(const g of order){let a=g.a;for(const x of [...o.list.filter(x=>x.b>g.a&&x.a<g.b).sort((x,y)=>x.a-y.a),{a:g.b,b:g.b}]){if(Math.min(x.a,g.b)-a>=want){const n={k:o.id(),title,a,b:Math.min(x.a,a+len),...(study?{study}:{})};o.list=[...o.list,n];sel=n.k;all();land(el(n));window.NoahSfx?.play('drop');buzz(14);return;}a=Math.max(a,x.b);}}
   o.say('빈자리가 없어요. 블록을 줄여 보세요.');
  }
  function size(n){const x=chosen();if(!x)return;const s=planStretch(o.list,x,x.b+n,planNear(gaps,(x.a+x.b)/2));if(s.me.b===x.b)o.say(n>0?'더 늘릴 자리가 없어요.':'20분보다 짧게는 안 돼요.');o.list=s.list;all();}
@@ -1509,7 +1509,7 @@ function timerDraw(all=false){
  if(s==='done'&&TM.rung!==run.id&&(!run.running||Date.now()-run.startedAt-(run.duration-run.elapsed)<600000)){TM.rung=run.id;bell(true);}else if(s!=='done')bell(false);
 }
 let bellTimer=0;
-function bell(on){const M=host?.querySelector('#dp-timer');TM.ring=!!on;M?.classList.toggle('ring',!!on);clearInterval(bellTimer);const buzz=p=>{try{navigator.vibrate?.(p);}catch(_){}};if(!on)return;const b=()=>{if(!M?.isConnected||!timing){clearInterval(bellTimer);return;}buzz([90,50,90,50,90,50,90]);};b();bellTimer=setInterval(b,1700);setTimeout(()=>{if(TM.ring)bell(false);},60000);}
+function bell(on){const M=host?.querySelector('#dp-timer');TM.ring=!!on;M?.classList.toggle('ring',!!on);clearInterval(bellTimer);if(!on)window.NoahSfx?.stop('bell',.3);let n=0;const buzz=p=>{try{navigator.vibrate?.(p);}catch(_){}};if(!on)return;const b=()=>{if(!M?.isConnected||!timing){clearInterval(bellTimer);return;}buzz([90,50,90,50,90,50,90]);if(n%2===0&&n<18)window.NoahSfx?.play('bell');n++;};b();bellTimer=setInterval(b,1700);setTimeout(()=>{if(TM.ring)bell(false);},60000);}
 const tick=n=>{try{navigator.vibrate?.(n);}catch(_){}};
 /* 시계의 귀와 종: 눌리는 느낌을 주고, 키보드로도 눌린다 */
 function presses(box,act){
@@ -1716,7 +1716,7 @@ async function land(r,M,endUrl){
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let hurry=calm;const flying=new Set(),box=e=>e.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=innerHeight;
  const wait=ms=>new Promise(ok=>{const t=performance.now(),f=()=>hurry||performance.now()-t>=ms?ok():setTimeout(f,16);f();});
  const fx=(el,kf,ms,o={})=>el.animate(kf,{duration:hurry?1:ms,easing:'cubic-bezier(.45,.05,.2,1)',fill:'both',...o}).finished.catch(()=>{});
- const shield=document.createElement('div');shield.className='dp-shield';shield.addEventListener('pointerdown',()=>{hurry=true;for(const e of [...flying,...(host?.querySelectorAll('*')||[])])for(const a of e.getAnimations({subtree:true}))try{a.finish();}catch(_){}});document.body.append(shield);
+ const shield=document.createElement('div');shield.className='dp-shield';shield.addEventListener('pointerdown',()=>{hurry=true;window.NoahSfx?.stop('pen');for(const e of [...flying,...(host?.querySelectorAll('*')||[])])for(const a of e.getAnimations({subtree:true}))try{a.finish();}catch(_){}});document.body.append(shield);
  const fly=(html,b,css='')=>{const e=document.createElement('div');e.className='dp-fly';e.innerHTML=html;e.style.cssText='left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px;height:'+b.height+'px;'+css;e.style.setProperty('--pen',M.style.getPropertyValue('--pen'));document.body.append(e);flying.add(e);return e;};
  const gone=e=>{flying.delete(e);e?.remove();},go=(b,x,y,z)=>'translate('+(x-(b.x+b.width/2))+'px,'+(y-(b.y+b.height/2))+'px) scale('+z+')';
  try{
@@ -1749,7 +1749,7 @@ async function land(r,M,endUrl){
    nib=fly('<svg viewBox="0 0 120 120"><g transform="rotate(38 17 98)"><path class="ink" d="M10 98L24 91V76H10Z"/><path class="ln" d="M10 98L24 91V76H10Z"/><path class="cap" d="M5 77L9 63H25L29 77Z"/><path class="ln" d="M5 77L9 63H25L29 77Z"/><rect class="tube" x="1" y="-14" width="32" height="77" rx="7"/><rect class="lit" x="7" y="-8" width="5" height="62" rx="2.500"/><rect class="band" x="1" y="34" width="32" height="10"/><rect class="ln" x="1" y="-14" width="32" height="77" rx="7"/></g></svg>',{x:0,y:0,width:110,height:110});
    nib.style.opacity=0;nib.style.setProperty('--dp-deep',getComputedStyle(G[0]).backgroundColor);const b2=box(G[0]);fx(nib,[{transform:tip(b2.x+30,b2.y-34)+' rotate(14deg)',opacity:0},{transform:tip(b2.x+3,b2.y+b2.height/2+11),opacity:1}],300);await wait(330);try{navigator.vibrate?.(10);}catch(_){}
    const sum=G.reduce((n,g)=>n+box(g).width,0)||1,slow=Math.min(3000,1150+G.length*420);let past=0;
-   for(const g of G){let b=box(g);if(!hurry&&!inView(b)){g.scrollIntoView({block:'center'});b=box(g);}const part=b.width/sum,ms=Math.max(260,slow*part),y=b.y+b.height/2+11,t=performance.now(),ease={easing:'cubic-bezier(.35,.1,.45,1)'};
+   for(const g of G){let b=box(g);if(!hurry&&!inView(b)){g.scrollIntoView({block:'center'});b=box(g);}const part=b.width/sum,ms=Math.max(260,slow*part),y=b.y+b.height/2+11,t=performance.now(),ease={easing:'cubic-bezier(.35,.1,.45,1)'};if(!hurry)window.NoahSfx?.play('pen',{ms});
     fx(nib,[0,1].map(k=>({transform:tip(b.x+3+(b.width-6)*k,y)})),ms,ease);const paint=g.animate([{clipPath:'polygon(6px 0,6px 0,0 100%,0 100%)'},{clipPath:'polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)'}],{duration:hurry?1:ms,fill:'both',...ease});
     while(!hurry){const f=Math.min(1,(performance.now()-t)/ms);if(total)total.textContent=spanText(was+Math.round(r.minutes*(past+part*f)));if(f>=1)break;await new Promise(ok=>setTimeout(ok,16));}
     past+=part;g.style.clipPath='';paint.cancel();}
@@ -1766,7 +1766,7 @@ async function land(r,M,endUrl){
   if(line){
    if(!hurry&&!inView(box(row))){row.scrollIntoView({block:'center',behavior:'smooth'});await wait(420);}
    const L=box(line);if(nib)await fx(nib,[{transform:getComputedStyle(nib).transform},{transform:tip(L.x-2,L.y+L.height/2+9)}],480);
-   tick.checked=true;line.classList.add('done');if(!hurry){line.classList.add('fresh');if(nib)await fx(nib,[{transform:tip(L.x-2,L.y+L.height/2+9)},{transform:tip(L.x+L.width,L.y+L.height/2+8)}],430);try{navigator.vibrate?.(15);}catch(_){}}
+   tick.checked=true;line.classList.add('done');if(!hurry){line.classList.add('fresh');window.NoahSfx?.play('pen',{ms:430});if(nib)await fx(nib,[{transform:tip(L.x-2,L.y+L.height/2+9)},{transform:tip(L.x+L.width,L.y+L.height/2+8)}],430);try{navigator.vibrate?.(15);}catch(_){}}
   }
   if(nib)fx(nib,[{opacity:1},{transform:tip(vw+20,vh*.3)+' rotate(25deg)',opacity:0}],520).then(()=>gone(nib));
   const film=host.querySelector('.dp-shots');if(film&&!hurry&&!inView(box(film))){await wait(250);film.scrollIntoView({block:'end',behavior:'smooth'});}
