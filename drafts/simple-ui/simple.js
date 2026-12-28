@@ -120,23 +120,6 @@ let wd;function way(k){
  }
  draw();wd.showModal();$('.b',wd).scrollTop=0;$('.b [data-unit][aria-pressed=true]',wd)?.scrollIntoView({block:'nearest'});
 }
-/* 암기 · 문제: 요점과 같은 자리에 같은 도구 */
-function lists(){
- const p=$('#panel-memo'),v=p?.dataset.view;if(!p)return;let t=$('#s-tools');
- if(!t){t=el('<div class="s-tools" id="s-tools"><span></span><button type="button" class="s-tool" data-t="find" aria-label="검색">'+ic('search')+'</button><button type="button" class="s-tool" data-t="fav" aria-label="즐겨찾기" aria-pressed="false">'+ic('star')+'</button><button type="button" class="s-chip" data-t="miss" aria-pressed="false">틀린 것만</button><button type="button" class="s-tool" data-t="more" aria-label="더 보기">'+ic('dots')+'</button></div>');
-  p.querySelector('#memo-list').before(t);
-  t.onclick=e=>{const k=e.target.closest('button')?.dataset.t,memo=p.dataset.view==='memo';if(!k)return;
-   if(k==='find'){if(memo)press('[data-mn-search-toggle]')();else{const on=p.classList.toggle('s-find');if(on)$('.wa-search')?.focus();}}
-   if(k==='fav'){const on=$('.mn-index-favorite')?.getAttribute('aria-current');press(on?'.mn-index-all':'.mn-index-favorite')();}
-   if(k==='miss'){press($('#wrong-f-wrong').classList.contains('active')?'#wrong-f-all':'#wrong-f-wrong')();}
-   if(k==='more')sheet(memo?'암기 정리':'문제 정리',memo?[['folder','단원 묶음 정리','이름 바꾸기, 옮기기, 합치기',press('[data-unit-manage]')]]:[['wrong','왜 틀렸는지 모아 보기','원인별 오답',press('#f-wrong')]]);
-   queueMicrotask(run);};}
- const memo=v==='memo',wrong=v==='wrong',open=!!$('#wrong-note-list .wa-detail:not([hidden])');t.style.display=memo||wrong&&!open?'':'none';if(!memo&&!wrong)return;
- const set=(e,k,x)=>{if(e.getAttribute(k)!==x)e.setAttribute(k,x);},b=k=>$('[data-t='+k+']',t);
- b('fav').hidden=!memo;b('fav').style.display=memo?'':'none';b('miss').style.display=wrong?'':'none';
- const fav=!!$('.mn-index-favorite[aria-current]');set(b('fav'),'aria-pressed',String(fav));set(b('miss'),'aria-pressed',String($('#wrong-f-wrong').classList.contains('active')));
- const s=memo?(fav?'즐겨찾기':''):($('.wa-overview-head p')?.textContent||'');if(t.firstChild.textContent!==s)t.firstChild.textContent=s;
-}
 /* 일지 */
 let shown='';
 function diary(){
@@ -171,7 +154,7 @@ function settings(){
 }
 /* 책장 */
 function shelf(){const b=$('#nn-books'),r=$('#rescue');if(b&&r&&!b.contains(r)){b.append(r);$('summary',b).textContent='공책 정리와 백업';}}
-let q=0;function run(){q=0;ob.disconnect();for(const f of [head,review,lists,diary,input,settings,shelf])try{f();}catch(e){console.error('simple',f.name,e);}ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-view','aria-current']});}
+let q=0;function run(){q=0;ob.disconnect();for(const f of [head,review,diary,input,settings,shelf])try{f();}catch(e){console.error('simple',f.name,e);}ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-view','aria-current']});}
 const ob=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(run);});
 document.addEventListener('click',e=>{if(e.target.closest('#na-tabs,.sd-nav [data-sd],.sd-pagehead'))shown='';},true);
 run();

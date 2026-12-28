@@ -1,13 +1,13 @@
 /* 간소화 초안: 일지의 형광펜과 종이 조각을 앱 전체 버튼에 쓴다. 할 일 하나에 형광펜 하나. */
 :root{--s-yel:#ffdf85;--s-dab:#f1ede3;--s-ink:#23211e;--s-soft:#625d54;--s-line:#e6e2d9;--s-paper:#fffefb;--s-shape:polygon(3px 6%,42% 2%,100% 0,calc(100% - 4px) 96%,55% 98%,0 100%)}
 /* ── 버튼 두 가지: 형광펜(가장 중요한 하나) · 종이 조각(나머지) ── */
-:is(#cs-start,#rv-home .rv-start,.rc-dock .rv-start,#cs-foot .rv-start,.kp-dock .kp-btn,.mn-primary,.mn-secondary,#na-create,.ne-done,.wa-back,.mn-back,.memo-group-sel-btn,.wa-reveal,.wa-prev,.wa-next,#um-create,#um-all,#um-none,#um-move,#um-reset,#um-word,#um-rule,#um-merge,#um-csv,#um-close,#v-layer .v-btn,#panel-settings .btn,.ni-flag,.ni-tape,.s-more,.s-chip,.s-go,.memo-toolbar button,#rc-seg button,#cs-modes button){--c:var(--s-dab);position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--s-ink)!important;transform:none!important;font-weight:600;word-break:keep-all;cursor:pointer;clip-path:none}
-:is(#cs-start,#rv-home .rv-start,.rc-dock .rv-start,#cs-foot .rv-start,.kp-dock .kp-btn,.mn-primary,.mn-secondary,#na-create,.ne-done,.wa-back,.mn-back,.memo-group-sel-btn,.wa-reveal,.wa-prev,.wa-next,#um-create,#um-all,#um-none,#um-move,#um-reset,#um-word,#um-rule,#um-merge,#um-csv,#um-close,#v-layer .v-btn,#panel-settings .btn,.ni-flag,.ni-tape,.s-more,.s-chip,.s-go,.memo-toolbar button,#rc-seg button,#cs-modes button):before{content:''!important;position:absolute;z-index:-1;inset:2px 0;width:auto;height:auto;margin:0;border:0;opacity:1;background:var(--c)!important;clip-path:var(--s-shape);transform:none;transition:transform .12s}
-:is(#cs-start,.rc-dock .rv-start,#cs-foot .rv-start,.kp-dock .kp-btn,.mn-primary,.mn-secondary,#na-create,.ni-tape,.s-chip,.s-go,.s-more,#v-layer .v-btn,#panel-settings .btn):active:before{transform:scale(.97,.9)}
-:is(#na-create,.ni-tape,.ni-flag,.wa-reveal,.mn-primary,.mn-secondary):after{content:none!important}
-:is(#cs-start,.rc-dock .rv-start,#cs-foot .rv-start,#kp-start,.mn-primary,#na-create,.ni-tape,.s-go,#v-layer .v-btn.pri,#v-layer .v-btn.on,#panel-settings .btn:not(.outline),#um-merge,.s-chip[aria-pressed=true],#rc-seg button.on,#cs-modes button.on){--c:var(--s-yel)!important}
-:is(#cs-start,.rc-dock .rv-start,#cs-foot .rv-start,#kp-start,.mn-primary,#na-create,.ni-tape,.s-go){min-height:58px;font-size:18px!important;font-weight:700!important}
-:is(.rv-start,.btn,.v-btn,.ni-tape,.ni-flag,#um-move,#um-reset,#um-merge,#um-csv,.wa-prev,.wa-next):disabled{--c:var(--s-dab)!important;opacity:.55}
+:is(#cs-start,#rv-home .rv-start,.rc-dock .rv-start,#cs-foot .rv-start,#na-create,.ne-done,#um-create,#um-all,#um-none,#um-move,#um-reset,#um-word,#um-rule,#um-merge,#um-csv,#um-close,#v-layer .v-btn,#panel-settings .btn,.ni-flag,.ni-tape,.s-more,.s-chip,.s-go,#rc-seg button,#cs-modes button){--c:var(--s-dab);position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--s-ink)!important;transform:none!important;font-weight:600;word-break:keep-all;cursor:pointer;clip-path:none}
+:is(#cs-start,#rv-home .rv-start,.rc-dock .rv-start,#cs-foot .rv-start,#na-create,.ne-done,#um-create,#um-all,#um-none,#um-move,#um-reset,#um-word,#um-rule,#um-merge,#um-csv,#um-close,#v-layer .v-btn,#panel-settings .btn,.ni-flag,.ni-tape,.s-more,.s-chip,.s-go,#rc-seg button,#cs-modes button):before{content:''!important;position:absolute;z-index:-1;inset:2px 0;width:auto;height:auto;margin:0;border:0;opacity:1;background:var(--c)!important;clip-path:var(--s-shape);transform:none;transition:transform .12s}
+:is(#cs-start,.rc-dock .rv-start,#cs-foot .rv-start,#na-create,.ni-tape,.s-chip,.s-go,.s-more,#v-layer .v-btn,#panel-settings .btn):active:before{transform:scale(.97,.9)}
+:is(#na-create,.ni-tape,.ni-flag):after{content:none!important}
+:is(#cs-start,.rc-dock .rv-start,#cs-foot .rv-start,#na-create,.ni-tape,.s-go,#v-layer .v-btn.pri,#v-layer .v-btn.on,#panel-settings .btn:not(.outline),#um-merge,.s-chip[aria-pressed=true],#rc-seg button.on,#cs-modes button.on){--c:var(--s-yel)!important}
+:is(#cs-start,.rc-dock .rv-start,#cs-foot .rv-start,#na-create,.ni-tape,.s-go){min-height:58px;font-size:18px!important;font-weight:700!important}
+:is(.rv-start,.btn,.v-btn,.ni-tape,.ni-flag,#um-move,#um-reset,#um-merge,#um-csv):disabled{--c:var(--s-dab)!important;opacity:.55}
 button:focus-visible{outline:2px solid var(--s-ink)!important;outline-offset:2px}
 /* ── 머리글: 선 아이콘 두 개, 색인 세 개 ── */
 .top-actions .top-ico{display:grid;place-items:center;width:44px;height:44px;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;color:var(--s-ink)}
@@ -26,22 +26,9 @@ button:focus-visible{outline:2px solid var(--s-ink)!important;outline-offset:2px
 #cs-start{width:100%;margin-top:18px}
 .s-more{--c:transparent!important;width:100%;min-height:52px;color:var(--s-soft)!important;font:inherit;font-size:16px;font-weight:500}
 .s-more u{text-underline-offset:5px;text-decoration-thickness:1px}
-/* ── 암기 · 문제 · 요점: 같은 자리에 같은 도구 ── */
-.s-tools{display:flex;align-items:center;gap:2px;min-height:46px;margin:-2px 0 8px}.s-tools>span{flex:1;color:var(--s-soft);font-size:15px}
-.s-tool,#note-list .v-tools .mn-tool{display:grid;place-items:center;width:44px!important;height:44px!important;min-height:44px;padding:0;border:0!important;background:none!important;box-shadow:none!important;color:var(--s-ink)}
+/* 암기·문제·요점 안쪽도 지금 앱 그대로 둔다 (v20261228-G) */
+.s-tool{display:grid;place-items:center;width:44px!important;height:44px!important;min-height:44px;padding:0;border:0!important;background:none!important;box-shadow:none!important;color:var(--s-ink)}
 .s-tool[aria-pressed=true] svg{fill:var(--s-yel)}.s-tool svg{width:23px;height:23px}
-.mn-binder .mn-rail-box{display:block!important;position:static;min-height:0;height:auto;padding:0;margin:0;background:none!important}
-.mn-binder .mn-index,.mn-binder .mn-tool{display:none!important}
-.mn-binder .mn-toolbox{display:block;position:static;width:auto;height:auto;padding:0;background:none}.mn-binder .mn-search-pop:not([hidden]){display:block;position:static;width:auto;padding:0;margin:0 0 12px;border:0;box-shadow:none;background:none}
-.mn-binder-shell,.mn-binder .mn-page{padding:0!important;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;min-height:0!important}
-.mn-binder-shell:before,.mn-binder-shell:after,.mn-binder .mn-page:before,.mn-binder .mn-page:after{content:none!important}
-.mn-binder .mn-card{background:var(--s-paper)!important}
-.mn-binder .mn-back{padding:0 14px 0 8px}
-#nn-filter{display:none!important}
-#wrong-note-list .wa-overview-head{display:none}#panel-memo.s-find #wrong-note-list .wa-overview-head{display:block;border:0;margin:0 0 12px;padding:0}#panel-memo.s-find .wa-overview-head p{display:none}
-.wa-spread,.wa-sheet,.wa-leaf{border:0!important;box-shadow:none!important;background:none!important;border-radius:0!important}.wa-spread{padding:0!important;margin-top:8px}
-.wa-reveal{width:100%;justify-content:center!important}
-.kp-dock .kp-btn{backdrop-filter:none}#note-list .kp-dock .kp-btn{filter:drop-shadow(0 3px 5px #4a3f2a24)}#kp-say-start{--c:var(--s-paper)!important}
 /* ── 풀기 ── */
 #cs-steps .on,#cs-steps [aria-current]{background:linear-gradient(transparent 12%,var(--s-yel) 12% 90%,transparent 90%)!important;border-radius:0!important;color:var(--s-ink)!important}
 /* ── 일지 ── */
@@ -104,7 +91,6 @@ html[data-theme=dark]{--s-dab:#26324f;--s-line:#2d3a59;--s-paper:#141d33;--s-ink
 #panel-settings .settings-block{padding:6px 0 14px!important}
 .s-more{width:max-content!important;margin:16px auto 0;padding:0 14px!important;display:flex!important}
 .s-more:before{background:var(--page-bg,var(--s-paper))!important;inset:6px 0!important}
-.s-tools{background:var(--page-bg,var(--s-paper))}
 #study-diary .dp-acts .dp-btn.main{--c:var(--dp-yellow)!important;font-weight:600;min-height:60px}
 #study-diary .dp-row{grid-template-columns:40px minmax(0,1fr);padding-left:28px}
 #study-diary .dp-row em{right:58px}
@@ -113,8 +99,6 @@ html[data-theme=dark]{--s-dab:#26324f;--s-line:#2d3a59;--s-paper:#141d33;--s-ink
 #ni-home[data-s] .ni-card:before,#ni-home[data-s] .ni-card:after{content:none!important}
 #ni-home[data-s] .ni-foot{display:flex;justify-content:center!important;margin-top:4px}
 #tut-help:before{background:var(--page-bg,var(--s-paper))!important}
-.mn-binder .mn-card{border:1px solid var(--s-line)!important;border-radius:3px!important}
-.mn-binder .mn-card:before{content:none!important}
 
 /* 다듬기 2 */
 :is(#cs-modes button[aria-pressed=true],#cs-modes button.active,#um-word[aria-pressed=true],#um-rule[aria-pressed=true],#v-today){--c:var(--s-yel)!important}
@@ -122,12 +106,8 @@ html[data-theme=dark]{--s-dab:#26324f;--s-line:#2d3a59;--s-paper:#141d33;--s-ink
 #cs-config input[type=checkbox],#rc-list input[type=checkbox]{accent-color:var(--s-ink)}
 #panel-scaninput #ni-home #tut-help{margin:0 auto!important}
 #study-diary .sd-nav:has([data-s]){display:flex;width:100%;justify-content:flex-start}#study-diary .sd-nav [data-s]{margin-left:auto!important}
-.wa-spread,.memo-group-title-row,.mn-binder .mn-page{background:var(--page-bg,var(--s-paper))!important}
-.kp-dock .kp-btn{white-space:nowrap}
 
 /* 다듬기 3 */
-#panel-memo.panel.active{background-image:none!important}
-#panel-memo.s-find #wrong-note-list .wa-search-label{display:block!important}
 #app-shell[data-na-paper] #panel-review #rv-sub{background:var(--page-bg,var(--s-paper))}
 @media(max-width:350px){#study-diary .dp-fab{font-size:0!important;padding:0 14px!important;gap:0}#study-diary .dp-fab svg{width:26px;height:26px}}
 
