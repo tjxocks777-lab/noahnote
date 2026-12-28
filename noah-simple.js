@@ -27,8 +27,7 @@ game:pic('<rect x="9" y="12" width="26" height="26" rx="3" fill="#dccff5"/><rect
 quiz:pic('<path d="M37 20c-7-5-17-6-26-4v42c9-2 19-1 26 4 7-5 17-6 26-4V16c-9-2-19-1-26 4z" fill="#fffdf6"/><path d="M37 20v42"/><path d="M17 27c5-.8 10-.4 14 1.500M17 35c5-.8 10-.4 14 1.500M17 43c4-.6 7-.4 10 .6"/><path d="m44 38 5 6 10-15" stroke="#e58f78" stroke-width="4"/>'),
 exam:pic('<path d="M31 8h12M37 8v8"/><circle cx="37" cy="40" r="24" fill="#ffdf85"/><circle cx="37" cy="40" r="17.500" fill="#fffdf6"/><path d="M37 29v11l8 5" stroke-width="2.600"/><path d="m57 19 4 4"/>'),
 coach:pic('<path d="M10 14h54v34H36L23 60V48H10z" fill="#d3ebed"/><path d="M20 39l9-9 8 6 15-14" stroke-width="2.600"/><circle cx="29" cy="30" r="2.800" fill="#ffdf85"/><circle cx="37" cy="36" r="2.800" fill="#ffdf85"/><circle cx="52" cy="22" r="2.800" fill="#ffdf85"/>')};
-ART.blank=pic('<rect x="13" y="11" width="48" height="52" rx="3" fill="#fffdf6"/><path d="M21 24h32M21 50h22M21 37h7M50 37h3"/><rect x="32" y="31" width="14" height="12" rx="2" fill="#ffdf85"/>');
-const WAYS=[['flash','플래시','장'],['test','단어시험','문제'],['game','단어게임','개'],['quiz','문제 풀기','문제'],['exam','모의고사'],['coach','학습 코치'],['blank','빈칸 채우기']];
+const WAYS=[['flash','플래시','장'],['test','단어시험','문제'],['game','단어게임','개'],['quiz','문제 풀기','문제'],['exam','모의고사'],['coach','학습 코치']];
 const GAMES=[['pair','짝맞추기'],['rain','단어비'],['spell','스펠링 퍼즐'],['memory','기억력 카드']];
 const GART={
 pair:pic('<rect x="6" y="20" width="27" height="34" rx="3" fill="#ffdf85"/><rect x="41" y="20" width="27" height="34" rx="3" fill="#ffdf85"/><path d="M13 33h13M13 40h8M48 33h13M48 40h8M33 37h8"/>'),
@@ -40,12 +39,10 @@ function review(){
  const h=$('#cs-home');if(!h)return;
  if(!$('#s-amount')){const a=el('<button type="button" class="s-chip" id="s-amount">분량 바꾸기</button>');$('#cs-preview').after(a);a.onclick=press('#cs-setup');}
  const am=$('#s-amount'),off=$('#cs-setup').hidden;if(am.hidden!==off)am.hidden=off;
- const bl=()=>{const t=$('#s-ways [data-way=blank]'),r=$('#rv-modes [data-mode=blank]'),hid=!r||r.style.display==='none';if(t&&t.hidden!==hid)t.hidden=hid;};
- if($('#s-ways')){bl();return;}
+ if($('#s-ways'))return;
  const w=el('<section id="s-ways" aria-labelledby="s-ways-t"><h2 id="s-ways-t">골라서 공부하기</h2><div>'+WAYS.map(([k,t])=>'<button type="button" data-way="'+k+'">'+ART[k]+'<span>'+t+'</span></button>').join('')+'</div></section>');
- h.after(w);bl();w.onclick=e=>{const b=e.target.closest('[data-way]'),k=b?.dataset.way;if(!k)return;grow(b);
+ h.after(w);w.onclick=e=>{const b=e.target.closest('[data-way]'),k=b?.dataset.way;if(!k)return;grow(b);
   if(k==='exam'||k==='coach'){const v=$('#v-layer');v.dataset.way=k;press('#v-'+k)();enter(v);}
-  else if(k==='blank'){document.documentElement.dataset.sRun=k;press('#rv-modes [data-mode=blank]')();enter($('#rv-sub'));}
   else way(k,true);};
 }
 /* 방법마다 따로 된 화면 (v20261228-H): 누른 카드가 그 자리에서 화면 전체로 펼쳐지고, 공부를 마치면 그 방법의 화면으로 돌아온다 */
@@ -60,7 +57,7 @@ function screens(){
    if((k==='coach'||k==='exam'&&$('#v-sub'))&&!$('#v-body>.w-h'))$('#v-body').prepend(el('<div class="w-h">'+ART[k]+'<h2>'+(k==='exam'?'모의고사':t)+'</h2></div>'));}}
  if(wd&&!wd.hidden&&wd.inert!==live)wd.inert=live;
  if(live)busy=true;else if(busy){busy=false;if(wd&&!wd.hidden&&back)way(back);}
- const run=h.dataset.sRun;if(run&&RV.view!==(run==='blank'?'blank':'session')){delete h.dataset.sRun;if(run==='quiz'&&$('#panel-review').classList.contains('active')&&wayPool('quiz').length)way('quiz');}
+ const run=h.dataset.sRun;if(run&&RV.view!=='session'){delete h.dataset.sRun;if(run==='quiz'&&$('#panel-review').classList.contains('active')&&wayPool('quiz').length)way('quiz');}
 }
 function leave(now){if(!wd||wd.hidden)return;back=null;$('#app-shell').inert=false;const k=wd.dataset.way,end=()=>{wd.hidden=true;wd.classList.remove('w-out');};
  if(now||matchMedia('(prefers-reduced-motion:reduce)').matches)end();else{wd.classList.add('w-out');setTimeout(end,220);}
