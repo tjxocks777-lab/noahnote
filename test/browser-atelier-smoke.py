@@ -12,6 +12,9 @@ server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,dire
 Thread(target=server.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{server.server_port}'
 RAW_BLOB="""()=>new Promise(done=>{const q=indexedDB.open('blob-check',1);q.onupgradeneeded=()=>q.result.createObjectStore('a');q.onerror=()=>done('open '+q.error);q.onsuccess=()=>{try{const t=q.result.transaction('a','readwrite');t.objectStore('a').put(new Blob(['x']),'x');t.oncomplete=()=>done('ok');t.onabort=()=>done('abort '+t.error);}catch(e){done('throw '+e);}};})"""
+def more(diary,name):   # 일지의 '더 보기(···)' 종이에서 고른다 (v20261228-I)
+    diary.locator('.sd-nav [data-s]').click()
+    diary.page.locator('#s-sheet .r').filter(has_text=name).click()
 try:
     with sync_playwright() as p:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
@@ -35,7 +38,7 @@ try:
                 data.unitOrg={'u:직접분류':{folder:'직접 만든 폴더',label:'별칭'}};
                 renderReviewHome();return JSON.stringify([data.questions,data.unitOrg]);
             }""")
-            phone.locator('#cs-setup').click()
+            phone.locator('#s-amount').click()
             L=phone.locator
             assert L('#rc-list .rc-g').count()==5
             assert L('#rc-list [data-t="보어"]').count()==1 and L('#rc-list [data-t="형용사"]').count()==1
@@ -54,9 +57,8 @@ try:
             assert L('#rc-list').evaluate('e=>e.scrollWidth<=e.clientWidth+2')
             L('#rv-back').click()
             assert L('#cs-start').is_visible()
-            quiz=L('#rv-modes [data-mode=quiz]')
-            quiz.evaluate("b=>{const d=b.closest('details');if(d)d.open=true}")
-            quiz.click()
+            # 문제 풀기 버튼은 '골라서 공부하기' 화면으로 옮겼다. 단원 고르기 판 자체는 남아 있어 그대로 확인한다 (v20261228-I)
+            L('#rv-modes [data-mode=quiz]').evaluate('b=>b.click()')
             assert L('.rv-bar #rc-title').inner_text()=='문제풀이'
             assert L('#rc-list .rc-band h3').all_text_contents()==['문법','내 카테고리']
             L('[data-only="문법"]').click()
@@ -159,7 +161,7 @@ try:
             for tab in ['note','memo','wrong','journal','review','scaninput','settings']:
                 study=tab in ('note','memo','wrong','review')
                 if study and page.locator('#na-study').is_hidden(): page.locator('[data-na-tab=study]').click()
-                page.locator('[data-na-tab='+tab+']').click()
+                page.locator('#s-gear' if tab=='settings' else '[data-na-tab='+tab+']').click()
                 assert page.locator('[data-na-tab='+tab+']').get_attribute('aria-selected')=='true'
                 assert page.locator('#na-tabs [aria-selected=true]').count()==1
                 assert page.locator('[data-na-tab=study]').get_attribute('aria-selected')==('true' if study else 'false')
@@ -195,7 +197,7 @@ try:
                     # An untouched day is one note, never an empty form.
                     assert diary.locator('.dp-ask').is_visible()
                     assert diary.locator('.sd-paper.day textarea,.dp-grid').count()==0
-                    assert diary.locator('.sd-nav button').all_inner_texts()==['일','주','월']
+                    assert diary.locator('.sd-nav button').all_inner_texts()==['일','주','월','']
                     assert diary.locator('.sd-icon-tools button').count()==2
                     assert diary.locator('.sd-icon-tools button').all_inner_texts()==['','']
                     assert diary.locator('.sd-customizer').count()==0
@@ -208,7 +210,7 @@ try:
                     for mode in ('month','week','day'):
                         diary.locator('[data-sd=mode][data-id='+mode+']').click()
                         for variant in ('A','B','C'):
-                            diary.locator('.sd-icon-tools [data-sd=layout]').click()
+                            more(diary,'속지와 스티커')
                             diary.locator('[data-sd=layout-select][data-id='+variant+']').click()
                             assert diary.locator('.sd-paper.'+mode+'.layout-'+variant).is_visible()
                             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -217,7 +219,7 @@ try:
                     diary.locator('form[data-form=event] input[name=title]').fill('기존 일정')
                     diary.locator('form[data-form=event] button').click()
                     diary.locator('[data-sd=mode][data-id=week]').click()
-                    diary.locator('[data-sd=wizard]').click()
+                    more(diary,'계획과 루틴 짜기')
                     for answer in ('day','vocab','all','60','08:00','balanced','none'):
                         diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
                     diary.locator('[data-sd=wizard-apply]').click()
@@ -227,7 +229,7 @@ try:
                     assert page.evaluate("Object.keys(data.studyDiary).some(k=>k.startsWith('week:')) && Object.keys(data.studyDiary).some(k=>k.startsWith('month:'))")
                     diary.locator('input[data-task]').first.check()
                     diary.locator('[data-field=memo]').fill('플래너 기록')
-                    diary.locator('.sd-icon-tools [data-sd=layout]').click()
+                    more(diary,'속지와 스티커')
                     assert diary.locator('.sd-customizer .sd-layouts').is_visible()
                     assert diary.locator('.sd-customizer .sd-custom').is_visible()
                     diary.locator('select[data-custom=pattern]').select_option('dots')
@@ -244,7 +246,7 @@ try:
                     assert page.evaluate("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].stickers.length===1")
                     # A second identical wizard response is idempotent and keeps completion state.
                     diary.locator('[data-sd=mode][data-id=week]').click()
-                    diary.locator('[data-sd=wizard]').click()
+                    more(diary,'계획과 루틴 짜기')
                     for answer in ('day','vocab','all','60','08:00','balanced','none'):
                         diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
                     diary.locator('[data-sd=wizard-apply]').click()
@@ -253,7 +255,7 @@ try:
                     # Weekly generation fills future days, weekly & monthly overview, and persists them automatically.
                     diary.locator('[data-sd=mode][data-id=week]').click()
                     diary.locator('[data-sd=next]').click()
-                    diary.locator('[data-sd=wizard]').click()
+                    more(diary,'계획과 루틴 짜기')
                     for answer in ('week','questions','all','30','18:00','daily','light','none'):
                         diary.locator('[data-sd=wizard-answer][data-id="'+answer+'"]').click()
                     diary.locator('[data-sd=wizard-apply]').click()
@@ -263,7 +265,7 @@ try:
                     assert page.evaluate('JSON.stringify(data.notes)')==note_snapshot
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
                     # 주간 · 형광펜 한 줄 (v20261225-W): 적는 칸은 접혀 있고, 요일을 누르면 그날이 펼쳐지고, 목표는 바로 저장된다
-                    diary.locator('.sd-icon-tools [data-sd=layout]').click()
+                    more(diary,'속지와 스티커')
                     diary.locator('[data-sd=layout-select][data-id=A]').click()
                     assert diary.locator('.dw-day').count()==7
                     assert diary.locator('.dw-s').count()==14
@@ -285,7 +287,7 @@ try:
                     if diary.locator('.dw-back [data-sd=today]').count(): diary.locator('.dw-back [data-sd=today]').click()
                     # 이 주는 위에서 다른 속지로 바꿔 두었으면 체크리스트로 돌려놓는다
                     if not diary.locator('.dw-day').count():
-                        diary.locator('.sd-icon-tools [data-sd=layout]').click()
+                        more(diary,'속지와 스티커')
                         diary.locator('[data-sd=layout-select][data-id=A]').click()
                     # 돌아보기는 일요일에 열려 마칠 때까지 남고, 마치기 전에는 다음 주 계획을 못 세운다 (v20261227-H)
                     real=datetime.fromisoformat(page.evaluate("todayStr()")+'T07:00')
@@ -374,7 +376,7 @@ try:
                     assert diary.locator('[data-sd=legacy-edit]').is_visible()
                     assert page.evaluate('JSON.stringify(data.journal)')==original_journal
                     # Study planner: the same records redrawn. Pale band = planned, full highlighter = timer spans only.
-                    diary.locator('.sd-icon-tools [data-sd=layout]').click()
+                    more(diary,'속지와 스티커')
                     diary.locator('[data-sd=layout-select][data-id=A]').click()
                     before=page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")
                     assert diary.locator('.dp-list .sd-task').count()==2
@@ -384,7 +386,7 @@ try:
                     assert diary.locator('[data-field=memo]').input_value()=='플래너 기록'
                     assert diary.locator('.sd-old-journal .sd-old-text').inner_text()=='기존 일지 보존'
                     assert diary.locator('.dp-film').count()==0
-                    diary.locator('[data-fold=more]>summary').click()
+                    more(diary,'목표 시간과 만족도')
                     assert '직접 적은 우선순위' in diary.locator('[data-field=goal]').input_value()
                     page.evaluate("(()=>{const d=new Date();d.setHours(8,0,0,0);data.arkFocus={old:{day:todayStr(),minutes:15,complete:false,plannedMinutes:25},timed:{day:todayStr(),minutes:25,complete:true,plannedMinutes:25,spans:[[+d,+d+1500000]]}};NoahDiary.render()})()")
                     assert diary.locator('.dp-row i.real').count()==1
@@ -495,14 +497,22 @@ try:
                     sent=[]
                     page.on('request',lambda r:sent.append(r.url) if '/api/alarm' in r.url else None)
                     assert diary.locator('[data-sd=alarm]').get_attribute('aria-checked')=='false'
-                    diary.locator('.dp-time input').first.fill('23:10')
-                    diary.locator('.dp-time input').first.blur()
+                    # 시각이 정해진 할 일은 시간표에만 한 번 보이고, 그 줄을 눌러 고친다 (v20261228-I)
+                    diary.locator('.dp-list .sd-task').first.wait_for(state='hidden')
+                    first=page.evaluate("data.studyDiary['day:'+todayStr()].tasks[0].id")
+                    diary.locator('.dp-hit[data-id="'+first+'"]').first.click()
+                    page.locator('#dp-sheet.quick input[type=time]').fill('23:10');page.locator('#dp-sheet.quick [data-sd=q-put]').click()
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
-                    assert diary.locator('.dp-time span').first.inner_text()=='23:10'
+                    assert diary.locator('.dp-time span').first.text_content()=='23:10'
                     assert page.evaluate("(()=>{const v=data.studyDiary['day:'+todayStr()];return v.events.filter(e=>e.title===v.tasks[0].title&&e.time==='23:10').length})()")==1
                     assert not sent
                     before=page.evaluate("JSON.stringify(data.studyDiary['day:'+todayStr()].events)")
-                    diary.locator('[data-sd=planner-done]').click()
+                    todo=page.evaluate("data.studyDiary['day:'+todayStr()].tasks.filter(t=>!t.done).length")
+                    assert todo
+                    for _ in range(todo):
+                        page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000);page.wait_for_timeout(200)
+                        check=diary.locator('.dp-grid .s-check[aria-checked=false]')
+                        (check if check.count() else diary.locator('.dp-list input[data-task]:visible:not(:checked)')).first.click()
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     assert diary.locator('.dp-finish').is_visible() and diary.locator('.dp-now').count()==0
                     assert page.evaluate("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects.TEST.studyDiary['day:'+todayStr()].tasks.every(t=>t.done)")
@@ -539,9 +549,8 @@ try:
                     page.wait_for_function("()=>!JSON.stringify("+stored+").includes('시험 접수')",timeout=90000)
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     # 걸리는 시간은 숫자로 직접 적는다. 시각 없이 적은 시간은 나중에 시각을 정하면 그대로 이어진다
-                    lens=quick.locator('.dp-len input');add=diary.locator('.dp-list .sd-add')
-                    add.locator('input').fill('LC 파트2');add.locator('.when').click()
-                    assert quick.locator('.nm').input_value()=='LC 파트2'
+                    lens=quick.locator('.dp-len input')
+                    diary.locator('.dp-fab').click();quick.locator('.nm').fill('LC 파트2')
                     lens.nth(1).fill('95');lens.nth(1).blur()
                     assert [lens.nth(0).input_value(),lens.nth(1).input_value()]==['1','35']
                     quick.locator('[data-sd=q-put]').click()
@@ -560,7 +569,7 @@ try:
                     # 하루 계획: 루틴을 먼저 적고, 빈 시간에 할 일 블록을 놓아 채운다. 다음 날은 묻기만 한다 (v20261225-O)
                     plan_day=page.evaluate("addDays(todayStr(),20)");next_day=page.evaluate("addDays(todayStr(),21)")
                     diary.locator('.dp-date input').fill(plan_day)
-                    diary.locator('.sd-icon-tools [data-sd=wizard]').click()
+                    more(diary,'계획과 루틴 짜기')
                     plan=page.locator('#dp-plan')
                     plan.locator('[data-pl=preset]').filter(has_text='저녁').click()
                     plan.locator('.pl-sheet [data-pl=put]').click()
@@ -625,24 +634,23 @@ try:
                     assert page.locator('.wa-overview-head h3').count()==0
                 if tab=='settings':
                     assert page.locator('#panel-settings>.rv-title,.sb-tt small').count()==0
-                    assert page.locator('#settings-search').is_visible()
                     categories=page.locator('#panel-settings .nn-section:visible')
-                    account=categories.filter(has_text='내 데이터')
+                    account=categories.filter(has_text='백업과 동기화')
                     assert categories.count()>=2 and page.locator('#sync-block').is_hidden()
                     account.click()
                     assert categories.count()==1 and account.get_attribute('aria-expanded')=='true'
                     assert page.locator('#sync-block > h3').is_visible()
                     account.click()
                     assert categories.count()>=2 and page.locator('#sync-block').is_hidden()
-                    page.locator('#settings-search').fill('동기화')
-                    assert categories.count()==0 and page.locator('#sync-block > h3').is_visible()
-                    page.locator('#settings-search').fill('')
-                    assert categories.count()>=2 and page.locator('#sync-block').is_hidden()
+                    # 설정은 여섯 줄로 줄이고, AI 이용권은 눌러야 펼쳐진다 (v20261228-I)
+                    assert page.locator('#beta-block').is_hidden()
+                    page.locator('#s-ai').click();assert page.locator('#beta-status').is_visible()
+                    page.locator('#s-ai').click();assert page.locator('#beta-block').is_hidden()
                 if tab=='review':
                     assert page.locator('#rv-home>.rv-title').count()==0
                     assert page.locator('#rv-date').is_visible()
                     assert page.locator('#v-trip').count()==0
-                    assert page.locator('#v-coach').is_visible()
+                    assert page.locator('#s-ways [data-way]:visible').count()>=6 and page.locator('#v-coach').is_hidden()
                     assert 'Lv.' not in page.locator('#rv-home').inner_text()
                     assert 'radial-gradient' in page.locator('#rv-modes .rv-mode').first.evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
                     assert 'repeating-linear-gradient' in page.locator('#rv-modes .rv-mode').nth(1).evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
@@ -656,6 +664,22 @@ try:
                     page.locator('#tut .tut-skip').wait_for(state='visible')
                     page.locator('#tut .tut-skip').click()
                     assert page.locator('#tut').count()==0
+            # 골라서 공부하기: 누른 방법이 화면 전체로 열리고, 공부를 닫으면 그 화면으로, 뒤로 가면 복습으로 돌아온다 (v20261228-I)
+            page.locator('[data-na-tab=study]').click();page.locator('[data-na-tab=review]').click()
+            way=page.locator('#s-way')
+            for k in ('flash','quiz'):
+                page.locator('#s-ways [data-way='+k+']').click()
+                assert way.get_attribute('data-way')==k and page.evaluate("document.getElementById('app-shell').inert")
+                assert way.evaluate("e=>{const r=e.getBoundingClientRect();return Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2&&e.scrollWidth<=innerWidth+1}")
+                way.locator('[data-range=all]').click();way.locator('[data-n="0"]').click()
+                assert way.locator('.s-go').is_enabled() and way.locator('.s-go').evaluate("e=>{const r=e.getBoundingClientRect();return r.bottom<=innerHeight+1&&r.height>=44}")
+                if k=='flash':
+                    way.locator('.s-go').click();page.locator('#fl-view.show').wait_for()
+                    page.locator('#fl-close').click();page.wait_for_function("document.getElementById('s-way').inert===false")
+                    assert way.is_visible()
+                way.locator('[data-x]').click();way.wait_for(state='hidden')
+                assert not page.evaluate("document.getElementById('app-shell').inert")
+            assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             page.locator('[data-na-tab=study]').click()
             page.locator('[data-na-tab=wrong]').click()
             # 학습은 마지막에 보던 곳으로 돌아오고, 탭 줄은 화면을 내려도 남는다
@@ -738,7 +762,7 @@ try:
             assert page.locator('.wa-book-card:visible').count()==2
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            page.locator('[data-na-tab=settings]').click()
+            page.locator('#s-gear').click()
             page.locator('#nf-open').click()
             assert page.locator('#na-font').evaluate("(el)=>el.getBoundingClientRect().right<=el.parentElement.getBoundingClientRect().right+1")
             assert page.locator('#nf-room [data-paper]').evaluate_all("(els)=>els.length===6&&els.every(e=>e.getBoundingClientRect().width>80&&e.scrollWidth<=e.clientWidth+1)")
@@ -749,7 +773,7 @@ try:
             page.locator('#switch-subject-btn').click()
             page.locator('#subject-list .subject-row').first.click()
             page.wait_for_function("document.getElementById('app-shell').dataset.naInterior==='editorial'")
-            page.locator('[data-na-tab=settings]').click()
+            page.locator('#s-gear').click()
             assert page.locator('#na-font').input_value()=='editorial'
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             page.locator('#nf-open').click()
@@ -829,13 +853,6 @@ try:
             assert page.evaluate("document.documentElement.dataset.kind===undefined&&!document.querySelector('#cs-home .kh')")
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             page.locator('[data-nf-close]').click()
-            page.locator('#settings-search').fill('속지 글꼴')
-            assert page.locator('.na-appearance').is_visible() and page.locator('#settings-empty').is_hidden()
-            page.locator('#settings-search').fill('화면 꾸미기')
-            assert page.locator('.na-appearance').is_visible() and page.locator('#settings-empty').is_hidden()
-            page.locator('#settings-search').fill('복습 주기')
-            assert page.locator('.na-appearance').is_hidden()
-            page.locator('#settings-search').fill('')
             assert page.locator('.na-appearance').is_visible()
             page.locator('#nf-open').click()
             page.locator('#na-font').select_option('classic')
@@ -846,8 +863,7 @@ try:
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             assert page.evaluate("JSON.parse(localStorage.getItem('noah-atelier-v7-appearance')).TEST.paper")=='ruled'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            assert page.locator('.na-appearance').evaluate("(e)=>getComputedStyle(e,'::before').content !== 'none'")
-            assert page.locator('#na-edit-cover').evaluate("(e)=>getComputedStyle(e,'::before').content !== 'none'")
+            assert page.locator('.na-appearance .s-i svg').count()==2
             if width==390:
                 page.wait_for_function("document.documentElement.classList.contains('nn-ios-standalone')")
                 page.wait_for_function("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nn-dock-height'))<=34 || getComputedStyle(document.documentElement).getPropertyValue('--nn-dock-height').includes('safe-area')")
@@ -889,7 +905,7 @@ try:
             assert page.locator('#rescue').evaluate('(e)=>!e.open')
             assert page.locator('#nn-tools-picker').is_hidden()
             assert page.locator('#subject-picker .f-account').is_hidden()
-            page.locator('#nn-books summary').click()
+            page.locator('#nn-books>summary').click()
             assert page.locator('#nn-tools-picker').is_hidden()
             page.locator('#subject-picker .f-account').click()
             if mode=='register':
@@ -928,11 +944,11 @@ try:
             # The waiting list is cleared only after the save has come back, a moment after the record shows up in storage.
             page.wait_for_function("JSON.parse(localStorage.getItem('noah-ark-study-v1')).done.length===0",timeout=10000)
             assert page.evaluate("allSubjects.NEW.arkFocus['closed-app'].app")=='memo'
-            page.locator('#nn-books summary').click()
+            page.locator('#nn-books>summary').click()
             assert page.locator('#nn-tools-picker').is_visible()
             page.locator('#picker-edit-btn').click()
             assert page.locator('.subject-del-btn').is_visible()
-            page.locator('#nn-books summary').click()
+            page.locator('#nn-books>summary').click()
             page.locator('.subject-del-btn').wait_for(state='detached')
             assert page.evaluate("Object.keys(allSubjects).join(',')")=='NEW'
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==('a'*64)
@@ -986,7 +1002,7 @@ try:
         page.locator('#subject-list .nc-bk .nc-ar img').wait_for()
         assert page.locator('#subject-list .nc-nm').count()==1 and page.locator('#subject-list .nc-nm b').count()==0
         # 크레파스 그림 표지 (v20261225-AA): 표지에 글씨가 없고, 책등 색만 고른다. 펼친 뒤 화면이 멈추지 않는다.
-        page.locator('#rescue summary').click()
+        page.locator('#nn-books>summary').click();page.locator('#rescue summary').click()
         page.locator('#na-create').click()
         page.locator('.nc-entry').click()
         page.locator('.nc [data-pane=cray]').click()
