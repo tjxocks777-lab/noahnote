@@ -18,10 +18,7 @@ button:focus-visible{outline:2px solid var(--s-ink)!important;outline-offset:2px
 #na-tabs [data-na-tab=settings]{display:none!important}
 #na-tabs{grid-template-columns:repeat(3,1fr)!important}
 #na-tabs button{flex:1 1 0}
-/* ── 학습 네 칸: 상자를 빼고 글자와 형광펜만 ── */
-#na-study{border:0!important;background:none!important;box-shadow:none!important;margin-bottom:14px}
-#na-study button{border:0!important;background:none!important;box-shadow:none!important}
-#na-study button+button{border-left:0!important}
+/* 학습 네 칸(복습·암기·문제·요점)은 앱의 컨셉이라 손대지 않는다 (v20261228-F) */
 /* ── 복습 ── */
 #v-home,#rv-home .cs-name-row,#nn-study{display:none!important}
 #rv-home .rv-topline{margin:2px 0 0;min-height:34px}
