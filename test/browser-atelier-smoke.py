@@ -207,6 +207,8 @@ try:
             note_snapshot=page.evaluate('JSON.stringify(data.notes)')
             assert page.locator('#na-tabs button').all_inner_texts()==['학습','일지','넣기','설정']
             assert page.locator('#na-study button').all_inner_texts()==['복습','암기','문제','요점']
+            # 네 탭은 저마다 색이 다르다 (v20261228-O)
+            assert page.evaluate("new Set([...document.querySelectorAll('#na-study button')].map(e=>getComputedStyle(e).backgroundColor)).size")==4
             assert page.locator('[data-na-tab=favorite]').count()==0
             page.locator('[data-na-tab=memo]').click()
             assert page.locator('.mn-index-tab').first.inner_text()=='즐겨찾기'
