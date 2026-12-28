@@ -205,3 +205,17 @@ html[data-kind]{--s-ink:var(--kd-ink);--s-soft:var(--kd-sf);--s-line:var(--kd-ln
 #s-way>*,#s-sheet>*{zoom:var(--fs,1)}
 /* 여행 일기장처럼 바탕이 진한 종류에서는 디데이 글자가 흰 종이 위에 흰색으로 나와 안 보였다 (v20261228-M) */
 html[data-kind=page] #hdr-dday{color:#23211e}
+
+/* 학습 안의 네 탭 (v20261228-O): 공책 옆에 붙인 색인처럼 저마다 색이 있고, 고른 탭만 올라와 아래 줄과 이어진다 */
+#app-shell #na-study{gap:4px;align-items:flex-end;background:none;border:0;border-bottom:3px solid var(--t-on,#8fbf98);border-radius:0;box-shadow:none}
+#app-shell #na-study button{--t:var(--na-mark);height:44px;min-height:44px;border:0;border-radius:8px 8px 0 0;background:color-mix(in srgb,var(--t) 42%,var(--t-base,#fff));color:var(--ink-soft);font-weight:560;box-shadow:none}
+#app-shell #na-study button span{padding:0;background:none}
+#app-shell #na-study button[aria-selected=true]{height:50px;background:var(--t-on);color:#23211e;font-weight:800;box-shadow:none}
+#app-shell #na-study [data-na-tab=note]{--na-mark:#eec3d2!important}
+#app-shell #na-study:has([data-na-tab=review][aria-selected=true]){--t-on:#aed5b4}#app-shell #na-study:has([data-na-tab=memo][aria-selected=true]){--t-on:#f3cf82}#app-shell #na-study:has([data-na-tab=wrong][aria-selected=true]){--t-on:#a9cfe9}#app-shell #na-study:has([data-na-tab=note][aria-selected=true]){--t-on:#edb9ca}
+html[data-kind] #app-shell #na-study{--t-base:var(--kd-pp);border-bottom:3px solid var(--t-on)}html[data-kind] #app-shell #na-study button[aria-selected=true]{color:#23211e;box-shadow:none}html[data-kind] #app-shell #na-study button{border-radius:min(var(--kd-rd),10px) min(var(--kd-rd),10px) 0 0}
+html[data-theme=dark] #app-shell #na-study{--t-base:var(--card)}html[data-theme=dark] #app-shell #na-study button:not([aria-selected=true]){background:color-mix(in srgb,var(--t) 20%,var(--t-base));color:var(--ink)}
+/* 복습 카드의 테이프와 '분량 바꾸기' 조각은 종이와 다른 색으로 */
+#app-shell #rv-home #cs-home::before{background:repeating-linear-gradient(135deg,#a08bd0 0 4px,#c4b4e8 4px 8px)}
+#cs-home #s-amount{--c:#d9caf6!important;color:#23211e}html[data-theme=dark] #app-shell #cs-home #s-amount{--c:#b7a4e0!important;color:#23211e!important}
+html[data-kind]:not([data-theme=dark]) #cs-home #s-amount{--c:color-mix(in srgb,var(--kd-t4) 72%,var(--kd-pp))!important;color:var(--kd-ink)}html[data-kind=page]:not([data-theme=dark]) #cs-home #s-amount,html[data-kind=num]:not([data-theme=dark]) #cs-home #s-amount{--c:var(--kd-t3)!important}

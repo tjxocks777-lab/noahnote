@@ -12,8 +12,8 @@ server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,dire
 Thread(target=server.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{server.server_port}'
 RAW_BLOB="""()=>new Promise(done=>{const q=indexedDB.open('blob-check',1);q.onupgradeneeded=()=>q.result.createObjectStore('a');q.onerror=()=>done('open '+q.error);q.onsuccess=()=>{try{const t=q.result.transaction('a','readwrite');t.objectStore('a').put(new Blob(['x']),'x');t.oncomplete=()=>done('ok');t.onabort=()=>done('abort '+t.error);}catch(e){done('throw '+e);}};})"""
-# 아래의 일지 검사는 '기본' 속지에서 돈다. 모눈·플래너·바인더는 끝의 papers() 가 따로 본다 (v20261228-M)
-BASE_PAPER="if(localStorage.getItem('nn-paper')===null)localStorage.setItem('nn-paper','base')"
+# 아래의 일지 검사는 속지를 걷어 낸 원래 일지에서 돈다. 모눈·플래너·바인더는 끝의 papers() 가 따로 본다 (v20261228-M)
+BASE_PAPER="if(localStorage.getItem('nn-paper')===null)localStorage.setItem('nn-paper','off')"
 def more(diary,name):   # 일지의 '더 보기(···)' 종이에서 고른다 (v20261228-I)
     diary.locator('.sd-nav [data-s]').click()
     diary.page.locator('#s-sheet .r').filter(has_text=name).click()
@@ -31,7 +31,7 @@ def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르
       allSubjects['속지']=s;await selectSubject('속지');}""")
     page.locator('[data-na-tab=journal]').click()
     diary=page.locator('#study-diary');shelf=page.locator('#pg-shelf');shelf.wait_for()
-    assert shelf.locator('[data-k]').count()==4
+    assert shelf.locator('[data-k]').count()==3
     shelf.locator('[data-x=back]').click()
     saved=lambda js:page.wait_for_function("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects['속지'].studyDiary"+js,timeout=90000)
     for n,kind in enumerate(('grid','ten','ring')):
@@ -65,9 +65,15 @@ def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르
         saved("['day:'+todayStr()].stickers?.length==="+str(n+1))
         page.locator('#pg-tray .ok').click()
         assert sheet.locator('.sd-stamp').count()==n+1
-    # '기본'은 원래 일지 그대로다
+    # 없앤 '기본' 속지를 쓰던 기기는 적어 둔 것을 그대로 둔 채 세 속지에서 다시 고른다 (v20261228-N)
+    before=page.evaluate("localStorage.getItem('noah-note-srs-data')")
     page.evaluate("localStorage.setItem('nn-paper','base')");page.reload();page.wait_for_function('dataReady===true')
-    assert page.evaluate("NoahPaper.on")==False and page.locator('#pg').count()==0
+    page.evaluate("async()=>{if(currentSubject!=='속지')await selectSubject('속지')}")
+    page.locator('[data-na-tab=journal]').click();shelf.wait_for()
+    assert shelf.locator('[data-k]').count()==3 and '기본' not in shelf.inner_text()
+    shelf.locator('[data-x=ok]').click()
+    assert page.evaluate("localStorage.getItem('nn-paper')")=='grid' and page.locator('#pg.grid').count()==1
+    assert page.evaluate("s=>JSON.stringify(JSON.parse(s).subjects['속지'].studyDiary)===JSON.stringify(data.studyDiary)",before)
     assert not errors,errors
     page.close()
 try:
@@ -201,6 +207,8 @@ try:
             note_snapshot=page.evaluate('JSON.stringify(data.notes)')
             assert page.locator('#na-tabs button').all_inner_texts()==['학습','일지','넣기','설정']
             assert page.locator('#na-study button').all_inner_texts()==['복습','암기','문제','요점']
+            # 네 탭은 저마다 색이 다르다 (v20261228-O)
+            assert page.evaluate("new Set([...document.querySelectorAll('#na-study button')].map(e=>getComputedStyle(e).backgroundColor)).size")==4
             assert page.locator('[data-na-tab=favorite]').count()==0
             page.locator('[data-na-tab=memo]').click()
             assert page.locator('.mn-index-tab').first.inner_text()=='즐겨찾기'

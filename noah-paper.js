@@ -1,9 +1,9 @@
-/* 일지 속지 (v20261228-M): 월간, 주간, 일간을 한 권의 속지로 새로 그린다. 모눈, 플래너, 바인더에서 고르고, '기본'은 원래 일지를 그대로 보인다.
+/* 일지 속지 (v20261228-M): 월간, 주간, 일간을 한 권의 속지로 새로 그린다. 모눈, 플래너, 바인더에서 고른다 (기본 속지는 v20261228-N 에서 뺐다).
    인쇄된 것(선, 날짜, 이름표)과 손으로 쓴 것(할 일, 한 줄)을 글씨체로 나눈다. 기록은 읽기만 하고, 고치는 일은 원래 일지의 버튼에 맡긴다. */
 (()=>{'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],A=x=>Array.isArray(x)?x:[];
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const KINDS=[['grid','모눈','큰 날짜와 연한 모눈종이. 하루가 시각 순서대로 흘러요.'],['ten','플래너','한 칸이 10분인 공부 플래너. 한 주 합계도 보여요.'],['ring','바인더','색지와 메모지. 다음에 할 일이 맨 위에 있어요.'],['base','기본','지금까지 쓰던 속지. 테이프 무늬와 배치도 그대로예요.']],W='월화수목금토일',CIRC=['월','화','수','목','금','토','일'];
+const KINDS=[['grid','모눈','큰 날짜와 연한 모눈종이. 하루가 시각 순서대로 흘러요.'],['ten','플래너','한 칸이 10분인 공부 플래너. 한 주 합계도 보여요.'],['ring','바인더','색지와 메모지. 다음에 할 일이 맨 위에 있어요.']],W='월화수목금토일',CIRC=['월','화','수','목','금','토','일'];
 /* 글씨체는 속지를 처음 펼칠 때 받는다 */
 let inked=false;const fonts=()=>{if(inked)return;inked=true;const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400&family=Gowun+Batang&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Figtree:wght@500;700&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap';document.head.append(l);};
 /* 날짜 */
@@ -117,13 +117,15 @@ const ring={
 };
 const DRAW={grid,ten,ring};
 /* 그리기 */
-let kind=(()=>{try{const k=localStorage.getItem('nn-paper');return KINDS.some(x=>x[0]===k)?k:'grid';}catch(_){return'grid';}})(),shown='',was=null,host=null,mon1='';
+/* 'off' 는 화면 검사가 속지 밑의 원래 일지를 직접 볼 때만 쓴다. 고르는 화면에는 없다. 빠진 속지('base')를 쓰던 기기는 다시 고르게 된다 */
+const known=k=>k==='off'||KINDS.some(x=>x[0]===k);
+let kind=(()=>{try{const k=localStorage.getItem('nn-paper');return known(k)?k:'grid';}catch(_){return'grid';}})(),shown='',was=null,host=null,mon1='';
 /* 고른 속지가 있으면 일지는 늘 기본 배치(A)로 그려진다. 속지가 그 단추를 대신 누르기 때문이다 */
-window.NoahPaper={get on(){return kind!=='base';}};
+window.NoahPaper={get on(){return kind!=='off';}};
 const bind=()=>kind==='ten'?'<div class="wire" aria-hidden="true"></div>':kind==='ring'?'<div class="rings" aria-hidden="true">'+'<i></i>'.repeat(3)+'<b></b>'+'<i></i>'.repeat(3)+'</div>':'<div class="gut" aria-hidden="true"></div>';
 function paint(){
  if(!host||!host.isConnected)return;const drawn=new Map($$('#pg img[data-card][src]',host).map(i=>[i.dataset.card+i.dataset.kind,i.src]));$('#pg',host)?.remove();$('.pg-old',host)?.remove();$('#pg-tray',host)?.remove();
- const o=$('.sd-paper',host),mode=['day','week','month'].find(m=>o?.classList.contains(m));if(!mode||!data||kind==='base'){delete host.dataset.pg;delete document.documentElement.dataset.pg;if(mode)first();return;}
+ const o=$('.sd-paper',host),mode=['day','week','month'].find(m=>o?.classList.contains(m));if(!mode||!data||kind==='off'){delete host.dataset.pg;delete document.documentElement.dataset.pg;if(mode)first();return;}
  fonts();
  host.dataset.pg=kind;document.documentElement.dataset.pg=kind;
  const d=$('[data-date-select]',host)?.value||todayStr(),t=todayStr(),key=[kind,mode,mode==='day'?d:mode==='week'?mon(d):d.slice(0,7)].join();
@@ -174,7 +176,7 @@ function turn(p,w){if(matchMedia('(prefers-reduced-motion:reduce)').matches)retu
  shade.animate(w.back?[{opacity:.5},{opacity:0}]:[{opacity:0},{opacity:.5}],o);}
 function hold(back){const s=$('#pg .sheet');if(s)was={el:s.cloneNode(true),h:s.offsetHeight,cls:$('#pg').className,back,t:performance.now()};}
 /* 처음 일지를 펼쳤을 때 한 번 고르게 한다. 다른 창이나 안내가 떠 있으면 다음에 묻는다 */
-const seen=()=>{try{return localStorage.getItem('nn-paper');}catch(_){return 1;}};
+const seen=()=>{try{return known(localStorage.getItem('nn-paper'));}catch(_){return 1;}};
 function first(){if(seen())return;setTimeout(()=>{if(seen()||!host?.offsetWidth||$('dialog[open]')||$('#app-shell')?.inert||$('#dp-plan,#dp-timer,#dp-sheet'))return;shelf();if($('#pg-shelf'))try{localStorage.setItem('nn-paper',kind);}catch(_){}},500);}
 /* 속지 고르기: 화면 전체에 세 속지를 옆으로 늘어놓고, 고르면 보던 장이 넘어가며 새 속지로 바뀐다. 처음 한 번은 저절로 열린다 (v20261228-M) */
 function shelf(){
@@ -206,8 +208,8 @@ function wire(h){if(h===host)return;host=h;const own=Object.getOwnPropertyDescri
    else setTimeout(()=>scrollTo({top:0}),0);}
  },true);
  /* 속지에는 저장 단추가 없다. 고칠 때마다 바로 저장한다 */
- const soon=()=>{if(kind!=='base')setTimeout(keep,150);};h.addEventListener('submit',soon);h.addEventListener('change',e=>{if(e.target.matches('[data-task],[data-field]:not([data-field=memo])'))soon();});
- h.addEventListener('click',e=>{const x=e.target.closest('[data-sd]');if(x&&/^(sticker|color|mood|task-remove|event-remove|routine-)/.test(x.dataset.sd))soon();if(x?.dataset.sd==='layout'&&kind!=='base')scrollTo({top:0});});
+ const soon=()=>{if(kind!=='off')setTimeout(keep,150);};h.addEventListener('submit',soon);h.addEventListener('change',e=>{if(e.target.matches('[data-task],[data-field]:not([data-field=memo])'))soon();});
+ h.addEventListener('click',e=>{const x=e.target.closest('[data-sd]');if(x&&/^(sticker|color|mood|task-remove|event-remove|routine-)/.test(x.dataset.sd))soon();if(x?.dataset.sd==='layout'&&kind!=='off')scrollTo({top:0});});
  h.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('#pg [role=button]')){e.preventDefault();e.target.click();}});
  h.addEventListener('input',e=>{if(e.target.matches('#pg textarea'))fit(e.target);});
  h.addEventListener('focusout',e=>{if(e.target.matches('#pg textarea'))setTimeout(keep,150);});

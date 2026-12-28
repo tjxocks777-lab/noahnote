@@ -2421,7 +2421,7 @@ html[data-kind] .say-mic{color:var(--kd-aci)}
 .say-again{display:block;min-height:44px;margin:0 auto 8px;padding:0 12px;border:0;background:none;color:var(--k-ink);font:400 16px var(--k-text);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.say-list span{animation-duration:.01s;animation-delay:0s}}
 .kp-end{justify-content:center;text-align:center}.kp-end p{margin:8px 0 30px;font-size:17px;color:var(--k-soft)}
-/* 빈칸학습 (v20261228-N): 떠올리기, 말하기와 나란한 세 번째 방법. 빈칸은 그 단원 파일 색이다 */
+/* 빈칸학습 (v20261228-P): 떠올리기, 말하기와 나란한 세 번째 방법. 빈칸은 그 단원 파일 색이다 */
 #panel-memo #note-list .kp-dock .kp-btn{flex:1 1 0;min-width:0;padding:0 6px;font-size:17px;white-space:nowrap}#note-list .kp-dock #kp-say-start{flex:1 1 0;padding:0 6px}#note-list .kp-dock{gap:8px;margin-inline:16px}
 #kp-blank{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--f);overflow:auto;overscroll-behavior:contain}#kp-blank::backdrop{background:var(--f)}
 #kp-blank .kp-page{padding-bottom:0;color:var(--k-on)}#kp-blank :is(.kp-bar,.kp-x,.kp-lead,.kp-end p){color:var(--k-on)}#kp-blank .kp-lead{margin-bottom:22px}#kp-blank .kp-end{gap:10px;padding-bottom:24px}#kp-blank .kp-page h2{font-size:clamp(28px,8.5vw,38px);margin-bottom:18px;overflow-wrap:anywhere}#kp-blank .kp-sheet{padding-bottom:0}
@@ -3430,7 +3430,7 @@ html[data-theme=dark] .hit-0{--hit:#59637a}
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261228-INT242-BLANK</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261228-INT244-BLANK</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -6479,7 +6479,7 @@ function kpSay(cards){
   ask();d.showModal();
 }
 
-/* ---------- 빈칸학습 (v20261228-N) ----------
+/* ---------- 빈칸학습 (v20261228-P) ----------
    요점을 넣으면 저절로 생긴다. 아래 낱말을 골라 빈칸을 채우고, 틀린 요점은 끝에서 다시 푼다. */
 function kbCards(notes,units=[]){
   const out=notes.filter(n=>!(n.cz?.bl||[]).length).map(n=>({id:n.id,title:n.title,part:n.part||'기타',content:n.content,words:kbWords(n)}));   // 직접 빈칸을 만든 글은 그 빈칸으로 공부한다
@@ -7306,7 +7306,7 @@ function kpQueue(notes,today,max=10){
   const cards=notes.filter(n=>kpParse(n.content)),due=cards.filter(n=>!n.kp?.d||n.kp.d<=today);
   return (due.length?due:cards).slice().sort((a,b)=>kpWeak(b)-kpWeak(a)||(b.kp?.m|0)-(a.kp?.m|0)||String(a.kp?.d||'').localeCompare(String(b.kp?.d||''))).slice(0,max);
 }
-/* ---------- 빈칸학습 · 순수 함수 (v20261228-N) ----------
+/* ---------- 빈칸학습 · 순수 함수 (v20261228-P) ----------
    요점 글에서 외울 낱말을 골라 가린다. 사진을 읽을 때 AI 가 고른 낱말은 n.kb 에 담고, 없으면 요점의 모양을 보고 그 자리에서 고른다.
    자리가 아니라 낱말로 기억해서 요점을 고쳐도 어긋나지 않고, 예전 요점도 AI 없이 바로 된다. */
 const KB_MAX=8,KB_WORD=/\d+(?:[.,:]\d+)*[\p{L}°%℃]*|\p{L}[\p{L}\p{M}\p{N}'’-]*/gu,KB_SPOT=/[\uE100-\uF8FF]/g;
@@ -7404,7 +7404,7 @@ function kpFonts(){if(document.getElementById('kp-fonts'))return;const l=documen
 
 /* 암기에 담긴 문법을 단원 한 장으로 보여 준다 (v20261225-L). 항목을 요점 글로 바꿔 저장하지 않아서 복습 기록과 고치기가 그대로 이어진다. */
 /* 단원마다 연한 파일 색 하나 (v20261225-AB). 목록에 보이는 순서대로 돌려 쓴다. */
-const KP_FILES=['#f8dccf','#faedc9','#dfead1','#d3e4ee','#e0d9ee','#f6dae3'];
+const KP_FILES=['#f5cebd','#f8e3ad','#d1e2bd','#c1daea','#d5caea','#f3cad8'];   // 파일마다 조금 더 또렷하게 (v20261228-O)
 function kpParts(units=ruleUnits()){
   const cats=[...new Set(data.notes.map(n=>n.part||'기타'))].sort(naturalCompare);
   for(const u of units)if(!cats.includes(u.part))cats.push(u.part);
