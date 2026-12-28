@@ -1,6 +1,6 @@
 노트 효과음(noah-sfx-*.mp3)의 출처 (v20261228-W)
 모두 Freesound 에서 Creative Commons 0 (https://creativecommons.org/publicdomain/zero/1.0/) 으로 공개한 녹음이다.
-상업 앱에 넣고 고쳐 써도 되며 출처 표시도 의무가 아니지만, 확인할 수 있게 적어 둔다. 다듬은 방법은 drafts/note-sfx/mk.py 에 있다.
+상업 앱에 넣고 고쳐 써도 되며 출처 표시도 의무가 아니지만, 확인할 수 있게 적어 둔다. 다듬은 방법은 drafts/note-sfx/mk.py 와 soft.py(책장, 형광펜) 에 있다.
 
 page1, page2  Turning pages in a book, Mateusz_Chenc            https://freesound.org/people/Mateusz_Chenc/sounds/519102/
 pen           quick lines with marker on paper, 123jorre456     https://freesound.org/people/123jorre456/sounds/46629/

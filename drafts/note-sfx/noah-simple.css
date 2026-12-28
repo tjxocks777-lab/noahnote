@@ -227,8 +227,16 @@ html[data-kind]:not([data-theme=dark]) #cs-home #s-amount{--c:color-mix(in srgb,
 #app-shell #ni-home[data-s] .ni-tile{background:var(--w)!important}#ni-home .ni-tile[for=scan-cam]{--w:#f9d9c4}#ni-home .ni-tile[for=scan-file]{--w:#d9e5f2}#ni-home #ni-go-write{--w:#e0ead3}#ni-home #ni-go-paste{--w:#e4dbf6}
 html[data-theme=dark] #ni-home .ni-tile[for=scan-cam]{--w:#5a382a}html[data-theme=dark] #ni-home .ni-tile[for=scan-file]{--w:#243750}html[data-theme=dark] #ni-home #ni-go-write{--w:#2c3c24}html[data-theme=dark] #ni-home #ni-go-paste{--w:#352d54}
 
-/* 효과음 크기 (v20261228-W) */
-#s-sfx{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:center;min-height:74px;padding:10px 0 14px;border-bottom:1px solid var(--s-line);color:var(--s-ink);font:650 17px/1.4 var(--na-body,var(--font-body))}
+/* 효과음 (v20261228-X) */
+#s-sfx{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr) 60px;gap:4px 12px;align-items:center;min-height:74px;padding:10px 0;border-bottom:1px solid var(--s-line);color:var(--s-ink);font:650 17px/1.4 var(--na-body,var(--font-body))}
 #s-sfx small{display:block;margin-top:1px;color:var(--s-soft);font-size:14px;font-weight:400}
-#s-sfx .set{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
+#s-sfx .set{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+#s-sfx .set[hidden]{display:none}
 #s-sfx .s-chip{min-height:44px;padding:0 6px;font:600 16px/1.3 var(--na-body,var(--font-body))}
+.s-switch{position:relative;flex:none;width:60px!important;height:44px;min-height:44px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+.s-switch:before{content:'';position:absolute;inset:7px 0;background:#8883;clip-path:polygon(4px 0,100% 1px,calc(100% - 4px) 100%,0 calc(100% - 1px))}
+.s-switch:after{content:'';position:absolute;top:12px;left:9px;width:20px;height:20px;background:var(--s-soft);clip-path:polygon(2px 1px,100% 0,calc(100% - 2px) 100%,0 calc(100% - 1px));transition:transform .18s}
+.s-switch[aria-checked=true]:before{background:var(--s-yel)}
+.s-switch[aria-checked=true]:after{background:var(--s-ink);transform:translateX(22px)}
+.s-switch:focus-visible{outline:2px solid var(--s-ink);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.s-switch:after{transition:none}}
