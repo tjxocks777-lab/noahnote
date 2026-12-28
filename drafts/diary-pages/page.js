@@ -30,7 +30,7 @@ function items(d){const v=day(d),ts=A(v.tasks),ev=events(d).filter(e=>Number.isF
  for(const x of l)x.real=x.runs.reduce((n,r)=>n+r.b-r.a,0);
  /* 루틴 자리에서 공부했으면 루틴 이름은 비운다. 두 글이 한 자리에 겹쳐 읽히지 않는다 */
  for(const x of l)if(x.rt)x.mute=l.some(y=>!y.rt&&y.a<x.b&&y.b>x.a&&(Math.abs(y.a-x.a)<45||Math.abs(y.a+y.b-x.a-x.b)<90));
- return l.sort((x,y)=>(x.a||1e4)-(y.a||1e4));}
+ return l.sort((x,y)=>(x.a||1e4)-(y.a||1e4)||!!y.rt-!!x.rt);}
 const shots=d=>{const off=new Set(A(day(d).noShots));return Object.entries(data.arkFocus||{}).filter(([,r])=>r?.day===d).flatMap(([run,r])=>A(r.att).filter(a=>a?.id&&!off.has(a.id)).map(a=>({run,id:a.id,title:nice(r.title)})));};
 const next=d=>{if(d!==todayStr())return null;const n=new Date(),m=n.getHours()*60+n.getMinutes(),l=items(d).filter(x=>x.id&&!x.done);return l.find(x=>x.a<=m&&m<x.b)||l.find(x=>x.a>m)||l[0]||null;};
 const dday=()=>{const e=data.goal?.examDate;return e?{day:e,name:data.goal.name||'시험'}:null;},left=d=>{const x=dday();if(!x)return'';const n=Math.round((at(x.day)-at(d))/864e5);return n>0?'D-'+n:n?'':'D-DAY';};

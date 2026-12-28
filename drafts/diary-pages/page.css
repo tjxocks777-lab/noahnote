@@ -289,3 +289,4 @@ html[data-tone=black] #pg#pg.ring :is(.goals,.bx:not(.tot),.lst),html[data-tone=
 html[data-theme=dark] #pg#pg.grid .now .dt b{color:var(--ink);background:linear-gradient(transparent 58%,#927a34 58% 92%,transparent 92%)}
 html[data-theme=dark] #pg#pg.ten .c.today .n,html[data-theme=dark] #pg#pg.ring .c.today .n{color:var(--ink)}
 html[data-theme=dark] #pg#pg.ring .strip .on b,html[data-theme=dark] #pg#pg.ring .strip .on.st b{background:var(--ink);color:#262320}
+#pg#pg.grid .bk:not(.rt){z-index:1}
