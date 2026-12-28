@@ -8,7 +8,7 @@ import {b64u} from '../functions/_lib/webpush.js';
 import {makeKV} from './fake-kv.mjs';
 const src=readFileSync(new URL('../noah-atelier.js',import.meta.url),'utf8').split('/* Study diary —')[1];
 const code=src.slice(src.indexOf('const modes='),src.indexOf('function decorateHtml'))+src.slice(src.indexOf('/* 미룬 계획 묻기'),src.indexOf('/* ── 탁상시계 타이머')).replace(/setInterval/g,'void ');
-const client=data=>new Function('data','todayStr','jrHas','noteHasVisual','localStorage','const currentSubject="T";'+code+';return {alarmItems,lateItems,moveTask:(id,to)=>{owner=data;selected="2026-12-24";drafts=new Map();const t=plannerTasks(record("day",selected)).find(x=>x.id===id);return [moveTask(t,to),d=>record("day",d)];},setTaskTime:(id,t)=>{owner=data;selected="2026-12-24";setTaskTime(id,t);return page().value;}};')(data,()=>'2026-12-24',()=>false,()=>false,{getItem:()=>null,setItem(){}});
+const client=data=>new Function('data','todayStr','jrHas','noteHasVisual','localStorage','const currentSubject="T";'+code+';return {alarmItems,alarmTimes,lateItems,moveTask:(id,to)=>{owner=data;selected="2026-12-24";drafts=new Map();const t=plannerTasks(record("day",selected)).find(x=>x.id===id);return [moveTask(t,to),d=>record("day",d)];},setTaskTime:(id,t)=>{owner=data;selected="2026-12-24";setTaskTime(id,t);return page().value;}};')(data,()=>'2026-12-24',()=>false,()=>false,{getItem:()=>null,setItem(){}});
 const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
 const sub={endpoint:'https://fcm.googleapis.com/fcm/send/a',keys:{p256dh:b64u(await crypto.subtle.exportKey('raw',kp.publicKey)),auth:b64u(crypto.getRandomValues(new Uint8Array(16)))}};
 function rig(){
@@ -48,6 +48,13 @@ test('the diary offers only study that is still ahead and not finished',()=>{
  const got=c.alarmItems(t(10));
  assert.deepEqual(got.slice(0,2),[{start:t(12),titles:['나','다']},{start:t(20),titles:['토익']}]);
  assert.equal(got.length,8);assert.ok(!got.some(x=>x.titles.includes('점심')));
+});
+test('an early reminder that no longer fits rings at the start, and one that already rang stays quiet',()=>{
+ const c=client({studyDiary:{}}),min=60000,S=100*min,x=[{start:S,titles:['가']}],by=(was,lead,now)=>c.alarmTimes(x,was,lead,now)[0].by;
+ assert.equal(by([],10,50*min),90*min);assert.equal(by([],10,95*min),S);
+ const set=c.alarmTimes(x,[],10,50*min);assert.equal(by(set,10,95*min),90*min);
+ assert.equal(by(set,30,75*min),S);assert.equal(by(set,0,80*min),S);
+ assert.equal(by([{start:S,titles:['가']}],10,95*min),90*min);
 });
 test('a time on a task is written as one event, moved in place, and can be removed',()=>{
  const c=client({studyDiary:{'day:2026-12-24':{tasks:[{id:'1',title:'단어 40분'}],events:[]}}});
