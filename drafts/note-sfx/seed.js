@@ -1,0 +1,34 @@
+/* 효과음 시험판 예시 공책 (v20261228-W). 쓰는 앱의 기록과는 저장 공간이 다르다.
+   왼쪽 아래 '소리 하나씩 듣기'는 시험판에만 있다. */
+(()=>{const N='토익 예시',MORE=[["Day 3", "adjacent 인접한|allocate 할당하다|amend 수정하다|anticipate 예상하다"], ["Day 4", "appliance 가전제품|appoint 임명하다|assess 평가하다|attire 복장"], ["Day 5", "audit 감사, 회계 검사|authorize 허가하다|banquet 연회|beneficial 유익한"], ["Day 6", "bid 입찰|brochure 안내 책자|bulk 대량|candidate 후보자, 지원자"], ["Day 7", "cater 음식을 공급하다|certify 증명하다|clarify 명확하게 하다|coincide 동시에 일어나다"], ["Day 8", "commence 시작하다|commute 통근하다|compile 엮다, 모으다|complimentary 무료의"], ["Day 9", "comprehensive 포괄적인|concise 간결한|confidential 기밀의|consecutive 연속적인"], ["Day 10", "consent 동의|consult 상담하다|courteous 공손한|crucial 매우 중요한"], ["Day 11", "deadline 마감일|deduct 공제하다|defective 결함이 있는|delegate 위임하다"], ["Day 12", "demolish 철거하다|designate 지정하다|deteriorate 악화되다|dispatch 발송하다"], ["Day 13", "diverse 다양한|durable 내구성이 있는|endorse 지지하다|enforce 시행하다"], ["Day 14", "enroll 등록하다|exceed 초과하다|exempt 면제된|expedite 신속히 처리하다"], ["Day 15", "expire 만료되다|extensive 광범위한|facilitate 용이하게 하다|feasible 실현 가능한"], ["Day 16", "fluctuate 변동하다|forfeit 몰수당하다|fragile 깨지기 쉬운|grant 수여하다"], ["Day 17", "hazardous 위험한|implement 시행하다, 실행하다|incentive 장려책|incur 비용을 발생시키다"], ["Day 18", "inspect 점검하다|invoice 송장|itinerary 여행 일정표|lease 임대차 계약"], ["Day 19", "mandatory 의무적인|merger 합병|minutes 회의록|negotiate 협상하다"], ["Day 20", "notify 알리다|obsolete 구식의|outstanding 미지불의, 뛰어난|patronage 애용, 단골 거래"], ["Day 21", "premises 구내, 부지|prior 이전의|proficient 능숙한|prohibit 금지하다"], ["이메일 표현", "attached 첨부된|enclosed 동봉된|regarding ~에 관하여|inquiry 문의"], ["광고 표현", "affordable 가격이 알맞은|exclusive 독점적인|discount 할인|warranty 보증"], ["사진묘사 단어", "stack 쌓다|lean 기대다|sweep 쓸다|railing 난간"]];
+
+const LIST=[['page','책장 넘기기','일지에서 날짜를 넘길 때, 책장에서 공책을 펼 때'],['card','카드 뒤집기','플래시에서 뜻을 볼 때'],['pen','형광펜 긋기','타이머가 끝나 시간이 칠해질 때, 할 일에 체크할 때'],['drop','블록 놓기','하루 계획에 블록을 놓을 때'],['ok','정답','문제와 게임에서 맞혔을 때'],['no','오답','문제와 게임에서 틀렸을 때'],['bell','시계 종','목표 시간을 다 채웠을 때'],['paste','카드 붙이기','인증 카드가 일지에 붙을 때']];
+function scene(){   // 30분 타이머를 4초 남은 때로 옮겨, 종이 울리고 형광펜이 칠해지는 장면을 바로 본다
+ const d=todayStr(),k='day:'+d,day=data.studyDiary[k]||={day:d,tasks:[]},task=(day.tasks||=[]).find(t=>!t.done)||day.tasks[0];if(!task)return showToast('일지에 할 일을 하나 적어 주세요');
+ const n=new Date(),m=Math.max(0,n.getHours()*60+n.getMinutes()-30),at=String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+ day.events=(day.events||[]).filter(e=>e.title!==task.title).concat({id:'e-'+task.id,title:task.title,time:at,duration:40});
+ task.done=false;Ark.timer.discard();
+ allSubjects[N]=structuredClone(data);selectSubject(N);document.querySelector('[data-na-tab=journal]')?.click();   // 일지가 들고 있던 초안을 새로 읽게 한다
+ const t=Ark.timer.start(30,{id:task.id,title:task.title,day:d});if(!t)return;t.startedAt-=30*60e3-4000;NoahDiary.timer(task);
+}
+function list(){
+ const x=document.createElement('dialog');x.id='try-sfx';
+ x.innerHTML='<header><h2>소리 하나씩 듣기</h2><button type="button" data-x>닫기</button></header><ul>'+LIST.map(([k,n,t])=>'<li><button type="button" data-k="'+k+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span><b>'+n+'</b><small>'+t+'</small></span></button></li>').join('')+'</ul><button type="button" class="go" data-go>시계 종부터 형광펜까지 이어서 보기</button><p>4초 뒤 종이 울려요. 그때 시계 왼쪽 귀를 누르면 형광펜이 칠해져요.<br>소리 크기와 끄기는 앱의 설정에 있어요.</p>';
+ document.body.append(x);x.addEventListener('close',()=>x.remove());
+ x.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)NoahSfx.play(b.dataset.k,b.dataset.k==='pen'?{ms:1500}:{});else{x.close();if('go' in b.dataset)scene();}};x.showModal();
+}
+const go=async()=>{
+ if(typeof dataReady==='undefined'||!dataReady)return setTimeout(go,120);
+ try{for(const k of ['noah-note-tut-practice','noah-note-tut-done','nn-plan-intro-seen'])localStorage.setItem(k,'1');if(!localStorage.getItem('nn-paper'))localStorage.setItem('nn-paper','grid');}catch(_){}
+ if(!allSubjects[N]){
+  const s=emptySubjectData(),d=todayStr(),words=MORE.flatMap(([part,l])=>l.split('|').map(w=>{const i=w.indexOf(' ');return [part,w.slice(0,i),w.slice(i+1)];}));
+  words.forEach(([part,w,m],i)=>s.questions.push({id:'w'+i,type:'memo',part,question:w,answer:m,wrongCount:0,correctCount:0,nextReviewDate:d}));
+  words.forEach(([,w,m],i)=>{const o=[m,...[17,38,59].map(k=>words[(i+k)%words.length][2])],r=i%4,c=[...o.slice(1,r+1),m,...o.slice(r+1)];s.questions.push({id:'p'+i,type:'quiz',part:'어휘 문제 '+(1+(i/22|0)),question:"'"+w+"'의 뜻으로 알맞은 것은?",choices:{A:c[0],B:c[1],C:c[2],D:c[3]},answer:'ABCD'[r],explanation:w+': '+m,wrongCount:0,correctCount:0,nextReviewDate:d});});
+  s.studyDiary={'pref:jobs':{events:[{id:'j1',title:'개념 정리',duration:40,color:'#f4c0d3',at:1}]},'pref:routines':{events:[{id:'z',sleep:true,title:'잠',time:'00:30',duration:390,repeat:'daily',at:1},{id:'l',title:'점심',time:'12:30',duration:50,repeat:'daily',at:1}]},['week:'+addDays(NoahDiary.week(d),-7)]:{rvAt:1},['day:'+d]:{day:d,tasks:[{id:'t1',title:'단어 40개 외우기',done:false},{id:'t2',title:'어휘 문제 풀기',done:false}]}};
+  allSubjects[N]=s;selectSubject(N);await saveData();
+ }else if(currentSubject!==N)selectSubject(N);
+ const c=document.getElementById('cover-screen');if(c)c.style.display='none';setTimeout(()=>document.querySelector('[data-na-tab=journal]')?.click(),400);
+ const st=document.createElement('style');st.textContent='#try-open{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:38;min-height:44px;padding:0 14px;border:1px solid #8a7c5c;background:#fffdf4;color:#3c372e;font:600 14px var(--na-body,sans-serif)}#try-sfx{width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 40px);padding:18px 18px 16px;border:1px solid #8a7c5c;background:#fffdf4;color:#3c372e;font:400 14px/1.45 var(--na-body,sans-serif);overflow:auto}#try-sfx::backdrop{background:#3c372e66}#try-sfx header{display:flex;justify-content:space-between;align-items:center}#try-sfx h2{margin:0;font-size:20px}#try-sfx ul{list-style:none;margin:8px 0 14px;padding:0}#try-sfx button{font:inherit;color:inherit;background:none;border:0;min-height:44px}#try-sfx li button{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;padding:6px 0;text-align:left;border-bottom:1px solid #d9cfb4}#try-sfx svg{width:36px;height:36px;padding:8px;box-sizing:border-box;flex:none;background:#ffeebb;fill:#3c372e}#try-sfx b{display:block;font-size:16px}#try-sfx small{font-size:13px;color:#6d6553}#try-sfx .go{width:100%;min-height:50px;background:#ffdf85;font-weight:650;font-size:16px}#try-sfx p{margin:8px 0 0;font-size:13px;color:#6d6553}';document.head.append(st);
+ const b=document.createElement('button');b.id='try-open';b.type='button';b.textContent='시험판: 소리 하나씩 듣기';b.onclick=list;document.body.append(b);
+ setInterval(()=>{b.style.display=document.querySelector('dialog[open]')||Ark.timer.get()||document.getElementById('app-shell')?.inert?'none':'';},400);
+};go();})();
