@@ -171,7 +171,7 @@ function paint(){
 function watch(){const s=$('#sd-status',host),bar=s?.closest('.sd-savebar');if(!bar)return;const f=()=>bar.classList.toggle('pg-show',/못했|멈췄|확인/.test(s.textContent));f();new MutationObserver(f).observe(s,{childList:true,characterData:true,subtree:true});}
 const fit=x=>{x.style.height='auto';x.style.height=Math.max(x.scrollHeight,1)+'px';};
 /* 장 넘기기: 앞으로 가면 보던 장이 왼쪽으로 넘어가고, 뒤로 가면 앞 장이 다시 덮인다 */
-function turn(p,w){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const now=$('.sheet',p),old=w.el;if(!now||!old)return;
+function turn(p,w){window.NoahSfx?.play('page');if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const now=$('.sheet',p),old=w.el;if(!now||!old)return;
  old.classList.add('ghost');for(const e of $$('[id],[data-run],[data-card]',old)){e.removeAttribute('id');e.removeAttribute('data-run');e.removeAttribute('data-card');}old.inert=true;old.style.height=w.h+'px';
  const box=document.createElement('div');box.id='pg';box.className=w.cls.replace('fresh','')+' pg-old turning';box.setAttribute('aria-hidden','true');box.style.cssText='left:'+p.offsetLeft+'px;top:'+p.offsetTop+'px;width:'+p.offsetWidth+'px;height:'+p.offsetHeight+'px';box.append(old);p.after(box);p.classList.add('turning');if(w.back)p.style.zIndex=2;
  const up=w.back?now:old,shade=document.createElement('i');shade.className='shade';up.append(shade);const F=[{transform:'rotateY(0deg)'},{transform:'rotateY(-104deg)'}],o={duration:620,easing:'cubic-bezier(.45,.05,.3,1)',fill:'both'};

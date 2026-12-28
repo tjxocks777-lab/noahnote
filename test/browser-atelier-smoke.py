@@ -966,7 +966,16 @@ try:
             assert page.evaluate('JSON.stringify(data.questions)')==snapshot
             assert page.evaluate("JSON.parse(localStorage.getItem('noah-atelier-v7-appearance')).TEST.paper")=='ruled'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            assert page.locator('.na-appearance .s-i svg').count()==2
+            assert page.locator('.na-appearance .s-i svg').count()==3
+            # 효과음 (v20261229-A): 스위치 하나로 끄고 켜며, 다시 켜면 끄기 전 크기로 돌아온다
+            effect=page.locator('#s-sfx .s-switch')
+            assert effect.get_attribute('aria-checked')=='true'
+            page.locator('#s-sfx [data-v=high]').click()
+            effect.click()
+            assert effect.get_attribute('aria-checked')=='false' and page.locator('#s-sfx .set').is_hidden()
+            assert page.evaluate("NoahSfx.level()")=='off'
+            effect.click()
+            assert page.locator('#s-sfx [data-v=high]').get_attribute('aria-checked')=='true'
             if width==390:
                 page.wait_for_function("document.documentElement.classList.contains('nn-ios-standalone')")
                 page.wait_for_function("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nn-dock-height'))<=34 || getComputedStyle(document.documentElement).getPropertyValue('--nn-dock-height').includes('safe-area')")

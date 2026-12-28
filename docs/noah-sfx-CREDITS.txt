@@ -1,0 +1,10 @@
+노트 효과음(noah-sfx-*.mp3)의 출처 (v20261229-A)
+모두 Freesound 에서 Creative Commons 0 (https://creativecommons.org/publicdomain/zero/1.0/) 으로 공개한 녹음이다.
+상업 앱에 넣고 고쳐 써도 되며 출처 표시도 의무가 아니지만, 확인할 수 있게 적어 둔다. 다듬은 방법은 가지 claude/note-sfx-draft 의 drafts/note-sfx 폴더, mk.py 와 soft.py(책장, 형광펜), chime.py(시계 알람) 에 있다.
+
+page1, page2  Turning pages in a book, Mateusz_Chenc            https://freesound.org/people/Mateusz_Chenc/sounds/519102/
+pen           quick lines with marker on paper, 123jorre456     https://freesound.org/people/123jorre456/sounds/46629/
+card, paste   Playing Card Deal Variation 3, el_boss            https://freesound.org/people/el_boss/sounds/571575/
+drop, paste   Wooden Tap, AidanSounds                           https://freesound.org/people/AidanSounds/sounds/704935/
+ok, no        Marimba - C3, sgossner                            https://freesound.org/people/sgossner/sounds/373579/
+bell          Glockenspiel - C5, sgossner                       https://freesound.org/people/sgossner/sounds/373364/

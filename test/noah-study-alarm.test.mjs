@@ -109,3 +109,15 @@ test('공부 소리 세 가지는 파일이 있고 앱에 공개된다', () => {
     assert.ok(b.length > 1e6 && b.length < 4e6 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 0xff), f);
   }
 });
+
+test('노트 효과음은 쓰는 소리가 모두 있고 앱과 함께 저장된다', () => {
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), src = read('noah-sfx.js'), sw = read('sw.js'), open = read('.assetsignore').split('\n');
+  const names = [.../FILES=\[([^\]]+)\]/.exec(src)[1].matchAll(/'(\w+)'/g)].map(m => m[1]);
+  assert.equal(names.length, 9);
+  for (const f of ['noah-sfx.js', ...names.map(n => 'noah-sfx-' + n + '.mp3')]) {
+    assert.ok(open.includes('!/' + f), f);
+    assert.ok(sw.includes("'" + f + "'"), f);
+  }
+  const used = new Set(['index.html', 'noah-atelier.js', 'noah-paper.js', 'noah-simple.js'].flatMap(f => [...read(f).matchAll(/NoahSfx\??\.play\(([^)]*)\)/g)].flatMap(m => [...m[1].matchAll(/'(\w+)'/g)].map(x => x[1]))));
+  for (const n of used) assert.ok(names.includes(n) || (n === 'page' && names.includes('page1')), n);
+});
