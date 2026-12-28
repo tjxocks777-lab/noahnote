@@ -81,9 +81,9 @@ test('putting a plan off pushes only what it now overlaps, and tomorrow moves th
 });
 
 test('the lock screen banner names the task first and opens the right book',()=>{
- assert.deepEqual(bannerFor({text:'19:00 단어 60개 외우기',n:10,book:'토익 & RC'}),{title:'10분 뒤, 단어 60개 외우기',body:'오후 7:00에 시작해요. 누르면 타이머가 열려요.',url:'./?quick=timer&book='+encodeURIComponent('토익 & RC')});
- assert.equal(bannerFor({text:'00:05 단어'}).title,'단어 시작할 시간이에요');assert.equal(bannerFor({text:'00:05 단어'}).body,'오전 12:05에 시작해요. 누르면 타이머가 열려요.');
- assert.deepEqual(bannerFor({text:'16:00 가정법',kind:'late'}),{title:'가정법, 지금 할까요?',body:'오후 4:00 계획이 지났어요. 시간을 미뤄도 돼요.',url:'./?quick=late'});
+ assert.deepEqual(bannerFor({text:'19:00 단어 60개 외우기',n:10,book:'토익 & RC'}),{title:'10분 뒤, 단어 60개 외우기',body:'19:00에 시작해요. 누르면 타이머가 열려요.',url:'./?quick=timer&book='+encodeURIComponent('토익 & RC')});
+ assert.equal(bannerFor({text:'00:05 단어'}).title,'단어 시작할 시간이에요');assert.equal(bannerFor({text:'00:05 단어'}).body,'00:05에 시작해요. 누르면 타이머가 열려요.');
+ assert.deepEqual(bannerFor({text:'16:00 가정법',kind:'late'}),{title:'가정법, 지금 할까요?',body:'16:00 계획이 지났어요. 시간을 미뤄도 돼요.',url:'./?quick=late'});
  assert.equal(bannerFor({text:'이제 끝내고 기록해요',kind:'end',n:90}).title,'목표 1시간 30분을 채웠어요');
 });
 test('the review banner counts down to the exam only when there is one ahead',()=>{

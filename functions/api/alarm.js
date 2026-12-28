@@ -12,8 +12,8 @@ import { sendWebPush } from '../_lib/webpush.js';
 const KINDS = ['late', 'end'];
 /* 잠금화면 배너의 글 (v20261225-AF). 배너 모양은 폰이 정하므로, 제목만 봐도 할 일이 보이게 이름을 앞에 둔다. */
 export function bannerFor(x) {
-  const m = /^(\d{1,2}):(\d{2}) ([\s\S]+)$/.exec(x.text), name = m ? m[3] : x.text, h = m ? +m[1] : 0;
-  const when = m ? (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + m[2] : '';
+  const m = /^(\d{1,2}):(\d{2}) ([\s\S]+)$/.exec(x.text), name = m ? m[3] : x.text;
+  const when = m ? m[1].padStart(2, '0') + ':' + m[2] : '';   // 앱과 같은 24시 표시 (v20261228-P)
   const link = (k) => './?quick=' + k + (x.book ? '&book=' + encodeURIComponent(x.book) : '');
   if (x.kind === 'end') return { title: x.n ? '목표 ' + spanText(x.n) + '을 채웠어요' : '목표 시간을 채웠어요', body: x.text, url: link('timer') };
   if (x.kind === 'late') return { title: name + ', 지금 할까요?', body: (when ? when + ' 계획이 지났어요. ' : '') + '시간을 미뤄도 돼요.', url: link('late') };
