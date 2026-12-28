@@ -717,16 +717,14 @@ const planBase=t=>String(t||'').replace(/ \d+$/,'');
 const planSleep=()=>routineList().find(r=>r.sleep&&Number.isFinite(timeMins(r.time)));
 const nowMins=()=>{const d=new Date();return d.getHours()*60+d.getMinutes();};
 /* 그날 비어 있는 시간. skip 은 지금 고치는 중이라 비켜 볼 일정의 id */
-function planSlots(d,skip=[]){
+/* 하루는 늘 0시부터 24시까지다. 잠은 정한 시간만 막는다. past 면 오늘 지난 시간에도 놓을 수 있다 (v20261228-T) */
+function planSlots(d,skip=[],past=false){
  const s=planSleep(),fixed=effectiveEvents(d).filter(e=>Number.isFinite(timeMins(e.time))&&!skip.includes(e.id)).map(e=>({a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+Math.max(10,Number(e.duration)||60)),name:goalText(e.title)}));
- let wake=420,bed=1440;
- if(s){const a=timeMins(s.time),b=(a+rDuration(s))%1440;if(a<b&&a>=240){wake=0;fixed.push({a,b,name:s.title});}else{wake=b;bed=a<=b?1440:a;}}
- let from=Math.floor(Math.min(wake,...fixed.map(x=>x.a))/60),to=Math.ceil(Math.max(bed,...fixed.map(x=>x.b))/60);
- if(from*60<wake)fixed.push({a:from*60,b:wake,name:s?.title||'아침',quiet:true});
- if(to*60>bed)fixed.push({a:bed,b:to*60,name:s?.title||'밤',quiet:true});
+ const from=0,to=24;
+ if(s){const a=timeMins(s.time),n=rDuration(s),b=(a+n)%1440,quiet=a>=b||a<240;if(a<b)fixed.push({a,b,name:s.title,quiet});else{fixed.push({a,b:1440,name:s.title,quiet});if(b)fixed.push({a:0,b,name:s.title,quiet});}}
  const gone=d<todayStr()?1440:d===todayStr()?Math.min(to*60,Math.ceil(nowMins()/10)*10):0;
  fixed.sort((x,y)=>x.a-y.a);
- const why=m=>{const x=fixed.find(x=>m<x.b&&m+10>x.a);return x?x.name+' 시간이에요.':m<gone?'이미 지난 시간이에요.':m<from*60||m+10>to*60?'하루를 벗어난 시간이에요.':'';};
+ const why=m=>{const x=fixed.find(x=>m<x.b&&m+10>x.a);return x?x.name+' 시간이에요.':!past&&m<gone?'이미 지난 시간이에요.':m<from*60||m+10>to*60?'하루를 벗어난 시간이에요.':'';};
  const cut=(lo,hi)=>{const out=[];let a=null;for(let m=lo;m<=hi;m+=10){const ok=m<hi&&!why(m);if(ok&&a===null)a=m;if(!ok&&a!==null){out.push({a,b:m});a=null;}}return out;};
  return {from,to,fixed,gone,why,cut,free:cut(from*60,to*60).reduce((n,x)=>n+x.b-x.a,0)};
 }
@@ -902,26 +900,28 @@ const planBtn=(a,label,cls='',extra='')=>'<button type="button" class="pl-b '+cl
 /* 저장이 도는 동안 고치면 그 변경이 저장된 것으로 잘못 표시된다. 앞의 저장이 끝난 뒤 차례로 적는다 */
 let planQueue=Promise.resolve();
 function planCommit(name,fn){return planQueue=planQueue.then(async()=>{while(saving)await new Promise(r=>setTimeout(r,50));own();if(book!==name)return false;fn();render();await save();return !dirty;}).catch(e=>{console.error(e);return false;});}
-/* 블록을 끌어다 놓는 시간판 (v20261225-Q). 루틴과 지난 시간은 얇게 접고 빈 시간을 넓게 펴서 손가락으로 10분을 고를 수 있다.
-   o.list 는 놓은 블록 {k,a,b,title,eid}. 끄는 동안에는 그리기만 하고 놓을 때 한 번 바꾼다. */
+/* 블록을 끌어다 놓는 시간판 (v20261225-Q). 0시부터 24시까지 하루가 다 보이게 왼쪽에 0~12시, 오른쪽에 12~24시를 둔다 (v20261228-T).
+   정오를 지나는 블록은 두 쪽으로 나뉘어 보이고, 뒤쪽 조각(.twin)을 잡아도 같은 블록이 움직인다. */
 function planBoard(d,o){
- const $=q=>d.querySelector(q),board=$('.pl-board'),info=$('.pl-info'),FOLD=()=>board.clientHeight<330?24:30;let sel=null,G=null,W=null,flat=false,dragged=false,S=[],K=1,gaps=[];
+ const $=q=>d.querySelector(q),board=$('.pl-board'),info=$('.pl-info'),GUT=28;let sel=null,G=null,W=null,flat=false,dragged=false,K=1,CW=1,gaps=[],fixed=[],now=0;
  const buzz=n=>{try{navigator.vibrate?.(n);}catch(_){}},time=m=>clock(m%1440),range=x=>time(x.a)+' – '+time(x.b),snap=m=>Math.round(m/10)*10;
- /* 빈칸과 접힌 띠를 위에서부터 늘어놓는다. */
  const measure=()=>{
-  const s=o.slots(),z=planSleep();gaps=planGaps(s);S=[];let at=s.from*60;
-  /* 하루 앞의 잠도 루틴이라 맨 위에 한 줄로 보여 준다 (v20261226-D) */
-  if(z&&at&&!s.fixed.some(x=>!x.quiet&&x.a===timeMins(z.time)&&x.name===z.title)){const a=timeMins(z.time);S.push({a:0,b:at,name:z.title,label:range({a,b:a+rDuration(z)})});}
-  const fold=(a,b)=>{if(b<=a)return;const c=Math.min(b,s.gone);if(c>a){S.push({a,b:c,name:'지난 시간',past:true});if(c===b)return;a=c;}const names=[...new Set(s.fixed.filter(x=>!x.quiet&&x.a<b&&x.b>a).map(x=>x.name))];if(names.length)S.push({a,b,name:names.join(' · ')});};
-  for(const g of gaps){fold(at,g.a);S.push({...g,free:true});at=g.b;}fold(at,s.to*60);
-  const free=S.filter(x=>x.free).reduce((n,x)=>n+x.b-x.a,0),f=FOLD();K=free?(board.clientHeight-S.filter(x=>!x.free).length*f)/free:1;let y=0;for(const x of S){x.y=y;x.h=x.free?(x.b-x.a)*K:f;y+=x.h;}
+  const s=o.slots();gaps=planGaps(s);now=s.gone;K=board.clientHeight/720;CW=(board.clientWidth-GUT)/2;fixed=[];
+  for(const x of [...s.fixed].sort((x,y)=>x.a-y.a)){const l=fixed.at(-1);if(l&&x.a<l.b){l.b=Math.max(l.b,x.b);if(!l.name.split(' · ').includes(x.name))l.name+=' · '+x.name;}else fixed.push({a:x.a,b:x.b,name:x.name});}
  };
- const Y=m=>{const x=S.find(x=>m<=x.b)||S.at(-1);return x?x.y+Math.max(0,m-x.a)/(x.b-x.a)*x.h:0;},M=y=>{const x=S.find(x=>y<=x.y+x.h)||S.at(-1);return x?x.free?x.a+(y-x.y)/K:y<x.y+x.h/2?x.a:x.b:0;};
- const tall=x=>Math.max(12,Y(x.b)-Y(x.a)-6),chosen=()=>o.list.find(x=>x.k===sel);
- const el=(x,i=0)=>{let e=board.querySelector('[data-k="'+x.k+'"]');if(!e){e=document.createElement('button');e.type='button';e.className='pl-bk';e.dataset.k=x.k;e.innerHTML='<span></span><time></time><i class="grip"></i>';board.append(e);}
-  e.style.setProperty('--pen',penOf(x.title));e.style.setProperty('--i',i);e.firstChild.textContent=x.title;e.children[1].textContent=range(x);e.setAttribute('aria-label',x.title+' '+time(x.a)+'부터 '+time(x.b)+'까지. 화살표로 옮기고, 시프트와 화살표로 늘려요');e.setAttribute('aria-pressed',String(sel===x.k));const h=(x.b-x.a)*K;e.classList.toggle('slim',h<30);e.classList.toggle('thin',h<20);e.classList.toggle('sel',sel===x.k&&!flat);return e;};
+ /* 시각과 자리: 정오에서 끊어 두 줄에 나눠 놓는다 */
+ const parts=x=>[[0,Math.max(0,x.a),Math.min(720,x.b)],[1,Math.max(720,x.a),Math.min(1440,x.b)]].filter(([,a,b])=>b>a),half=x=>x<board.clientWidth/2?0:1;
+ const box=([c,a,b],pad=0)=>({left:c*(CW+GUT)+pad+'px',top:(a-c*720)*K+(pad?1:0)+'px',width:CW-pad*2-(pad?2:0)+'px',height:Math.max(pad?10:0,(b-a)*K-(pad?5:0))+'px'}),css=o=>'left:'+o.left+';top:'+o.top+';width:'+o.width+';height:'+o.height;
+ const chosen=()=>o.list.find(x=>x.k===sel);
+ const make=(x,twin)=>{const e=document.createElement(twin?'div':'button');if(!twin)e.type='button';e.className='pl-bk'+(twin?' twin':'');e.dataset.k=x.k;if(twin)e.setAttribute('aria-hidden','true');e.innerHTML='<span></span><time></time><i class="grip"></i>';board.append(e);return e;};
+ const twinOf=k=>board.querySelector('.twin[data-k="'+k+'"]');
+ const dress=(e,x,i,h)=>{e.style.setProperty('--pen',penOf(x.title));e.style.setProperty('--i',i);e.children[0].textContent=x.title;e.children[1].textContent=range(x);e.classList.toggle('slim',h<56);e.classList.toggle('tiny',h<34);e.classList.toggle('thin',h<20);e.classList.toggle('sel',sel===x.k&&!flat);};
+ const el=(x,i=0)=>{const e=board.querySelector('[data-k="'+x.k+'"]:not(.twin)')||make(x);dress(e,x,i,(x.b-x.a)*K);e.setAttribute('aria-label',x.title+' '+time(x.a)+'부터 '+time(x.b)+'까지. 화살표로 옮기고, 시프트와 화살표로 늘려요');e.setAttribute('aria-pressed',String(sel===x.k));return e;};
  function show(list=o.list,skip){
-  [...list].sort((x,y)=>x.a-y.a).forEach((x,i)=>{if(x.k===skip)return;const e=el(x,i);e.style.top=Y(x.a)+1+'px';e.style.height=tall(x)+'px';});
+  [...list].sort((x,y)=>x.a-y.a).forEach((x,i)=>{
+   if(x.k===skip)return;const e=el(x,i),[p,q]=parts(x);Object.assign(e.style,box(p,4));e.classList.toggle('cut',!!q);let t=twinOf(x.k);
+   if(q){t=t||make(x,true);dress(t,x,i,(q[2]-q[1])*K);Object.assign(t.style,box(q,4));dress(e,x,i,(p[2]-p[1])*K);}else t?.remove();
+  });
   for(const e of board.querySelectorAll('.pl-bk'))if(+e.dataset.k!==skip&&!list.some(x=>x.k===+e.dataset.k))e.remove();
   $('.pl-title b').textContent=list.length?spanText(list.reduce((n,x)=>n+x.b-x.a,0)):'';
  }
@@ -931,8 +931,10 @@ function planBoard(d,o){
  }
  const all=()=>{show();tell(chosen());};
  function frame(){
-  measure();board.querySelectorAll('.pl-tick,.pl-fold').forEach(e=>e.remove());const f=document.createElement('template');
-  f.innerHTML=S.map(x=>x.free?Array.from({length:Math.floor(x.b/30)-Math.ceil(x.a/30)+1},(_,i)=>(Math.ceil(x.a/30)+i)*30).filter(m=>m<x.b&&(m%60===0||K>.45)).map(m=>'<div class="pl-tick'+(m%60?' half':'')+'" style="top:'+Y(m)+'px">'+(m%60?'':'<span>'+m/60+'</span>')+'</div>').join(''):'<div class="pl-fold'+(x.past?' past':'')+'" style="top:'+x.y+'px;height:'+x.h+'px"><span>'+E(x.name)+'</span><span>'+(x.label||range(x))+'</span></div>').join('')+(board.querySelector('.pl-hole')?'':'<div class="pl-hole"></div>');
+  measure();board.querySelectorAll('.pl-well,.pl-tick,.pl-fold').forEach(e=>e.remove());const f=document.createElement('template'),gap=K*60<19?2:1;
+  f.innerHTML=[0,1].map(c=>'<div class="pl-well" style="'+css(box([c,c*720,c*720+720]))+'"></div>').join('')+parts({a:0,b:now}).map(p=>'<div class="pl-well past" style="'+css(box(p))+'"></div>').join('')
+   +Array.from({length:24},(_,h)=>'<div class="pl-tick'+(h%12?'':' first')+'" style="left:'+(h<12?0:CW+GUT)+'px;width:'+CW+'px;top:'+h%12*60*K+'px">'+(h%gap?'':'<span>'+h+'</span>')+'</div>').join('')
+   +fixed.flatMap(x=>parts(x).map(p=>{const h=(p[2]-p[1])*K;return '<div class="pl-fold'+(h<17?' thin':'')+'" style="'+css(box(p))+'"><span>'+E(x.name)+'</span>'+(h<40?'':'<span>'+range(x)+'</span>')+'</div>';})).join('')+(board.querySelector('.pl-hole')?'':'<div class="pl-hole"></div><div class="pl-hole"></div>');
   board.prepend(f.content);all();
  }
  const land=e=>{e.classList.add('land');setTimeout(()=>e.classList.remove('land'),400);};
@@ -940,32 +942,32 @@ function planBoard(d,o){
  const still=matchMedia('(prefers-reduced-motion:reduce)').matches,pose=()=>{G.n.style.transform='translate3d('+G.at[0]+'px,'+G.at[1]+'px,0)'+(still?'':' rotateX(7deg) rotateZ('+Math.max(-4,Math.min(4,G.vx*.6)).toFixed(2)+'deg) scale(1.045)');};
  const settle=()=>{if(!G||G.pull)return;G.vx*=.88;pose();requestAnimationFrame(settle);};
  function lift(e,x,src,fresh){
-  const w=board.clientWidth-18,h=Math.max(12,(x.b-x.a)*K-6),b=src.getBoundingClientRect(),n=el(x);
-  G={x:{...x},base:o.list.filter(y=>y.k!==x.k),fresh,n,h,gx:fresh?w/2:W.x-b.left,gy:fresh?h/2+16:W.y-b.top,px:e.clientX,vx:0,at:[0,0],now:null,a:null};
-  sel=null;n.classList.remove('land','sel');n.classList.add('up');n.style.top='0';n.style.width=w+'px';n.style.height=h+'px';buzz(12);drag(e);requestAnimationFrame(settle);
+  const w=CW-10,h=Math.max(14,(x.b-x.a)*K-5),b=src.getBoundingClientRect(),n=el(x),tail=src.classList.contains('twin')?Math.max(0,720-x.a)*K:0;twinOf(x.k)?.remove();n.classList.remove('cut');
+  G={x:{...x},base:o.list.filter(y=>y.k!==x.k),fresh,n,h,gx:fresh?w/2:W.x-b.left,gy:fresh?h/2+16:W.y-b.top+tail,px:e.clientX,vx:0,at:[0,0],now:null,a:null};
+  sel=null;n.classList.remove('land','sel');n.classList.add('up');n.style.top=n.style.left='0';n.style.width=w+'px';n.style.height=h+'px';buzz(12);drag(e);requestAnimationFrame(settle);
  }
  function drag(e){
-  const r=board.getBoundingClientRect(),x=e.clientX-r.left-G.gx,y=e.clientY-r.top-G.gy,len=G.x.b-G.x.a,mid=y+G.h/2,on=gaps.length>0&&mid>-24&&mid<r.height+18&&x>-r.width*.55&&x<r.width*.6,hole=board.querySelector('.pl-hole');
+  const r=board.getBoundingClientRect(),x=e.clientX-r.left-G.gx,y=e.clientY-r.top-G.gy,len=G.x.b-G.x.a,cx=x+CW/2,mid=y+Math.min(G.h/2,G.gy),on=gaps.length>0&&mid>-24&&mid<r.height+18&&cx>-CW*.35&&cx<r.width+CW*.35,holes=board.querySelectorAll('.pl-hole');
   G.vx=G.vx*.8+(e.clientX-G.px)*.2;G.px=e.clientX;G.at=[x,y];pose();let s=null;
-  if(on){const y01=v=>Math.max(0,Math.min(r.height,v)),a=snap(M(y01(y)));s=planRoom(G.base,{...G.x,a,b:a+len},planNear(gaps,M(y01(mid))));}
-  G.now=s;G.on=on;G.n.classList.toggle('out',!s);hole.classList.toggle('on',!!s);show(s?s.list:G.base,G.x.k);
-  if(s){hole.style.setProperty('--pen',penOf(G.x.title));hole.style.top=Y(s.me.a)+1+'px';hole.style.height=tall(s.me)+'px';G.n.children[1].textContent=range(s.me);if(G.a!==s.me.a){G.a=s.me.a;buzz(4);}tell(s.me);}
+  if(on){const a=Math.max(0,Math.min(1440-len,snap(half(cx)*720+y/K)));s=planRoom(G.base,{...G.x,a,b:a+len},planNear(gaps,a+len/2));}
+  G.now=s;G.on=on;G.n.classList.toggle('out',!s);const at=s?parts(s.me):[];holes.forEach((h,i)=>{h.classList.toggle('on',!!at[i]);if(at[i]){h.style.setProperty('--pen',penOf(G.x.title));Object.assign(h.style,box(at[i],4));}});show(s?s.list:G.base,G.x.k);
+  if(s){G.n.children[1].textContent=range(s.me);if(G.a!==s.me.a){G.a=s.me.a;buzz(4);}tell(s.me);}
   else{G.n.children[1].textContent=on?'자리가 모자라요':G.fresh?'':'놓으면 빠져요';tell(null,on?'이 빈칸은 가득 찼어요.':G.fresh?'시간판 위에 놓아 주세요.':'여기에 놓으면 블록이 빠져요.');}
  }
  function drop(cancel){
-  const g=G,n=g.n;G=null;board.querySelector('.pl-hole').classList.remove('on');
+  const g=G,n=g.n;G=null;board.querySelectorAll('.pl-hole').forEach(h=>h.classList.remove('on'));
   if(g.pull){if(g.now&&!cancel)o.list=g.now;sel=g.k;n.classList.remove('pull');all();return;}
   const r=board.getBoundingClientRect(),from=n.getBoundingClientRect();n.classList.remove('up','out');n.style.transform=n.style.width='';
   if(g.now&&!cancel){o.list=g.now.list;sel=g.x.k;buzz(18);}
   else if(g.fresh||(!g.on&&!cancel)){o.list=g.base;n.remove();if(!g.fresh)o.say('블록을 뺐어요.');else if(g.on)o.say('자리가 모자라요. 다른 곳에 놓아 주세요.');all();return;}
   else if(g.on&&!cancel)o.say('자리가 모자라서 제자리로 돌아왔어요.');
-  all();if(still)return;const y=Y(o.list.find(x=>x.k===g.x.k).a)+1;n.style.transition='none';
-  n.animate([{transform:'translate('+(from.left-r.left-7)+'px,'+(from.top-r.top-y)+'px) scale(1.045)'},{transform:'none'}],{duration:120,easing:'ease-in'}).finished.then(()=>{n.style.transition='';land(n);}).catch(()=>{});
+  all();if(still)return;n.style.transition='none';
+  n.animate([{transform:'translate('+(from.left-r.left-parseFloat(n.style.left))+'px,'+(from.top-r.top-parseFloat(n.style.top))+'px) scale(1.045)'},{transform:'none'}],{duration:120,easing:'ease-in'}).finished.then(()=>{n.style.transition='';land(n);}).catch(()=>{});
  }
  /* 톡 누르면 비어 있는 자리에 저절로 놓인다. 아침보다 루틴 뒤의 빈칸을 먼저 본다 */
  function quick(title,len){
-  if(flat)return;const order=gaps.length>1&&gaps[0].b<=720?[...gaps.slice(1),gaps[0]]:gaps;
-  for(const want of [len,PLAN_MIN])for(const g of order){let a=g.a;for(const x of [...o.list.filter(x=>x.a>=g.a&&x.b<=g.b).sort((x,y)=>x.a-y.a),{a:g.b,b:g.b}]){if(x.a-a>=want){const n={k:o.id(),title,a,b:Math.min(x.a,a+len)};o.list=[...o.list,n];sel=n.k;all();land(el(n));buzz(14);return;}a=x.b;}}
+  if(flat)return;const from=Math.max(420,now),later=gaps.map(g=>({a:Math.max(g.a,from),b:g.b})).filter(g=>g.b-g.a>=PLAN_MIN),order=later.length>1&&later[0].b<=720?[...later.slice(1),later[0]]:later;if(!now)order.push(...gaps.map(g=>({a:g.a,b:Math.min(g.b,from)})).filter(g=>g.b-g.a>=PLAN_MIN));
+  for(const want of [len,PLAN_MIN])for(const g of order){let a=g.a;for(const x of [...o.list.filter(x=>x.b>g.a&&x.a<g.b).sort((x,y)=>x.a-y.a),{a:g.b,b:g.b}]){if(Math.min(x.a,g.b)-a>=want){const n={k:o.id(),title,a,b:Math.min(x.a,a+len)};o.list=[...o.list,n];sel=n.k;all();land(el(n));buzz(14);return;}a=Math.max(a,x.b);}}
   o.say('빈자리가 없어요. 블록을 줄여 보세요.');
  }
  function size(n){const x=chosen();if(!x)return;const s=planStretch(o.list,x,x.b+n,planNear(gaps,(x.a+x.b)/2));if(s.me.b===x.b)o.say(n>0?'더 늘릴 자리가 없어요.':'20분보다 짧게는 안 돼요.');o.list=s.list;all();}
@@ -980,12 +982,12 @@ function planBoard(d,o){
    if(W.n.dataset.job&&W.n.closest('.many')&&e.pointerType!=='mouse'&&Math.abs(e.clientX-W.x)>Math.abs(e.clientY-W.y)){if(Math.abs(e.clientX-W.x)>14)dragged=true;return;}
    const job=planJobList().find(j=>j.id===W.n.dataset.job),x=o.list.find(x=>x.k===+W.n.dataset.k);dragged=true;try{d.setPointerCapture(e.pointerId);}catch(_){}
    if(job)lift(e,{k:o.id(),title:job.title,a:0,b:jobMins(job.duration)},W.n,true);else if(!x){W=null;return;}
-   else if(W.grip){G={pull:true,k:x.k,x,n:W.n,off:W.y-board.getBoundingClientRect().top-Y(x.b),now:null};sel=x.k;W.n.classList.add('pull');buzz(8);}else lift(e,x,W.n,false);
+   else if(W.grip){{const [c,,b]=parts(x).at(-1);G={pull:true,k:x.k,x,n:W.n,off:W.y-board.getBoundingClientRect().top-(b-c*720)*K,now:null};}sel=x.k;W.n.classList.add('pull');buzz(8);}else lift(e,x,W.n,false);
   }
   if(!G)return;e.preventDefault();if(!G.pull){drag(e);return;}
-  const g=planNear(gaps,(G.x.a+G.x.b)/2),y=e.clientY-board.getBoundingClientRect().top-G.off,s=planStretch(o.list,G.x,snap(Math.min(g.b,G.x.a+(y-Y(G.x.a))/K)),g);G.now=s.list;show(s.list);tell(s.me);if(G.last!==s.me.b){G.last=s.me.b;buzz(4);}
+  const g=planNear(gaps,(G.x.a+G.x.b)/2),r=board.getBoundingClientRect(),s=planStretch(o.list,G.x,snap(Math.min(g.b,half(e.clientX-r.left)*720+(e.clientY-r.top-G.off)/K)),g);G.now=s.list;show(s.list);tell(s.me);if(G.last!==s.me.b){G.last=s.me.b;buzz(4);}
  });
- const end=cancel=>e=>{if(!W||e.pointerId!==W.id)return;W=null;if(G)drop(cancel);};on('pointerup',end(false));on('pointercancel',end(true));
+ const end=cancel=>e=>{if(!W||e.pointerId!==W.id)return;W=null;if(!G)return;drop(cancel);if(K!==board.clientHeight/720)frame();};on('pointerup',end(false));on('pointercancel',end(true));
  on('click',e=>{if(flat||dragged||G)return;const n=e.target.closest('.pl-bk');if(n?.dataset.job){const j=planJobList().find(j=>j.id===n.dataset.job);if(j)quick(j.title,jobMins(j.duration));}else if(n){sel=sel===+n.dataset.k?null:+n.dataset.k;all();}else if(e.target.closest('.pl-board')){sel=null;all();}});
  on('keydown',e=>{
   const x=o.list.find(x=>x.k===+e.target.dataset?.k),m={ArrowUp:-10,ArrowDown:10}[e.key];if(!x||flat||G)return;
@@ -998,11 +1000,10 @@ function planBoard(d,o){
 }
 function planOpen(day,step=1,from=[]){
  own();plannerFonts();if(document.getElementById('dp-plan'))return;
- /* 벌써 시작했거나 지난 계획은 옮기지 않고 그대로 둔다(늦은 계획은 '미룬 계획 묻기'가 맡는다) */
- const name=book,v=record('day',day),gone=planSlots(day).gone,open=new Set(array(v.tasks).filter(t=>!t.done).map(t=>t.title)),mine=array(v.events).filter(e=>e.band&&open.has(e.title)&&timeMins(e.time)>=gone),was=mine.map(e=>e.id);
+ const name=book,v=record('day',day),open=new Set(array(v.tasks).filter(t=>!t.done).map(t=>t.title)),mine=array(v.events).filter(e=>e.band&&open.has(e.title)&&Number.isFinite(timeMins(e.time))),was=mine.map(e=>e.id);
  let nid=1,bands=(mine.length?mine.map(e=>({a:timeMins(e.time),b:Math.min(1440,timeMins(e.time)+(Number(e.duration)||60)),title:e.title,eid:e.id})):from).map(x=>({...x,k:nid++})),again=record('pref','bands').on!==false,exam='',B=null,tt=0,busy=false;
  const d=document.createElement('dialog');d.id='dp-plan';d.setAttribute('aria-label','하루 계획 짜기');d.innerHTML='<div class="pl-page"></div><dialog class="pl-sheet" aria-label="루틴 적기"></dialog><p class="pl-toast" role="status"></p>';document.body.append(d);
- const $=q=>d.querySelector(q),pageEl=$('.pl-page'),paper=$('.pl-sheet'),slots=()=>planSlots(day,was),when=day===todayStr()?'오늘':'이날';
+ const $=q=>d.querySelector(q),pageEl=$('.pl-page'),paper=$('.pl-sheet'),slots=()=>planSlots(day,was,true),when=day===todayStr()?'오늘':'이날';
  const say=t=>{const e=$('.pl-toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200);};
  const list=()=>routineList();
  /* 요일이 달라 이날 시간판에 안 나오는 루틴. 말없이 비워 두지 않고 이름을 보여 주고, 누르면 이날만 넣는다 (v20261226-D) */
@@ -1018,7 +1019,7 @@ function planOpen(day,step=1,from=[]){
  const bar=n=>'<div class="pl-bar">'+planBtn(n===1?'close':'back',planIcon(n===1?'<path d="M6 6l12 12M18 6L6 18"/>':dpIcons.back),'','aria-label="'+(n===1?'닫기':'이전')+'"')+'<div class="pl-steps" role="img" aria-label="2단계 중 '+n+'단계">'+[1,2].map(i=>'<i class="'+(i<=n?'on':'')+'"></i>').join('')+'</div></div>';
  function draw(top){
   const all=list();B?.stop();B=null;pageEl.classList.toggle('blocks',step===2);
-  pageEl.innerHTML=step===1?bar(1)+'<h2>매번 똑같은 일부터<br>적어 둘까요?</h2><p>정해진 시간을 먼저 빼고, 남는 시간에 공부를 넣어요.</p><div class="pl-chips">'+planPresets.map(([n],i)=>planBtn('preset',n,all.some(r=>r.title===n)?'on':'','data-id="'+i+'"')).join('')+planBtn('custom',planIcon(dpIcons.pen,18)+'직접 적기')+'</div><div class="pl-head"><h3>내 루틴</h3>'+(all.length?'<span>'+when+' 비는 시간 <b>'+spanText(slots().free)+'</b></span>':'')+'</div>'+
+  pageEl.innerHTML=step===1?bar(1)+'<h2>매번 똑같은 일부터<br>적어 둘까요?</h2><p>정해진 시간을 먼저 빼고, 남는 시간에 공부를 넣어요.</p><div class="pl-chips">'+planPresets.map(([n],i)=>planBtn('preset',n,all.some(r=>r.title===n)?'on':'','data-id="'+i+'"')).join('')+planBtn('custom',planIcon(dpIcons.pen,18)+'직접 적기')+'</div><div class="pl-head"><h3>내 루틴</h3>'+(all.length?'<span>'+when+' 비는 시간 <b>'+spanText(planSlots(day,was).free)+'</b></span>':'')+'</div>'+
    (all.length?'<div>'+all.map(r=>{const a=timeMins(r.time);return '<div class="pl-rt"><button type="button" class="name" data-pl="edit" data-id="'+E(r.id)+'">'+E(r.title)+'<small>'+planDayText(r)+(isOff(r)?' · '+when+'은 '+wday+'이라 쉬어요':'')+'</small></button>'+planBtn('edit',clock(a)+' – '+clock((a+rDuration(r))%1440),'','data-id="'+E(r.id)+'" aria-label="'+E(r.title)+' 시간 고치기"')+'<button type="button" class="x" data-pl="drop" data-id="'+E(r.id)+'" aria-label="'+E(r.title)+' 지우기">×</button></div>';}).join('')+'</div>':'<p class="pl-empty">위에서 하나만 눌러 보세요.</p>')+
    (typeof takeExam==='function'&&!(data.goal?.examDate>=todayStr())?'<label class="pl-exam"><span>시험 보는 날 <small>있으면</small></span><b class="pl-b">'+(exam?+exam.slice(5,7)+'월 '+ +exam.slice(8)+'일':'날짜 고르기')+'</b><input type="date" data-exam min="'+todayStr()+'" value="'+exam+'" aria-label="시험 보는 날"></label>':'')+
    '<div class="pl-foot">'+(all.length?planBtn('go','이제 공부 시간 정하기','main','data-id="2"'):planBtn('go','<span>루틴 없이 할게요</span>','quiet','data-id="2"'))+'</div>'
@@ -1085,7 +1086,7 @@ function planOpen(day,step=1,from=[]){
    if(!bands.length&&!was.length){B?.show();say('블록을 하나 이상 놓아 주세요.');return;}
    if(JSON.stringify(bands.map(x=>[x.k,x.a,x.b]))!==at){B?.show();say('시간이 지나서 블록을 옮겼어요. 한 번 더 봐 주세요.');return;}
    busy=true;B?.flat(true);const pressed=new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion:reduce)').matches?0:620+bands.length*90));
-   const ok=await planCommit(name,()=>{selected=day;mode='day';wizard=null;plannerWrite=null;planApply(day,bands,was,again);if(exam)takeExam(exam);});busy=false;
+   const ok=await planCommit(name,()=>{selected=day;mode='day';wizard=null;plannerWrite=null;planApply(day,bands,was,again);if(exam)takeExam(exam);});busy=false;if(ok&&day===todayStr())lateHush();
    if(!ok){B?.flat(false);say('저장하지 못했어요. 다시 눌러 주세요.');bands=bands.map(b=>{const e=array(record('day',day).events).find(e=>e.band&&timeMins(e.time)===b.a);return e?{...b,eid:e.id,title:e.title}:b;});was.push(...bands.map(b=>b.eid).filter(x=>x&&!was.includes(x)));return;}
    await pressed;planFresh=Date.now();render();d.close();window.scrollTo(0,0);
   }
@@ -1278,6 +1279,8 @@ const planAsk=x=>'<section class="dp-ask again"><strong>'+x.last+'<br>이 시간
 const LATE_KEY='noah-note-late',LATE_ASK=10;let lateFor=null;
 const lateSkip=()=>{try{const x=JSON.parse(localStorage.getItem(LATE_KEY)||'null');return x?.day===todayStr()&&Array.isArray(x.ids)?x.ids:[];}catch(_){return [];}};
 const lateId=t=>currentSubject+'|'+t.id+'|'+t.start;
+/* 시간판에서 지난 시간에 일부러 놓은 블록은 '지금 할까요?'라고 되묻지 않는다 (v20261228-T) */
+const lateHush=()=>{const l=lateTasks().map(lateId);if(l.length)try{localStorage.setItem(LATE_KEY,JSON.stringify({day:todayStr(),ids:[...lateSkip(),...l].slice(-60)}));}catch(_){}};
 function lateTasks(now=nowMins(),skip=lateSkip()){return plannerTasks(record('day',todayStr()),todayStr()).filter(t=>!t.done&&Number.isFinite(t.start)&&t.start+LATE_ASK<=now&&!skip.includes(lateId(t))&&!begun(t)).sort((a,b)=>a.start-b.start);}
 /* 공책을 펴거나 앱으로 돌아왔을 때 한 번만 본다. 문제를 풀거나 다른 창을 쓰는 중이면 끝날 때까지 기다린다. */
 function lateCheck(){
