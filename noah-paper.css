@@ -311,3 +311,7 @@ html[style*="--fs: 1.25"] #pg-shelf :is(h2,.lead,.tx,b,footer button){zoom:1.12}
 @media(max-width:345px){#pg#pg :is(header,.cols){zoom:.84}}
 /* 누르면 고치는 자리(.hit)가 체크 칸을 덮지 않게 */
 #pg#pg .ck{z-index:3}
+/* 알람이 맞춰진 줄의 작은 종 (v20261228-U) */
+#pg#pg .hit.bell:after{content:'';position:absolute;right:3px;top:50%;width:17px;height:17px;margin-top:-9px;background:var(--soft);-webkit-mask:var(--bell) center/contain no-repeat;mask:var(--bell) center/contain no-repeat;--bell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0'/%3E%3C/svg%3E")}
+#pg#pg.ten .hit.bell:after{right:38px}#pg#pg.ten .td:has(.bell) em{padding-right:20px}#pg#pg :is(.ln,.li):has(.bell) em{padding-right:22px}
+@media(max-width:360px){#pg#pg.ring .hit.bell:after{display:none}#pg#pg.ring .li:has(.bell) em{padding-right:0}}
