@@ -177,7 +177,7 @@ function diary(){
 function more(){
  const day=!!$('#study-diary .sd-paper.day'),show=k=>()=>{shown=k;diary();const f=$('#study-diary '+(k==='alarm'?'.dp-alarm':'[data-fold='+k+']'));if(!f)return;if('open' in f)f.open=true;f.scrollIntoView({block:'center'});};
  const wiz=$$('#study-diary [data-sd=wizard]')[0],lay=$$('#study-diary [data-sd=layout]')[0],al=$('#study-diary .dp-switch');
- sheet('일지 더 보기',[wiz?['plan','계획과 루틴 짜기','하루 계획을 같이 세워요',press(wiz)]:null,al?['bell','공부 시작 알람','정한 시각에 폰으로 알려 줘요',press(al),al.getAttribute('aria-checked')==='true'?'켜짐':'꺼짐']:null,day?['goal','목표 시간과 만족도','오늘의 우선순위도 여기 있어요',show('more')]:null,day?['clock','시간표 직접 고치기','루틴 보관함도 여기 있어요',show('time')]:null,lay?['look','속지와 스티커','',press(lay)]:null,['stats','학습 통계','',press('#hdr-stats')]]);
+ sheet('일지 더 보기',[wiz?['plan','계획과 루틴 짜기','하루 계획을 같이 세워요',press(wiz)]:null,al?['bell','공부 시작 알람','정한 시각에 폰으로 알려 줘요',press(al),al.getAttribute('aria-checked')==='true'?'켜짐':'꺼짐']:null,day?['goal','목표 시간과 만족도','오늘의 우선순위도 여기 있어요',show('more')]:null,day?['clock','시간표 직접 고치기','루틴 보관함도 여기 있어요',show('time')]:null,['look','속지 고르기','모눈, 플래너, 바인더',()=>document.dispatchEvent(new Event('pg-shelf'))],['stats','학습 통계','',press('#hdr-stats')]]);
 }
 /* 넣기 */
 function input(){const h=$('#ni-home');if(!h||h.dataset.s)return;h.dataset.s=1;const t=$('#tut-help');if(t)t.textContent='사용법 보기';}

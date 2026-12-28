@@ -1,5 +1,5 @@
 /* 일지 속지 시안. 인쇄된 글씨는 --pr, 손글씨는 --hw */
-#study-diary[data-pg]>:not(#pg):not(#pg-pick):not(.sd-paper){display:none!important}
+#study-diary[data-pg]>:not(#pg):not(.sd-paper){display:none!important}
 #study-diary #pg .dp-total{margin-inline:0;padding-inline:0}#study-diary #pg .sheet{margin:0 25px 0 0;padding:0}#study-diary #pg.ring .sheet{margin-right:20px}#study-diary #pg.ten .tm{margin:0}#study-diary[data-pg]>.sd-paper{display:block!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;min-height:0!important}
 #study-diary[data-pg]>.sd-paper>*{display:none!important}
 #study-diary[data-pg]>.sd-paper>:is(.s-open,.sd-customizer,.sd-wizard){display:block!important;margin:16px 0;padding:14px;background:#fffefb}
@@ -175,9 +175,19 @@ html #app-shell .panel.active:has(#pg){background:none!important;border-color:tr
 #pg.ring .sum{padding:16px 2px 12px}#pg.ring .two{gap:9px;margin-bottom:14px}#pg.ring .lst{padding:11px;border-radius:7px;background:#fffdfb}#pg.ring .lst em{font-size:19px;line-height:1;word-break:keep-all}
 #pg.ring .ask{margin:8px 0 18px;background:#ffdcd8;transform:rotate(.6deg)}#pg.ring .ask .go{background:#fffdf4;clip-path:none;border-radius:18px;padding:0 15px}
 #pg.ring .ix{top:44px;right:0;gap:7px;width:34px}#pg.ring .ix button{height:62px;border-radius:0 9px 9px 0;color:#3a3442;font-weight:700;box-shadow:1px 1px 2px #3b466044}#pg.ring .ix [data-id=month]{background:#f6bfc0}#pg.ring .ix [data-id=week]{background:#cdbdf0}#pg.ring .ix [data-id=day]{background:#ffdf85}#pg.ring .ix .on{width:38px;margin-right:-4px}
-/* 고르는 막대 */
-#pg-pick{position:fixed;z-index:40;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px 5px 4px 15px;border-radius:26px;background:#24262bf2;color:#fff;box-shadow:0 6px 18px #0004;font:500 14px/1 'IBM Plex Sans KR',sans-serif;white-space:nowrap}#pg-pick span{margin-right:7px;opacity:.75}
-#study-diary #pg-pick button{height:42px;min-height:0;width:auto;flex:none;white-space:nowrap;padding:0 13px;border:0;border-radius:21px;background:none;box-shadow:none;color:#fff;font:inherit}#study-diary #pg-pick [aria-pressed=true]{background:#ffdf85;color:#23211e;font-weight:600}
+/* 속지 고르기 (v20261228-G) */
+#pg-shelf{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(16px + env(safe-area-inset-bottom,0px));border:0;border-radius:0;background:#f3efe7;color:#2a2824;font:400 15px/1.45 'Gowun Dodum','Noto Sans KR',sans-serif}
+#pg-shelf[open]{display:flex;flex-direction:column}#pg-shelf::backdrop{background:#f3efe7}
+#pg-shelf *{box-sizing:border-box;letter-spacing:0}#pg-shelf button{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}#pg-shelf button:before,#pg-shelf button:after{content:none}
+#pg-shelf header{padding:0 10px}#pg-shelf header button{display:grid;place-items:center;width:44px;height:44px}
+#pg-shelf h2{margin:4px 22px 2px;font:400 36px/1.1 'Nanum Pen Script',cursive}#pg-shelf .lead{margin:0 22px 6px;color:#6d675d}
+#pg-shelf .row{position:relative;flex:1;min-height:0;display:flex;align-items:stretch;gap:20px;overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding:14px max(20px,calc(50% - 130px)) 6px}
+#pg-shelf .row>button{flex:0 0 min(260px,70vw);width:min(260px,70vw);display:flex;flex-direction:column;align-items:center;text-align:center;scroll-snap-align:center;transition:opacity .2s;opacity:.55}#pg-shelf .row>[aria-pressed=true]{opacity:1}
+#pg-shelf .im{flex:0 1 421px;min-height:0;aspect-ratio:1/1.62;max-width:100%;overflow:hidden;border-radius:6px;background:#fffdf7;box-shadow:0 10px 22px -8px #4b3d2266,0 1px 3px #4b3d2233}#pg-shelf .im img{display:block;width:100%;height:100%;object-fit:cover;object-position:0 0}
+#pg-shelf .row b{flex:none;margin-top:12px;padding:0 10px;font:400 29px/1.15 'Nanum Pen Script',cursive}#pg-shelf .row [aria-pressed=true] b{background:linear-gradient(transparent 52%,#ffdf85 52% 90%,transparent 90%)}
+#pg-shelf .tx{flex:none;margin-top:4px;color:#5f584c;font-size:14px;word-break:keep-all;text-wrap:balance}
+#pg-shelf footer{padding:12px 20px 0}#pg-shelf footer button{display:block;width:100%;height:54px;background:#ffdf85;clip-path:polygon(5px 0,100% 3px,calc(100% - 5px) 100%,0 calc(100% - 3px));font-size:17px}
+#pg-shelf button:focus-visible{outline:2px solid #2a2824;outline-offset:-3px}
 /* ── 한 주 돌아보기도 같은 속지로 ── */
 html[data-pg=grid] #dp-plan.rv{--dp-base:#fffdf7;background:linear-gradient(#a59a7f2e 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,#a59a7f2e 1px,transparent 1px) 0 0/16px 16px,#fffdf7}
 html[data-pg=grid] #dp-plan.rv .pl-foot{background:linear-gradient(transparent,#fffdf7 14px)}
@@ -194,3 +204,32 @@ html[data-pg=ring] #dp-plan.rv .pl-page{padding-left:38px;background:radial-grad
 #pg.grid .goals{border-bottom:0;padding-top:4px}
 #pg .ask p{word-break:keep-all;text-wrap:balance}
 @media(max-width:374px){#pg .sum{gap:7px}#pg .sum strong{font-size:29px}#pg .sum small{font-size:12px}#pg.ring .slim strong{font-size:22px}}
+/* ── 공부 인증 카드 (v20261228-G) ── */
+#study-diary #pg .dp-shots{display:block;margin:0;padding:0;background:none}
+#study-diary #pg .dp-shots button{display:block;position:relative;width:100%;flex:none}
+#study-diary #pg .mount{display:block;position:relative}#study-diary #pg .mount img{display:block;width:100%;aspect-ratio:9/16;margin:0;border-radius:3px;background:#e9e4d8;box-shadow:none}
+#study-diary #pg .dp-shots.many{display:flex;gap:14px;padding:12px 4px 10px;overflow:auto hidden;scrollbar-width:none}#study-diary #pg .dp-shots.many button{width:104px}
+#study-diary #pg .dp-shots button:before{content:'';position:absolute;z-index:1;left:50%;top:-9px;width:48px;height:18px;margin-left:-24px;background:#f3d9a6cc;transform:rotate(-3deg)}
+#study-diary #pg.grid .dp-shots button{padding:5px;background:#fff;box-shadow:0 1px 4px #4b3d2240;transform:rotate(1.8deg)}#study-diary #pg.grid .dp-shots button:nth-child(even){transform:rotate(-1.6deg)}
+#study-diary #pg.ten .dp-shots:not(.many){margin-top:6px}#study-diary #pg.ten .dp-shots button:before{content:none}#pg.ten .ph .mount img{margin-top:0}
+#study-diary #pg.ring .dp-shots button{padding:5px 5px 14px;background:#fff;box-shadow:0 2px 7px #3b466044;transform:rotate(2.2deg)}#study-diary #pg.ring .dp-shots button:nth-child(even){transform:rotate(-2deg)}#study-diary #pg.ring .dp-shots button:before{background:repeating-linear-gradient(90deg,#c9b9ecd9 0 5px,#e3daf6d9 5px 10px)}
+#pg.grid footer:has(.many),#pg.ten footer:has(.many){grid-template-columns:minmax(0,1fr)}#pg.ring .desk{grid-template-columns:minmax(0,1fr) 104px}#pg.ring .desk:has(.many){grid-template-columns:minmax(0,1fr)}
+/* 월간 칸: 날짜, 카드, 그날 공부한 시간 */
+#study-diary #pg .c{height:96px}#study-diary #pg .c.sd-cell{display:block;padding:0;overflow:visible}
+#study-diary #pg .fan{position:absolute;z-index:1;left:0;right:0;top:20px;height:52px}
+#study-diary #pg .fan img{position:absolute;left:50%;top:0;width:29px;height:51.500px;margin:0 0 0 -14.500px;padding:0;border-radius:2px;object-fit:cover;background:#e4dfd3;box-shadow:0 1px 4px #0004;transform:none}
+#study-diary #pg .fan.n2 img{margin-left:-20px;transform:rotate(-5deg)}#study-diary #pg .fan.n2 img+img{margin-left:-8px;transform:rotate(5deg)}
+#study-diary #pg .fan.n3 img{margin-left:-22px;transform:rotate(-7deg)}#study-diary #pg .fan.n3 img:nth-child(2){margin-left:-14.500px;transform:none}#study-diary #pg .fan.n3 img:nth-child(3){margin-left:-7px;transform:rotate(7deg)}
+#study-diary #pg .fan i{position:absolute;z-index:2;right:0;bottom:0;padding:0 4px;border-radius:8px;background:var(--ink);color:#fff;font:600 10px/16px sans-serif}
+#study-diary #pg.ring .c:nth-child(3n) .fan.n1 img{transform:rotate(3deg)}#study-diary #pg.ring .c:nth-child(3n+1) .fan.n1 img{transform:rotate(-3deg)}
+#study-diary #pg .c .t{height:20px;line-height:20px;white-space:nowrap}#study-diary #pg .c .t .sum{display:inline;padding:0;border:0;color:inherit;font:400 20px/20px var(--hw)}#study-diary #pg .c .t small{display:inline;padding:0;background:none;color:inherit;font:400 14px/1 var(--hw)}
+#study-diary #pg .c.wait img.new{opacity:0}
+/* 이달의 카드 모음 */
+#pg .album{display:block;margin:22px 0 4px}#pg .album>p{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}#pg .album>p em{color:var(--soft);font-size:19px}
+#pg .album>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 9px}#pg .album button{display:block;text-align:center}#pg .album img{display:block;width:100%;aspect-ratio:9/16;border-radius:3px;background:#e4dfd3;box-shadow:0 1px 5px #0003}
+#pg .album button>span{display:flex;flex-direction:column;align-items:center;margin-top:5px}#pg .album b{font:500 12.5px/1.2 var(--pr);color:var(--soft)}#pg .album u{font:400 22px/1.05 var(--hw)}#pg .album small{font:400 15px/1 var(--hw)}
+#pg.ring .bx img{width:30px;height:auto;aspect-ratio:9/16;padding:2px}
+@media(max-width:374px){#study-diary #pg .c .t .sum{font-size:18px}#study-diary #pg .c .t small{font-size:12px}}
+#pg .album u{font-size:20px;white-space:nowrap}
+#study-diary #pg.pg-old{position:absolute;z-index:1;margin:0;pointer-events:none}#pg-shelf h2:focus{outline:0}
+#study-diary #pg.pg-old{background:none;box-shadow:none}
