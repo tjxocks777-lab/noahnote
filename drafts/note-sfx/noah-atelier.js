@@ -1436,10 +1436,10 @@ function timerDraw(all=false){
  const more=s==='done'&&!open;M.classList.toggle('can-more',more);$('.tm-clock').setAttribute('viewBox',more?'0 -20 360 418':'0 14 360 384');$('.tm-mid-text').textContent='이어서 하기';$('.tm-mid').setAttribute('aria-label','이어서 하기');
  $('[data-sd=tm-drop]').hidden=set;const hb=$('[data-sd=tm-hush]');hb.hidden=!set;hb.textContent=hushOn()?'방해금지도 같이 켜져요':'방해금지도 같이 켜기';const shot=run?.shots?.find(x=>x.k==='start'),fig=$('.tm-read figure');fig.hidden=!shot;fig.innerHTML=shot?'<img alt="시작 인증샷" data-shot="'+E(shot.id)+'"><figcaption>'+hm(shot.at)+' 시작</figcaption>':'';if(shot)hydrateShots(fig);
  // 시간이 다 된 지 10분 안에 보고 있으면 종을 울린다. 한 번 끈 종은 다시 울리지 않는다.
- if(s==='done'&&TM.rung!==run.id&&(!run.running||Date.now()-run.startedAt-(run.duration-run.elapsed)<600000)){TM.rung=run.id;window.NoahSfx?.play('bell');bell(true);}else if(s!=='done')bell(false);
+ if(s==='done'&&TM.rung!==run.id&&(!run.running||Date.now()-run.startedAt-(run.duration-run.elapsed)<600000)){TM.rung=run.id;bell(true);}else if(s!=='done')bell(false);
 }
 let bellTimer=0;
-function bell(on){const M=host?.querySelector('#dp-timer');TM.ring=!!on;M?.classList.toggle('ring',!!on);clearInterval(bellTimer);const buzz=p=>{try{navigator.vibrate?.(p);}catch(_){}};if(!on)return;const b=()=>{if(!M?.isConnected||!timing){clearInterval(bellTimer);return;}buzz([90,50,90,50,90,50,90]);};b();bellTimer=setInterval(b,1700);setTimeout(()=>{if(TM.ring)bell(false);},60000);}
+function bell(on){const M=host?.querySelector('#dp-timer');TM.ring=!!on;M?.classList.toggle('ring',!!on);clearInterval(bellTimer);if(!on)window.NoahSfx?.stop('bell',.3);let n=0;const buzz=p=>{try{navigator.vibrate?.(p);}catch(_){}};if(!on)return;const b=()=>{if(!M?.isConnected||!timing){clearInterval(bellTimer);return;}buzz([90,50,90,50,90,50,90]);if(n%2===0&&n<18)window.NoahSfx?.play('bell');n++;};b();bellTimer=setInterval(b,1700);setTimeout(()=>{if(TM.ring)bell(false);},60000);}
 const tick=n=>{try{navigator.vibrate?.(n);}catch(_){}};
 /* 시계의 귀와 종: 눌리는 느낌을 주고, 키보드로도 눌린다 */
 function presses(box,act){

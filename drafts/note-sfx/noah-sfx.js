@@ -3,7 +3,7 @@
    소리가 준비되지 않았거나 막혀 있으면 조용히 넘어간다. 소리 때문에 화면이 기다리는 일은 없다. */
 (()=>{'use strict';
 const KEY='noah-note-sfx',LAST=KEY+'-size',LEVEL={off:0,low:.5,mid:1,high:1.8},FILES=['page1','page2','card','pen','drop','paste','ok','no','bell'];
-const TRY=window.NOAH_SFX_TRY||{};if(window.NOAH_SFX_TRY)FILES.push('page1b','page2b','penb');   // 시험판에서만: 책장과 형광펜의 두 번째 소리
+const TRY=window.NOAH_SFX_TRY||{};if(window.NOAH_SFX_TRY)FILES.push('bellb');   // 시험판에서만: 시계 알람의 두 번째 소리
 const raw={},buf={},last={},live=new Map();let ctx=null,out=null,turn=0;
 const level=()=>{try{const v=localStorage.getItem(KEY);return v in LEVEL?v:'mid';}catch(_){return 'mid';}};
 const load=n=>raw[n]||=fetch('noah-sfx-'+n+'.mp3').then(r=>{if(!r.ok)throw Error(n);return r.arrayBuffer();}).catch(()=>{delete raw[n];return null;});
