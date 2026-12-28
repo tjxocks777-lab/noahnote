@@ -34,7 +34,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261228-INT244-PLAN24B'
+            assert page.locator('#app-ver').text_content()=='20261228-INT248-BOARD'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 

@@ -17,7 +17,7 @@ BASE_PAPER="if(localStorage.getItem('nn-paper')===null)localStorage.setItem('nn-
 def more(diary,name):   # 일지의 '더 보기(···)' 종이에서 고른다 (v20261228-I)
     diary.locator('.sd-nav [data-s]').click()
     diary.page.locator('#s-sheet .r').filter(has_text=name).click()
-def turn_time(box,at):   # 하루 시계의 블록을 자판으로 옮긴다. 5분은 단추로 (v20261228-P)
+def turn_time(box,at):   # 하루 시계의 블록을 자판으로 옮긴다. 5분은 단추로 (v20261228-R)
     h,m=map(int,at.split(':'));want=h*60+m;block=box.locator('.dp-wheel .blk');block.focus()
     now=lambda:int(block.get_attribute('aria-valuenow'))
     if now()%10!=want%10:box.locator('.dp-wheel [data-w="5"]').click();block.focus()
@@ -658,14 +658,14 @@ try:
                     more(diary,'계획과 루틴 짜기')
                     plan=page.locator('#dp-plan')
                     plan.locator('[data-pl=preset]').filter(has_text='저녁').click()
-                    # 블록을 끌면 시작과 끝이 함께 가고, 끝 손잡이를 당기면 길이만, 빈 곳을 누르면 그리로 온다 (v20261228-P)
+                    # 블록을 끌면 시작과 끝이 함께 가고, 끝 손잡이를 당기면 길이만, 빈 곳을 누르면 그리로 온다 (v20261228-R)
                     times=lambda:plan.locator('.dp-wheel .mid').inner_text().split('\n')
                     assert times()==['18:30','19:30까지','1시간']
                     plan.locator('.dp-wheel').scroll_into_view_if_needed()
                     drag_wheel(plan,1120,1240);assert times()==['20:30','21:30까지','1시간'],times()
                     drag_wheel(plan,1285,1345);assert times()==['20:30','22:30까지','2시간'],times()
                     drag_wheel(plan,1340,1220);assert times()==['20:30','20:50까지','20분'],times()
-                    drag_wheel(plan,1240,1430);assert times()[0]=='23:40' and times()[1]=='00:00까지',times()
+                    drag_wheel(plan,1233,1423);assert times()[0]=='23:40' and times()[1]=='00:00까지',times()
                     drag_wheel(plan,600,600);assert times()[2]=='20분' and times()[0].startswith(('09:','10:')),times()
                     plan.locator('.dp-wheel .end').focus()
                     for _ in range(4):page.keyboard.press('ArrowRight')
@@ -682,7 +682,7 @@ try:
                     hour=lambda h:page.evaluate("h=>{const e=[...document.querySelectorAll('#dp-plan .pl-tick span')].find(e=>e.textContent===String(h)).parentElement.getBoundingClientRect();return [e.left+e.width/2,e.top]}",h)
                     plan.locator('.pl-tick span').first.wait_for()
                     toggle=plan.locator('.pl-off [data-pl=today]').filter(has_text=off);assert plan.locator('.pl-fold').filter(has_text=off).count()==0
-                    toggle.click();plan.locator('.pl-fold').filter(has_text=off).wait_for()
+                    toggle.click();plan.locator('.pl-fold').filter(has_text=off).first.wait_for()
                     toggle.click();plan.locator('.pl-off [aria-pressed=false]').filter(has_text=off).wait_for();assert plan.locator('.pl-fold').filter(has_text=off).count()==0
                     plan.locator('[data-pl=back]').click();plan.locator('.pl-rt').filter(has_text=off).locator('[data-pl=drop]').click();plan.locator('.pl-rt').filter(has_text=off).wait_for(state='detached');plan.locator('.pl-foot [data-pl=go]').click();plan.locator('.pl-tick span').first.wait_for()
                     # 할 일 블록은 미리 만들어져 있지 않다. 예시를 누르거나 이름을 적어 직접 만든다 (v20261226-D)
@@ -697,6 +697,11 @@ try:
                     page.mouse.move(tile['x']+40,tile['y']+20);page.mouse.down();page.mouse.move(tile['x']+60,tile['y']-20,steps=3);page.mouse.move(x,y+22,steps=6);page.mouse.up()
                     block=plan.locator('.pl-board .pl-bk')
                     assert block.count()==1 and plan.locator('.pl-board .sel').count()==1
+                    # 0시부터 24시까지 하루가 다 보이고, 오전에도 저녁에도 끌어다 놓인다 (v20261228-T)
+                    assert plan.locator('.pl-tick').count()==24 and [plan.locator('.pl-tick span').first.inner_text(),hour(12)[0]>hour(0)[0]]==['0',True]
+                    for h,half in ((8,'am'),(21,'pm')):
+                        at=block.first.bounding_box();x,y=hour(h);page.mouse.move(at['x']+30,at['y']+at['height']/2);page.mouse.down();page.mouse.move(x-20,y+20,steps=6);page.mouse.move(x,y+24,steps=3);page.mouse.up()
+                        page.wait_for_function("([h,half])=>{const e=document.querySelector('#dp-plan .pl-board .pl-bk'),m=e.children[1].textContent.split(':').map(Number);return !e.classList.contains('up')&&(m[0]<12)===(half==='am')&&Math.abs(m[0]-h)<=2;}",arg=[h,half],timeout=5000)
                     block.first.focus();page.keyboard.press('Shift+ArrowDown')
                     job('RC 모의고사').locator('.pl-bk').click()
                     job('단어 외우기').locator('.pl-bk').click()

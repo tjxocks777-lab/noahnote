@@ -6,7 +6,7 @@ const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>0&&j>i,a);return src.slice(i,j);};
 const line=h=>cut(h,'\n}\n')+'\n}\n';
 const code="const escapeHtml=v=>String(v??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]),escapeAttr=v=>escapeHtml(v).replace(/\"/g,'&quot;');\n"+line('function addDays(')+line('function scanNorm(').split('\n')[0]+'\n'+cut('/* ---------- 요점 카드 · 순수 함수 (','/* ---------- 요점 카드 · 순수 함수 끝')+cut('function groupScanResults(','function scanNorm(')+cut('function kpPartOf(','async function kpCommit(')+line('function kpPractice(')+"const todayStr=()=>'2026-12-30';";
-const K=new Function(code+';return {kpFromScan,kpParse,kpCore,kpHtml,kpGrade,kpWeak,kpQueue,groupScanResults,kpPartOf,kpFirst,kpNeeds,kpMemoEx,kpMemoNeeds,kpAddMade,kpPractice};')();
+const K=new Function(code+';return {kpFromScan,kpParse,kpCore,kpHtml,kpGrade,kpWeak,kpQueue,groupScanResults,kpPartOf,kpFirst,kpNeeds,kpMemoEx,kpMemoNeeds,kpAddMade,kpPractice,kbWords,kbMask,kbFit,kbHtml,kbTokens,kbChoices};')();
 
 test('네 가지 모양이 글로 담기고 같은 내용의 카드로 다시 읽힌다',()=>{
   const f=K.kpFromScan({title:'가정법 과거',core:'지금 사실과 반대로 말할 때 써요.',shape:'formula',body:['If + 주어 + 과거동사,','주어 + would + 동사원형'],example:'If I were you, I would go.',gloss:'내가 너라면 갈 텐데.',tip:'',trap:['뜻은 지금이에요.']});
@@ -104,4 +104,34 @@ test('말로 설명하기: 마이크 소리가 16kHz WAV 로 바뀐다',()=>{
   const w=S.sayWav([new Float32Array(24000).fill(.5),new Float32Array(24000).fill(-2)],48000),v=new DataView(w.buffer);
   assert.equal(w.length,44+32000);assert.equal(Buffer.from(w.slice(0,4)).toString(),'RIFF');assert.equal(v.getUint32(24,true),16000);assert.equal(v.getUint32(40,true),32000);
   assert.equal(v.getInt16(44,true),16383);assert.equal(v.getInt16(w.length-2,true),-32768);
+});
+const holes=(n)=>{const w=K.kbWords(n);return K.kbMask(n.content,w).text.replace(/[\uE100-\uF8FF]/g,c=>'['+w[c.charCodeAt(0)-0xE100]+']');};
+test('빈칸은 요점의 모양을 보고 저절로 생기고, 이름과 표제는 남긴다',()=>{
+  const n=(title,r)=>({title,content:K.kpFromScan({title,...r}).content});
+  assert.match(holes(n('조선의 시작',{core:'새 나라가 세워졌어요.',shape:'order',body:[{mark:'1388',name:'위화도 회군',desc:''},{mark:'1394',name:'한양 천도',desc:''}]})),/1388 \| \[위화도 회군\]\n1394 \| \[한양 천도\]/);
+  assert.match(holes(n('촬영법',{core:'찍는 방법이에요.',shape:'list',body:['중심선: 미측 15°','거리: 100 cm']})),/중심선: \[미측 15°\]\n거리: \[100 cm\]/);
+  assert.match(holes(n('형용사 자리',{core:'명사 앞은 형용사예요.',shape:'list',body:['관사 + 형용사 + 명사'],made:[{en:'The **annual** report is ready.',ko:''}]})),/The \*\*\[annual\]\*\* report/);
+  assert.deepEqual(K.kbWords({title:'취소',content:'취소권은 추인할 수 있는 날로부터 3년 내에 행사해야 한다.'}),['3년']);   // 카드가 아닌 예전 요점도 된다
+  assert.equal(K.kbWords({title:'광합성',content:'명반응 장소: 틸라코이드\n명반응에서 물을 분해해 산소를 만든다.'}).includes('명반응'),false);
+  assert.deepEqual(K.kbWords({title:'x',content:''}),[]);
+});
+test('같은 낱말은 어디에 있든 함께 가려지고, 다른 낱말의 일부는 가리지 않는다',()=>{
+  const m=(t,...w)=>K.kbMask(t,w).text.replace(/[\uE100-\uF8FF]/g,c=>'['+(c.charCodeAt(0)-0xE100)+']');
+  assert.equal(m('용매가 이동한다. 이동은 용매만 한다. 용매화','용매'),'[0]가 이동한다. 이동은 [0]만 한다. 용매화');
+  assert.equal(m('cat category cat은 15 150','cat','15'),'[0] category [0]은 [1] 150');
+  assert.equal(m('■ 명사\n명사 앞','명사'),'■ 명사\n[0] 앞');   // 칸 이름은 그대로 둔다
+  assert.equal(m('과거동사와 과거','과거','과거동사'),'[1]와 [0]');
+});
+test('AI 가 고른 빈칸은 요점에 그대로 있는 것만 담고, 고치거나 모두 뺀 것도 지켜진다',()=>{
+  const r=K.kpFromScan({title:'삼투압',core:'물이 옮겨 가는 힘이에요.',shape:'list',body:['용매가 농도가 높은 쪽으로 이동한다'],blank:['용매','삼투압','없는 말','용매',7,null]});
+  assert.deepEqual(r.kb,['용매']);assert.equal('kb' in K.kpFromScan({title:'x',core:'y',shape:'list',body:['z']}),false);
+  assert.deepEqual(K.kbWords({title:'삼투압',content:r.content,kb:['농도']}),['농도']);
+  assert.deepEqual(K.kbWords({title:'삼투압',content:r.content,kb:[]}),[]);
+  assert.ok(K.kbWords({title:'삼투압',content:r.content,kb:['지워진 말']}).length);   // 요점을 고쳐 낱말이 사라지면 다시 고른다
+});
+test('빈칸 화면의 글은 모두 이스케이프되고, 보기에는 답과 다른 낱말이 섞인다',()=>{
+  const c='■ 한 줄 핵심\n<img src=x> 용매\n■ 비교\n<i>a</i> | 용매\nb | c',html=K.kbHtml(K.kbMask(c,['용매']).text,i=>'<u>'+i+'</u>');
+  assert.doesNotMatch(html,/<img|<i>/);assert.equal(html.match(/<u>0<\/u>/g).length,2);assert.doesNotMatch(html,/용매/);
+  const t=K.kbTokens('용매가 이동한다',['용매']);assert.deepEqual(t.list,['용매','이동한다']);
+  assert.deepEqual(K.kbChoices(['용매'],['용매','산소','15','이동','물질','농도'],'용매가 이동한다'),['용매','산소','물질','농도']);
 });
