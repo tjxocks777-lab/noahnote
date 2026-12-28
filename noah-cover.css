@@ -93,7 +93,7 @@ html[data-na-active-interior=batang],#app-shell[data-na-interior=batang]{--na-bo
 html[data-na-active-interior=jua],#app-shell[data-na-interior=jua]{--na-body:"Jua","Noto Sans KR",-apple-system,sans-serif}
 html[data-na-active-interior=pen],#app-shell[data-na-interior=pen]{--na-body:"Gowun Dodum","Noto Sans KR",-apple-system,sans-serif}
 #app-shell[data-na-interior=pen]{--nc-pen:"Nanum Pen Script","Gowun Dodum","Noto Sans KR",sans-serif}
-#app-shell[data-na-interior=pen] :is(#memo-list .memo-term,#memo-list .memo-def,#memo-list .memo-note,#note-list .note-item-title,#note-list .note-item-body,#note-list .kp-body :is(p,small),#wrong-note-list .wa-sheet p){font-family:var(--nc-pen)!important;font-size-adjust:.7;font-weight:400;letter-spacing:0}
+#app-shell[data-na-interior=pen] :is(#memo-list .memo-term,#memo-list .memo-def,#memo-list .wl-text p,#note-list .note-item-title,#note-list .note-item-body,#note-list .kp-body :is(p,small),#wrong-note-list .wa-sheet p){font-family:var(--nc-pen)!important;font-size-adjust:.7;font-weight:400;letter-spacing:0}
 #app-shell[data-nc] .kp{--k-text:var(--na-body);--k-title:var(--na-body)}
 /* 새 속지. 코넬: 요점 한 장을 왼쪽 제목·오른쪽 내용·아래 핵심으로 나눈다. 단어장: 단어와 뜻 사이에 세로줄을 긋는다 */
 .nw-p-corn{background:linear-gradient(#6f7c92,#6f7c92) 0 76%/100% 1.5px no-repeat,linear-gradient(#6f7c92,#6f7c92) 32% 0/1.5px 76% no-repeat}
@@ -105,13 +105,7 @@ html[data-na-active-interior=pen],#app-shell[data-na-interior=pen]{--na-body:"Go
 #app-shell[data-na-paper=corn] #note-list .kp-sec.core{order:9;display:flex;flex-direction:column;gap:4px;border-top:2px solid var(--nc-line,#b9ab8b)}
 #app-shell[data-na-paper=corn] #note-list .kp-sec.core>:is(.kp-body,.kp-cover){border:0;padding:0 0 12px}
 #app-shell[data-na-paper=corn] #note-list .kp-sec.core>.kp-tag{margin-bottom:0}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row .memo-click-area{grid-template-columns:46% minmax(0,1fr);gap:0;align-items:stretch}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row{--nc-rule:linear-gradient(var(--nc-line,#b9ab8b) 0 0)}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row:not(:has(.memo-note,.kp-memo)){background:var(--nc-rule) 46% 0/2px 100% no-repeat}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row:has(.memo-note,.kp-memo) .memo-click-area{background:var(--nc-rule) 46% 0/2px 100% no-repeat}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row .memo-term{align-self:center;padding-right:10px}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row .memo-def{display:flex;align-items:center;padding:4px 6px 4px 14px;border-radius:0;background:none}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row:not(.revealed) .memo-def::after{left:14px;top:calc(50% - 10px)}
+#app-shell[data-na-paper=voca] #memo-list{--wl-w:2px;--wl-line:var(--nc-line,#b9ab8b)}
 @media(max-width:374px){.nc-entry{gap:8px;padding-inline:12px}.nc-entry b{font-size:16px}}
 @media(max-height:700px){.nw:has(.nc-entry) .nw-shelf button{width:clamp(38px,7.2dvh,50px)}.nw:has(.nc-entry) .nw-shelf{padding-top:11px;margin-bottom:19px}.nc-entry{padding-block:6px}.nc-entry .nc-bk{width:32px}}
 
