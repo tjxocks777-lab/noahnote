@@ -133,3 +133,28 @@ html[data-theme=dark]{--s-dab:#26324f;--s-line:#2d3a59;--s-paper:#141d33;--s-ink
 #panel-memo.s-find #wrong-note-list .wa-search-label{display:block!important}
 #app-shell[data-na-paper] #panel-review #rv-sub{background:var(--page-bg,var(--s-paper))}
 @media(max-width:350px){#study-diary .dp-fab{font-size:0!important;padding:0 14px!important;gap:0}#study-diary .dp-fab svg{width:26px;height:26px}}
+
+/* 골라서 공부하기 (v20261228-B): 넣기 탭과 같은 그림 카드, 고르는 화면은 한 장 */
+#rv-home #rv-recent{display:none!important}
+#cs-home{position:relative}#cs-home #s-amount{position:absolute!important;inset:18px 14px auto auto!important;width:auto;margin:0;min-height:44px;padding:0 13px;font:500 14px var(--na-body,var(--font-body))}#s-amount[hidden]{display:none}
+#s-ways{margin:26px 0 8px;padding:4px 0 8px;background:var(--page-bg,var(--s-paper))}
+#s-ways h2{margin:0 0 12px;font:700 18px/1.4 var(--na-body,var(--font-body));color:var(--s-ink)}
+#s-ways>div{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#s-ways button{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:116px;padding:10px 2px;border:0;background:none;box-shadow:none;color:var(--s-ink);font:600 15px/1.3 var(--na-body,var(--font-body));word-break:keep-all;cursor:pointer}
+#s-ways button:before{content:'';position:absolute;z-index:-1;inset:0;background:var(--s-dab);clip-path:polygon(3px 2%,42% 0,100% 1%,calc(100% - 4px) 98%,55% 99%,0 100%);transition:transform .12s}#s-ways button:active:before{transform:scale(.95)}
+#s-ways svg{width:54px;height:54px}
+#s-way{position:fixed;inset:auto 0 0;flex-direction:column;width:min(100%,520px);max-width:none;max-height:90dvh;margin:0 auto;padding:0;border:0;border-radius:18px 18px 0 0;background:var(--s-paper);color:var(--s-ink);font-family:var(--na-body,var(--font-body));overflow:hidden}
+#s-way[open]{display:flex;animation:s-up .22s cubic-bezier(.2,.8,.3,1)}#s-way::backdrop{background:#23211e66}@media(prefers-reduced-motion:reduce){#s-way[open]{animation:none}}
+#s-way header{display:flex;align-items:center;gap:10px;padding:14px 12px 4px 18px}#s-way header>svg{width:46px;height:46px}#s-way header h2{flex:1;margin:0;font-size:21px;font-weight:700}
+#s-way .b{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 20px 10px}
+#s-way h3{margin:16px 0 6px;font-size:15px;font-weight:600;color:var(--s-soft)}
+#s-way .o{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;width:100%;min-height:54px;padding:4px 2px;border:0;border-bottom:1px solid var(--s-line);background:none;color:inherit;font:600 17px/1.35 var(--na-body,var(--font-body));text-align:left;cursor:pointer}
+#s-way .o i{position:relative;display:grid;place-items:center;width:24px;height:24px;background:var(--s-dab);clip-path:var(--s-shape)}#s-way .o svg{width:20px;height:20px;opacity:0}
+#s-way .o[aria-checked=true] i{background:var(--s-yel)}#s-way .o[aria-checked=true] svg{opacity:1}
+#s-way .o b{font-weight:500;font-size:15px;color:var(--s-soft)}#s-way .o:disabled{opacity:.45}
+#s-way .set{display:grid;gap:8px}#s-way .two{grid-template-columns:1fr 1fr}#s-way .four{grid-template-columns:repeat(4,1fr)}
+#s-way .s-chip{padding:0 12px;font:600 16px/1.3 var(--na-body,var(--font-body))}
+#s-way [hidden]{display:none!important}
+#s-way .units p{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0}#s-way .units .s-chip{min-height:46px;max-width:100%}#s-way .units small{font-weight:400;color:var(--s-soft);font-size:13px}
+#s-way .g{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin-top:4px;padding:0 2px;border:0;background:none;color:inherit;font:600 15px var(--na-body,var(--font-body));cursor:pointer}#s-way .g small{text-decoration:underline;text-underline-offset:4px;font-size:14px}
+#s-way footer{padding:8px 20px calc(16px + env(safe-area-inset-bottom,0px))}#s-way footer p{margin:0 0 6px;font-size:14px;color:var(--s-soft)}#s-way footer p:empty{display:none}#s-way .s-go{width:100%}#s-way .s-go:disabled{--c:var(--s-dab)!important;opacity:.6}

@@ -17,11 +17,77 @@ const press=s=>()=>{const b=typeof s==='string'?$(s):s;b?.click();};
 function head(){
  const a=$('.top-actions');if(!a||$('#s-gear'))return;const g=el('<button type="button" class="top-ico" id="s-gear" aria-label="설정">'+ic('gear',2)+'</button>');a.append(g);g.onclick=press('#na-tabs [data-na-tab=settings]');
 }
-/* 복습 */
+/* 복습: 방법은 그림 카드 여섯 장으로 다 보이고, 어느 것을 눌러도 똑같은 한 장에서 범위와 개수를 고른다 (v20261228-B) */
+const O='stroke="#4a4640" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"',pic=h=>'<svg viewBox="0 0 74 74" aria-hidden="true" fill="none" '+O+'>'+h+'</svg>';
+const ART={
+flash:pic('<rect x="22" y="12" width="36" height="46" rx="3" fill="#f9d9dc" transform="rotate(11 40 35)"/><rect x="14" y="15" width="36" height="46" rx="3" fill="#fffdf6" transform="rotate(-6 32 38)"/><path d="m21 33 20-2" stroke-width="6" stroke="#ffdf85" stroke-linecap="butt"/><path d="m22 33 18-2M23 43l12-1.300"/>'),
+test:pic('<rect x="13" y="11" width="44" height="52" rx="3" fill="#fffdf6"/><circle cx="23" cy="24" r="4" fill="#f1ede3"/><circle cx="23" cy="37" r="4" fill="#ffdf85"/><circle cx="23" cy="50" r="4" fill="#f1ede3"/><path d="M32 24h16M32 37h12M32 50h15"/><path d="m47 45 13-15 5 4-13 15-6 2z" fill="#a9dce0"/>'),
+game:pic('<rect x="9" y="12" width="26" height="26" rx="3" fill="#dccff5"/><rect x="39" y="12" width="26" height="26" rx="3" fill="#fffdf6"/><rect x="9" y="42" width="26" height="22" rx="3" fill="#fffdf6"/><rect x="39" y="42" width="26" height="22" rx="3" fill="#dccff5"/><path d="m22 18 2.200 4.700 5 .6-3.700 3.500 1 5-4.500-2.500-4.500 2.500 1-5-3.700-3.500 5-.6z" fill="#ffdf85"/><path d="m52 46.500 2 4 4.400.6-3.200 3.100.8 4.400-4-2.100-4 2.100.8-4.400-3.200-3.100 4.400-.6z" fill="#ffdf85"/>'),
+quiz:pic('<path d="M37 20c-7-5-17-6-26-4v42c9-2 19-1 26 4 7-5 17-6 26-4V16c-9-2-19-1-26 4z" fill="#fffdf6"/><path d="M37 20v42"/><path d="M17 27c5-.8 10-.4 14 1.500M17 35c5-.8 10-.4 14 1.500M17 43c4-.6 7-.4 10 .6"/><path d="m44 38 5 6 10-15" stroke="#e58f78" stroke-width="4"/>'),
+exam:pic('<path d="M31 8h12M37 8v8"/><circle cx="37" cy="40" r="24" fill="#ffdf85"/><circle cx="37" cy="40" r="17.500" fill="#fffdf6"/><path d="M37 29v11l8 5" stroke-width="2.600"/><path d="m57 19 4 4"/>'),
+coach:pic('<path d="M10 14h54v34H36L23 60V48H10z" fill="#d3ebed"/><path d="M20 39l9-9 8 6 15-14" stroke-width="2.600"/><circle cx="29" cy="30" r="2.800" fill="#ffdf85"/><circle cx="37" cy="36" r="2.800" fill="#ffdf85"/><circle cx="52" cy="22" r="2.800" fill="#ffdf85"/>')};
+const WAYS=[['flash','플래시','장'],['test','단어시험','문제'],['game','단어게임','개'],['quiz','문제 풀기','문제'],['exam','모의고사'],['coach','학습 코치']];
+const GAMES=[['pair','짝맞추기'],['rain','단어비'],['spell','스펠링 퍼즐'],['memory','기억력 카드']];
+const esc=t=>escapeHtml(String(t)),keep={get(k){try{return JSON.parse(localStorage.getItem('s-way:'+k))||{};}catch(_){return{};}},set(k,v){try{localStorage.setItem('s-way:'+k,JSON.stringify(v));}catch(_){}}};
 function review(){
- const h=$('#cs-home');if(!h||$('#s-ways'))return;const b=el('<button type="button" class="s-more" id="s-ways"><u>다른 방법으로 공부하기</u></button>');h.after(b);
- b.onclick=()=>{const m=(k,i)=>{const e=$('#rv-modes [data-mode='+k+']');if(!e||e.hidden||e.style.display==='none'||e.disabled)return null;return[i,{quiz:'문제 풀이',test:'단어시험과 게임',blank:'빈칸 채우기',flash:'플래시 카드'}[k],'',press(e)];};
-  const w=$('#rv-wrong');sheet('다른 방법으로 공부하기',[['range','범위 골라서','단원과 하루 양을 정해요',press('#cs-setup')],w&&!w.hidden?['wrong','틀린 문제만','',press(w),$('#rv-wrong-n')?.textContent+'개']:null,m('flash','flash'),m('test','game'),m('quiz','quiz'),m('blank','blank'),['exam','실전 모의고사','시간을 재고 풀어요',press('#v-exam')],$('#v-coach')?['coach','학습 코치','약한 곳을 알려 줘요',press('#v-coach')]:null]);};
+ const h=$('#cs-home');if(!h)return;
+ if(!$('#s-amount')){const a=el('<button type="button" class="s-chip" id="s-amount">분량 바꾸기</button>');h.append(a);a.onclick=press('#cs-setup');}
+ const am=$('#s-amount'),off=$('#cs-setup').hidden;if(am.hidden!==off)am.hidden=off;
+ if($('#s-ways'))return;
+ const w=el('<section id="s-ways" aria-labelledby="s-ways-t"><h2 id="s-ways-t">골라서 공부하기</h2><div>'+WAYS.map(([k,t])=>'<button type="button" data-way="'+k+'">'+ART[k]+'<span>'+t+'</span></button>').join('')+'</div></section>');
+ h.after(w);w.onclick=e=>{const k=e.target.closest('[data-way]')?.dataset.way;if(k==='exam')press('#v-exam')();else if(k==='coach')press('#v-coach')();else if(k)way(k);};
+}
+/* 이 방법으로 공부할 수 있는 것 전부 */
+function wayPool(k){
+ if(k==='quiz'){const t=todayStr();return data.questions.filter(q=>q.type!=='memo'&&!reviewedToday(q,t));}
+ const words=new Set(flWordCats().map(([c])=>c));return data.questions.filter(q=>flOk(q)&&words.has(q.part||'기타'));
+}
+let wd;function way(k){
+ const [,name,unit]=WAYS.find(x=>x[0]===k),pool=wayPool(k),part=q=>q.part||'기타';
+ if(!pool.length){showToast(k==='quiz'?(data.questions.some(q=>q.type!=='memo')?'오늘 풀 문제를 다 풀었어요':'넣기에서 문제를 먼저 넣어 주세요'):'넣기에서 단어를 먼저 넣어 주세요');return;}
+ const t=todayStr(),{cats,totals}=catPickData(),org=unitOrgRead(data.unitOrg),has=new Set(pool.map(part)),old=keep.get(k);
+ const rec=recentUnits(cats.map(c=>[c,totals[c]]),data.history,recentLog(),org,t,addDays(t,-13)).map(u=>({day:u.day,cats:u.rows.map(([c])=>c).filter(c=>has.has(c))})).filter(u=>u.cats.length);
+ const last=rec[0]?.day,recent=new Set(rec.filter(u=>u.day===last).flatMap(u=>u.cats));
+ const list={all:pool,recent:pool.filter(q=>recent.has(part(q))),wrong:pool.filter(q=>!q.mastered&&(q.wrongCount||0)>0)};
+ const S={range:list[old.range]?.length?old.range:'all',n:[10,20,30,0].includes(old.n)?old.n:10,game:GAMES.some(g=>g[0]===old.game)?old.game:'pair',units:new Set()};
+ const picked=()=>S.range==='pick'?pool.filter(q=>S.units.has(part(q))):list[S.range];
+ const groups=unitGroups([...has].sort(naturalCompare).map(c=>[c,pool.filter(q=>part(q)===c).length]),org);
+ if(!wd){wd=el('<dialog id="s-way"></dialog>');document.body.append(wd);wd.addEventListener('click',e=>{if(e.target===wd)wd.close();});}
+ const rows=[['all','전체',''],['recent',last?(last===t?'오늘':recentDay(last,t))+' 공부한 단원':'최근 공부한 단원',''],['wrong','틀린 것만',''],['pick','단원 직접 고르기','']];
+ wd.setAttribute('aria-label',name);
+ wd.innerHTML='<header>'+ART[k]+'<h2>'+name+'</h2><button type="button" class="s-tool" data-x aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="b">'
+  +(k==='game'?'<h3>어떤 게임</h3><div class="set two" role="radiogroup" aria-label="어떤 게임">'+GAMES.map(([g,t])=>'<button type="button" class="s-chip" role="radio" data-game="'+g+'">'+t+'</button>').join('')+'</div>':'')
+  +'<h3>어디서</h3><div class="rows" role="radiogroup" aria-label="어디서">'+rows.map(([r,t])=>'<button type="button" class="o" role="radio" data-range="'+r+'"'+(r!=='pick'&&!list[r].length?' disabled':'')+'><i>'+ic('check',2.6)+'</i><span>'+t+'</span><b>'+(r==='pick'?'':list[r].length?list[r].length.toLocaleString('ko-KR')+'개':'없어요')+'</b></button>').join('')+'</div>'
+  +'<div class="units" hidden>'+groups.map(g=>'<div><button type="button" class="g" data-g="'+esc(g.name)+'">'+esc(g.name)+'<small>모두</small></button><p>'+g.rows.map(([c,n])=>'<button type="button" class="s-chip" data-unit="'+esc(c)+'">'+esc(unitTitle(c,org))+' <small>'+n+'</small></button>').join('')+'</p></div>').join('')+'</div>'
+  +'<div class="many"><h3>몇 개</h3><div class="set four" role="radiogroup" aria-label="몇 개">'+[10,20,30,0].map(n=>'<button type="button" class="s-chip" role="radio" data-n="'+n+'">'+(n||'전부')+'</button>').join('')+'</div></div></div><footer><p role="status"></p><button type="button" class="s-go"></button></footer>';
+ const go=$('.s-go',wd);
+ const count=l=>k==='game'?miniPool(S.game,l).length:l.length;
+ const why=l=>!l.length?'단원을 골라 주세요':k==='game'?miniReason(S.game,miniPool(S.game,l).length):k==='test'&&!wtBuild(l,1).length?'뜻이 서로 다른 단어가 4개 이상 있어야 해요.':'';
+ function draw(){
+  for(const b of $$('[data-range]',wd))b.setAttribute('aria-checked',String(b.dataset.range===S.range));
+  for(const b of $$('[data-n]',wd)){const on=+b.dataset.n===S.n;b.setAttribute('aria-checked',String(on));b.setAttribute('aria-pressed',String(on));}
+  for(const b of $$('[data-game]',wd)){const on=b.dataset.game===S.game;b.setAttribute('aria-checked',String(on));b.setAttribute('aria-pressed',String(on));}
+  for(const b of $$('[data-unit]',wd))b.setAttribute('aria-pressed',String(S.units.has(b.dataset.unit)));
+  $('.units',wd).hidden=S.range!=='pick';$('.many',wd).hidden=k==='game'&&S.game==='pair';
+  const l=picked(),c=count(l),n=Math.min(S.n||c,c),r=why(l);
+  go.disabled=!!r;go.textContent=r&&!l.length?'단원을 골라 주세요':k==='game'&&S.game==='pair'?'짝맞추기 시작':(k==='game'?GAMES.find(g=>g[0]===S.game)[1]:name)+' '+n+unit+' 시작';$('footer p',wd).textContent=l.length?r:'';
+ }
+ wd.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('x' in d){wd.close();return;}
+  if(d.range){S.range=d.range;draw();if(d.range==='pick')$('.units',wd).scrollIntoView({block:'nearest',behavior:'smooth'});return;}
+  if('n' in d)S.n=+d.n;else if(d.game)S.game=d.game;
+  else if(d.unit!==undefined)S.units.has(d.unit)?S.units.delete(d.unit):S.units.add(d.unit);
+  else if(d.g!==undefined){const u=groups.find(g=>g.name===d.g).rows.map(([c])=>c),all=u.every(c=>S.units.has(c));u.forEach(c=>all?S.units.delete(c):S.units.add(c));}
+  else if(b===go){start();return;}
+  draw();};
+ function start(){
+  const l=shuffleArray(picked().slice()),cut=S.n?l.slice(0,S.n):l;keep.set(k,{range:S.range==='pick'?'all':S.range,n:S.n,game:S.game});wd.close();
+  if(k==='flash')flOpen(cut,'');
+  else if(k==='test')wtOpen(cut,true);
+  else if(k==='game')miniStart(S.game,l,S.n||l.length);
+  else{reviewCats=new Set();startSession();session.queue=reorderAvoidingRepeatAnswers(cut);renderReview();rvShow('session');}
+ }
+ draw();wd.showModal();$('.b',wd).scrollTop=0;
 }
 /* 암기 · 문제: 요점과 같은 자리에 같은 도구 */
 function lists(){
