@@ -27,7 +27,10 @@ function items(d){const v=day(d),ts=A(v.tasks),ev=events(d).filter(e=>Number.isF
  const l=ev.map(e=>{const t=ts.find(t=>t.title===e.title),rt=!!e.routineId&&e.kind!=='study';return{title:nice(e.title),raw:e.title,id:t?.id,eid:rt?'':t?.id||e.id,done:!!t?.done,rt,a:mins(e.time),b:Math.min(1440,mins(e.time)+Math.max(10,+e.duration||60)),runs:[],pen:rt?'#dccff5':pen(e.title)};});
  for(const t of ts)if(!l.some(x=>x.raw===t.title))l.push({title:nice(t.title),raw:t.title,id:t.id,eid:t.id,done:!!t.done,a:NaN,b:NaN,runs:[],pen:pen(t.title)});
  for(const r of runs(d)){const m=l.find(x=>!x.rt&&x.raw===r.title)||l.find(x=>!x.rt&&x.a<r.b&&x.b>r.a);if(m)m.runs.push(r);else l.push({title:nice(r.title)||'공부',raw:r.title,a:r.a,b:r.b,own:true,runs:[r],pen:r.title?pen(r.title):'#dcd3c3'});}
- for(const x of l)x.real=x.runs.reduce((n,r)=>n+r.b-r.a,0);return l.sort((x,y)=>(x.a||1e4)-(y.a||1e4));}
+ for(const x of l)x.real=x.runs.reduce((n,r)=>n+r.b-r.a,0);
+ /* 루틴 자리에서 공부했으면 루틴 이름은 비운다. 두 글이 한 자리에 겹쳐 읽히지 않는다 */
+ for(const x of l)if(x.rt)x.mute=l.some(y=>!y.rt&&y.a<x.b&&y.b>x.a&&(Math.abs(y.a-x.a)<45||Math.abs(y.a+y.b-x.a-x.b)<90));
+ return l.sort((x,y)=>(x.a||1e4)-(y.a||1e4));}
 const shots=d=>{const off=new Set(A(day(d).noShots));return Object.entries(data.arkFocus||{}).filter(([,r])=>r?.day===d).flatMap(([run,r])=>A(r.att).filter(a=>a?.id&&!off.has(a.id)).map(a=>({run,id:a.id,title:nice(r.title)})));};
 const next=d=>{if(d!==todayStr())return null;const n=new Date(),m=n.getHours()*60+n.getMinutes(),l=items(d).filter(x=>x.id&&!x.done);return l.find(x=>x.a<=m&&m<x.b)||l.find(x=>x.a>m)||l[0]||null;};
 const dday=()=>{const e=data.goal?.examDate;return e?{day:e,name:data.goal.name||'시험'}:null;},left=d=>{const x=dday();if(!x)return'';const n=Math.round((at(x.day)-at(d))/864e5);return n>0?'D-'+n:n?'':'D-DAY';};
@@ -66,7 +69,7 @@ const grid={
   return '<header>'+pick(d,'<strong class="num'+(dow(d)===6?' su':'')+'">'+D(d)+'</strong>','')+'<div class="hd"><b>'+W[dow(d)]+'요일</b><span>'+d.slice(0,4)+'년 '+M(d)+'월</span>'+(m?'<span class="sumw dp-total"><b>'+span(m)+'</b></span>':'')+'</div><div class="hr">'+dots+'<span>'+moon(d)+(left(d)||yday(d)+'일째')+'</span>'+head2()+'</div></header>'+ask()+vow(d)+
   (free.length?'<div class="free">'+free.map(x=>'<div class="fr" style="--pen:'+x.pen+'">'+check(x)+'<em class="'+(x.done?'did':'')+'">'+E(x.title)+'</em>'+((nx&&nx.id===x.id)?go(x):'')+hit(x)+'</div>').join('')+'</div>':'')+
   '<section class="axis" style="height:'+(to-from)*H+'px">'+Array.from({length:to-from+1},(_,i)=>'<span class="h'+((from+i)===12?' noon':'')+'" style="top:'+i*H+'px">'+(from+i)+'</span>').join('')+
-  vis.map(x=>{const h=Math.max(24,(x.b-x.a)/60*H),w=k=>Math.min(100,k/max*100);return '<div class="bk'+(x.rt?' rt':'')+(x.done?' done':'')+'" style="--pen:'+x.pen+';top:'+y(Math.max(x.a,from*60))+'px;height:'+h+'px"><div class="ln">'+(x.own?'':'<i class="plan" style="width:'+w(x.rt?60:x.b-x.a)+'%"></i>')+((o=>x.runs.map(r=>{const z='<i class="real" data-run="'+E(r.id)+'" style="left:'+w(o)+'%;width:'+w(r.b-r.a)+'%"></i>';o+=r.b-r.a;return z;}).join(''))(0))+'<em class="'+(x.done?'did':'')+'">'+E(x.title)+'</em>'+hit(x)+'</div>'+((nx&&nx.id===x.id)?go(x):'<span class="mins">'+(x.real?span(x.real):x.rt?'':span(x.b-x.a))+'</span>')+check(x)+'</div>';}).join('')+
+  vis.map(x=>{const h=Math.max(24,(x.b-x.a)/60*H),w=k=>Math.min(100,k/max*100);return '<div class="bk'+(x.rt?' rt':'')+(x.done?' done':'')+'" style="--pen:'+x.pen+';top:'+y(Math.max(x.a,from*60))+'px;height:'+h+'px"><div class="ln">'+(x.own?'':'<i class="plan" style="width:'+w(x.rt?60:x.b-x.a)+'%"></i>')+((o=>x.runs.map(r=>{const z='<i class="real" data-run="'+E(r.id)+'" style="left:'+w(o)+'%;width:'+w(r.b-r.a)+'%"></i>';o+=r.b-r.a;return z;}).join(''))(0))+(x.mute?'':'<em class="'+(x.done?'did':'')+'">'+E(x.title)+'</em>')+hit(x)+'</div>'+((nx&&nx.id===x.id)?go(x):'<span class="mins">'+(x.real?span(x.real):x.rt?'':span(x.b-x.a))+'</span>')+check(x)+'</div>';}).join('')+
   (nowLine(d)&&nm/60>from&&nm/60<to?'<i class="now" style="top:'+y(nm)+'px"></i>':'')+(l.length?'':none(d,d<todayStr()?'':'아직 비어 있는 하루예요'))+'</section>'+(d>=todayStr()&&l.length?addLine(d):'')+
   '<footer><div class="nt">'+memo(v,'오늘 한 줄','')+'</div><div class="ph">'+(cards(d).length?proof(cards(d)):camera(d))+'</div></footer>'+mini(d);},
  week(d){const f=mon(d),v=rec('week:'+f),ds=CIRC.map((_,i)=>shift(f,i)),tot=ds.reduce((n,x)=>n+minutes(x),0),all=ds.map(items),long=l=>l.filter(x=>!x.rt).reduce((n,x)=>n+Math.max(x.b-x.a||30,x.real),0),max=Math.max(190,...all.map(long));
@@ -91,7 +94,7 @@ const ten={
   '<div class="com"><span class="pr">다짐</span><em>'+E(rec('week:'+mon(d)).vow||'')+'</em></div>'+
   '<div class="cols"><section class="todo"><div class="cap pr">할 일</div>'+todo.map(x=>'<div class="td'+((nx&&nx.id===x.id)?' nx':'')+'" style="--pen:'+x.pen+'"><i class="chip"></i><em class="'+(x.done?'did':'')+'">'+E(x.title)+'</em>'+hit(x)+check(x)+((nx&&nx.id===x.id)?go(x):'')+'</div>').join('')+(d>=todayStr()?addLine(d):'')+Array.from({length:Math.max(0,n-todo.length-(nx?1:0)-1)},()=>'<div class="td e"></div>').join('')+'</section>'+
   '<section class="tm" style="--r:'+R+'"><div class="cap pr"><span></span>'+[10,20,30,40,50,60].map(x=>'<i>'+x+'</i>').join('')+'</div><div class="tg">'+Array.from({length:R},(_,i)=>'<span class="h" style="--y:'+i+'">'+(from+i)+'</span>').join('')+'<div class="ink">'+
-   t.map(x=>'<div class="sg" style="--pen:'+x.pen+'">'+(x.own?'':seg(x.a,x.b,(y,a,w)=>'<i class="plan'+(x.rt?' rt':'')+'" style="--y:'+y+';left:'+a+'%;width:'+w+'%"></i>'))+x.runs.map(r=>seg(r.a,r.b,(y,a,w)=>'<i class="real" data-run="'+E(r.id)+'" style="--y:'+y+';left:'+a+'%;width:'+w+'%"></i>')).join('')+((x.b-x.a)>=30?'<em style="--y:'+((x.a/60|0)-from)+';left:'+(x.a%60>30?0:x.a%60/60*100)+'%;'+(x.a%60>30?'--y:'+((x.a/60|0)-from+1):'')+'">'+E(x.title)+'</em>':'')+'</div>').join('')+'</div></div></section></div>'+
+   t.map(x=>'<div class="sg" style="--pen:'+x.pen+'">'+(x.own?'':seg(x.a,x.b,(y,a,w)=>'<i class="plan'+(x.rt?' rt':'')+'" style="--y:'+y+';left:'+a+'%;width:'+w+'%"></i>'))+x.runs.map(r=>seg(r.a,r.b,(y,a,w)=>'<i class="real" data-run="'+E(r.id)+'" style="--y:'+y+';left:'+a+'%;width:'+w+'%"></i>')).join('')+((x.b-x.a)>=30&&!x.mute?'<em style="--y:'+((x.a/60|0)-from)+';left:'+(x.a%60>30?0:x.a%60/60*100)+'%;'+(x.a%60>30?'--y:'+((x.a/60|0)-from+1):'')+'">'+E(x.title)+'</em>':'')+'</div>').join('')+'</div></div></section></div>'+
   '<footer>'+memo(v,'오늘 한 줄','')+'<div class="ph"><span class="pr">인증 카드</span>'+(cards(d).length?proof(cards(d)):camera(d))+'</div></footer>';},
  week(d){const f=mon(d),v=rec('week:'+f),ds=CIRC.map((_,i)=>shift(f,i)),all=ds.map(items),t=all.flat().filter(x=>Number.isFinite(x.a)&&!x.rt),from=Math.min(17,...t.map(x=>x.a/60|0)),to=Math.max(from+7,...t.map(x=>Math.ceil(Math.max(x.b,...x.runs.map(r=>r.b))/60))),R=to-from,tot=ds.reduce((n,x)=>n+minutes(x),0),aim=ds.reduce((n,x)=>n+(+day(x).minutes||0),0);
   return '<header class="tb"><div class="r1">'+pick(d,'<span class="pr">주간</span><strong>'+weekName(d)+'</strong>','cell')+'<div class="cell nav">'+dots+head2()+'</div></div><div class="r2"><div class="cell"><span class="pr">공부한 시간</span><strong>'+(tot?span(tot):'0분')+'</strong></div><div class="cell"><span class="pr">목표</span><strong>'+(aim?span(aim):'')+'</strong></div></div></header>'+ask()+'<div class="com"><span class="pr">다짐</span><em>'+E(v.vow||'')+'</em></div>'+goals(v,ds)+
@@ -116,7 +119,7 @@ const DRAW={grid,ten,ring};
 let kind=(()=>{try{const k=localStorage.getItem('pg-kind');return DRAW[k]?k:'grid';}catch(_){return'grid';}})(),shown='',was=null,host=null;
 const bind=()=>kind==='ten'?'<div class="wire" aria-hidden="true"></div>':kind==='ring'?'<div class="rings" aria-hidden="true">'+'<i></i>'.repeat(3)+'<b></b>'+'<i></i>'.repeat(3)+'</div>':'<div class="gut" aria-hidden="true"></div>';
 function paint(){
- if(!host||!host.isConnected)return;const drawn=new Map($$('#pg img[data-card][src]',host).map(i=>[i.dataset.card+i.dataset.kind,i.src]));$('#pg',host)?.remove();$('.pg-old',host)?.remove();
+ if(!host||!host.isConnected)return;const drawn=new Map($$('#pg img[data-card][src]',host).map(i=>[i.dataset.card+i.dataset.kind,i.src]));$('#pg',host)?.remove();$('.pg-old',host)?.remove();$('#pg-tray',host)?.remove();
  const o=$('.sd-paper',host),mode=['day','week','month'].find(m=>o?.classList.contains(m));if(!mode||!data){delete host.dataset.pg;return;}
  host.dataset.pg=kind;document.documentElement.dataset.pg=kind;
  const d=$('[data-date-select]',host)?.value||todayStr(),t=todayStr(),key=[kind,mode,mode==='day'?d:mode==='week'?mon(d):d.slice(0,7)].join();
@@ -126,6 +129,9 @@ function paint(){
  const p=document.createElement('div');p.id='pg';p.className=kind+' '+mode+(key!==shown?' fresh':'');
  p.innerHTML='<nav class="ix" aria-label="속지">'+[['month','월'],['week','주'],['day','일']].map(([m,n])=>b('mode',n,m===mode?'on':'','data-id="'+m+'" aria-label="'+n+'간" aria-pressed="'+(m===mode)+'"')).join('')+(here?'':b('today','오늘','ribbon','aria-label="오늘로 돌아가기"'))+'</nav><article class="sheet dp-grid">'+bind()+'<div class="in">'+html+'</div></article>';
  host.prepend(p);
+ /* 스티커: 원래 일지가 그린 것을 그대로 옮긴다. 붙이는 동안에는 옮기기와 떼기 단추도 함께 온다 */
+ const st=$$(':scope>.sd-stamps',o),into=$('.in',p),top=st[0]?.cloneNode(true),low=st[1]?.cloneNode(true);if(top)$('header',into).after(top);if(low)into.append(low);
+ const cz=$('.sd-customizer',o);if(cz){const y=document.createElement('section');y.id='pg-tray';y.setAttribute('aria-label','스티커 붙이기');y.innerHTML='<p><b>스티커 붙이기</b>'+b('layout','다 붙였어요','ok')+'</p>';for(const q of ['.sd-swatches','.sd-sticker-palette']){const e=$(q,cz);if(e)y.append(e.cloneNode(true));}host.append(y);}
  for(const i of $$('img[data-card]',p)){const u=drawn.get(i.dataset.card+i.dataset.kind);if(u)i.src=u;}
  /* 카드가 끼워지면 앱이 그날 시간을 '1h 42m' 꼴로 세어 올린다. 칸이 좁아 속지에서는 1:42 로 적는다 */
  for(const x of $$('.sum[data-m]',p))new MutationObserver(()=>{const g=x.textContent.match(/^(?:(\d+)h)? ?(?:(\d+)m)?$/);if(g&&g[0])x.textContent=hm(60*(g[1]||0)+ +(g[2]||0));}).observe(x,{childList:true});
@@ -163,6 +169,7 @@ function shelf(){
   d.close();if(x.dataset.x!=='ok'||on===kind)return;const at=k=>KINDS.findIndex(x=>x[0]===k);scrollTo({top:0});hold(at(on)<at(kind));kind=on;try{localStorage.setItem('pg-kind',kind);}catch(_){}paint();});}
 document.addEventListener('pg-shelf',shelf);
 const RANK={month:0,week:1,day:2};
+const keep=()=>{const s=$('.sd-savebar [data-sd=save]',host);if(s&&!s.disabled)s.click();};
 function wire(h){if(h===host)return;host=h;const own=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
  /* 원래 일지가 다시 그려지는 바로 그 순간에 속지도 그린다. 타이머가 끝난 뒤 형광펜을 긋는 장면이 이 속지의 줄을 찾을 수 있게 */
  Object.defineProperty(h,'innerHTML',{configurable:true,get(){return own.get.call(this);},set(v){own.set.call(this,v);paint();}});
@@ -176,8 +183,10 @@ function wire(h){if(h===host)return;host=h;const own=Object.getOwnPropertyDescri
    if(mode==='month'){/* 카드가 있는 날은 앱처럼 그날 기록(총 공부시간과 카드)이 열린다 */if(x.classList.contains('has')){was=null;return;}e.stopPropagation();const s=$('#pg [data-date-select]');const keep=was;was=null;s.value=x.dataset.date;s.dispatchEvent(new Event('change',{bubbles:true}));was=keep;if(was)was.t=performance.now();const m=$('.sd-nav [data-id=day]',h);m?.click();scrollTo({top:0});}
    else setTimeout(()=>scrollTo({top:0}),0);}
  },true);
+ /* 스티커는 누를 때마다 바로 저장한다 */
+ h.addEventListener('click',e=>{const x=e.target.closest('[data-sd]');if(x&&/^(sticker|color)/.test(x.dataset.sd))setTimeout(keep,150);if(x?.dataset.sd==='layout')scrollTo({top:0});});
  h.addEventListener('input',e=>{if(e.target.matches('#pg textarea'))fit(e.target);});
- h.addEventListener('focusout',e=>{if(e.target.matches('#pg textarea'))setTimeout(()=>{const s=$('.sd-savebar [data-sd=save]',h);if(s&&!s.disabled)s.click();},150);});
+ h.addEventListener('focusout',e=>{if(e.target.matches('#pg textarea'))setTimeout(keep,150);});
  let sx=0,sy=0,on=false;h.addEventListener('touchstart',e=>{on=e.touches.length===1&&!!e.target.closest('#pg .sheet')&&!e.target.closest('textarea,input');sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
  h.addEventListener('touchend',e=>{if(!on)return;const x=e.changedTouches[0].clientX-sx,y=e.changedTouches[0].clientY-sy;if(Math.abs(x)>64&&Math.abs(x)>Math.abs(y)*2.2)$('#pg [data-sd='+(x<0?'next':'prev')+']')?.click();},{passive:true});
  paint();}
