@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
-import base64
+import base64, math
 from datetime import datetime,timedelta
 import os, shutil, tempfile
 root = Path(__file__).resolve().parents[1]
@@ -17,6 +17,26 @@ BASE_PAPER="if(localStorage.getItem('nn-paper')===null)localStorage.setItem('nn-
 def more(diary,name):   # 일지의 '더 보기(···)' 종이에서 고른다 (v20261228-I)
     diary.locator('.sd-nav [data-s]').click()
     diary.page.locator('#s-sheet .r').filter(has_text=name).click()
+def turn_time(box,at):   # 하루 시계의 블록을 자판으로 옮긴다. 5분은 단추로 (v20261228-R)
+    h,m=map(int,at.split(':'));want=h*60+m;block=box.locator('.dp-wheel .blk');block.focus()
+    now=lambda:int(block.get_attribute('aria-valuenow'))
+    if now()%10!=want%10:box.locator('.dp-wheel [data-w="5"]').click();block.focus()
+    while now()//60!=want//60:block.press('PageUp' if now()<want else 'PageDown')
+    while now()!=want:block.press('ArrowRight' if now()<want else 'ArrowLeft')
+    assert box.locator('.dp-wheel .mid b').inner_text()==at
+def drag_wheel(box,start,end):   # 시계 위의 한 시각에서 다른 시각으로 손가락을 끈다
+    r=box.locator('.dp-wheel svg').bounding_box();page=box.page
+    def at(m):
+        a=m/1440*2*math.pi;k=r['width']/360*146;return r['x']+r['width']/2+k*math.sin(a),r['y']+r['height']/2-k*math.cos(a)
+    page.mouse.move(*at(start));page.mouse.down()
+    for i in range(1,9):page.mouse.move(*at(start+(end-start)*i/8))
+    page.mouse.up()
+def quick_time(quick,at):   # '할 일이나 일정 넣기'의 시각
+    quick.locator('[data-sd=q-time]').click();turn_time(quick,at);quick.locator('[data-sd=q-time]').click()
+    assert quick.locator('[data-sd=q-time]').inner_text()==at and quick.locator('.dp-wheel').is_hidden()
+def field_time(field,at):   # 일지 안의 시각 칸
+    field.click();sheet=field.page.locator('#dp-sheet');turn_time(sheet,at)
+    sheet.locator('[data-sd=t-put]').click();sheet.wait_for(state='detached')
 def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르고, 어느 속지에서 고쳐도 같은 기록에 바로 저장된다
     page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block',reduced_motion='reduce')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -281,7 +301,7 @@ try:
                             assert diary.locator('.sd-paper.'+mode+'.layout-'+variant).is_visible()
                             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     diary.locator('[data-field=goal]').fill('직접 적은 우선순위')
-                    diary.locator('form[data-form=event] input[name=when]').fill('08:00')
+                    field_time(diary.locator('form[data-form=event] input[name=when]'),'08:00')
                     diary.locator('form[data-form=event] input[name=title]').fill('기존 일정')
                     diary.locator('form[data-form=event] button').click()
                     diary.locator('[data-sd=mode][data-id=week]').click()
@@ -398,7 +418,7 @@ try:
                         diary.locator('[data-sd=routine-new]').click()
                         form=diary.locator('form[data-form=routine]')
                         form.locator('[name=title]').fill(title)
-                        form.locator('[name=time]').fill(when)
+                        field_time(form.locator('[name=time]'),when)
                         form.locator('[name=duration]').fill('60')
                         form.locator('[name=repeat]').select_option(repeat)
                         if locked: form.locator('[name=locked]').check()
@@ -407,13 +427,13 @@ try:
                     assert page.evaluate("NoahDiary.effectiveEvents(todayStr()).some(e=>e.title==='출근'&&e.locked)")
                     assert page.evaluate("NoahDiary.effectiveEvents(NoahDiary.week(todayStr()) < todayStr()?new Date(Date.now()+86400000).toLocaleDateString('sv-SE'):todayStr()).some(e=>e.title==='출근')")
                     diary.locator('[data-sd=routine-select]').filter(has_text='운동').click()
-                    diary.locator('form[data-form=routine-place] input').fill('16:00')
+                    field_time(diary.locator('form[data-form=routine-place] input'),'16:00')
                     diary.locator('form[data-form=routine-place] button[type=submit]').click()
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     assert page.evaluate("data.studyDiary['day:'+todayStr()].events.some(e=>e.title==='운동'&&e.time==='16:00')")
                     diary.locator('.sd-rt-placed button').filter(has_text='운동').click()
                     form=diary.locator('form[data-form=routine-instance]')
-                    form.locator('[name=time]').fill('16:30')
+                    field_time(form.locator('[name=time]'),'16:30')
                     form.locator('[name=duration]').fill('90')
                     form.locator('button[type=submit]').click()
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
@@ -567,7 +587,7 @@ try:
                     diary.locator('.dp-list .sd-task').first.wait_for(state='hidden')
                     first=page.evaluate("data.studyDiary['day:'+todayStr()].tasks[0].id")
                     diary.locator('.dp-hit[data-id="'+first+'"]').first.click()
-                    page.locator('#dp-sheet.quick input[type=time]').fill('23:10');page.locator('#dp-sheet.quick [data-sd=q-put]').click()
+                    quick_time(page.locator('#dp-sheet.quick'),'23:10');page.locator('#dp-sheet.quick [data-sd=q-put]').click()
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     assert diary.locator('.dp-time span').first.text_content()=='23:10'
                     assert page.evaluate("(()=>{const v=data.studyDiary['day:'+todayStr()];return v.events.filter(e=>e.title===v.tasks[0].title&&e.time==='23:10').length})()")==1
@@ -595,20 +615,20 @@ try:
                     assert page.evaluate("document.activeElement.className")=='nm'
                     quick.locator('[data-sd=q-put]').click()
                     assert quick.is_visible() and quick.locator('.err').inner_text()
-                    quick.locator('.nm').fill('모의고사');quick.locator('input[type=date]').fill(far);quick.locator('input[type=time]').fill('19:00');quick.locator('[data-sd=q-len-90]').click()
+                    quick.locator('.nm').fill('모의고사');quick.locator('input[type=date]').fill(far);quick_time(quick,'19:00');quick.locator('[data-sd=q-len-90]').click()
                     quick.locator('.nm').press('Enter')
                     page.wait_for_function("d=>{const v="+stored+"['day:'+d];return v?.tasks?.[0].title==='모의고사'&&v.events[0].title==='모의고사'&&v.events[0].time==='19:00'&&v.events[0].duration===90}",arg=far,timeout=90000)
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     for title,at in [('모의고사',''),('치과','18:20'),('시험 접수','')]:
                         diary.locator('.dp-fab').click();quick.locator('.nm').fill(title);quick.locator('input[type=date]').fill(far)
                         if title!='모의고사':quick.locator('[data-sd=q-event]').click()
-                        if at:quick.locator('input[type=time]').fill(at)
+                        if at:quick_time(quick,at)
                         quick.locator('[data-sd=q-put]').click();quick.wait_for(state='detached')
                     page.wait_for_function("d=>{const s="+stored+",v=s['day:'+d];return v.tasks.map(t=>t.title).join()==='모의고사,모의고사 2'&&v.events.length===2&&Object.entries(s).some(([k,x])=>k.startsWith('month:')&&x.events?.some(e=>e.title==='시험 접수'&&e.day===d))}",arg=far,timeout=90000)
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     diary.locator('.dp-date input').fill(far)
                     assert diary.locator('.dp-hit').count()==2
-                    diary.locator('.dp-hit[aria-label^="치과"]').click();quick.locator('input[type=time]').fill('20:40');quick.locator('[data-sd=q-put]').click()
+                    diary.locator('.dp-hit[aria-label^="치과"]').click();quick_time(quick,'20:40');quick.locator('[data-sd=q-put]').click()
                     page.wait_for_function("d=>"+stored+"['day:'+d].events.some(e=>e.title==='치과'&&e.time==='20:40')",arg=far,timeout=90000)
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     diary.locator('.dp-links button').click();quick.locator('[data-sd=q-drop]').click()
@@ -622,7 +642,7 @@ try:
                     quick.locator('[data-sd=q-put]').click()
                     page.wait_for_function("d=>"+stored+"['day:'+d].tasks.some(t=>t.title==='LC 파트2'&&t.mins===95)",arg=far,timeout=90000)
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
-                    made=diary.locator('.dp-list .sd-task').filter(has_text='LC 파트2');made.locator('input[type=time]').fill('14:00');made.locator('input[type=time]').blur()
+                    made=diary.locator('.dp-list .sd-task').filter(has_text='LC 파트2');field_time(made.locator('.t24'),'14:00')
                     page.wait_for_function("d=>"+stored+"['day:'+d].events.some(e=>e.title==='LC 파트2'&&e.duration===95)",arg=far,timeout=90000)
                     page.wait_for_function("document.querySelector('#sd-status').textContent==='저장했어요'",timeout=90000)
                     diary.locator('.dp-hit[aria-label^="LC 파트2"]').click();lens.nth(0).fill('2');lens.nth(1).fill('5');quick.locator('.nm').fill('LC 파트3');quick.locator('[data-sd=q-put]').click()
@@ -638,6 +658,18 @@ try:
                     more(diary,'계획과 루틴 짜기')
                     plan=page.locator('#dp-plan')
                     plan.locator('[data-pl=preset]').filter(has_text='저녁').click()
+                    # 블록을 끌면 시작과 끝이 함께 가고, 끝 손잡이를 당기면 길이만, 빈 곳을 누르면 그리로 온다 (v20261228-R)
+                    times=lambda:plan.locator('.dp-wheel .mid').inner_text().split('\n')
+                    assert times()==['18:30','19:30까지','1시간']
+                    plan.locator('.dp-wheel').scroll_into_view_if_needed()
+                    drag_wheel(plan,1120,1240);assert times()==['20:30','21:30까지','1시간'],times()
+                    drag_wheel(plan,1285,1345);assert times()==['20:30','22:30까지','2시간'],times()
+                    drag_wheel(plan,1340,1220);assert times()==['20:30','20:50까지','20분'],times()
+                    drag_wheel(plan,1233,1423);assert times()[0]=='23:40' and times()[1]=='00:00까지',times()
+                    drag_wheel(plan,600,600);assert times()[2]=='20분' and times()[0].startswith(('09:','10:')),times()
+                    plan.locator('.dp-wheel .end').focus()
+                    for _ in range(4):page.keyboard.press('ArrowRight')
+                    turn_time(plan,'18:30');assert times()==['18:30','19:30까지','1시간'],times()
                     plan.locator('.pl-sheet [data-pl=put]').click()
                     page.wait_for_function("data.studyDiary['pref:routines'].events.some(r=>r.title==='저녁'&&r.repeat==='daily'&&r.duration===60)",timeout=90000)
                     plan.locator('.pl-rt').filter(has_text='저녁').wait_for()
