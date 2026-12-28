@@ -2224,7 +2224,7 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #dp-sheet .dp-quick .set .on{--c:var(--dp-gold);-webkit-text-stroke:.35px currentColor}
 #dp-sheet .dp-quick .pick input{position:absolute;inset:0;display:block;width:100%;min-width:0;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
 #dp-sheet .dp-quick>.main{--c:var(--dp-gold);margin-top:16px}#dp-sheet .dp-quick .more{display:flex;justify-content:center;gap:6px}#dp-sheet .dp-quick .more .dp-quiet{margin:0}
-/* 하루 시계 (v20261228-P): 하루가 한 바퀴. 끌 수 있는 블록은 두께가 있고, 들면 떠오른다 */
+/* 하루 시계 (v20261228-R): 하루가 한 바퀴. 끌 수 있는 블록은 두께가 있고, 들면 떠오른다 */
 .dp-wheel{--w:var(--pen,var(--dp-yellow));--w1:color-mix(in srgb,var(--w) var(--dp-strong),var(--dp-base));position:relative;width:min(100%,318px);margin:10px auto 4px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.dp-wheel[hidden]{display:none}
 .dp-wheel svg{display:block;width:100%;height:auto;overflow:visible;touch-action:none;cursor:pointer}.dp-wheel svg :is(path,circle){fill:none}
 .dp-wheel .track{stroke:var(--dp-dab);stroke-width:46}.dp-wheel .night{stroke:color-mix(in srgb,var(--dp-ink) 9%,var(--dp-dab));stroke-width:46}

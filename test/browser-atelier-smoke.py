@@ -17,7 +17,7 @@ BASE_PAPER="if(localStorage.getItem('nn-paper')===null)localStorage.setItem('nn-
 def more(diary,name):   # 일지의 '더 보기(···)' 종이에서 고른다 (v20261228-I)
     diary.locator('.sd-nav [data-s]').click()
     diary.page.locator('#s-sheet .r').filter(has_text=name).click()
-def turn_time(box,at):   # 하루 시계의 블록을 자판으로 옮긴다. 5분은 단추로 (v20261228-P)
+def turn_time(box,at):   # 하루 시계의 블록을 자판으로 옮긴다. 5분은 단추로 (v20261228-R)
     h,m=map(int,at.split(':'));want=h*60+m;block=box.locator('.dp-wheel .blk');block.focus()
     now=lambda:int(block.get_attribute('aria-valuenow'))
     if now()%10!=want%10:box.locator('.dp-wheel [data-w="5"]').click();block.focus()
@@ -658,7 +658,7 @@ try:
                     more(diary,'계획과 루틴 짜기')
                     plan=page.locator('#dp-plan')
                     plan.locator('[data-pl=preset]').filter(has_text='저녁').click()
-                    # 블록을 끌면 시작과 끝이 함께 가고, 끝 손잡이를 당기면 길이만, 빈 곳을 누르면 그리로 온다 (v20261228-P)
+                    # 블록을 끌면 시작과 끝이 함께 가고, 끝 손잡이를 당기면 길이만, 빈 곳을 누르면 그리로 온다 (v20261228-R)
                     times=lambda:plan.locator('.dp-wheel .mid').inner_text().split('\n')
                     assert times()==['18:30','19:30까지','1시간']
                     plan.locator('.dp-wheel').scroll_into_view_if_needed()

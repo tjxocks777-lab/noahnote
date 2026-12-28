@@ -482,7 +482,7 @@ function lenBox(root,n,set=()=>{}){
  box.addEventListener('click',e=>{const b=e.target.closest('[data-len]');if(!b)return;show(Math.max(0,Math.min(1440,get()+Number(b.dataset.len))));set(get());});
  show(n);return {get,show};
 }
-/* 하루 시계 (v20261228-P): 0시부터 24시까지가 시계 한 바퀴다. 블록을 끌면 시작이, 끝의 손잡이를 당기면 걸리는 시간이 바뀐다.
+/* 하루 시계 (v20261228-R): 0시부터 24시까지가 시계 한 바퀴다. 블록을 끌면 시작이, 끝의 손잡이를 당기면 걸리는 시간이 바뀐다.
    빈 곳을 누르면 블록이 그리로 온다. 양옆 단추로 조금씩 옮긴다. 손가락으로는 10분씩, 단추로는 step 분씩 움직인다. */
 const DW=360,dwAt=(m,r)=>{const a=m/1440*2*Math.PI;return (DW/2+r*Math.sin(a)).toFixed(1)+' '+(DW/2-r*Math.cos(a)).toFixed(1);};
 const dwArc=(a,b,r)=>'M'+dwAt(a,r)+'A'+r+' '+r+' 0 '+(b-a>720?1:0)+' 1 '+dwAt(b,r);
@@ -1251,7 +1251,7 @@ function quickSheet(day,id,typed=''){
    if(a==='q-task'||a==='q-event')q.kind=a.slice(2);else if(a==='q-today')q.day=todayStr();else if(a==='q-next')q.day=shift(todayStr(),1);else if(a==='q-none'){q.time='';open=false;}else if(a==='q-time'){open=!open;if(open){if(!q.time)q.time=clock(wheelStart(q.day));if(q.len<10)q.len=60;q.len=Math.min(q.len,1440-timeMins(q.time));L.show(q.len);W.show();}}else if(a.startsWith('q-len-')){const n=Number(a.slice(6));q.len=q.len===n&&!q.time?0:n;L.show(q.len);}
    draw();return false;
   },'quick'),$=x=>d.querySelector(x),nm=$('.nm'),L=lenBox(d,q.len,n=>{q.len=n;draw();});
- /* 시계는 '시각 고르기'를 누르면 펴지고 다시 누르면 접힌다. 블록 길이가 곧 걸리는 시간이라 펴 있는 동안 '얼마나'는 접어 둔다 (v20261228-P) */
+ /* 시계는 '시각 고르기'를 누르면 펴지고 다시 누르면 접힌다. 블록 길이가 곧 걸리는 시간이라 펴 있는 동안 '얼마나'는 접어 둔다 (v20261228-R) */
  const W=dayWheel(d,{get:()=>[timeMins(q.time),q.len],set:(a,n)=>{q.time=clock(a);q.len=n;L.show(n);draw();},day:true,pen:'var(--dp-yellow)'});
  const commit=(fn,say)=>void planCommit(name,fn).then(ok=>showToast(ok?say:'저장하지 못했어요. 저장하기를 다시 눌러 주세요.'));
  function put(){const title=text(nm.value,120).trim();if(!title){$('.err').textContent='이름을 적어 주세요.';nm.focus();return false;}
