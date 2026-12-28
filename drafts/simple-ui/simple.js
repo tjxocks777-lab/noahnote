@@ -47,49 +47,78 @@ function wayPool(k){
 let wd;function way(k){
  const [,name,unit]=WAYS.find(x=>x[0]===k),pool=wayPool(k),part=q=>q.part||'기타';
  if(!pool.length){showToast(k==='quiz'?(data.questions.some(q=>q.type!=='memo')?'오늘 풀 문제를 다 풀었어요':'넣기에서 문제를 먼저 넣어 주세요'):'넣기에서 단어를 먼저 넣어 주세요');return;}
- const t=todayStr(),{cats,totals}=catPickData(),org=unitOrgRead(data.unitOrg),has=new Set(pool.map(part)),old=keep.get(k);
+ const t=todayStr(),{cats,totals}=catPickData(),org=unitOrgRead(data.unitOrg),has=new Set(pool.map(part)),old=keep.get(k),spot='where:'+currentSubject,at=keep.get(spot);
  const rec=recentUnits(cats.map(c=>[c,totals[c]]),data.history,recentLog(),org,t,addDays(t,-13)).map(u=>({day:u.day,cats:u.rows.map(([c])=>c).filter(c=>has.has(c))})).filter(u=>u.cats.length);
  const last=rec[0]?.day,recent=new Set(rec.filter(u=>u.day===last).flatMap(u=>u.cats));
  const list={all:pool,recent:pool.filter(q=>recent.has(part(q))),wrong:pool.filter(q=>!q.mastered&&(q.wrongCount||0)>0)};
- const S={range:list[old.range]?.length?old.range:'all',n:[10,20,30,0].includes(old.n)?old.n:10,game:GAMES.some(g=>g[0]===old.game)?old.game:'pair',units:new Set()};
+ const mine=(Array.isArray(at.units)?at.units:[]).filter(c=>has.has(c));
+ const S={range:at.range==='pick'&&mine.length?'pick':list[at.range]?.length?at.range:'all',n:[10,20,30,0].includes(old.n)?old.n:10,game:GAMES.some(g=>g[0]===old.game)?old.game:'pair',units:new Set(at.range==='pick'?mine:[])};
  const picked=()=>S.range==='pick'?pool.filter(q=>S.units.has(part(q))):list[S.range];
- const groups=unitGroups([...has].sort(naturalCompare).map(c=>[c,pool.filter(q=>part(q)===c).length]),org);
+/* 단원 고르기 (v20261228-E): 'Day 1, Day 2…'처럼 번호로 이어지는 단원은 숫자판으로, 나머지는 이름 조각으로. 숫자 위를 그으면 그 사이가 한 번에 칠해진다 */
+ const cnt=new Map(),bad=new Map();for(const q of pool){const c=part(q);cnt.set(c,(cnt.get(c)||0)+1);if(!q.mastered&&(q.wrongCount||0)>0)bad.set(c,(bad.get(c)||0)+1);}
+ const names=[...has].sort(naturalCompare),title=c=>unitTitle(c,org),runs=new Map();
+ for(const c of names){const m=title(c).match(/^(.*?)\s*(\d{1,3})\s*([가-힣]{0,2})$/);if(m){const id=m[1]+'|'+m[3];if(!runs.has(id))runs.set(id,{pre:m[1],post:m[3],rows:[]});runs.get(id).rows.push([c,+m[2]]);}}
+ const boards=[...runs.values()].filter(b=>b.rows.length>2&&new Set(b.rows.map(x=>x[1])).size===b.rows.length).map(b=>({...b,rows:b.rows.sort((x,y)=>x[1]-y[1])}));
+ const onBoard=new Set(boards.flatMap(b=>b.rows.map(x=>x[0]))),groups=unitGroups(names.filter(c=>!onBoard.has(c)).map(c=>[c,cnt.get(c)]),org),fold=groups.length>1&&groups.reduce((n,g)=>n+g.rows.length,0)>12;
+ const say=c=>title(c)+', '+cnt.get(c)+'개'+(bad.has(c)?', 틀린 것 '+bad.get(c)+'개':'');
+ const sets=[...boards.map(b=>b.rows.map(x=>x[0])),...groups.map(g=>g.rows.map(x=>x[0]))];
  if(!wd){wd=el('<dialog id="s-way"></dialog>');document.body.append(wd);wd.addEventListener('click',e=>{if(e.target===wd)wd.close();});}
- const rows=[['all','전체',''],['recent',last?(last===t?'오늘':recentDay(last,t))+' 공부한 단원':'최근 공부한 단원',''],['wrong','틀린 것만',''],['pick','단원 직접 고르기','']];
+ const rows=[['all','전체'],['recent',last===t?'오늘 공부':'최근 공부'],['wrong','틀린 것만']];
  wd.setAttribute('aria-label',name);
  wd.innerHTML='<header>'+ART[k]+'<h2>'+name+'</h2><button type="button" class="s-tool" data-x aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="b">'
   +(k==='game'?'<h3>어떤 게임</h3><div class="set two" role="radiogroup" aria-label="어떤 게임">'+GAMES.map(([g,t])=>'<button type="button" class="s-chip" role="radio" data-game="'+g+'">'+t+'</button>').join('')+'</div>':'')
-  +'<h3>어디서</h3><div class="rows" role="radiogroup" aria-label="어디서">'+rows.map(([r,t])=>'<button type="button" class="o" role="radio" data-range="'+r+'"'+(r!=='pick'&&!list[r].length?' disabled':'')+'><i>'+ic('check',2.6)+'</i><span>'+t+'</span><b>'+(r==='pick'?'':list[r].length?list[r].length.toLocaleString('ko-KR')+'개':'없어요')+'</b></button>').join('')+'</div>'
-  +'<div class="units" hidden>'+groups.map(g=>'<div><button type="button" class="g" data-g="'+esc(g.name)+'">'+esc(g.name)+'<small>모두</small></button><p>'+g.rows.map(([c,n])=>'<button type="button" class="s-chip" data-unit="'+esc(c)+'">'+esc(unitTitle(c,org))+' <small>'+n+'</small></button>').join('')+'</p></div>').join('')+'</div>'
-  +'<div class="many"><h3>몇 개</h3><div class="set four" role="radiogroup" aria-label="몇 개">'+[10,20,30,0].map(n=>'<button type="button" class="s-chip" role="radio" data-n="'+n+'">'+(n||'전부')+'</button>').join('')+'</div></div></div><footer><p role="status"></p><button type="button" class="s-go"></button></footer>';
+  +'<h3>어디서</h3><div class="set three" role="group" aria-label="어디서">'+rows.map(([r,t])=>'<button type="button" class="s-chip" data-range="'+r+'"'+(list[r].length?'':' disabled')+'>'+t+'<small>'+(list[r].length?list[r].length.toLocaleString('ko-KR')+'개':'없어요')+'</small></button>').join('')+'</div>'
+  +boards.map((b,i)=>'<div class="uh"><h3>'+esc((b.pre+' '+b.post).trim()||'단원')+'</h3><button type="button" class="s-chip" data-next="'+i+'" hidden></button><button type="button" class="all" data-g="'+i+'"></button></div><div class="nums" data-b="'+i+'">'+b.rows.map(([c,n])=>'<button type="button" data-unit="'+esc(c)+'" aria-label="'+esc(say(c))+'"'+(bad.has(c)?' class="bad"':'')+'>'+n+'</button>').join('')+'</div>').join('')
+  +(boards.length?'<p class="tip"><span>숫자 위를 옆으로 쭉 그으면 한 번에 골라져요.</span>'+(boards.some(b=>b.rows.some(x=>bad.has(x[0])))?'<b><i></i>틀린 것이 있는 단원</b>':'')+'</p>':'')
+  +groups.map((g,i)=>{const open=!fold||g.rows.some(([c])=>S.units.has(c));return'<div class="uh">'+(fold?'<button type="button" class="f" data-f aria-expanded="'+open+'">'+esc(g.name)+'<small>'+g.rows.length+'</small></button>':'<h3>'+esc(g.name==='기타 단원'?(boards.length?'그 밖의 단원':'단원'):/^[a-z]{1,4}$/.test(g.name)?g.name.toUpperCase():g.name)+'</h3>')+'<button type="button" class="all" data-g="'+(boards.length+i)+'"></button></div><div class="names"'+(open?'':' hidden')+'>'+g.rows.map(([c,n])=>'<button type="button" class="s-chip" data-unit="'+esc(c)+'" aria-label="'+esc(say(c))+'"><span>'+esc(title(c))+'</span><small>'+n+'</small></button>').join('')+'</div>';}).join('')
+  +'</div><footer><div class="many"><h3>몇 개</h3><div class="set four" role="radiogroup" aria-label="몇 개">'+[10,20,30,0].map(n=>'<button type="button" class="s-chip" role="radio" data-n="'+n+'">'+(n||'전부')+'</button>').join('')+'</div></div><p role="status"></p><button type="button" class="s-go"></button></footer>';
+ const next=i=>{const u=boards[i].rows.map(x=>x[0]),k=Math.max(...u.map((c,j)=>S.units.has(c)?j:-1));return S.range==='pick'&&k>=0?u[k+1]:undefined;};
+ const spoken=()=>{const out=[];for(const b of boards){let from=null,prev=null;const end=()=>{if(from!==null)out.push((b.pre+' '+(from===prev?from:from+'~'+prev)+b.post).trim());from=null;};b.rows.forEach(([c,n])=>{if(S.units.has(c)){if(from===null)from=n;prev=n;}else end();});end();}for(const g of groups)for(const [c] of g.rows)if(S.units.has(c))out.push(title(c));return out.length>3?out.slice(0,2).join(', ')+' 외 '+(out.length-2)+'곳':out.join(', ');};
  const go=$('.s-go',wd);
  const count=l=>k==='game'?miniPool(S.game,l).length:l.length;
  const why=l=>!l.length?'단원을 골라 주세요':k==='game'?miniReason(S.game,miniPool(S.game,l).length):k==='test'&&!wtBuild(l,1).length?'뜻이 서로 다른 단어가 4개 이상 있어야 해요.':'';
  function draw(){
-  for(const b of $$('[data-range]',wd))b.setAttribute('aria-checked',String(b.dataset.range===S.range));
+  for(const b of $$('[data-range]',wd))b.setAttribute('aria-pressed',String(b.dataset.range===S.range));
   for(const b of $$('[data-n]',wd)){const on=+b.dataset.n===S.n;b.setAttribute('aria-checked',String(on));b.setAttribute('aria-pressed',String(on));}
   for(const b of $$('[data-game]',wd)){const on=b.dataset.game===S.game;b.setAttribute('aria-checked',String(on));b.setAttribute('aria-pressed',String(on));}
-  for(const b of $$('[data-unit]',wd))b.setAttribute('aria-pressed',String(S.units.has(b.dataset.unit)));
-  $('.units',wd).hidden=S.range!=='pick';$('.many',wd).hidden=k==='game'&&S.game==='pair';
+  for(const b of $$('[data-unit]',wd))b.setAttribute('aria-pressed',String(S.range==='pick'&&S.units.has(b.dataset.unit)));
+  for(const w of $$('.nums',wd))[...w.children].forEach((b,i,l)=>b.classList.toggle('j',b.getAttribute('aria-pressed')==='true'&&(i+1)%6!==0&&l[i+1]?.getAttribute('aria-pressed')==='true'));
+  for(const b of $$('[data-g]',wd))b.textContent=S.range==='pick'&&sets[+b.dataset.g].every(c=>S.units.has(c))?'모두 빼기':'모두';
+  for(const b of $$('[data-next]',wd)){const c=next(+b.dataset.next);b.hidden=!c;if(c)b.textContent='다음 '+title(c);}
+  $('.many',wd).hidden=k==='game'&&S.game==='pair';
   const l=picked(),c=count(l),n=Math.min(S.n||c,c),r=why(l);
-  go.disabled=!!r;go.textContent=r&&!l.length?'단원을 골라 주세요':k==='game'&&S.game==='pair'?'짝맞추기 시작':(k==='game'?GAMES.find(g=>g[0]===S.game)[1]:name)+' '+n+unit+' 시작';$('footer p',wd).textContent=l.length?r:'';
+  go.disabled=!!r;go.textContent=r&&!l.length?'단원을 골라 주세요':k==='game'&&S.game==='pair'?'짝맞추기 시작':(k==='game'?GAMES.find(g=>g[0]===S.game)[1]:name)+' '+n+unit+' 시작';$('footer p',wd).textContent=!l.length?'':r||(S.range==='pick'?spoken():rows.find(x=>x[0]===S.range)[1])+' · '+(k==='game'&&S.game==='pair'||n>=l.length?l.length+'개':l.length+'개 중 '+n+'개');
  }
  wd.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if('x' in d){wd.close();return;}
-  if(d.range){S.range=d.range;draw();if(d.range==='pick')$('.units',wd).scrollIntoView({block:'nearest',behavior:'smooth'});return;}
-  if('n' in d)S.n=+d.n;else if(d.game)S.game=d.game;
-  else if(d.unit!==undefined)S.units.has(d.unit)?S.units.delete(d.unit):S.units.add(d.unit);
-  else if(d.g!==undefined){const u=groups.find(g=>g.name===d.g).rows.map(([c])=>c),all=u.every(c=>S.units.has(c));u.forEach(c=>all?S.units.delete(c):S.units.add(c));}
+  if(d.f!==undefined){const on=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(on));b.parentElement.nextElementSibling.hidden=!on;return;}
+  if(d.range){S.range=d.range;S.units.clear();}
+  else if('n' in d)S.n=+d.n;else if(d.game)S.game=d.game;
+  else if(d.next!==undefined){const c=next(+d.next);S.units.clear();S.units.add(c);}
+  else if(d.unit!==undefined){if(drag?.moved)return;S.units.has(d.unit)?S.units.delete(d.unit):S.units.add(d.unit);settle();}
+  else if(d.g!==undefined){const u=sets[+d.g],all=u.every(c=>S.units.has(c));u.forEach(c=>all?S.units.delete(c):S.units.add(c));settle();}
   else if(b===go){start();return;}
   draw();};
+ function settle(){S.range=S.units.size?'pick':'all';}
+ let drag=null;
+ for(const w of $$('.nums',wd)){
+  const u=[...w.children];
+  w.onpointerdown=e=>{const i=u.indexOf(e.target.closest('button'));drag=i<0||e.button?null:{i,id:e.pointerId,moved:false,base:new Set(S.units),on:!S.units.has(u[i].dataset.unit)};};
+  w.onpointermove=e=>{if(!drag||e.pointerId!==drag.id||drag.done)return;const j=u.indexOf(document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.nums button'));if(j<0||(j===drag.i&&!drag.moved))return;
+   if(!drag.moved){drag.moved=true;try{w.setPointerCapture(e.pointerId);}catch(_){}}
+   S.units=new Set(drag.base);for(let x=Math.min(j,drag.i);x<=Math.max(j,drag.i);x++)drag.on?S.units.add(u[x].dataset.unit):S.units.delete(u[x].dataset.unit);settle();draw();};
+  w.onpointerup=()=>{if(!drag)return;drag.done=true;if(drag.moved){keep.set('drag',{seen:1});const d=drag;setTimeout(()=>{if(drag===d)drag=null;},60);}};
+  w.onpointercancel=()=>{if(drag?.moved){S.units=drag.base;settle();draw();}drag=null;};
+ }
+ if(keep.get('drag').seen){const h=$('.tip span',wd);if(h)h.hidden=true;}
  function start(){
-  const l=shuffleArray(picked().slice()),cut=S.n?l.slice(0,S.n):l;keep.set(k,{range:S.range==='pick'?'all':S.range,n:S.n,game:S.game});wd.close();
+  const l=shuffleArray(picked().slice()),cut=S.n?l.slice(0,S.n):l;keep.set(k,{n:S.n,game:S.game});keep.set(spot,{range:S.range,units:[...S.units]});wd.close();
   if(k==='flash')flOpen(cut,'');
   else if(k==='test')wtOpen(cut,true);
   else if(k==='game')miniStart(S.game,l,S.n||l.length);
   else{reviewCats=new Set();startSession();session.queue=reorderAvoidingRepeatAnswers(cut);renderReview();rvShow('session');}
  }
- draw();wd.showModal();$('.b',wd).scrollTop=0;
+ draw();wd.showModal();$('.b',wd).scrollTop=0;$('.b [data-unit][aria-pressed=true]',wd)?.scrollIntoView({block:'nearest'});
 }
 /* 암기 · 문제: 요점과 같은 자리에 같은 도구 */
 function lists(){

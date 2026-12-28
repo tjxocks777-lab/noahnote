@@ -2,7 +2,9 @@
 (()=>{const go=async()=>{
  if(typeof dataReady==='undefined'||!dataReady)return setTimeout(go,120);
  try{localStorage.setItem('noah-note-tut-practice','1');localStorage.setItem('noah-note-tut-done','1');localStorage.setItem('nn-plan-intro-seen','1');}catch(_){}
- const N='토익 (예시)';
+ const N='토익 (예시)',MORE=[["Day 3", "adjacent 인접한|allocate 할당하다|amend 수정하다|anticipate 예상하다"], ["Day 4", "appliance 가전제품|appoint 임명하다|assess 평가하다|attire 복장"], ["Day 5", "audit 감사, 회계 검사|authorize 허가하다|banquet 연회|beneficial 유익한"], ["Day 6", "bid 입찰|brochure 안내 책자|bulk 대량|candidate 후보자, 지원자"], ["Day 7", "cater 음식을 공급하다|certify 증명하다|clarify 명확하게 하다|coincide 동시에 일어나다"], ["Day 8", "commence 시작하다|commute 통근하다|compile 엮다, 모으다|complimentary 무료의"], ["Day 9", "comprehensive 포괄적인|concise 간결한|confidential 기밀의|consecutive 연속적인"], ["Day 10", "consent 동의|consult 상담하다|courteous 공손한|crucial 매우 중요한"], ["Day 11", "deadline 마감일|deduct 공제하다|defective 결함이 있는|delegate 위임하다"], ["Day 12", "demolish 철거하다|designate 지정하다|deteriorate 악화되다|dispatch 발송하다"], ["Day 13", "diverse 다양한|durable 내구성이 있는|endorse 지지하다|enforce 시행하다"], ["Day 14", "enroll 등록하다|exceed 초과하다|exempt 면제된|expedite 신속히 처리하다"], ["Day 15", "expire 만료되다|extensive 광범위한|facilitate 용이하게 하다|feasible 실현 가능한"], ["Day 16", "fluctuate 변동하다|forfeit 몰수당하다|fragile 깨지기 쉬운|grant 수여하다"], ["Day 17", "hazardous 위험한|implement 시행하다, 실행하다|incentive 장려책|incur 비용을 발생시키다"], ["Day 18", "inspect 점검하다|invoice 송장|itinerary 여행 일정표|lease 임대차 계약"], ["Day 19", "mandatory 의무적인|merger 합병|minutes 회의록|negotiate 협상하다"], ["Day 20", "notify 알리다|obsolete 구식의|outstanding 미지불의, 뛰어난|patronage 애용, 단골 거래"], ["Day 21", "premises 구내, 부지|prior 이전의|proficient 능숙한|prohibit 금지하다"], ["이메일 표현", "attached 첨부된|enclosed 동봉된|regarding ~에 관하여|inquiry 문의"], ["광고 표현", "affordable 가격이 알맞은|exclusive 독점적인|discount 할인|warranty 보증"], ["사진묘사 단어", "stack 쌓다|lean 기대다|sweep 쓸다|railing 난간"]];
+ /* 단원이 많은 공책으로 고르기를 해 볼 수 있게 Day 3부터 더 넣는다 */
+ const more=s=>{if(s.questions.some(q=>q.id==='x0-0'))return false;MORE.forEach(([part,l],i)=>l.split('|').forEach((w,j)=>{const k=w.indexOf(' ');s.questions.push({id:'x'+i+'-'+j,type:'memo',part,question:w.slice(0,k),answer:w.slice(k+1),wrongCount:j===0&&[1,4,5,11].includes(i)?1:0,nextDate:todayStr()});}));return true;};
  if(!allSubjects[N]){
   const s=emptySubjectData(),d=todayStr(),p=n=>String(n).padStart(2,'0');
   const W=[['Day 1','reluctant','꺼리는, 마지못해 하는'],['Day 1','thorough','철저한, 빈틈없는'],['Day 1','postpone','미루다, 연기하다'],['Day 1','eligible','자격이 있는'],['Day 1','renovate','보수하다, 새로 고치다'],['Day 2','reimburse','돈을 돌려주다'],['Day 2','tentative','임시의, 잠정적인'],['Day 2','comply','따르다, 지키다'],['Day 2','inventory','재고, 물품 목록'],['Day 2','approximately','대략, 거의']];
@@ -17,7 +19,7 @@
   const now=new Date(),h=Math.min(Math.max(now.getHours(),2),20),at=(x,m)=>new Date(now.getFullYear(),now.getMonth(),now.getDate(),x,m).getTime();
   s.studyDiary={['day:'+d]:{minutes:150,tasks:[{id:'t1',title:'단어 외우기',done:true,mins:60},{id:'t2',title:'문제 풀기',done:false,mins:60},{id:'t3',title:'개념 정리',done:false,mins:40}],events:[{id:'e1',title:'단어 외우기',time:p(h-2)+':00',duration:60,band:true},{id:'e2',title:'문제 풀기',time:p(h+1)+':00',duration:60,band:true},{id:'e3',title:'개념 정리',time:p(h+2)+':30',duration:40,band:true}]}};
   s.arkFocus={f1:{day:d,minutes:52,title:'단어 외우기',kind:'focus',spans:[[at(h-2,2),at(h-2,54)]]}};
-  allSubjects[N]=s;selectSubject(N);await saveData();
- }else if(!currentSubject)selectSubject(N);
+  allSubjects[N]=s;more(s);selectSubject(N);await saveData();
+ }else{if(more(allSubjects[N])){selectSubject(N);await saveData();}else if(!currentSubject)selectSubject(N);}
  const c=document.getElementById('cover-screen');if(c)c.style.display='none';
 };go();})();
