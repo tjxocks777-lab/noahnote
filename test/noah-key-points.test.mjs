@@ -6,7 +6,7 @@ const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>0&&j>i,a);return src.slice(i,j);};
 const line=h=>cut(h,'\n}\n')+'\n}\n';
 const code="const escapeHtml=v=>String(v??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]),escapeAttr=v=>escapeHtml(v).replace(/\"/g,'&quot;');\n"+line('function addDays(')+line('function scanNorm(').split('\n')[0]+'\n'+cut('/* ---------- 요점 카드 · 순수 함수 (','/* ---------- 요점 카드 · 순수 함수 끝')+cut('function groupScanResults(','function scanNorm(')+cut('function kpPartOf(','async function kpCommit(')+line('function kpPractice(')+"const todayStr=()=>'2026-12-30';";
-const K=new Function(code+';return {kpFromScan,kpParse,kpCore,kpHtml,kpGrade,kpWeak,kpQueue,groupScanResults,kpPartOf,kpFirst,kpNeeds,kpMemoEx,kpMemoNeeds,kpAddMade,kpPractice,kbWords,kbMask,kbFit,kbHtml,kbTokens,kbChoices};')();
+const K=new Function(code+';return {kpFromScan,kpParse,kpCore,kpHtml,kpGrade,kpWeak,kpQueue,groupScanResults,kpPartOf,kpFirst,kpNeeds,kpMemoEx,kpMemoNeeds,kpAddMade,kpPractice,kbWords,kbMask,kbFit,kbHtml,kbTokens,kbChoices,kpHues,KP_FILES};')();
 
 test('네 가지 모양이 글로 담기고 같은 내용의 카드로 다시 읽힌다',()=>{
   const f=K.kpFromScan({title:'가정법 과거',core:'지금 사실과 반대로 말할 때 써요.',shape:'formula',body:['If + 주어 + 과거동사,','주어 + would + 동사원형'],example:'If I were you, I would go.',gloss:'내가 너라면 갈 텐데.',tip:'',trap:['뜻은 지금이에요.']});
@@ -134,4 +134,11 @@ test('빈칸 화면의 글은 모두 이스케이프되고, 보기에는 답과 
   assert.doesNotMatch(html,/<img|<i>/);assert.equal(html.match(/<u>0<\/u>/g).length,2);assert.doesNotMatch(html,/용매/);
   const t=K.kbTokens('용매가 이동한다',['용매']);assert.deepEqual(t.list,['용매','이동한다']);
   assert.deepEqual(K.kbChoices(['용매'],['용매','산소','15','이동','물질','농도'],'용매가 이동한다'),['용매','산소','물질','농도']);
+});
+test('요점 파일은 몇 개든, 사이가 빠져도 나란한 둘의 색이 다르다',()=>{
+  assert.equal(new Set(K.KP_FILES).size,6);
+  const all=[...Array(30).keys()],apart=l=>l.every((c,i)=>!i||c!==l[i-1]);
+  assert.deepEqual(K.kpHues(all.slice(0,7)),[...K.KP_FILES,K.KP_FILES[0]]);   // 다 보일 때는 늘어놓은 순서 그대로
+  for(let step=1;step<30;step++)for(let from=0;from<6;from++)assert.ok(apart(K.kpHues(all.filter(i=>i>=from&&(i-from)%step===0))));
+  assert.ok(apart(K.kpHues([0,6,12,18,1,7,2])));
 });

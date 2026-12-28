@@ -53,7 +53,7 @@ button:focus-visible{outline:2px solid var(--s-ink)!important;outline-offset:2px
 #ni-home[data-s] .ni-card{display:contents}
 #ni-home[data-s] .ni-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:132px;margin:0;padding:12px 4px;border:0!important;background:var(--s-dab)!important;clip-path:polygon(3px 2%,42% 0,100% 1%,calc(100% - 4px) 98%,55% 99%,0 100%);transform:none!important;font-size:16px;text-align:center}
 #ni-home[data-s] .ni-tile:before,#ni-home[data-s] .ni-tile:after{content:none!important}
-#ni-home[data-s] .ni-tile[for=scan-cam]{order:-1;grid-column:1/-1;min-height:212px;background:var(--s-yel)!important;font-size:21px}
+#ni-home[data-s] .ni-tile[for=scan-cam]{order:-1;grid-column:1/-1;min-height:212px;font-size:21px}
 #ni-home[data-s] .ni-tile[for=scan-cam] svg{width:104px;height:104px}#ni-home[data-s] .ni-tile svg{width:56px;height:56px;flex:none}
 #ni-home[data-s]>:not(.ni-card){grid-column:1/-1}
 #ni-home[data-s] .ni-foot{justify-content:center}
@@ -138,8 +138,8 @@ html[data-theme=dark]{--s-dab:#26324f;--s-line:#2d3a59;--s-paper:#141d33;--s-ink
 @media(max-width:359px){#cs-home #s-amount{right:4px!important;padding:0 9px;font-size:13px}}
 #s-way .tip span,#s-way .tip b{display:block;font-weight:400}#s-way .tip [hidden]{display:none}#s-way .tip i{margin-left:0}#s-way footer p{min-height:21px;line-height:21px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#s-way footer p:empty{display:block}
 /* 방법마다 따로 된 화면 (v20261228-H): 방법마다 제 종이 색이 있고, 고르는 화면부터 공부하는 화면까지 이어진다 */
-[data-way=flash],#fl-view{--w:#f6dedf;--w2:#eccbcd}[data-way=test]{--w:#d8eaeb;--w2:#bfdcde}[data-way=game]{--w:#e4dbf6;--w2:#d2c5ee}[data-way=quiz],html[data-s-run=quiz] #rv-sub{--w:#e0ead3;--w2:#cddcbb}[data-way=exam]{--w:#fbeabb;--w2:#f3da93}[data-way=coach]{--w:#d9e5f2;--w2:#c2d4e8}
-html[data-theme=dark] :is([data-way=flash],#fl-view){--w:#3b272d;--w2:#543840}html[data-theme=dark] [data-way=test]{--w:#1e3439;--w2:#2c4b52}html[data-theme=dark] [data-way=game]{--w:#2d2747;--w2:#423a65}html[data-theme=dark] [data-way=quiz],html[data-theme=dark][data-s-run=quiz] #rv-sub{--w:#26331f;--w2:#394b2f}html[data-theme=dark] [data-way=exam]{--w:#3a3019;--w2:#554726}html[data-theme=dark] [data-way=coach]{--w:#1f2e42;--w2:#30455f}
+[data-way=flash],#fl-view{--w:#f6dedf;--w2:#eccbcd}[data-way=test]{--w:#d8eaeb;--w2:#bfdcde}[data-way=game]{--w:#e4dbf6;--w2:#d2c5ee}[data-way=quiz],html[data-s-run=quiz] #rv-sub{--w:#e0ead3;--w2:#cddcbb}[data-way=exam]{--w:#f9d9c4;--w2:#f0c0a3}[data-way=coach]{--w:#d9e5f2;--w2:#c2d4e8}
+html[data-theme=dark] :is([data-way=flash],#fl-view){--w:#3b272d;--w2:#543840}html[data-theme=dark] [data-way=test]{--w:#1e3439;--w2:#2c4b52}html[data-theme=dark] [data-way=game]{--w:#2d2747;--w2:#423a65}html[data-theme=dark] [data-way=quiz],html[data-theme=dark][data-s-run=quiz] #rv-sub{--w:#26331f;--w2:#394b2f}html[data-theme=dark] [data-way=exam]{--w:#42291f;--w2:#5e3c2d}html[data-theme=dark] [data-way=coach]{--w:#1f2e42;--w2:#30455f}
 #s-ways button:before{background:var(--w)}
 @keyframes w-in{from{clip-path:inset(var(--w-from,40% 20%));}to{clip-path:inset(0)}}@keyframes w-out{to{opacity:0;transform:translateX(24px)}}@keyframes w-up{from{opacity:0;transform:translateY(26px)}}
 .w-in{animation:w-in .38s cubic-bezier(.3,.8,.25,1)}.w-in .show>*,.w-in .games,.w-in .w-h svg{animation:w-up .42s .14s cubic-bezier(.2,.8,.3,1) backwards}
@@ -197,7 +197,7 @@ html[data-s-run=quiz] #review-area .btn:not(.outline){position:relative;isolatio
 html[data-kind] #app-shell #study-diary .dp-acts .dp-btn.main{--c:var(--s-yel)!important}
 html #app-shell #study-diary .dp-acts .dp-btn.main,html[data-kind] #app-shell #study-diary .dp-acts .dp-btn.main,html #app-shell .top-actions #s-gear[aria-current],html #app-shell .top-actions #s-gear[aria-current] svg{color:#23211e!important}
 html[data-kind=weave] #app-shell #study-diary .dp-acts .dp-btn.main:before{background-image:none}
-html[data-theme=dark] :is(#cs-start,.rc-dock .rv-start,#cs-foot .rv-start,#na-create,.ni-tape,.s-go:not(:disabled),#v-layer .v-btn.pri,#v-layer .v-btn.on,#panel-settings .btn:not(.outline),#um-merge,#um-word[aria-pressed=true],#um-rule[aria-pressed=true],#v-today,#v-begin,#v-resume,.s-chip[aria-pressed=true],.s-chip[aria-pressed=true] small,#rc-seg button.on,#cs-modes :is(button.on,button.active,button[aria-pressed=true]),#cs-steps .on,#cs-steps [aria-current],#ni-home[data-s] .ni-tile[for=scan-cam],#s-way .nums [aria-pressed=true],#s-way .games [aria-pressed=true],#wt-view .rv-start:not(.sec),.s-i,.s-i svg),html[data-theme=dark][data-s-run=quiz] #review-area .btn:not(.outline):not(:disabled){color:#23211e!important}
+html[data-theme=dark] :is(#cs-start,.rc-dock .rv-start,#cs-foot .rv-start,#na-create,.ni-tape,.s-go:not(:disabled),#v-layer .v-btn.pri,#v-layer .v-btn.on,#panel-settings .btn:not(.outline),#um-merge,#um-word[aria-pressed=true],#um-rule[aria-pressed=true],#v-today,#v-begin,#v-resume,.s-chip[aria-pressed=true],.s-chip[aria-pressed=true] small,#rc-seg button.on,#cs-modes :is(button.on,button.active,button[aria-pressed=true]),#cs-steps .on,#cs-steps [aria-current],#s-way .nums [aria-pressed=true],#s-way .games [aria-pressed=true],#wt-view .rv-start:not(.sec),.s-i,.s-i svg),html[data-theme=dark][data-s-run=quiz] #review-area .btn:not(.outline):not(:disabled){color:#23211e!important}
 html[data-theme=dark] #s-sheet h2{background:none}
 html[data-theme=dark] #app-shell #study-diary .s-check{background:none!important}html[data-theme=dark] #app-shell #study-diary .s-check svg{color:#23211e}
 html[data-kind]{--s-ink:var(--kd-ink);--s-soft:var(--kd-sf);--s-line:var(--kd-ln);--s-paper:var(--kd-cd)}html[data-kind][data-theme=dark]{--s-dab:color-mix(in srgb,var(--kd-ink) 13%,var(--kd-cd))}
@@ -219,3 +219,10 @@ html[data-theme=dark] #app-shell #na-study{--t-base:var(--card)}html[data-theme=
 #app-shell #rv-home #cs-home::before{background:repeating-linear-gradient(135deg,#a08bd0 0 4px,#c4b4e8 4px 8px)}
 #cs-home #s-amount{--c:#d9caf6!important;color:#23211e}html[data-theme=dark] #app-shell #cs-home #s-amount{--c:#b7a4e0!important;color:#23211e!important}
 html[data-kind]:not([data-theme=dark]) #cs-home #s-amount{--c:color-mix(in srgb,var(--kd-t4) 72%,var(--kd-pp))!important;color:var(--kd-ink)}html[data-kind=page]:not([data-theme=dark]) #cs-home #s-amount,html[data-kind=num]:not([data-theme=dark]) #cs-home #s-amount{--c:var(--kd-t3)!important}
+/* 모의고사와 학습 코치의 첫 화면도 다른 공부 방법처럼 위만 색, 아래는 종이 (v20261228-S) */
+#v-layer[data-way]:has(.w-h){--paper:var(--s-dab);background:var(--s-paper)!important}#v-layer[data-way]:has(.w-h)>.v-head{margin:0 auto;background:var(--w);box-shadow:0 0 0 100vmax var(--w);clip-path:inset(-100vmax -100vmax 0)}html[data-theme=dark] #v-layer[data-way]:has(.w-h){--card:color-mix(in srgb,var(--s-paper) 91%,#fff)}
+#v-layer[data-way]:has(.w-h) #v-body{max-width:none;padding:0 max(var(--v-gap),calc((100% - 740px)/2)) calc(30px + env(safe-area-inset-bottom,0px))}
+#v-layer[data-way] .w-h{margin-bottom:18px;background:var(--w);box-shadow:0 0 0 100vmax var(--w);clip-path:inset(0 -100vmax)}
+/* 넣기의 네 조각도 '골라서 공부하기' 카드와 같은 색 한 벌로. 카메라는 넣기 탭의 살구색 (v20261228-S) */
+#app-shell #ni-home[data-s] .ni-tile{background:var(--w)!important}#ni-home .ni-tile[for=scan-cam]{--w:#f9d9c4}#ni-home .ni-tile[for=scan-file]{--w:#d9e5f2}#ni-home #ni-go-write{--w:#e0ead3}#ni-home #ni-go-paste{--w:#e4dbf6}
+html[data-theme=dark] #ni-home .ni-tile[for=scan-cam]{--w:#5a382a}html[data-theme=dark] #ni-home .ni-tile[for=scan-file]{--w:#243750}html[data-theme=dark] #ni-home #ni-go-write{--w:#2c3c24}html[data-theme=dark] #ni-home #ni-go-paste{--w:#352d54}
