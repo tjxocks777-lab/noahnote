@@ -665,7 +665,7 @@ try:
                     drag_wheel(plan,1120,1240);assert times()==['20:30','21:30까지','1시간'],times()
                     drag_wheel(plan,1285,1345);assert times()==['20:30','22:30까지','2시간'],times()
                     drag_wheel(plan,1340,1220);assert times()==['20:30','20:50까지','20분'],times()
-                    drag_wheel(plan,1240,1430);assert times()[0]=='23:40' and times()[1]=='00:00까지',times()
+                    drag_wheel(plan,1233,1423);assert times()[0]=='23:40' and times()[1]=='00:00까지',times()
                     drag_wheel(plan,600,600);assert times()[2]=='20분' and times()[0].startswith(('09:','10:')),times()
                     plan.locator('.dp-wheel .end').focus()
                     for _ in range(4):page.keyboard.press('ArrowRight')
