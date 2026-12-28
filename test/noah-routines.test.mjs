@@ -21,8 +21,11 @@ const planner=(data,today=day,now='00:00')=>{class Now extends Date{constructor(
 const sleep={id:'z',title:'잠',time:'23:00',duration:450,repeat:'none',sleep:true,since:day};
 test('sleep only trims the day, and routines and past minutes are not free',()=>{
  const a=planner(fixture([],[r,sleep]),day,'07:25'),s=a.planSlots(day);
- assert.deepEqual([s.from,s.to],[6,23]);assert.ok(!a.effectiveEvents(day).some(e=>e.title==='잠'));
+ assert.deepEqual([s.from,s.to],[0,24]);assert.ok(!a.effectiveEvents(day).some(e=>e.title==='잠'));
  assert.deepEqual(s.cut(360,1080),[{a:450,b:540},{a:1020,b:1080}]);assert.match(s.why(600),/출근/);assert.match(s.why(360),/잠/);assert.match(s.why(440),/지난/);
+ // 하루는 0시부터 24시까지 다 있고, 시간판에서는 지난 시간에도 놓을 수 있다 (v20261228-T)
+ assert.deepEqual(planner(fixture([],[])).planSlots(day).cut(0,1440),[{a:0,b:1440}]);assert.deepEqual(a.planSlots(day,[],true).cut(0,1440),[{a:390,b:540},{a:1020,b:1380}]);
+ assert.deepEqual(planner(fixture([],[{...sleep,time:'01:00',duration:420}])).planSlots(day).cut(0,1440),[{a:0,b:60},{a:480,b:1440}]);
  assert.deepEqual(planner(fixture([],[{...sleep,time:'01:00',duration:420}])).planSlots(day).cut(420,1440),[{a:480,b:1440}]);
 });
 test('painted bands become uniquely named tasks and can be edited without touching finished or manual ones',()=>{
