@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
-import base64
+import base64, math
 from datetime import datetime,timedelta
 import os, shutil, tempfile
 root = Path(__file__).resolve().parents[1]
@@ -17,12 +17,25 @@ BASE_PAPER="if(localStorage.getItem('nn-paper')===null)localStorage.setItem('nn-
 def more(diary,name):   # 일지의 '더 보기(···)' 종이에서 고른다 (v20261228-I)
     diary.locator('.sd-nav [data-s]').click()
     diary.page.locator('#s-sheet .r').filter(has_text=name).click()
-def tap_time(box,at):   # 24시 시각판에서 시와 분을 한 번씩 누른다 (v20261228-P)
-    h,m=map(int,at.split(':'));box.locator(f'.dp-pad [data-th="{h}"]').click();box.locator(f'.dp-pad [data-tm="{m}"]').click()
+def turn_time(box,at):   # 하루 시계의 블록을 자판으로 옮긴다. 5분은 단추로 (v20261228-P)
+    h,m=map(int,at.split(':'));want=h*60+m;block=box.locator('.dp-wheel .blk');block.focus()
+    now=lambda:int(block.get_attribute('aria-valuenow'))
+    if now()%10!=want%10:box.locator('.dp-wheel [data-w="5"]').click();block.focus()
+    while now()//60!=want//60:block.press('PageUp' if now()<want else 'PageDown')
+    while now()!=want:block.press('ArrowRight' if now()<want else 'ArrowLeft')
+    assert box.locator('.dp-wheel .mid b').inner_text()==at
+def drag_wheel(box,start,end):   # 시계 위의 한 시각에서 다른 시각으로 손가락을 끈다
+    r=box.locator('.dp-wheel svg').bounding_box();page=box.page
+    def at(m):
+        a=m/1440*2*math.pi;k=r['width']/360*146;return r['x']+r['width']/2+k*math.sin(a),r['y']+r['height']/2-k*math.cos(a)
+    page.mouse.move(*at(start));page.mouse.down()
+    for i in range(1,9):page.mouse.move(*at(start+(end-start)*i/8))
+    page.mouse.up()
 def quick_time(quick,at):   # '할 일이나 일정 넣기'의 시각
-    quick.locator('[data-sd=q-time]').click();tap_time(quick,at);assert quick.locator('[data-sd=q-time]').inner_text()==at and quick.locator('.dp-pad').is_hidden()
+    quick.locator('[data-sd=q-time]').click();turn_time(quick,at);quick.locator('[data-sd=q-time]').click()
+    assert quick.locator('[data-sd=q-time]').inner_text()==at and quick.locator('.dp-wheel').is_hidden()
 def field_time(field,at):   # 일지 안의 시각 칸
-    field.click();sheet=field.page.locator('#dp-sheet');tap_time(sheet,at);assert sheet.locator('.t24-now').inner_text()==at
+    field.click();sheet=field.page.locator('#dp-sheet');turn_time(sheet,at)
     sheet.locator('[data-sd=t-put]').click();sheet.wait_for(state='detached')
 def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르고, 어느 속지에서 고쳐도 같은 기록에 바로 저장된다
     page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block',reduced_motion='reduce')
@@ -645,10 +658,18 @@ try:
                     more(diary,'계획과 루틴 짜기')
                     plan=page.locator('#dp-plan')
                     plan.locator('[data-pl=preset]').filter(has_text='저녁').click()
-                    # 시작을 바꾸면 끝이 따라오고, 끝은 따로 고를 수 있다 (v20261228-P)
-                    times=lambda:plan.locator('.pl-times b').all_inner_texts()
-                    tap_time(plan,'19:00');assert times()==['19:00','20:00'];tap_time(plan,'18:30')
-                    plan.locator('.when[data-id=b]').click();tap_time(plan,'20:10');assert times()==['18:30','20:10'];tap_time(plan,'19:30')
+                    # 블록을 끌면 시작과 끝이 함께 가고, 끝 손잡이를 당기면 길이만, 빈 곳을 누르면 그리로 온다 (v20261228-P)
+                    times=lambda:plan.locator('.dp-wheel .mid').inner_text().split('\n')
+                    assert times()==['18:30','19:30까지','1시간']
+                    plan.locator('.dp-wheel').scroll_into_view_if_needed()
+                    drag_wheel(plan,1120,1240);assert times()==['20:30','21:30까지','1시간'],times()
+                    drag_wheel(plan,1285,1345);assert times()==['20:30','22:30까지','2시간'],times()
+                    drag_wheel(plan,1340,1220);assert times()==['20:30','20:50까지','20분'],times()
+                    drag_wheel(plan,1240,1430);assert times()[0]=='23:40' and times()[1]=='00:00까지',times()
+                    drag_wheel(plan,600,600);assert times()[2]=='20분' and times()[0].startswith(('09:','10:')),times()
+                    plan.locator('.dp-wheel .end').focus()
+                    for _ in range(4):page.keyboard.press('ArrowRight')
+                    turn_time(plan,'18:30');assert times()==['18:30','19:30까지','1시간'],times()
                     plan.locator('.pl-sheet [data-pl=put]').click()
                     page.wait_for_function("data.studyDiary['pref:routines'].events.some(r=>r.title==='저녁'&&r.repeat==='daily'&&r.duration===60)",timeout=90000)
                     plan.locator('.pl-rt').filter(has_text='저녁').wait_for()

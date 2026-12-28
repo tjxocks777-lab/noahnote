@@ -482,22 +482,52 @@ function lenBox(root,n,set=()=>{}){
  box.addEventListener('click',e=>{const b=e.target.closest('[data-len]');if(!b)return;show(Math.max(0,Math.min(1440,get()+Number(b.dataset.len))));set(get());});
  show(n);return {get,show};
 }
-/* 24시 시각판 (v20261228-P). 폰의 시각 고르기는 오전·오후로 나뉘고 돌려야 해서, 0시부터 23시까지 펴 놓고 시와 분을 한 번씩 눌러 고른다.
-   get 은 지금 시각(분, 없으면 NaN), set(시각, 'h'|'m') 은 고른 시각을 받는다. step 은 분 간격 */
-const padHtml=(step=5)=>{const row=(k,l,ns)=>'<div class="'+k+'" role="group" aria-label="'+l+'"><span>'+l+'</span>'+ns.map(n=>'<button type="button" data-t'+k+'="'+n+'" aria-label="'+n+l+'">'+(k==='h'?n:String(n).padStart(2,'0'))+'</button>').join('')+'</div>';
- return '<div class="dp-pad">'+row('h','시',Array.from({length:24},(_,n)=>n))+row('m','분',Array.from({length:60/step},(_,n)=>n*step))+'</div>';};
-function timePad(root,get,set){
- const box=root.querySelector('.dp-pad'),show=()=>{const t=get(),ok=Number.isFinite(t);for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(ok&&(b.dataset.th!==undefined?+b.dataset.th===Math.floor(t/60):+b.dataset.tm===t%60)));};
- box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=get(),ok=Number.isFinite(t),h=b.dataset.th!==undefined;set(h?+b.dataset.th*60+(ok?t%60:0):(ok?Math.floor(t/60):nowMins()/60|0)*60+ +b.dataset.tm,h?'h':'m');show();});
+/* 하루 시계 (v20261228-P): 0시부터 24시까지가 시계 한 바퀴다. 블록을 끌면 시작이, 끝의 손잡이를 당기면 걸리는 시간이 바뀐다.
+   빈 곳을 누르면 블록이 그리로 온다. 양옆 단추로 조금씩 옮긴다. 손가락으로는 10분씩, 단추로는 step 분씩 움직인다. */
+const DW=360,dwAt=(m,r)=>{const a=m/1440*2*Math.PI;return (DW/2+r*Math.sin(a)).toFixed(1)+' '+(DW/2-r*Math.cos(a)).toFixed(1);};
+const dwArc=(a,b,r)=>'M'+dwAt(a,r)+'A'+r+' '+r+' 0 '+(b-a>720?1:0)+' 1 '+dwAt(b,r);
+const wheelHtml=(step=5)=>'<div class="dp-wheel"><svg viewBox="0 0 '+DW+' '+DW+'" role="group" aria-label="하루 시계"><circle class="track" cx="180" cy="180" r="146"/><path class="night" d="'+dwArc(1080,1800,146)+'"/>'
+ +Array.from({length:24},(_,h)=>'<path class="tick'+(h%6?'':' q')+'" d="M'+dwAt(h*60,120)+'L'+dwAt(h*60,h%6?115:112)+'"/>'+(h%3?'':'<text class="'+(h%6?'':'q')+'" x="'+dwAt(h*60,98).split(' ')[0]+'" y="'+dwAt(h*60,98).split(' ')[1]+'">'+h+'</text>')).join('')
+ +'<g class="blk" tabindex="0" role="slider" aria-label="시작 시각" aria-valuemin="0" aria-valuemax="1439"><path class="base"/><path class="top"/></g><g class="end" tabindex="0" role="slider" aria-label="끝 시각" aria-valuemin="0" aria-valuemax="2879"><path class="hold"/><path class="grip"/></g></svg>'
+ +'<div class="mid"><b></b><span></span></div><button type="button" data-w="-'+step+'" aria-label="'+step+'분 당기기">−'+step+'분</button><button type="button" data-w="'+step+'" aria-label="'+step+'분 미루기">+'+step+'분</button></div>';
+/* get 은 [시작, 걸리는 시간], set(시작, 걸리는 시간) 은 고른 값을 받는다. one 이면 시작만 고르고, day 면 블록이 자정을 넘지 않는다 */
+function dayWheel(root,{get,set,one=false,day=false,min=10,pen=''}){
+ const box=root.querySelector('.dp-wheel'),svg=box.querySelector('svg'),$=q=>box.querySelector(q),blk=$('.blk'),end=$('.end'),mod=n=>(n%1440+1440)%1440,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const hit=e=>{const b=svg.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;return {m:mod(Math.atan2(x,-y)/2/Math.PI*1440),r:Math.hypot(x,y)/b.width*DW};};
+ const paint=(a,n)=>{const w=one?56:Math.max(n,12),s=one?a-28:a,d=dwArc(s,Math.min(s+w,s+1438),146);for(const p of blk.children)p.setAttribute('d',d);end.style.display=one?'none':'';if(!one){end.children[0].setAttribute('d',dwArc(a+n-Math.min(26,n/2),a+n,146));end.children[1].setAttribute('d','M'+dwAt(a+n-9,137)+'L'+dwAt(a+n-9,155)+(n>=40?'M'+dwAt(a+n-17,137)+'L'+dwAt(a+n-17,155):''));}};
+ const show=()=>{const [a,n]=get();if(!Number.isFinite(a))return;if(!G&&!tween)paint(a,n);const z=a+n;$('.mid b').textContent=clock(a);$('.mid span').innerHTML=one?'':clock(day&&z===1440?1440:z%1440)+'까지<br>'+spanText(n);
+  blk.setAttribute('aria-valuenow',a);blk.setAttribute('aria-valuetext',clock(a));end.setAttribute('aria-valuenow',z);end.setAttribute('aria-valuetext',clock(z%1440)+', '+spanText(n));};
+ let G=null,tween=0;if(pen)box.style.setProperty('--pen',pen);
+ const put=(a,n)=>{a=mod(a);n=Math.max(min,Math.min(day?1440-a:1430,n));const [x,y]=get();if(x===a&&y===n)return;set(a,n);if(G)try{navigator.vibrate?.(4);}catch(_){}};
+ const move=a=>{a=mod(a);const n=get()[1];put(day&&!one?Math.min(a,1440-n):a,n);show();};
+ const slide=from=>{cancelAnimationFrame(tween);tween=0;const [a,n]=get();if(still||!Number.isFinite(from)){show();return;}const d=((a-from+720)%1440+1440)%1440-720,t0=performance.now(),go=t=>{const k=Math.min(1,(t-t0)/180),e=1-(1-k)**3;paint(from+d*e,n);tween=k<1?requestAnimationFrame(go):0;if(!tween)show();};tween=requestAnimationFrame(go);};
+ svg.addEventListener('pointerdown',e=>{
+  if(e.button||G)return;const h=hit(e);if(h.r<112)return;const [a,n]=get(),off=mod(h.m-a);e.preventDefault();cancelAnimationFrame(tween);tween=0;
+  const pull=!one&&off>=n-Math.min(30,n/2)&&off<=n+16,on=one?off<45||off>1395:off<=n||off>1415;
+  svg.setPointerCapture(e.pointerId);
+  if(!pull&&!on){G=null;const from=a;move(Math.round(h.m/10)*10-(one?0:Math.min(30,Math.floor(n/20)*10)));slide(from);const b=get()[0];G={id:e.pointerId,kind:'a',m:h.m,raw:b,n};box.classList.add('up');return;}
+  G={id:e.pointerId,kind:pull?'b':'a',m:h.m,raw:pull?n:a,n};box.classList.add('up',pull?'pull':'move');try{navigator.vibrate?.(8);}catch(_){}
+ });
+ svg.addEventListener('pointermove',e=>{
+  if(!G||e.pointerId!==G.id)return;const m=hit(e).m;let d=m-G.m;if(!d)return;if(d>720)d-=1440;if(d<-720)d+=1440;G.m=m;G.raw+=d;cancelAnimationFrame(tween);tween=0;
+  if(G.kind==='b'){const a=get()[0],top=day?1440-a:1430,v=Math.max(min,Math.min(top,G.raw));put(a,Math.round(v/10)*10);paint(a,v);}
+  else{const [,n]=get();let v=mod(G.raw);if(day&&!one)v=Math.min(v,1440-n);move(Math.round(v/10)*10);paint(v,n);}
+  show();
+ });
+ const up=e=>{if(!G||e.pointerId!==G.id)return;const free=G.kind==='a'?G.raw:NaN;G=null;box.classList.remove('up','pull','move');show();if(Number.isFinite(free)&&!tween)show();};
+ svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+ svg.addEventListener('keydown',e=>{const k={ArrowRight:10,ArrowUp:10,ArrowLeft:-10,ArrowDown:-10,PageUp:60,PageDown:-60}[e.key];if(!k)return;e.preventDefault();const [a,n]=get();if(e.target.closest('.end')){put(a,n+k);show();}else move(a+k);});
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b)move(get()[0]+ +b.dataset.w);});
  show();return {show};
 }
-/* 일지 안의 시각 칸(.t24)을 누르면 같은 시각판이 종이 한 장으로 열린다 */
+/* 처음 여는 시계가 가리킬 때: 오늘이면 곧 다가올 정각, 다른 날이면 저녁 7시 */
+const wheelStart=day=>day===todayStr()&&nowMins()<1320?Math.ceil((nowMins()+1)/60)*60:1140;
+/* 일지 안의 시각 칸(.t24)을 누르면 같은 시계가 종이 한 장으로 열린다 */
 function timeSheet(input){
- const label=input.getAttribute('aria-label')||'시각',id=input.dataset.taskTime,was=input.value;let t=timeMins(was);
+ const label=input.getAttribute('aria-label')||'시각',id=input.dataset.taskTime,was=input.value;let t=timeMins(was);if(!Number.isFinite(t))t=wheelStart(selected);
  const put=v=>{const el=input.isConnected?input:id&&host?.querySelector('[data-task-time="'+CSS.escape(id)+'"]');if(!el){showToast('화면이 바뀌어서 넣지 못했어요. 다시 골라 주세요.');return;}el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};
- const d=sheet('<h3 class="t24-now"></h3>'+padHtml()+'<div class="t24-end">'+dpBtn('t-put','이대로 정하기','check','main')+(id&&was?'<button type="button" class="dp-quiet" data-sd="t-off">시각 지우기</button>':'')+'<button type="button" class="dp-quiet" data-sd="close">닫기</button></div>',label,a=>{if(a==='t-put')put(clock(t));else if(a==='t-off')put('');return true;});
- const draw=()=>{d.querySelector('.t24-now').textContent=Number.isFinite(t)?clock(t):'몇 시에 할까요?';d.querySelector('[data-sd=t-put]').disabled=!Number.isFinite(t);};
- timePad(d,()=>t,n=>{t=n;draw();});draw();
+ const d=sheet(wheelHtml()+'<div class="t24-end">'+dpBtn('t-put','이대로 정하기','check','main')+(id&&was?'<button type="button" class="dp-quiet" data-sd="t-off">시각 지우기</button>':'')+'<button type="button" class="dp-quiet" data-sd="close">닫기</button></div>',label,a=>{if(a==='t-put')put(clock(t));else if(a==='t-off')put('');return true;});
+ dayWheel(d,{get:()=>[t,0],set:a=>{t=a;},one:true});
 }
 function setTaskTime(id,time){change(v=>{
  const t=array(v.tasks).find(x=>x.id===id);if(!t)return;const e=effectiveEvents(selected,v).find(x=>x.title===t.title&&Number.isFinite(timeMins(x.time)));
@@ -997,13 +1027,12 @@ function planOpen(day,step=1,from=[]){
   if(top)d.scrollTo(0,0);
  }
  /* 루틴 한 장 */
- let R=null,P=null;
- const paperDraw=()=>{for(const k of ['a','b']){const b=paper.querySelector('[data-id='+k+'].when');b.lastChild.textContent=clock(R[k]);b.classList.toggle('on',R.at===k);b.setAttribute('aria-pressed',String(R.at===k));}paper.querySelector('.len').textContent=spanText((R.b-R.a+1440)%1440);for(const b of paper.querySelectorAll('[data-pl=wd]')){const on=R.days.includes(b.dataset.id);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}const no=paper.querySelector('.pl-no');if(no)no.textContent=R.days&&!R.days.includes(String(date(day).getDay()))?when+'은 '+wday+'이라 시간판에 안 나와요.':'';};
+ let R=null;
+ const paperDraw=()=>{for(const b of paper.querySelectorAll('[data-pl=wd]')){const on=R.days.includes(b.dataset.id);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}const no=paper.querySelector('.pl-no');if(no)no.textContent=R.days&&!R.days.includes(String(date(day).getDay()))?when+'은 '+wday+'이라 시간판에 안 나와요.':'';};
  function openPaper(r){
-  R=r;paper.setAttribute('aria-label','루틴 적기');paper.innerHTML='<div class="dp-sign"><svg viewBox="0 0 100 47" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 47L50 1L100 47"/></svg><i></i><span>매번 똑같은 일</span><input class="nm" maxlength="40" aria-label="루틴 이름" placeholder="이름 적기" value="'+E(r.title)+'"></div><div class="pl-times">'+planBtn('when','<small>시작</small><b></b>','when','data-id="a"')+'–'+planBtn('when','<small>끝</small><b></b>','when','data-id="b"')+'</div><p class="len"></p>'+padHtml(10)+
+  R=r;paper.setAttribute('aria-label','루틴 적기');paper.innerHTML='<div class="dp-sign"><svg viewBox="0 0 100 47" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 47L50 1L100 47"/></svg><i></i><span>매번 똑같은 일</span><input class="nm" maxlength="40" aria-label="루틴 이름" placeholder="이름 적기" value="'+E(r.title)+'"></div>'+wheelHtml(10)+
    (r.sleep?'<p>자는 시간은 시간표에서 빼 둘게요.</p>':'<div class="pl-days">'+[...'1234560'].map(n=>planBtn('wd',dayNames[(+n+6)%7],'','data-id="'+n+'"')).join('')+'</div><div class="pl-quick">'+[['평일','12345'],['주말','06'],['매일','0123456']].map(([t,k])=>'<button type="button" data-pl="wds" data-id="'+k+'">'+t+'</button>').join('')+'</div><p class="pl-no" role="status"></p>')+'<p class="pl-err" role="status"></p>'+planBtn('put',r.id?'이대로 고치기':'루틴에 넣기','main')+planBtn('shut','<span>닫기</span>','quiet');
-  /* 시작을 바꾸면 걸리는 시간은 그대로 두고 끝이 따라온다. 잠은 일어나는 때가 정해져 있어 끝을 그대로 둔다 (v20261228-P) */
-  R.at='a';P=timePad(paper,()=>R[R.at],n=>{if(R.at==='a'&&!R.sleep)R.b=(R.b+n-R.a+1440)%1440;R[R.at]=n;paperDraw();});
+  dayWheel(paper,{get:()=>[R.a,(R.b-R.a+1440)%1440],set:(a,n)=>{R.a=a;R.b=(a+n)%1440;paper.querySelector('.pl-err').textContent='';},min:20,pen:'#dccff5'});
   paperDraw();paper.showModal();paper.querySelector(r.title?'[data-pl=put]':'.nm').focus();
  }
  let L=null,lenDone=null;
@@ -1027,7 +1056,6 @@ function planOpen(day,step=1,from=[]){
   preset(id){const [t,a,b,days]=planPresets[id],r=list().find(r=>r.title===t);openPaper(r?paperOf(r):{title:t,sleep:t==='잠',a,b,days});},
   custom(){openPaper({title:'',a:960,b:1020,days:'12345'.includes(String(date(day).getDay()))?'12345':'0123456'});},edit(id){const r=list().find(r=>r.id===id);if(r)openPaper(paperOf(r));},
   drop(id){save1(()=>{planChange('pref:routines',v=>v.events=array(v.events).filter(r=>r.id!==id));clearDay(id);});},
-  when(id){R.at=id;paperDraw();P.show();},
   wd(id){R.days=R.days.includes(id)?R.days.replace(id,''):[...R.days+id].sort().join('');paperDraw();},wds(id){R.days=id;paperDraw();},shut(){paper.close();},
   put(){
    const title=text(paper.querySelector('.nm').value,40).trim(),err=paper.querySelector('.pl-err'),len=(R.b-R.a+1440)%1440;
@@ -1216,15 +1244,15 @@ function quickSheet(day,id,typed=''){
  const d=sheet('<form class="dp-quick" novalidate><input class="nm" maxlength="120" enterkeyhint="done" autocomplete="off" aria-label="이름" placeholder="무엇을 하나요?" value="'+E((old?.task||old?.e)?.title||typed||'')+'"'+(fixed?' readonly':'')+'><p class="err" role="status"></p>'+
   (old?'':'<div class="set two" role="group" aria-label="종류">'+chip('q-task','할 일')+chip('q-event','약속 · 시험')+'</div>')+
   '<h3>언제</h3><div class="set three" role="group" aria-label="날짜">'+chip('q-today','오늘')+chip('q-next','내일')+pick('date','다른 날짜')+'</div>'+
-  '<h3>몇 시</h3><div class="set two" role="group" aria-label="시각">'+chip('q-none','안 정할래요')+chip('q-time','시각 고르기')+'</div>'+padHtml()+
+  '<h3>몇 시</h3><div class="set two" role="group" aria-label="시각">'+chip('q-none','안 정할래요')+chip('q-time','시각 고르기')+'</div>'+wheelHtml()+
   '<div class="long"><h3>얼마나</h3>'+lenHtml+'<div class="set lens" role="group" aria-label="자주 쓰는 시간">'+lens.map(n=>chip('q-len-'+n,spanText(n).replace('시간 30분','시간 반'))).join('')+'</div></div>'+
   dpBtn('q-put',old?'이대로 고치기':'일지에 넣기','check','main')+'<div class="more">'+(old?'<button type="button" class="dp-quiet" data-sd="q-drop">지우기</button>':'')+'<button type="button" class="dp-quiet" data-sd="close">닫기</button></div></form>',old?'고치기':'할 일이나 일정 넣기',a=>{
    if(a==='close')return true;if(a==='q-put')return put();if(a==='q-drop'){commit(()=>quickDrop(old),'지웠어요');return true;}
-   if(a==='q-task'||a==='q-event')q.kind=a.slice(2);else if(a==='q-today')q.day=todayStr();else if(a==='q-next')q.day=shift(todayStr(),1);else if(a==='q-none'){q.time='';open=false;T.show();}else if(a==='q-time')open=!open;else if(a.startsWith('q-len-')){const n=Number(a.slice(6));q.len=q.len===n&&!q.time?0:n;L.show(q.len);}
+   if(a==='q-task'||a==='q-event')q.kind=a.slice(2);else if(a==='q-today')q.day=todayStr();else if(a==='q-next')q.day=shift(todayStr(),1);else if(a==='q-none'){q.time='';open=false;}else if(a==='q-time'){open=!open;if(open){if(!q.time)q.time=clock(wheelStart(q.day));if(q.len<10)q.len=60;q.len=Math.min(q.len,1440-timeMins(q.time));L.show(q.len);W.show();}}else if(a.startsWith('q-len-')){const n=Number(a.slice(6));q.len=q.len===n&&!q.time?0:n;L.show(q.len);}
    draw();return false;
   },'quick'),$=x=>d.querySelector(x),nm=$('.nm'),L=lenBox(d,q.len,n=>{q.len=n;draw();});
- /* 시각판은 '시각 고르기'를 누르면 펴지고, 분까지 고르면 접힌다 (v20261228-P) */
- const T=timePad(d,()=>timeMins(q.time),(n,k)=>{q.time=clock(n);if(!q.len){q.len=60;L.show(60);}if(k==='m')open=false;draw();});
+ /* 시계는 '시각 고르기'를 누르면 펴지고 다시 누르면 접힌다. 블록 길이가 곧 걸리는 시간이라 펴 있는 동안 '얼마나'는 접어 둔다 (v20261228-P) */
+ const W=dayWheel(d,{get:()=>[timeMins(q.time),q.len],set:(a,n)=>{q.time=clock(a);q.len=n;L.show(n);draw();},day:true,pen:'var(--dp-yellow)'});
  const commit=(fn,say)=>void planCommit(name,fn).then(ok=>showToast(ok?say:'저장하지 못했어요. 저장하기를 다시 눌러 주세요.'));
  function put(){const title=text(nm.value,120).trim();if(!title){$('.err').textContent='이름을 적어 주세요.';nm.focus();return false;}
   if(q.time&&q.len<10){$('.err').textContent='걸리는 시간을 10분 이상 적어 주세요.';d.scrollTo(0,0);return false;}
@@ -1234,8 +1262,8 @@ function quickSheet(day,id,typed=''){
   const t=todayStr(),other=q.day!==t&&q.day!==shift(t,1),on=(e,y)=>{e.classList.toggle('on',y);if(e.matches('button'))e.setAttribute('aria-pressed',String(y));};
   for(const b of d.querySelectorAll('button[data-sd^="q-"]:not([data-sd=q-put],[data-sd=q-drop])')){const a=b.dataset.sd;on(b,a==='q-'+q.kind||(a==='q-today'&&q.day===t)||(a==='q-next'&&q.day===shift(t,1))||(a==='q-none'&&!q.time&&!open)||(a==='q-time'&&(!!q.time||open))||a==='q-len-'+q.len);}
   const l=$('[data-pick=date]');on(l,other);l.firstChild.textContent=other?dayText(q.day):'다른 날';l.lastChild.value=q.day;
-  const t24=$('[data-sd=q-time]');t24.textContent=q.time||'시각 고르기';t24.setAttribute('aria-expanded',String(open));$('.dp-pad').hidden=!open;
-  $('.long').hidden=q.kind==='event'&&!q.time;
+  const t24=$('[data-sd=q-time]');t24.textContent=q.time||'시각 고르기';t24.setAttribute('aria-expanded',String(open));$('.dp-wheel').hidden=!open;
+  $('.long').hidden=open||(q.kind==='event'&&!q.time);
  }
  d.addEventListener('click',e=>{const i=e.target.closest('.pick input');if(i)try{i.showPicker();}catch(_){}});
  d.addEventListener('change',e=>{const i=e.target;if(i.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(i.value))q.day=i.value;else return;draw();});
