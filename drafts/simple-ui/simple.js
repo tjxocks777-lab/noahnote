@@ -12,6 +12,7 @@ let sh;function sheet(title,rows){
  rows.filter(Boolean).forEach(([i,t,s,go,v],n)=>{const b=el('<button type="button" class="r">'+tag(i,n)+'<span>'+t+(s?'<small>'+s+'</small>':'')+'</span><b></b></button>');b.lastChild.textContent=v||'';b.onclick=()=>{sh.close();go();};sh.append(b);});
  const x=el('<button type="button" class="x">닫기</button>');x.onclick=()=>sh.close();sh.append(x);sh.showModal();sh.scrollTop=0;
 }
+const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const press=s=>()=>{const b=typeof s==='string'?$(s):s;b?.click();};
 /* 머리글 */
 function head(){
@@ -29,6 +30,11 @@ coach:pic('<path d="M10 14h54v34H36L23 60V48H10z" fill="#d3ebed"/><path d="M20 3
 ART.blank=pic('<rect x="13" y="11" width="48" height="52" rx="3" fill="#fffdf6"/><path d="M21 24h32M21 50h22M21 37h7M50 37h3"/><rect x="32" y="31" width="14" height="12" rx="2" fill="#ffdf85"/>');
 const WAYS=[['flash','플래시','장'],['test','단어시험','문제'],['game','단어게임','개'],['quiz','문제 풀기','문제'],['exam','모의고사'],['coach','학습 코치'],['blank','빈칸 채우기']];
 const GAMES=[['pair','짝맞추기'],['rain','단어비'],['spell','스펠링 퍼즐'],['memory','기억력 카드']];
+const GART={
+pair:pic('<rect x="6" y="20" width="27" height="34" rx="3" fill="#ffdf85"/><rect x="41" y="20" width="27" height="34" rx="3" fill="#ffdf85"/><path d="M13 33h13M13 40h8M48 33h13M48 40h8M33 37h8"/>'),
+rain:pic('<path d="M20 34a10 10 0 0 1 1-20 14 14 0 0 1 26-2 11 11 0 0 1 6 22z" fill="#fffdf6"/><path d="M24 42v5M50 42v5M37 40v4"/><rect x="24" y="48" width="26" height="13" rx="2" fill="#a9dce0"/><path d="M30 54.500h14"/>'),
+spell:pic('<rect x="6" y="26" width="19" height="22" rx="3" fill="#fffdf6"/><rect x="28" y="26" width="19" height="22" rx="3" fill="#f9d9dc"/><rect x="50" y="26" width="19" height="22" rx="3" fill="#fffdf6" stroke-dasharray="3 4"/><path d="m11.500 42 4-10 4 10M13 39h5M34 32v10h4a2.700 2.700 0 0 0 0-5.400h-4 3.500a2.300 2.300 0 0 0 0-4.600z"/>'),
+memory:pic('<rect x="10" y="10" width="24" height="25" rx="3" fill="#dccff5"/><rect x="40" y="10" width="24" height="25" rx="3" fill="#fffdf6"/><rect x="10" y="41" width="24" height="25" rx="3" fill="#fffdf6"/><rect x="40" y="41" width="24" height="25" rx="3" fill="#dccff5"/><path d="M46 19h12M46 26h7M16 50h12M16 57h7M19 20c0-4 6-4 6 0 0 2-3 2-3 4.500M22 28.500v.1M49 51c0-4 6-4 6 0 0 2-3 2-3 4.500M52 59.500v.1"/>')};
 const esc=t=>escapeHtml(String(t)),keep={get(k){try{return JSON.parse(localStorage.getItem('s-way:'+k))||{};}catch(_){return{};}},set(k,v){try{localStorage.setItem('s-way:'+k,JSON.stringify(v));}catch(_){}}};
 function review(){
  const h=$('#cs-home');if(!h)return;
@@ -37,16 +43,37 @@ function review(){
  const bl=()=>{const t=$('#s-ways [data-way=blank]'),r=$('#rv-modes [data-mode=blank]'),hid=!r||r.style.display==='none';if(t&&t.hidden!==hid)t.hidden=hid;};
  if($('#s-ways')){bl();return;}
  const w=el('<section id="s-ways" aria-labelledby="s-ways-t"><h2 id="s-ways-t">골라서 공부하기</h2><div>'+WAYS.map(([k,t])=>'<button type="button" data-way="'+k+'">'+ART[k]+'<span>'+t+'</span></button>').join('')+'</div></section>');
- h.after(w);bl();w.onclick=e=>{const k=e.target.closest('[data-way]')?.dataset.way;if(k==='exam')press('#v-exam')();else if(k==='coach')press('#v-coach')();else if(k==='blank')press('#rv-modes [data-mode=blank]')();else if(k)way(k);};
+ h.after(w);bl();w.onclick=e=>{const b=e.target.closest('[data-way]'),k=b?.dataset.way;if(!k)return;grow(b);
+  if(k==='exam'||k==='coach'){const v=$('#v-layer');v.dataset.way=k;press('#v-'+k)();enter(v);}
+  else if(k==='blank'){document.documentElement.dataset.sRun=k;press('#rv-modes [data-mode=blank]')();enter($('#rv-sub'));}
+  else way(k,true);};
 }
+/* 방법마다 따로 된 화면 (v20261228-H): 누른 카드가 그 자리에서 화면 전체로 펼쳐지고, 공부를 마치면 그 방법의 화면으로 돌아온다 */
+function grow(b){const r=b.getBoundingClientRect();document.documentElement.style.setProperty('--w-from',[r.top,innerWidth-r.right,innerHeight-r.bottom,r.left].map(n=>Math.max(0,Math.round(n))+'px').join(' '));}
+function enter(e){if(!e)return;e.classList.remove('w-in');void e.offsetWidth;e.classList.add('w-in');setTimeout(()=>e.classList.remove('w-in'),700);}
+let back=null,busy=false;
+function screens(){
+ const h=document.documentElement,on=s=>$(s)?.classList.contains('show'),live=on('#fl-view')||on('#wt-view'),wt=$('#wt-view'),v=$('#v-layer');
+ if(wt){const k=$('#wt-title').textContent==='단어시험'?'test':'game';if(wt.dataset.way!==k)wt.dataset.way=k;}
+ if(v){if(v.hidden){if(v.dataset.way)delete v.dataset.way;}
+  else{const t=$('#v-title').textContent,k=/모의고사|시험/.test(t)?'exam':t==='학습 코치'?'coach':'';if(k&&v.dataset.way!==k)v.dataset.way=k;else if(!k&&v.dataset.way)delete v.dataset.way;
+   if((k==='coach'||k==='exam'&&$('#v-sub'))&&!$('#v-body>.w-h'))$('#v-body').prepend(el('<div class="w-h">'+ART[k]+'<h2>'+(k==='exam'?'모의고사':t)+'</h2></div>'));}}
+ if(wd&&!wd.hidden&&wd.inert!==live)wd.inert=live;
+ if(live)busy=true;else if(busy){busy=false;if(wd&&!wd.hidden&&back)way(back);}
+ const run=h.dataset.sRun;if(run&&RV.view!==(run==='blank'?'blank':'session')){delete h.dataset.sRun;if(run==='quiz'&&$('#panel-review').classList.contains('active')&&wayPool('quiz').length)way('quiz');}
+}
+function leave(now){if(!wd||wd.hidden)return;back=null;$('#app-shell').inert=false;const k=wd.dataset.way,end=()=>{wd.hidden=true;wd.classList.remove('w-out');};
+ if(now||matchMedia('(prefers-reduced-motion:reduce)').matches)end();else{wd.classList.add('w-out');setTimeout(end,220);}
+ $('#s-ways [data-way='+k+']')?.focus({preventScroll:true});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&back&&!wd.inert)leave();});
 /* 이 방법으로 공부할 수 있는 것 전부 */
 function wayPool(k){
  if(k==='quiz'){const t=todayStr();return data.questions.filter(q=>q.type!=='memo'&&!reviewedToday(q,t));}
  const words=new Set(flWordCats().map(([c])=>c));return data.questions.filter(q=>flOk(q)&&words.has(q.part||'기타'));
 }
-let wd;function way(k){
+let wd;function way(k,fresh){
  const [,name,unit]=WAYS.find(x=>x[0]===k),pool=wayPool(k),part=q=>q.part||'기타';
- if(!pool.length){showToast(k==='quiz'?(data.questions.some(q=>q.type!=='memo')?'오늘 풀 문제를 다 풀었어요':'넣기에서 문제를 먼저 넣어 주세요'):'넣기에서 단어를 먼저 넣어 주세요');return;}
+ if(!pool.length){leave(true);showToast(k==='quiz'?(data.questions.some(q=>q.type!=='memo')?'오늘 풀 문제를 다 풀었어요':'넣기에서 문제를 먼저 넣어 주세요'):'넣기에서 단어를 먼저 넣어 주세요');return;}
  const t=todayStr(),{cats,totals}=catPickData(),org=unitOrgRead(data.unitOrg),has=new Set(pool.map(part)),old=keep.get(k),spot='where:'+currentSubject,at=keep.get(spot);
  const rec=recentUnits(cats.map(c=>[c,totals[c]]),data.history,recentLog(),org,t,addDays(t,-13)).map(u=>({day:u.day,cats:u.rows.map(([c])=>c).filter(c=>has.has(c))})).filter(u=>u.cats.length);
  const last=rec[0]?.day,recent=new Set(rec.filter(u=>u.day===last).flatMap(u=>u.cats));
@@ -62,21 +89,31 @@ let wd;function way(k){
  const onBoard=new Set(boards.flatMap(b=>b.rows.map(x=>x[0]))),groups=unitGroups(names.filter(c=>!onBoard.has(c)).map(c=>[c,cnt.get(c)]),org),fold=groups.length>1&&groups.reduce((n,g)=>n+g.rows.length,0)>12;
  const say=c=>title(c)+', '+cnt.get(c)+'개'+(bad.has(c)?', 틀린 것 '+bad.get(c)+'개':'');
  const sets=[...boards.map(b=>b.rows.map(x=>x[0])),...groups.map(g=>g.rows.map(x=>x[0]))];
- if(!wd){wd=el('<dialog id="s-way"></dialog>');document.body.append(wd);wd.addEventListener('click',e=>{if(e.target===wd)wd.close();});}
+ if(!wd){wd=el('<section id="s-way" role="dialog" aria-modal="true" tabindex="-1" hidden></section>');document.body.append(wd);}
  const rows=[['all','전체'],['recent',last===t?'오늘 공부':'최근 공부'],['wrong','틀린 것만']];
  wd.setAttribute('aria-label',name);
- wd.innerHTML='<header>'+ART[k]+'<h2>'+name+'</h2><button type="button" class="s-tool" data-x aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="b">'
-  +(k==='game'?'<h3>어떤 게임</h3><div class="set two" role="radiogroup" aria-label="어떤 게임">'+GAMES.map(([g,t])=>'<button type="button" class="s-chip" role="radio" data-game="'+g+'">'+t+'</button>').join('')+'</div>':'')
+ wd.dataset.way=k;
+ wd.innerHTML='<header><button type="button" class="s-tool" data-x aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><b aria-hidden="true">'+name+'</b></header><div class="b"><div class="hero"><h2>'+name+'</h2>'
+  +(k==='game'?'<div class="games" role="radiogroup" aria-label="어떤 게임">'+GAMES.map(([g,t])=>'<button type="button" role="radio" data-game="'+g+'">'+GART[g]+'<span>'+t+'</span></button>').join('')+'</div>':'<div class="show"></div>')+'</div><div class="sheet">'
   +'<h3>어디서</h3><div class="set three" role="group" aria-label="어디서">'+rows.map(([r,t])=>'<button type="button" class="s-chip" data-range="'+r+'"'+(list[r].length?'':' disabled')+'>'+t+'<small>'+(list[r].length?list[r].length.toLocaleString('ko-KR')+'개':'없어요')+'</small></button>').join('')+'</div>'
   +boards.map((b,i)=>'<div class="uh"><h3>'+esc((b.pre+' '+b.post).trim()||'단원')+'</h3><button type="button" class="s-chip" data-next="'+i+'" hidden></button><button type="button" class="all" data-g="'+i+'"></button></div><div class="nums" data-b="'+i+'">'+b.rows.map(([c,n])=>'<button type="button" data-unit="'+esc(c)+'" aria-label="'+esc(say(c))+'"'+(bad.has(c)?' class="bad"':'')+'>'+n+'</button>').join('')+'</div>').join('')
   +(boards.length?'<p class="tip"><span>숫자 위를 옆으로 쭉 그으면 한 번에 골라져요.</span>'+(boards.some(b=>b.rows.some(x=>bad.has(x[0])))?'<b><i></i>틀린 것이 있는 단원</b>':'')+'</p>':'')
   +groups.map((g,i)=>{const open=!fold||g.rows.some(([c])=>S.units.has(c));return'<div class="uh">'+(fold?'<button type="button" class="f" data-f aria-expanded="'+open+'">'+esc(g.name)+'<small>'+g.rows.length+'</small></button>':'<h3>'+esc(g.name==='기타 단원'?(boards.length?'그 밖의 단원':'단원'):/^[a-z]{1,4}$/.test(g.name)?g.name.toUpperCase():g.name)+'</h3>')+'<button type="button" class="all" data-g="'+(boards.length+i)+'"></button></div><div class="names"'+(open?'':' hidden')+'>'+g.rows.map(([c,n])=>'<button type="button" class="s-chip" data-unit="'+esc(c)+'" aria-label="'+esc(say(c))+'"><span>'+esc(title(c))+'</span><small>'+n+'</small></button>').join('')+'</div>';}).join('')
-  +'</div><footer><div class="many"><h3>몇 개</h3><div class="set four" role="radiogroup" aria-label="몇 개">'+[10,20,30,0].map(n=>'<button type="button" class="s-chip" role="radio" data-n="'+n+'">'+(n||'전부')+'</button>').join('')+'</div></div><p role="status"></p><button type="button" class="s-go"></button></footer>';
+  +'</div></div><footer><div class="many"><h3>몇 개</h3><div class="set four" role="radiogroup" aria-label="몇 개">'+[10,20,30,0].map(n=>'<button type="button" class="s-chip" role="radio" data-n="'+n+'">'+(n||'전부')+'</button>').join('')+'</div></div><p role="status"></p><button type="button" class="s-go"></button></footer>';
  const next=i=>{const u=boards[i].rows.map(x=>x[0]),k=Math.max(...u.map((c,j)=>S.units.has(c)?j:-1));return S.range==='pick'&&k>=0?u[k+1]:undefined;};
  const spoken=()=>{const out=[];for(const b of boards){let from=null,prev=null;const end=()=>{if(from!==null)out.push((b.pre+' '+(from===prev?from:from+'~'+prev)+b.post).trim());from=null;};b.rows.forEach(([c,n])=>{if(S.units.has(c)){if(from===null)from=n;prev=n;}else end();});end();}for(const g of groups)for(const [c] of g.rows)if(S.units.has(c))out.push(title(c));return out.length>3?out.slice(0,2).join(', ')+' 외 '+(out.length-2)+'곳':out.join(', ');};
  const go=$('.s-go',wd);
  const count=l=>k==='game'?miniPool(S.game,l).length:l.length;
  const why=l=>!l.length?'단원을 골라 주세요':k==='game'?miniReason(S.game,miniPool(S.game,l).length):k==='test'&&!wtBuild(l,1).length?'뜻이 서로 다른 단어가 4개 이상 있어야 해요.':'';
+ /* 위쪽 그림: 지금 고른 단원의 진짜 단어와 문제로 그 공부가 어떤 모습인지 보여 준다 */
+ let seen='',pickQ=0;const box=$('.show',wd);
+ function show(l){
+  if(!box)return;const key=l.length+':'+(l[0]?.id||'')+':'+(l.at(-1)?.id||'');if(key!==seen)pickQ=0;else if(box.dataset.i===String(pickQ))return;
+  seen=key;box.dataset.i=pickQ;const q=l[pickQ%Math.max(1,l.length)];
+  if(k==='flash')box.innerHTML=q?'<button type="button" class="card" data-flip aria-label="카드 뒤집기"><span class="in"><span class="wf">'+esc(q.question)+'</span><span class="k">'+esc(wtMeaning(q))+'</span></span></button>':'<div class="card"></div>';
+  else if(k==='test'){const w=q&&wtBuild([q],1)[0];box.innerHTML='<div class="paper" aria-hidden="true"><b>'+esc(q?q.question:'')+'</b><ol>'+(w?w.opts.map(o=>'<li'+(o===w.right?' class="on"':'')+'>'+esc(o)+'</li>').join(''):'')+'</ol></div>';}
+  else box.innerHTML='<div class="paper" aria-hidden="true"><p>'+esc(q?String(q.question).slice(0,130):'').replace(/_{2,}/,'<u></u>')+'</p></div>';
+ }
  function draw(){
   for(const b of $$('[data-range]',wd))b.setAttribute('aria-pressed',String(b.dataset.range===S.range));
   for(const b of $$('[data-n]',wd)){const on=+b.dataset.n===S.n;b.setAttribute('aria-checked',String(on));b.setAttribute('aria-pressed',String(on));}
@@ -86,11 +123,12 @@ let wd;function way(k){
   for(const b of $$('[data-g]',wd))b.textContent=S.range==='pick'&&sets[+b.dataset.g].every(c=>S.units.has(c))?'모두 빼기':'모두';
   for(const b of $$('[data-next]',wd)){const c=next(+b.dataset.next);b.hidden=!c;if(c)b.textContent='다음 '+title(c);}
   $('.many',wd).hidden=k==='game'&&S.game==='pair';
-  const l=picked(),c=count(l),n=Math.min(S.n||c,c),r=why(l);
+  const l=picked();show(l);const c=count(l),n=Math.min(S.n||c,c),r=why(l);
   go.disabled=!!r;go.textContent=r&&!l.length?'단원을 골라 주세요':k==='game'&&S.game==='pair'?'짝맞추기 시작':(k==='game'?GAMES.find(g=>g[0]===S.game)[1]:name)+' '+n+unit+' 시작';$('footer p',wd).textContent=!l.length?'':r||(S.range==='pick'?spoken():rows.find(x=>x[0]===S.range)[1])+' · '+(k==='game'&&S.game==='pair'||n>=l.length?l.length+'개':l.length+'개 중 '+n+'개');
  }
  wd.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if('x' in d){wd.close();return;}
+  if('x' in d){leave();return;}
+  if('flip' in d){if(b.classList.toggle('on'))return;pickQ++;setTimeout(()=>show(picked()),reduced()?0:170);return;}
   if(d.f!==undefined){const on=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(on));b.parentElement.nextElementSibling.hidden=!on;return;}
   if(d.range){S.range=d.range;S.units.clear();}
   else if('n' in d)S.n=+d.n;else if(d.game)S.game=d.game;
@@ -112,13 +150,14 @@ let wd;function way(k){
  }
  if(keep.get('drag').seen){const h=$('.tip span',wd);if(h)h.hidden=true;}
  function start(){
-  const l=shuffleArray(picked().slice()),cut=S.n?l.slice(0,S.n):l;keep.set(k,{n:S.n,game:S.game});keep.set(spot,{range:S.range,units:[...S.units]});wd.close();
+  const l=shuffleArray(picked().slice()),cut=S.n?l.slice(0,S.n):l;keep.set(k,{n:S.n,game:S.game});keep.set(spot,{range:S.range,units:[...S.units]});
   if(k==='flash')flOpen(cut,'');
   else if(k==='test')wtOpen(cut,true);
   else if(k==='game')miniStart(S.game,l,S.n||l.length);
-  else{reviewCats=new Set();startSession();session.queue=reorderAvoidingRepeatAnswers(cut);renderReview();rvShow('session');}
+  else{leave(true);document.documentElement.dataset.sRun='quiz';reviewCats=new Set();startSession();session.queue=reorderAvoidingRepeatAnswers(cut);renderReview();rvShow('session');$('#rv-sub').scrollTop=0;}
  }
- draw();wd.showModal();$('.b',wd).scrollTop=0;$('.b [data-unit][aria-pressed=true]',wd)?.scrollIntoView({block:'nearest'});
+ const top=$('.b',wd);top.onscroll=()=>wd.classList.toggle('up',top.scrollTop>50);wd.classList.remove('up');
+ draw();wd.hidden=false;back=k;$('#app-shell').inert=true;if(fresh){enter(wd);wd.focus({preventScroll:true});}
 }
 /* 일지 */
 let shown='';
@@ -154,7 +193,7 @@ function settings(){
 }
 /* 책장 */
 function shelf(){const b=$('#nn-books'),r=$('#rescue');if(b&&r&&!b.contains(r)){b.append(r);$('summary',b).textContent='공책 정리와 백업';}}
-let q=0;function run(){q=0;ob.disconnect();for(const f of [head,review,diary,input,settings,shelf])try{f();}catch(e){console.error('simple',f.name,e);}ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-view','aria-current']});}
+let q=0;function run(){q=0;ob.disconnect();for(const f of [head,review,screens,diary,input,settings,shelf])try{f();}catch(e){console.error('simple',f.name,e);}ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-view','aria-current']});}
 const ob=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(run);});
 document.addEventListener('click',e=>{if(e.target.closest('#na-tabs,.sd-nav [data-sd],.sd-pagehead'))shown='';},true);
 run();
