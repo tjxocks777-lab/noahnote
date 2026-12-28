@@ -12,18 +12,75 @@ server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,dire
 Thread(target=server.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{server.server_port}'
 RAW_BLOB="""()=>new Promise(done=>{const q=indexedDB.open('blob-check',1);q.onupgradeneeded=()=>q.result.createObjectStore('a');q.onerror=()=>done('open '+q.error);q.onsuccess=()=>{try{const t=q.result.transaction('a','readwrite');t.objectStore('a').put(new Blob(['x']),'x');t.oncomplete=()=>done('ok');t.onabort=()=>done('abort '+t.error);}catch(e){done('throw '+e);}};})"""
+# 아래의 일지 검사는 '기본' 속지에서 돈다. 모눈·플래너·바인더는 끝의 papers() 가 따로 본다 (v20261228-M)
+BASE_PAPER="if(localStorage.getItem('nn-paper')===null)localStorage.setItem('nn-paper','base')"
 def more(diary,name):   # 일지의 '더 보기(···)' 종이에서 고른다 (v20261228-I)
     diary.locator('.sd-nav [data-s]').click()
     diary.page.locator('#s-sheet .r').filter(has_text=name).click()
+def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르고, 어느 속지에서 고쳐도 같은 기록에 바로 저장된다
+    page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block',reduced_motion='reduce')
+    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+    page.goto(base);page.wait_for_function('dataReady===true')
+    if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+    page.evaluate("localStorage.setItem('noah-note-tut-practice','1');localStorage.setItem('nn-plan-intro-seen','1')")
+    page.evaluate("""async()=>{const s=emptySubjectData(),t=todayStr(),d=new Date();d.setHours(8,0,0,0);
+      s.studyDiary={['day:'+t]:{tasks:[{id:'a',title:'단어 외우기',done:false},{id:'b',title:'문제 풀기',done:false}],events:[{id:'e',title:'단어 외우기',time:'08:00',duration:60}]},
+        ['week:'+NoahDiary.week(t)]:{tasks:[{id:'g',title:'주간 목표',done:false}]},['week:'+addDays(NoahDiary.week(t),-7)]:{rvAt:1},['month:'+t.slice(0,8)+'01']:{events:[{id:'m',title:'모의고사',day:t}]}};
+      s.arkFocus={f:{day:t,minutes:40,title:'단어 외우기',spans:[[+d,+d+2400000]]}};s.journal={[t]:{text:'예전 기록',at:1}};
+      allSubjects['속지']=s;await selectSubject('속지');}""")
+    page.locator('[data-na-tab=journal]').click()
+    diary=page.locator('#study-diary');shelf=page.locator('#pg-shelf');shelf.wait_for()
+    assert shelf.locator('[data-k]').count()==4
+    shelf.locator('[data-x=back]').click()
+    saved=lambda js:page.wait_for_function("JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects['속지'].studyDiary"+js,timeout=90000)
+    for n,kind in enumerate(('grid','ten','ring')):
+        page.evaluate("k=>{localStorage.setItem('nn-paper',k)}",kind)
+        if n:
+            page.evaluate("document.dispatchEvent(new Event('pg-shelf'))");shelf.wait_for()
+            shelf.locator('.row').evaluate("(r,k)=>{const x=r.querySelector('[data-k='+k+']');r.scrollLeft=x.offsetLeft-(r.clientWidth-x.offsetWidth)/2}",kind)
+            page.wait_for_function("k=>document.querySelector('#pg-shelf [data-k='+k+']').getAttribute('aria-pressed')==='true'",arg=kind)
+            shelf.locator('[data-x=ok]').click()
+        sheet=page.locator('#pg');page.wait_for_function("k=>document.querySelector('#pg')?.classList.contains(k)",arg=kind)
+        assert sheet.locator('.real').count()>=1 and '모의고사' in sheet.inner_text() and '예전 기록' in sheet.inner_text()
+        page.wait_for_function("document.querySelector('#pg .in').innerText.includes('40분')")
+        # 체크와 한 줄은 저장 단추 없이 바로 저장된다
+        done='true' if n%2==0 else 'false'
+        sheet.locator('[data-task=b]').click(force=True)
+        saved("['day:'+todayStr()].tasks.find(t=>t.id==='b').done==="+done)
+        sheet.locator('textarea[data-field=memo]').fill('한 줄 '+kind);sheet.locator('textarea[data-field=memo]').blur()
+        saved("['day:'+todayStr()].memo==='한 줄 "+kind+"'")
+        for mode in ('week','month'):
+            sheet.locator('.ix [data-id='+mode+']').click()
+            page.wait_for_function("m=>document.querySelector('#pg')?.classList.contains(m)",arg=mode)
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+            assert ('주간 목표' if mode=='week' else '모의고사') in sheet.inner_text()
+        sheet.locator('[data-mon=sd-goals]').click()
+        form=diary.locator('.sd-goals form[data-form=task]');form.locator('input').fill('이달 '+kind);form.locator('button').click()
+        saved("['month:'+todayStr().slice(0,8)+'01'].tasks?.some(t=>t.title==='이달 "+kind+"')")
+        sheet.locator('.ix [data-id=day]').click()
+        # 스티커도 새 속지에 남는다
+        sheet.locator('.more').click();page.locator('#s-sheet .r').filter(has_text='스티커 붙이기').click()
+        page.locator('#pg-tray [data-sd=sticker]').first.click()
+        saved("['day:'+todayStr()].stickers?.length==="+str(n+1))
+        page.locator('#pg-tray .ok').click()
+        assert sheet.locator('.sd-stamp').count()==n+1
+    # '기본'은 원래 일지 그대로다
+    page.evaluate("localStorage.setItem('nn-paper','base')");page.reload();page.wait_for_function('dataReady===true')
+    assert page.evaluate("NoahPaper.on")==False and page.locator('#pg').count()==0
+    assert not errors,errors
+    page.close()
 try:
     with sync_playwright() as p:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
         b=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+        papers(b)
         for w in [320,390,1280]:
             phone=b.new_page(viewport={'width':w,'height':800},has_touch=True,is_mobile=w<700,service_workers='block',reduced_motion='reduce')
             phone.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
             if w==390:
                 phone.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true});Object.defineProperty(navigator,'userAgent',{get:()=> 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15'})")
+            phone.add_init_script(BASE_PAPER)
             phone.goto(base)
             phone.wait_for_function('dataReady===true')
             if phone.locator('#cover-screen').is_visible(): phone.locator('#cover-screen').click()
@@ -97,6 +154,7 @@ try:
             # On a Sunday the app holds next week's plans until the week is reviewed, so run those days as Monday; the review check sets Sunday itself.
             start=datetime.now().replace(hour=7,minute=0,second=0,microsecond=0)
             page.clock.install(time=start+timedelta(days=start.weekday()==6))
+            page.add_init_script(BASE_PAPER)
             page.goto(base)
             page.wait_for_function('dataReady===true')
             assert page.locator('html').get_attribute('data-font') is None
@@ -960,6 +1018,7 @@ try:
         page.on('pageerror',lambda e:errors.append(str(e)))
         # 웹킷은 넣은 그림의 blob: 주소도 이 가로채기를 거친다. 막으면 그림을 열 수 없다.
         page.route('**/*',lambda r:r.continue_() if r.request.url.startswith((base,'blob:'+base)) else r.abort())
+        page.add_init_script(BASE_PAPER)
         page.goto(base)
         page.wait_for_function('dataReady===true')
         page.evaluate("localStorage.setItem('noah-note-tut-practice','1')")
@@ -1035,7 +1094,7 @@ try:
             # The installed app has lasting storage: there a timer photo must be compressed, kept and read back.
             with tempfile.TemporaryDirectory() as folder:
                 c=p.webkit.launch_persistent_context(folder,service_workers='block')
-                page=c.new_page();page.goto(base);page.wait_for_function('dataReady===true')
+                c.add_init_script(BASE_PAPER);page=c.new_page();page.goto(base);page.wait_for_function('dataReady===true')
                 print('blob storage lasting',page.evaluate(RAW_BLOB))
                 assert page.evaluate("""async()=>{const c=document.createElement('canvas');c.width=c.height=40;c.getContext('2d').fillRect(5,5,20,20);const f=new File([await new Promise(r=>c.toBlob(r))],'a.png',{type:'image/png'}),x=await neCompressImage(f,1200);return await AttDB.put('shot-check',x.blob)&&(await AttDB.get('shot-check'))?.size===x.blob.size}""")
                 c.close()

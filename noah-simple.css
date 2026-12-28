@@ -204,3 +204,5 @@ html[data-theme=dark] #app-shell #study-diary .s-check{background:none!important
 html[data-kind]{--s-ink:var(--kd-ink);--s-soft:var(--kd-sf);--s-line:var(--kd-ln);--s-paper:var(--kd-cd)}html[data-kind][data-theme=dark]{--s-dab:color-mix(in srgb,var(--kd-ink) 13%,var(--kd-cd))}
 /* 글씨 크게 보기는 새 화면에도 */
 #s-way>*,#s-sheet>*{zoom:var(--fs,1)}
+/* 여행 일기장처럼 바탕이 진한 종류에서는 디데이 글자가 흰 종이 위에 흰색으로 나와 안 보였다 (v20261228-M) */
+html[data-kind=page] #hdr-dday{color:#23211e}
