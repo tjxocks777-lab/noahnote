@@ -3177,7 +3177,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
           <p id="cs-hint"></p>
           <label>하루 새 학습<select id="cs-fresh"><option value="0">복습만</option><option value="5">5개</option><option value="10">10개</option><option value="15">15개</option><option value="20">20개</option><option value="30">30개</option><option value="50">50개</option><option value="100">100개</option></select></label>
           <label>맞춤 복습<input type="checkbox" id="cs-adaptive"></label>
-          <p class="adaptive-note">최근 6회 첫 답과 풀이 시간으로 복습 순서와 간격을 조절해요. 지난 7일간 틀린 항목이 5개 이상이면 새 학습을 절반으로 줄여요. 시험 목표 자동 조절 중에는 설정한 개수를 유지해요.</p>
+          <p class="adaptive-note">단어마다 맞히고 틀린 기록과 풀이 시간을 보고, 잊을 때쯤 다시 나오게 날짜를 잡아요. 지난 7일간 틀린 항목이 5개 이상이면 새 학습을 절반으로 줄여요. 시험 목표 자동 조절 중에는 설정한 개수를 유지해요.</p>
           <label>이전 단원도 함께 복습<input type="checkbox" id="cs-past"></label>
         </div>
 
@@ -3457,7 +3457,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT261-TEST</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT262-GAP</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -8077,14 +8077,14 @@ function coachRisk(q,t,rows){
   const reason=guess?'찍어서 맞힘':stuck?'반복 오답':failed?'최근 오답':game?'게임에서 실수':paper?'오답 표시':slow?'평소보다 오래 걸림':old?'이전 오답':'';
   return {reason,score:(guess?6:0)+(stuck?8:0)+(failed?5:0)+(game?3:0)+(paper?3:0)+(slow?2:0)+(old?1:0)};
 }
+// 맞춤 복습이 켜져 있을 때, 맞힌 단어의 다음 복습일을 단어마다 따로 잡는다. 꺼져 있으면 정해진 간격(COURSE_INTERVALS)을 그대로 쓴다.
 function coachSchedule(q,t,daysLeft){
-  if(!q.nextReviewDate||q.nextReviewDate<=addDays(t,1))return;
-  const risk=coachRisk(q,t);
-  const gap=Math.round((Date.parse(q.nextReviewDate)-Date.parse(t))/86400000);
-  let next=gap;
-  if(risk.score>0)next=Math.max(1,Math.ceil(gap/2));
-  if(Number.isInteger(daysLeft)&&daysLeft>1&&daysLeft<=30&&risk.score>0)next=Math.min(next,daysLeft-1);
-  if(next<gap)q.nextReviewDate=addDays(t,next);
+  if([q.lastWrong,q.gameMissDay,q.guessDay,q.mem?.[2]].includes(t))return;
+  const log=coachLog(q).at(-1),r=globalThis.NoahReviewPriority?.memory(q,t,log?.[0]===t&&!!log[3]);
+  if(!r)return;
+  let days=r.days;
+  if(Number.isInteger(daysLeft)&&daysLeft>1&&daysLeft<=30&&coachRisk(q,t).score>0)days=Math.min(days,daysLeft-1);
+  q.mem=r.mem;q.nextReviewDate=addDays(t,days);
 }
 function coachPlan(items,t,prefs,plan,daysLeft){
   if(!prefs.adaptive)return plan;
@@ -8779,7 +8779,7 @@ function csRender(){
     reveal(good?'정답이에요':'오답 · 내일 다시 보기',good?'good':'bad');
     if(csPrefs().adaptive&&c.phase==='exam'){
       const a=coachLog(q).at(-1),pair=!good&&coachPair(q,csIndex);
-      const copy=[pair?'내가 고른 보기 · '+pair:'',a?.[2]?a[2]+'초'+(a[3]?' · 평소보다 오래 걸렸어요':''):'',q.nextReviewDate?'다음 복습 '+q.nextReviewDate:''].filter(Boolean);
+      const copy=[pair?'내가 고른 보기 · '+pair:'',a?.[2]?a[2]+'초'+(a[3]?' · 평소보다 오래 걸렸어요':''):'',q.nextReviewDate>c.date?'다음 복습 '+Math.round((Date.parse(q.nextReviewDate)-Date.parse(c.date))/864e5)+'일 뒤':''].filter(Boolean);
       const el=document.createElement('p');el.className='adaptive-note';el.textContent=copy.join('   ·   ');solution.appendChild(el);
     }
     Voyage.reviewTools(q,solution,!good,picked?.label||picked?.text);
@@ -15285,7 +15285,7 @@ function syncRefreshInPlace(prev, keepId){
 function syncHasContent(){return Rescue.has(allSubjects);}
 
 /* ── 합치기 (순수 함수: 넘겨받은 객체를 고치지 않음) ── L: 이 기기, R: 서버, B: 마지막으로 맞춘 내용(없으면 null) ── */
-const SYNC_PROG = ['guessDay','recall','studyDay','studyMisses','studyStart','gameMissDay','box','correctCount','mastered','nextReviewDate','lastWrong','retryOkOn','wrongCount','lastReviewed'];
+const SYNC_PROG = ['mem','guessDay','recall','studyDay','studyMisses','studyStart','gameMissDay','box','correctCount','mastered','nextReviewDate','lastWrong','retryOkOn','wrongCount','lastReviewed'];
 const sjs = v => v===undefined ? undefined : JSON.stringify(v);
 function syncProgWinner(l, r){   // 같은 문제를 양쪽에서 풀었을 때, 더 나중에 푼 쪽을 따름
   // 같은 날 양쪽에서 채점했다면 오답 기록과 내일 복습을 우선 보존한다.

@@ -1,7 +1,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.NoahExamSafe=api;})(globalThis,()=>{
  'use strict';
  const keys=['A','B','C','D'],obj=v=>v&&typeof v==='object'&&!Array.isArray(v),trim=s=>typeof s==='string'?s.trim():'';
- const progress=['recall','lastPick','lastWrong','wrongCount','mastered','correctCount','box','retryOkOn','nextReviewDate','studyStart','studyDay','studyMisses','lastReviewed','guessDay'];
+ const progress=['mem','recall','lastPick','lastWrong','wrongCount','mastered','correctCount','box','retryOkOn','nextReviewDate','studyStart','studyDay','studyMisses','lastReviewed','guessDay'];
  const idValid=x=>typeof x==='string'&&x.length>0||Number.isSafeInteger(x);
  function item(q){
    if(!q||!idValid(q.id)||!trim(q.question)||!obj(q.choices)||!keys.every(k=>trim(q.choices[k])))return null;
