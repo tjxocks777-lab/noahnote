@@ -2,6 +2,7 @@
 import { readSyncBody } from './sync.js';
 import { MONTHLY_WON } from '../_lib/ai-cost.js';
 import { accountTables, accountOp } from '../_lib/account-ledger.js';
+import { openKeep } from '../_lib/account-keep.js';
 const json=(status,obj)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 const secretFormat=/^[a-f0-9]{64}$/;
 const bytes=new TextEncoder();
@@ -11,7 +12,8 @@ const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toSt
    앱(index.html 의 betaFromCode)과 계산이 같아야 한다. 헷갈리는 0·O·1·I·L 은 쓰지 않는다. */
 const CODE='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const codeToken=code=>hash('noah-code:'+code);
-function randomCode(){let s='';while(s.length<8)for(const v of crypto.getRandomValues(new Uint8Array(16)))if(v<248&&s.length<8)s+=CODE[v%31];return s;}
+export function randomCode(n=8){let s='';while(s.length<n)for(const v of crypto.getRandomValues(new Uint8Array(16)))if(v<248&&s.length<n)s+=CODE[v%31];return s;}
+export const rescueHash=(name,code)=>hash('noah-rescue:'+name+':'+code);
 const limit=(x,d,maximum=1000000)=>x===undefined||x===''?d:Number.isSafeInteger(Number(x))&&Number(x)>0&&Number(x)<=maximum?Number(x):0;
 const feedbackCategories=new Set(['onboarding','ai','sync','mobile','other']);
 const dayKey=(now=Date.now())=>new Date(now+9*3600000).toISOString().slice(0,10);
@@ -66,7 +68,7 @@ export async function onRequest({request,env}){
   const url=new URL(request.url);
   if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return json(403,{error:'origin'});
   const op=url.searchParams.get('op');
-  if(!['status','list','create','revoke','feedback','feedback-list'].includes(op))return json(400,{error:'op'});
+  if(!['status','list','create','revoke','feedback','feedback-list','id-list','id-code'].includes(op))return json(400,{error:'op'});
   if(op==='status'||op==='feedback'){
     const token=request.headers.get('x-beta-token')||'';
     if(!secretFormat.test(token))return json(401,{error:'beta_access'});
@@ -91,6 +93,15 @@ export async function onRequest({request,env}){
       if(!credits||!daily||!days)return json(400,{error:'limits'});
       const code=randomCode(),token=await codeToken(code),r=await ledger(env,'create',{id:await hash(token),label,credits,daily,days});
       return json(r.status,r.status===200?{...r.body,link:url.origin+'/start/#beta='+token,code:code.slice(0,4)+'-'+code.slice(4)}:r.body);
+    }
+    // 비밀번호를 잊은 테스터에게 줄 확인 코드 (v20261230-D). 본인인지는 관리자가 확인하고, 코드는 한 번만 쓸 수 있다
+    if(op==='id-list'){const r=await ledger(env,'account-list',{});return json(r.status,r.body);}
+    if(op==='id-code'){
+      if(typeof body.name!=='string'||!body.name||body.name.length>20)return json(400,{error:'name'});
+      const has=await ledger(env,'account-peek',{name:body.name});
+      if(has.status!==200||!await openKeep(env,body.name,has.body.keep))return json(409,{error:'no_keep',message:'이 아이디는 되찾을 정보가 아직 없어요. 로그인된 기기에서 앱을 한 번 열면 생겨요.'});
+      const code=randomCode(),r=await ledger(env,'account-issue',{name:body.name,code:await rescueHash(body.name,code)});
+      return json(r.status,r.status===200?{...r.body,code:code.slice(0,4)+'-'+code.slice(4)}:r.body);
     }
     if(op==='revoke'&&!secretFormat.test(body.id||''))return json(400,{error:'id'});
     const r=await ledger(env,op,{id:body.id});return json(r.status,r.body);
