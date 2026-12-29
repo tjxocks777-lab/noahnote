@@ -1,11 +1,17 @@
 // Isolated beta authorization and atomic quota ledger. No note/sync/attachment data.
 import { readSyncBody } from './sync.js';
 import { MONTHLY_WON } from '../_lib/ai-cost.js';
+import { accountTables, accountOp } from '../_lib/account-ledger.js';
 const json=(status,obj)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 const secretFormat=/^[a-f0-9]{64}$/;
 const bytes=new TextEncoder();
-const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes.encode(x))),v=>v.toString(16).padStart(2,'0')).join('');
+export const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes.encode(x))),v=>v.toString(16).padStart(2,'0')).join('');
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+/* 테스터 코드 (v20261229-C): 손으로 칠 수 있는 여덟 글자. 이용권은 코드에서 바로 계산되므로 따로 저장하지 않는다.
+   앱(index.html 의 betaFromCode)과 계산이 같아야 한다. 헷갈리는 0·O·1·I·L 은 쓰지 않는다. */
+const CODE='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export const codeToken=code=>hash('noah-code:'+code);
+function randomCode(){let s='';while(s.length<8)for(const v of crypto.getRandomValues(new Uint8Array(16)))if(v<248&&s.length<8)s+=CODE[v%31];return s;}
 const limit=(x,d,maximum=1000000)=>x===undefined||x===''?d:Number.isSafeInteger(Number(x))&&Number(x)>0&&Number(x)<=maximum?Number(x):0;
 const feedbackCategories=new Set(['onboarding','ai','sync','mobile','other']);
 const dayKey=(now=Date.now())=>new Date(now+9*3600000).toISOString().slice(0,10);
@@ -15,7 +21,7 @@ export function scanCreditCost(messages,out,owner=false){
   // Conservative prepaid units, not a conversion to KRW. Legacy fallback/retry may make up to 3 provider attempts.
   return (1+Math.ceil(textBytes/4000)+images*4+Math.ceil(out/2000))*(owner?3:1);
 }
-async function ledger(env,op,payload){
+export async function ledger(env,op,payload){
   if(!env.AI_LEDGER)throw Error('ledger unavailable');
   const stub=env.AI_LEDGER.get(env.AI_LEDGER.idFromName('noah-ai-credit-v1'));
   const res=await stub.fetch('https://ledger.internal/'+op,{method:'POST',body:JSON.stringify(payload)});
@@ -83,8 +89,8 @@ export async function onRequest({request,env}){
       if(!label)return json(400,{error:'label'});
       const credits=limit(body.credits,1000,100000),daily=limit(body.daily,20,200),days=limit(body.days,14,90);
       if(!credits||!daily||!days)return json(400,{error:'limits'});
-      const token=random(),r=await ledger(env,'create',{id:await hash(token),label,credits,daily,days});
-      return json(r.status,r.status===200?{...r.body,link:url.origin+'/start/#beta='+token}:r.body);
+      const code=randomCode(),token=await codeToken(code),r=await ledger(env,'create',{id:await hash(token),label,credits,daily,days});
+      return json(r.status,r.status===200?{...r.body,link:url.origin+'/start/#beta='+token,code:code.slice(0,4)+'-'+code.slice(4)}:r.body);
     }
     if(op==='revoke'&&!secretFormat.test(body.id||''))return json(400,{error:'id'});
     const r=await ledger(env,op,{id:body.id});return json(r.status,r.body);
@@ -102,6 +108,7 @@ export class AIQuotaLedger{
     // 달마다 쓴 돈(1/1000원)과, 아직 결과를 모르는 호출이 잡아 둔 돈. spent 에는 잡아 둔 돈도 들어 있다.
     this.sql.exec('CREATE TABLE IF NOT EXISTS ai_cost (month TEXT PRIMARY KEY,spent INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS ai_cost_hold (hold TEXT PRIMARY KEY,month TEXT NOT NULL,amount INTEGER NOT NULL,created INTEGER NOT NULL)');
+    accountTables(this.sql);
   }
   one(query,...args){return this.sql.exec(query,...args).toArray()[0];}
   count(id,period){return this.one('SELECT calls,credits FROM quota WHERE id=? AND period=?',id,period)||{calls:0,credits:0};}
@@ -111,6 +118,7 @@ export class AIQuotaLedger{
   async fetch(req){let p;try{p=await req.json();}catch{return json(400,{error:'body'});}
     const op=new URL(req.url).pathname.slice(1),now=Date.now(),day=dayKey(now),month=day.slice(0,7);
     return this.storage.transactionSync(()=>{
+      if(op.startsWith('account-'))return json(...accountOp(this.sql,op.slice(8),p,now));
       if(op==='cost-hold'){
         if(!secretFormat.test(p.hold)||!Number.isSafeInteger(p.amount)||p.amount<1||!Number.isSafeInteger(p.cap)||p.cap<1)return json(400,{error:'cost'});
         const spent=this.spent(month);
