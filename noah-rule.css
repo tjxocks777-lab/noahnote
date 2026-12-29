@@ -1,0 +1,72 @@
+/* 한 가지 규칙 (v20261229-E): 어느 화면에서나 같은 종이, 같은 글씨, 같은 버튼.
+   글씨  12 작은 표시 · 14 설명 · 16 본문 · 18 버튼과 작은 제목 · 22 제목 · 28 화면 이름
+   모서리 6 (아래에서 올라오는 종이 위쪽만 18, 색인 탭 위쪽 9, 점과 스위치는 둥글게)
+   버튼  형광펜(가장 중요한 하나) · 종이 조각(나머지) · 밑줄 글씨(가볍게)
+   글씨 크기와 모서리는 test/design-rule.mjs 가 모든 CSS에서 맞추고, 여기에는 버튼과 색만 둔다.
+   일지 속지의 손글씨, 표지, 다이어리 그림, 요점의 색 파일, 학습 네 탭은 앱의 컨셉이라 그대로 둔다. */
+:root{--r-lg:6px;--r-md:6px;--r-sm:6px;--sh-1:0 1px 4px #3a34241f}
+html[data-theme=classic]{--r-lg:0;--r-md:0;--r-sm:0}
+/* ── 색: 차가운 회색 대신 종이와 먹 ── */
+:root:not([data-theme]),:root[data-theme=default]{--paper:#fffefb;--card:#fffefb;--ink:#23211e;--ink-soft:#625d54;--pencil:#6f695f;--line:#e6e2d9;--brand:#23211e;--on-ink:#fffefb;--on-brand:#fffefb;--hl:#ffdf85;--hl-soft:#fff3cf;--on-hl:#23211e}
+/* ── 버튼: 종이 조각 ── */
+:is(#memo-list.mn-binder .mn-primary,#memo-list.mn-binder .mn-secondary,#memo-list.mn-binder .mn-quiet,.kp-btn,#wrong-note-list .memo-group-sel-btn,.wa-prev,.wa-next,#pg-tray button:not(.ok):not(.sd-swatch),#st-body .btn,#st-close,#v-prev,#v-next,#nf-room :is(#pf-subj-save,#pf-name-save,#pf-size button,#pf-font button,.nf-link),#confirm-modal .btn,#ie-modal .btn,#fp-modal .btn){--c:var(--s-dab);position:relative;isolation:isolate;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--s-ink)!important;font-weight:600!important;-webkit-tap-highlight-color:transparent}
+:is(#memo-list.mn-binder .mn-primary,#memo-list.mn-binder .mn-secondary,#memo-list.mn-binder .mn-quiet,.kp-btn,#wrong-note-list .memo-group-sel-btn,.wa-prev,.wa-next,#pg-tray button:not(.ok):not(.sd-swatch),#st-body .btn,#st-close,#v-prev,#v-next,#nf-room :is(#pf-subj-save,#pf-name-save,#pf-size button,#pf-font button,.nf-link),#confirm-modal .btn,#ie-modal .btn,#fp-modal .btn):before{content:''!important;position:absolute;z-index:-1;inset:2px 0;width:auto;height:auto;margin:0;border:0;border-radius:0;opacity:1;background:var(--c);clip-path:var(--s-shape,polygon(3px 6%,42% 2%,100% 0,calc(100% - 4px) 96%,55% 98%,0 100%));transform:none}
+/* ── 버튼: 형광펜 ── */
+:is(#memo-list.mn-binder .mn-primary,.kp-btn.main,#note-list .kp-dock .kp-btn,#nf-room :is(#pf-size,#pf-font) button.on,#confirm-modal .btn:not(.outline),#ie-modal .btn:not(.outline),#fp-modal .btn:not(.outline)){--c:var(--s-yel);color:#23211e!important;font-weight:700!important}
+:is(.mn-primary,.mn-secondary,.kp-btn,.wa-prev,.wa-next):disabled{--c:var(--s-dab)!important;opacity:.55}
+#memo-list.mn-binder :is(.mn-primary,.mn-secondary){min-height:50px;font-size:16px}
+/* 요점 아래 세 버튼은 색 파일 위에 떠 있어 종이 한 장을 깐다 */
+#panel-memo #note-list .kp-dock .kp-btn{font-size:16px;filter:drop-shadow(0 2px 3px #3a342433)}
+.say-mic{background:var(--s-yel)!important;color:#23211e!important}
+/* ── 뒤로 가기는 어디서나 테두리 없이 ── */
+#memo-list.mn-binder .mn-back{border:0!important;background:none!important;box-shadow:none!important;padding-left:0;margin-left:-4px;font-weight:600}
+/* ── 고르는 줄: 고른 것만 형광펜 ── */
+#memo-list .wl-seg{gap:6px;padding:0!important;background:none!important;border-radius:0}
+#memo-list .wl-seg button{position:relative;isolation:isolate;min-height:44px;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--s-ink)!important}
+#memo-list .wl-seg button:before{content:'';position:absolute;z-index:-1;inset:2px 0;background:var(--s-dab);clip-path:var(--s-shape)}
+#memo-list .wl-seg button[aria-pressed=true]:before{background:var(--s-yel)}
+#memo-list .wl-seg button[aria-pressed=true]{color:#23211e!important}
+/* ── 카드 ── */
+:is(.st-card,.v-card){border-radius:6px!important}
+#st-body :is(.st-card,.v-card){border:0;box-shadow:inset 0 0 0 1px var(--line)}
+/* ── 요점의 흰 종이도 다른 종이와 같은 색, 같은 모서리 ── */
+:root:is(:not([data-theme]),[data-theme=default]):not([data-kind]) .kp{--k-sheet:#fffefb}
+/* ── 문제 탭: 줄이 글씨를 지나가지 않게 ── */
+:is(.wa-spread,.wa-sheet){background-image:none!important}
+.wa-counter{font-family:var(--na-body,var(--font-body))!important;font-style:normal!important}
+#panel-memo #wrong-note-list .wa-unit .memo-group-title-row,#wrong-note-list .wa-back{background:var(--page-bg,var(--s-paper))}
+/* ── 설정 안쪽 그림도 바깥과 같은 색종이 조각 ── */
+#panel-settings .sb-ico{border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;clip-path:var(--s-shape)}
+/* ── 누르는 막대와 네모 칸 ── */
+input[type=range]{accent-color:var(--s-ink)}
+input[type=checkbox],input[type=radio]{accent-color:var(--s-ink)}
+/* ── 손가락으로 누르는 자리는 44 이상 ── */
+#app-shell .top-actions .top-ico:not([hidden]){width:44px;height:44px;padding:0}
+#app-shell .top-actions .top-ico svg{width:22px;height:22px}
+#app-shell .top-actions{gap:0;margin-right:-4px}
+#hdr-dday{min-height:44px}
+/* ── 문제 탭 ── */
+#wrong-note-list .wa-back{border:0;border-radius:0;font-weight:600;padding-left:0!important;font-size:14px!important;background:var(--page-bg,var(--s-paper))!important}
+#wrong-note-list .wa-choice{align-items:center}
+#wrong-note-list .wa-choice>span:first-child{font-family:var(--na-body,var(--font-body))!important;font-size:14px}
+#panel-memo #wrong-note-list .wa-unit .memo-group-title-row{flex-wrap:nowrap}
+#panel-memo #wrong-note-list .wa-unit .memo-group-title{flex:1 1 0;min-width:0;font-size:22px}
+#panel-memo #wrong-note-list .wa-unit .memo-group-sel-btn{flex:none;align-items:center}
+/* ── 표지 고치기 창 ── */
+.na-dialog:not(.na-new){background:var(--s-paper);color:var(--s-ink)}
+.na-dialog-head button{border:0;border-radius:0;background:none;padding:8px 12px 8px 0;color:var(--s-ink);font-size:16px;font-weight:600}
+.na-dialog-head h2{font-size:22px}
+.nc-edit{border-radius:0!important;box-shadow:none!important;background:none!important;padding:0!important}
+.nc-edit .nc-start{position:relative;isolation:isolate;flex:1;min-height:52px;border-radius:0;background:none;color:#23211e;font-size:18px}
+.nc-edit .nc-start:before{content:'';position:absolute;z-index:-1;inset:2px 0;background:var(--s-yel);clip-path:var(--s-shape)}
+html[data-theme=dark] .na-dialog:not(.na-new) .na-form :is(input:not([type=range],[type=color]),select){background:var(--card);color:var(--ink);border-color:var(--line)}
+.na-dialog:not(.na-new) .na-form :is(input:not([type=range],[type=color]),select){background:var(--s-paper);border-color:var(--s-line);font-size:16px}
+html[data-theme=dark] #pg-tray button{--c:#ffffff1c}
+/* ── 설정 안쪽 줄: 글씨가 그림과 나란하게 ── */
+#panel-settings .settings-block>h3{padding-inline:0;gap:12px}
+#panel-settings .sb-tt{display:flex;flex-direction:column;justify-content:center}
+#panel-settings .settings-block{margin-bottom:0;padding:0!important}#panel-settings .settings-block>.sb-body{padding:0 0 16px}
+#panel-settings .sb-arr{width:8px;height:8px;margin-right:1px;border:solid var(--s-soft);border-width:1.6px 1.6px 0 0;font-size:0;transform:rotate(45deg)}
+#panel-settings .settings-block.open>h3 .sb-arr{transform:rotate(135deg)}
+#wrong-note-list .wa-overview-head{background:var(--page-bg,var(--s-paper));box-shadow:none}
+html[data-kind] #v-calendar .v-t0{background:transparent}
