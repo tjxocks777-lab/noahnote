@@ -1,4 +1,4 @@
-// 단어시험 답이 복습에 이어지는지 (v20261229-G)
+// 단어시험 답이 복습에 이어지는지 (v20261230-B)
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>0&&j>i,a);return src.slice(i,j);};
