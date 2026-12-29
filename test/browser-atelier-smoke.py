@@ -96,11 +96,26 @@ def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르
     assert page.evaluate("s=>JSON.stringify(JSON.parse(s).subjects['속지'].studyDiary)===JSON.stringify(data.studyDiary)",before)
     assert not errors,errors
     page.close()
+def bars_top(b):   # 위쪽 띠가 타이머 팻말을 가리지 않는다. 다른 앱 안의 브라우저(682)에서는 띠를 두지 않고, 홈 화면 앱(874)에서는 띠 아래에 놓는다 (v20261229-B)
+    for height,strip in ((682,0),(874,64)):
+        c=b.new_context(viewport={'width':402,'height':height},screen={'width':402,'height':874},is_mobile=True,has_touch=True,service_workers='block',reduced_motion='reduce')
+        page=c.new_page();page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+        page.add_init_script(BASE_PAPER+";Object.defineProperty(navigator,'standalone',{get:()=>true});Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15'})")
+        page.goto(base);page.wait_for_function('dataReady===true')
+        if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+        page.evaluate("""async()=>{localStorage.setItem('noah-note-tut-practice','1');localStorage.setItem('nn-plan-intro-seen','1');const s=emptySubjectData(),t=todayStr();
+          s.studyDiary={['day:'+t]:{tasks:[{id:'a',title:'학원',done:false}]},['week:'+addDays(NoahDiary.week(t),-7)]:{rvAt:1}};allSubjects['띠']=s;await selectSubject('띠');}""")
+        page.locator('[data-na-tab=journal]').click();page.locator('#study-diary [data-sd=planner-timer]').click()
+        page.locator('#dp-timer').wait_for()
+        got=page.evaluate("()=>[parseFloat(getComputedStyle(document.documentElement,'::before').height),document.querySelector('#dp-timer .dp-sign').getBoundingClientRect().top,document.querySelector('#dp-timer .tm-back').getBoundingClientRect().top]")
+        assert got[0]==strip and got[1]>=strip+38 and got[2]>=strip,(height,got)
+        c.close()
 try:
     with sync_playwright() as p:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
         b=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
         papers(b)
+        bars_top(b)
         for w in [320,390,1280]:
             phone=b.new_page(viewport={'width':w,'height':800},has_touch=True,is_mobile=w<700,service_workers='block',reduced_motion='reduce')
             phone.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
@@ -1022,7 +1037,7 @@ try:
             page.locator('#nn-books>summary').click()
             assert page.locator('#nn-tools-picker').is_hidden()
             page.locator('#na-id .f-account').click()
-            if mode=='register':   # 새로 온 사람은 번호를 받지 않고 아이디를 직접 정한다 (v20261229-B)
+            if mode=='register':   # 새로 온 사람은 번호를 받지 않고 아이디를 직접 정한다 (v20261229-C)
                 page.locator('#f-id-swap').click()
                 assert page.locator('#f-id-code').count()==0   # 초대 링크로 왔으면 코드를 묻지 않는다
                 page.locator('#f-id-name').fill('tester');page.locator('#f-id-pass').fill('test-pass-only-123!')

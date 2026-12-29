@@ -7,7 +7,7 @@ const secretFormat=/^[a-f0-9]{64}$/;
 const bytes=new TextEncoder();
 export const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes.encode(x))),v=>v.toString(16).padStart(2,'0')).join('');
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
-/* 테스터 코드 (v20261229-B): 손으로 칠 수 있는 여덟 글자. 이용권은 코드에서 바로 계산되므로 따로 저장하지 않는다.
+/* 테스터 코드 (v20261229-C): 손으로 칠 수 있는 여덟 글자. 이용권은 코드에서 바로 계산되므로 따로 저장하지 않는다.
    앱(index.html 의 betaFromCode)과 계산이 같아야 한다. 헷갈리는 0·O·1·I·L 은 쓰지 않는다. */
 const CODE='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const codeToken=code=>hash('noah-code:'+code);

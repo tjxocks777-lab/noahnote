@@ -1,4 +1,4 @@
-// 아이디·비밀번호 로그인 장부와 테스터 코드 (v20261229-B)
+// 아이디·비밀번호 로그인 장부와 테스터 코드 (v20261229-C)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';

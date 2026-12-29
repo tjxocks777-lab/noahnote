@@ -34,7 +34,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261229-INT253-LOGIN'
+            assert page.locator('#app-ver').text_content()=='20261229-INT254-LOGIN'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
@@ -183,7 +183,7 @@ try:
         page.locator('#na-invite-link').fill('초대해요! '+invite['link']);page.locator('#na-invite-ok').click()
         assert page.evaluate(saved)==token and page.locator('#na-invite').is_hidden()
         context.close()
-        # One ID carries the notebooks and the AI pass to a second, empty device (v20261229-B).
+        # One ID carries the notebooks and the AI pass to a second, empty device (v20261229-C).
         home=base.replace('127.0.0.1','localhost')
         def device():
             context=browser.new_context(viewport={'width':390,'height':760},service_workers='block',reduced_motion='reduce')

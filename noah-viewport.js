@@ -21,7 +21,7 @@
   probe.setAttribute('aria-hidden','true');
   probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;width:0;height:env(safe-area-inset-top,0px);top:0';
   document.body.append(probe);
-  let portrait=window.innerHeight>=window.innerWidth, keyboardPanel=null;
+  let portrait=window.innerHeight>=window.innerWidth, keyboardPanel=null, bars=false;
   const panelSelector='#v-layer,#aipanel,#cz,#mm-editor,#note-editor';
   function updatePanel(panel){
     if(panel===keyboardPanel)return;
@@ -49,9 +49,12 @@
     else if(!keyboard)portrait=window.innerHeight>=window.innerWidth;
     const phone=/iPhone|iPod/i.test(navigator.userAgent);
     const tall=phone&&Math.max(screen.height,screen.width)>=812;
-    root.style.setProperty('--nn-top-fallback',reported>0?'0px':(portrait&&tall?'64px':'24px'));
-    // 화면보다 짧게 잡힌 적이 있으면 계속 전체 높이를 요청한다. 되찾은 뒤에 풀면 다시 짧아진다.
     const full=Math.max(screen.height,screen.width);
+    // 다른 앱 안에서 열린 브라우저도 홈 화면 앱이라고 답할 때가 있다. 주소 줄과 아래 도구 줄만큼(140px 넘게) 짧으면
+    // 화면이 상태 막대 밑으로 들어가지 않으므로 위를 비우지 않는다. 비우면 그 띠가 내용을 가린다 (v20261229-B)
+    if(phone&&portrait&&!keyboard)bars=full-layoutHeight>140;
+    root.style.setProperty('--nn-top-fallback',reported>0||bars?'0px':(portrait&&tall?'64px':'24px'));
+    // 화면보다 짧게 잡힌 적이 있으면 계속 전체 높이를 요청한다. 되찾은 뒤에 풀면 다시 짧아진다.
     if(phone&&portrait&&!keyboard&&full-layoutHeight>20&&full-layoutHeight<=140)root.classList.toggle('nn-ios-short',true);
     root.style.setProperty('--nn-screen',portrait?full+'px':'0px');
     const top=keyboard?Math.min(layoutHeight, Math.max(0,Number.isFinite(viewport.offsetTop)?viewport.offsetTop:0)):0;

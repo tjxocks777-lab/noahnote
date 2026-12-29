@@ -1,4 +1,4 @@
-// 아이디·비밀번호 로그인 (v20261229-B). 거절할 요청은 장부를 부르기 전에 막는다. KV 는 쓰지 않는다.
+// 아이디·비밀번호 로그인 (v20261229-C). 거절할 요청은 장부를 부르기 전에 막는다. KV 는 쓰지 않는다.
 import { readSyncBody } from './sync.js';
 import { ledger, hash } from './beta.js';
 import { j } from '../_lib/kv.js';

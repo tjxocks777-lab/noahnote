@@ -3454,7 +3454,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261229-INT253-LOGIN</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261229-INT254-LOGIN</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -10027,7 +10027,7 @@ async function betaJoin(raw){   // 'ok' 연결함 · 'bad' 초대 링크 같은�
   if(!r.token)return r.why;
   return betaUse(r.token)?'ok':'blocked';
 }
-/* 받은 글에서 이용권을 찾는다. 링크 말고 여덟 글자 테스터 코드로도 등록한다 (v20261229-B)
+/* 받은 글에서 이용권을 찾는다. 링크 말고 여덟 글자 테스터 코드로도 등록한다 (v20261229-C)
    코드의 이용권은 서버(functions/api/beta.js 의 codeToken)와 같은 식으로 여기서 계산하고, 진짜 있는지 물어본 뒤에만 쓴다 */
 async function betaRead(raw){
   const v=String(raw||'').trim(),m=v.match(/(?:^|#beta=)([a-f0-9]{64})(?![a-f0-9])/i);
@@ -17279,7 +17279,7 @@ const Voyage=(()=>{
  }
  async function copyTextF(s,n){try{await navigator.clipboard.writeText(s);showToast(n);}catch{window.prompt('복사할 내용',s);}}
 
- /* ---------- 아이디로 로그인 (v20261229-B) ----------
+ /* ---------- 아이디로 로그인 (v20261229-C) ----------
     아이디와 비밀번호를 직접 정한다. 로그인하면 공책 동기화와 AI 이용권이 함께 따라온다.
     둘의 열쇠(동기화 암호, 이용권)는 비밀번호로 잠근 상자(box)에 담아 서버에 둔다. 서버는 비밀번호도 상자 안도 모른다.
     합치기 코드는 그대로 쓰고, 여기서는 동기화 암호를 대신 넣어 주기만 한다. */
