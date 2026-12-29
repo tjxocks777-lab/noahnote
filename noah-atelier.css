@@ -2015,7 +2015,8 @@ html:has(.panel.active #dp-timer){overflow:hidden}
 .timer .dp-sign{flex:none;margin-top:42px}
 #study-diary .timer>.tm-clock{display:block;flex:1 1 0;min-height:216px;max-width:620px;margin:14px auto 0;overflow:visible;touch-action:manipulation}
 .tm-clock text{font:var(--dp-w,400) calc(28px*var(--dp-k,1)) var(--dp-title);text-anchor:middle;dominant-baseline:central;fill:var(--dp-ink)}
-.tm-clock .tm-ear text{font-size:calc(36px*var(--dp-k,1));text-anchor:start}.tm-clock .e1 text{text-anchor:end}
+/* 귀 글씨는 시계가 커져도 같이 커지지 않는다. 늘 22px쯤으로 보이게 earFit 이 맞춘다 (v20261229-B) */
+.tm-clock .tm-ear text{font-size:calc(var(--tm-ear,27px)*var(--dp-k,1))}
 .tm-clock .l{fill:none;stroke:var(--dp-ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.tm-clock .thin{stroke-width:1.5}.tm-clock .ic{stroke-width:2.2}
 .tm-clock .gold{fill:var(--dp-gold)}.tm-clock .face{fill:var(--dp-base)}.tm-clock .dot{fill:var(--dp-ink)}
 .tm-plan{fill:var(--dp-plan)}.tm-real{fill:var(--dp-deep)}.tm-clock .l.tm-grip,.tm-ear.e1 .bell{fill:var(--dp-real)}.tm-ear.e0 .bell{fill:color-mix(in srgb,var(--dp-real) 48%,var(--dp-base))}
@@ -2029,7 +2030,7 @@ html:has(.panel.active #dp-timer){overflow:hidden}
 .tm-read{display:grid;grid-template-columns:clamp(50px,22cqi,76px) minmax(0,1fr) clamp(50px,22cqi,76px);align-items:center;margin-top:8px;text-align:center}
 .tm-read>div{grid-column:2;grid-row:1}.tm-read>.tm-step:last-child{grid-column:3}.tm-read>:is(.tm-step:first-child,figure){grid-column:1;grid-row:1}
 .timer:not([data-s=set]) .tm-step{visibility:hidden}
-.tm-mid,.tm-mid-text{display:none}.can-more .tm-mid{display:inline}.can-more .tm-clock .tm-mid-text{display:inline;font-size:calc(36px*var(--dp-k,1))}
+.tm-mid,.tm-mid-text{display:none}.can-more .tm-mid{display:inline}.can-more .tm-clock .tm-mid-text{display:inline;font-size:calc(var(--tm-ear,27px)*var(--dp-k,1))}
 #study-diary .tm-step{min-width:0;padding:0;font-size:18px!important}#study-diary .tm-step svg{display:none}
 .tm-read div span{display:block;font-size:15px;line-height:1.2;color:var(--dp-soft)}
 .tm-read b{display:block;font:var(--dp-w,400) calc(min(62px,20cqi)*var(--dp-k,1))/.95 var(--dp-title);font-variant-numeric:tabular-nums;white-space:nowrap;-webkit-text-stroke:0}.tm-read b.long{font-size:calc(min(46px,13cqi)*var(--dp-k,1))}

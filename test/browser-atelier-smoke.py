@@ -108,6 +108,8 @@ def bars_top(b):   # 위쪽 띠가 타이머 팻말을 가리지 않는다. 다�
         page.locator('[data-na-tab=journal]').click();page.locator('#study-diary [data-sd=planner-timer]').click()
         page.locator('#dp-timer').wait_for()
         got=page.evaluate("()=>[parseFloat(getComputedStyle(document.documentElement,'::before').height),document.querySelector('#dp-timer .dp-sign').getBoundingClientRect().top,document.querySelector('#dp-timer .tm-back').getBoundingClientRect().top]")
+        # 귀 글씨는 시계 크기와 상관없이 작게 유지된다
+        page.wait_for_function("[...document.querySelectorAll('#dp-timer .tm-ear text')].every(t=>{const s=t.closest('svg').getBoundingClientRect(),f=parseFloat(getComputedStyle(t).fontSize)*Math.min(s.width/360,s.height/384);return f>14&&f<23})")
         assert got[0]==strip and got[1]>=strip+38 and got[2]>=strip,(height,got)
         c.close()
 try:
