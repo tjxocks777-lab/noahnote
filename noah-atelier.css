@@ -1998,16 +1998,17 @@ html #app-shell .panel.active:has(#study-diary .dp-top){background-image:none!im
 #study-diary .dp-now .dp-acts{max-width:360px;margin:20px auto 0}
 /* 탁상시계 타이머 */
 /* 화면 전체를 덮는 공책 한 장. 시계가 남는 자리를 모두 쓴다 */
-#study-diary .sd-paper.timer{position:fixed;z-index:80;inset:0;box-sizing:border-box;container-type:inline-size;display:flex;flex-direction:column;align-items:center;overflow:hidden auto;max-width:none;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));border:0!important;border-radius:0;box-shadow:none!important;background:var(--dp-base);color:var(--dp-ink);font:400 16px/1.5 var(--dp-text);-webkit-user-select:none;user-select:none}
+/* 위 여백은 --safe-top 을 쓴다. 상태 막대 띠(noah-viewport.css)가 덮는 높이와 늘 같아야 팻말이 가려지지 않는다 (v20261229-B) */
+#study-diary .sd-paper.timer{position:fixed;z-index:80;inset:0;box-sizing:border-box;container-type:inline-size;display:flex;flex-direction:column;align-items:center;overflow:hidden auto;max-width:none;margin:0;padding:calc(10px + var(--safe-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));border:0!important;border-radius:0;box-shadow:none!important;background:var(--dp-base);color:var(--dp-ink);font:400 16px/1.5 var(--dp-text);-webkit-user-select:none;user-select:none}
 #study-diary .timer>*{box-sizing:border-box;width:100%;max-width:440px}
 #app-shell[data-na-paper=ruled] .sd-paper.timer{background-image:repeating-linear-gradient(transparent 0 29px,#9c927b28 29px 30px)}
 #app-shell[data-na-paper=grid] .sd-paper.timer{background-image:linear-gradient(#9c927b20 1px,transparent 1px),linear-gradient(90deg,#9c927b20 1px,transparent 1px);background-size:22px 22px}
 #app-shell[data-na-paper=dot] .sd-paper.timer{background-image:radial-gradient(#9c927b55 .7px,transparent .9px);background-size:19px 19px}
 html:has(.panel.active #dp-timer){overflow:hidden}
 .timer :is(p,small,span,button,figcaption){-webkit-text-stroke:.2px currentColor}
-#study-diary .timer .tm-back{position:absolute!important;z-index:2;left:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:0}
+#study-diary .timer .tm-back{position:absolute!important;z-index:2;left:12px;top:calc(12px + var(--safe-top,0px));width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:0}
 /* 공부 소리: 뒤로 가기와 마주 보는 색지. 켜면 버터 노랑으로 칠해진다 (v20261225-AF) */
-#study-diary .timer .tm-rain{position:absolute!important;z-index:2;right:12px;left:auto;top:calc(12px + env(safe-area-inset-top,0px));width:auto;min-width:0;height:44px;min-height:44px;padding:0 10px;gap:4px;font-size:15px!important}
+#study-diary .timer .tm-rain{position:absolute!important;z-index:2;right:12px;left:auto;top:calc(12px + var(--safe-top,0px));width:auto;min-width:0;height:44px;min-height:44px;padding:0 10px;gap:4px;font-size:15px!important}
 #study-diary .timer .tm-rain.on{--c:#ffdd82;color:#23211e!important}
 #dp-sheet .dp-sound h2{margin:6px 0 0;font:var(--dp-w,400) calc(40px*var(--dp-k,1))/1.1 var(--dp-title);letter-spacing:0;color:var(--dp-ink)}#dp-sheet .dp-sound p{margin:4px 0 14px;font-size:15px}
 #dp-sheet .dp-sound [role=group]{display:grid;grid-template-columns:1fr 1fr;gap:8px}#dp-sheet .dp-sound [aria-pressed=true]{--c:var(--dp-yellow);color:#23211e;-webkit-text-stroke:.35px currentColor}#dp-sheet .dp-sound .dp-acts{margin-top:14px}
