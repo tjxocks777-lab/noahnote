@@ -773,17 +773,21 @@ function planAgain(d){
  return bands.length?{s,bands,last:p.day===shift(d,-1)?'어제처럼':'지난번처럼'}:null;
 }
 /* ── 시험까지 나눈 하루 몫 (v20261228-V) ──
-   시험일이 있으면 아직 안 본 단어와 문제를 시험 전날까지 똑같이 나눠 '단어 13개' 같은 블록으로 권한다. 날마다 남은 것으로 다시 나누므로 못 한 날이 있어도 밀리지 않는다.
+   시험일이 있으면 아직 안 본 단어와 문제, 요점을 시험 전날까지 똑같이 나눠 '단어 13개' 같은 블록으로 권한다. 날마다 남은 것으로 다시 나누므로 못 한 날이 있어도 밀리지 않는다.
    할 일에는 study:{kind,n,ids} 가 붙는다. ids 는 처음 시작할 때 정해져서 다시 열어도 같은 것이 나온다. 시험에 안 나오는 단원(off)과 지난번 몫은 pref:share 에 적는다. */
-const shareNames={memo:'단어',quiz:'문제'},shareKinds=Object.keys(shareNames),shareTitle=(k,n)=>shareNames[k]+' '+n+'개';
+const shareNames={memo:'단어',quiz:'문제',note:'요점'},shareKinds=Object.keys(shareNames),shareTitle=(k,n)=>shareNames[k]+' '+n+(k==='note'?'장':'개'),shareZero=()=>({memo:0,quiz:0,note:0});
+/* 요점은 떠올리기나 빈칸학습을 한 번이라도 했으면(n.kp) 본 것으로 센다 */
+const shareNotes=()=>typeof kpParse==='function'?array(data.notes).filter(n=>n?.id!=null&&kpParse(n.content)):[];
+const shareBank=()=>[...courseUniqueBank(data.questions),...shareNotes().map(n=>({id:n.id,type:'note',part:n.part||'기타',question:n.title||'요점',answer:n.content,kp:n.kp}))];
+const shareNew=(q,t)=>q.type==='note'?!q.kp:courseNew(q,t);
 const shareExam=(exam='')=>{const e=data.goal?.examDate>=todayStr()?data.goal.examDate:exam;return e>todayStr()?e:'';},shareWeek=()=>Array.isArray(data.goal?.week)&&data.goal.week.length?data.goal.week:[0,1,2,3,4,5,6];
 const shareOff=()=>new Set(array(record('pref','share').off)),studyOf=t=>t?.study&&shareNames[t.study.kind]&&Number(t.study.n)>0?t.study:null;
 /* 그날 할 일에 이미 잡아 둔 개수. open 이면 아직 안 끝낸 것만 */
-const shareHeld=(d,skip=[],open=false)=>array(record('day',d).tasks).reduce((o,t)=>{const x=studyOf(t);if(x&&!skip.includes(t.title)&&!(open&&t.done))o[x.kind]+=Number(x.n);return o;},{memo:0,quiz:0});
+const shareHeld=(d,skip=[],open=false)=>array(record('day',d).tasks).reduce((o,t)=>{const x=studyOf(t);if(x&&!skip.includes(t.title)&&!(open&&t.done))o[x.kind]+=Number(x.n);return o;},shareZero());
 function shareOf(d,{planned=shareHeld(d),exam='',extra,off=shareOff()}={}){
  const C=globalThis.NoahPlannerCore,t=todayStr(),end=shareExam(exam);if(!C?.shares||!end||d<t||d>=end)return null;
- const bank=courseUniqueBank(data.questions),held={memo:0,quiz:0};for(let x=t;x<d;x=shift(x,1)){const h=shareHeld(x,[],true);for(const k of shareKinds)held[k]+=h[k];}
- const all=C.shares(bank,{today:t,day:d,exam:end,week:shareWeek(),off,planned,held,extra,isNew:q=>courseNew(q,t),startedToday:q=>q.studyStart?q.studyStart===t:courseLast(q,t)===t&&(q.correctCount||0)+(q.wrongCount||0)<=1&&!q.mastered});
+ const bank=shareBank(),held=shareZero();for(let x=t;x<d;x=shift(x,1)){const h=shareHeld(x,[],true);for(const k of shareKinds)held[k]+=h[k];}
+ const all=C.shares(bank,{today:t,day:d,exam:end,week:shareWeek(),off,planned,held,extra,isNew:q=>shareNew(q,t),startedToday:q=>q.type==='note'?q.kp?.t===t&&(q.kp.m|0)+(q.kp.s|0)<=1:q.studyStart?q.studyStart===t:courseLast(q,t)===t&&(q.correctCount||0)+(q.wrongCount||0)<=1&&!q.mastered});
  for(const k of shareKinds)all[k].min=C.minutes(all[k].n,C.pace(bank,k));
  return {all,exam:end,left:Math.round((Date.parse(end)-Date.parse(d))/86400000),list:shareKinds.filter(k=>all[k].n>0).map(k=>({id:'share:'+k,title:shareTitle(k,all[k].n),duration:all[k].min,study:{kind:k,n:all[k].n}}))};
 }
@@ -791,7 +795,7 @@ function shareOf(d,{planned=shareHeld(d),exam='',extra,off=shareOff()}={}){
 function shareInto(bands,d){const list=shareOf(d)?.list||[],used=new Set();return bands.flatMap(b=>{if(!b.study)return [b];const x=list.find(x=>x.study.kind===b.study.kind);if(!x||used.has(x.id))return [];used.add(x.id);return [{...b,title:x.title,study:x.study}];});}
 /* 계획을 채울 때 그날의 몫을 적어 둔다. 다음에 열었을 때 얼마나 못 했는지는 이것과 견준다 */
 function shareNote(d){
- const x=shareOf(d,{planned:{memo:0,quiz:0}});if(!x)return;const put=shareHeld(d),ahead=d>todayStr()?shareHeld(todayStr(),[],true):{memo:0,quiz:0},per={},seen={};
+ const x=shareOf(d,{planned:shareZero()});if(!x)return;const put=shareHeld(d),ahead=d>todayStr()?shareHeld(todayStr(),[],true):shareZero(),per={},seen={};
  if(!shareKinds.some(k=>put[k])&&!record('pref','share').day)return;
  for(const k of shareKinds){const a=x.all[k];per[k]=put[k]||a.started?a.quota:0;seen[k]=a.seen-a.started+(d>todayStr()?a.started+ahead[k]:0);}
  planChange('pref:share',v=>{v.day=d;v.per=per;v.put=put;v.seen=seen;});
@@ -807,16 +811,21 @@ function missedAsk(v,empty){
 /* 타이머를 시작하면 그 몫의 단어와 문제가 바로 열린다. 처음 열 때 고른 것을 할 일에 적어 두어, 나갔다 와도 이어진다 */
 const shareTask=id=>array(record('day',todayStr()).tasks).find(t=>t.id===id);
 function shareIds(task){
- const x=studyOf(task);if(!x)return [];const bank=courseUniqueBank(data.questions),t=todayStr(),have=new Map(bank.map(q=>[String(q.id),q]));
+ const x=studyOf(task);if(!x)return [];const bank=shareBank().filter(q=>(q.type==='note')===(x.kind==='note')),t=todayStr(),have=new Map(bank.map(q=>[String(q.id),q]));
  if(array(x.ids).length)return x.ids.filter(id=>have.has(String(id)));
- const off=shareOff(),taken=new Set(array(record('day',t).tasks).filter(y=>y.id!==task.id&&!y.done).flatMap(y=>array(studyOf(y)?.ids)).map(String));
- return bank.filter(q=>(q.type==='memo')===(x.kind==='memo')&&!off.has(q.part||'기타')&&!taken.has(String(q.id))&&courseNew(q,t)).slice(0,x.n).map(q=>q.id);
+ const off=shareOff(),taken=new Set(array(record('day',t).tasks).filter(y=>y.id!==task.id&&!y.done).flatMap(y=>studyOf(y)?.kind===x.kind?array(y.study.ids):[]).map(String));
+ return bank.filter(q=>(x.kind==='note'||(q.type==='memo')===(x.kind==='memo'))&&!off.has(q.part||'기타')&&!taken.has(String(q.id))&&shareNew(q,t)).slice(0,x.n).map(q=>q.id);
 }
-const shareDone=task=>{const ids=array(studyOf(task)?.ids);if(!ids.length)return 0;const set=new Set(ids.map(String)),t=todayStr();return array(data.questions).filter(q=>set.has(String(q?.id))&&courseLast(q,t)===t).length;};
+const shareDone=task=>{const ids=array(studyOf(task)?.ids);if(!ids.length)return 0;const set=new Set(ids.map(String)),t=todayStr();if(task.study.kind==='note')return shareNotes().filter(n=>set.has(String(n.id))&&n.kp?.t===t).length;return array(data.questions).filter(q=>set.has(String(q?.id))&&courseLast(q,t)===t).length;};
 function shareOpen(id){
  const task=shareTask(id),x=studyOf(task);if(!x)return false;const ids=shareIds(task);
  if(!ids.length){showToast('이 몫은 이미 다 봤어요.');return false;}
  if(!array(x.ids).length)void planCommit(book,()=>planChange(key('day',todayStr()),v=>v.tasks=array(v.tasks).map(t=>t.id===id?{...t,study:{...t.study,ids}}:t)));
+ if(x.kind==='note'){
+  const set=new Set(ids.map(String)),t=todayStr(),left=shareNotes().filter(n=>set.has(String(n.id))&&n.kp?.t!==t);
+  if(!left.length){showToast('이 몫은 다 했어요. 시계를 눌러 끝내 주세요.');return false;}
+  kpRecall(left,()=>{if(timing)timerDraw(true);});return true;
+ }
  if(!csOpenBlock(ids,x.kind,shareTitle(x.kind,ids.length),()=>{if(timing)timerDraw(true);})){showToast('이 몫은 다 했어요. 시계를 눌러 끝내 주세요.');return false;}
  return true;
 }
@@ -1104,7 +1113,7 @@ function planOpen(day,step=1,from=[],eager=false){
  const moreHtml=()=>(planJobList().length?planBtn('own','+ 할 일 만들기'):'')+'<button type="button" class="pl-again" role="switch" aria-checked="'+again+'" data-pl="again"><span>다음에도<br>이 시간에</span><i></i></button><div class="pl-ring">'+planIcon('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/>',22)+'<span>알람도 같이</span>'+(ring?alarmSelect(lead,'data-ring'):'')+'<button type="button" class="pl-again" role="switch" aria-checked="'+ring+'" aria-label="알람도 같이 맞추기" data-pl="ring"><i></i></button></div>';
  /* 시험까지 나눈 몫: 먼저 놓아 두지 않고 점선 블록으로 권한다. 놓으면 사라지고, 빼면 다시 나온다 */
  let extra;const share=()=>{const planned=shareHeld(day,mine.map(e=>e.title));for(const b of bands)if(b.study)planned[b.study.kind]+=b.study.n;return shareOf(day,{planned,exam,extra});};
- if(eager){const x=shareOf(day,{planned:{memo:0,quiz:0}}),gone=x&&globalThis.NoahPlannerCore.missed(record('pref','share'),x.all,todayStr(),shareWeek());if(gone)extra={memo:Math.min(gone.memo,x.all.memo.quota),quiz:Math.min(gone.quiz,x.all.quiz.quota)};if(extra)bands=bands.filter(b=>!b.study||b.eid);}
+ if(eager){const x=shareOf(day,{planned:shareZero()}),gone=x&&globalThis.NoahPlannerCore.missed(record('pref','share'),x.all,todayStr(),shareWeek());if(gone)extra=Object.fromEntries(shareKinds.map(k=>[k,Math.min(gone[k],x.all[k].quota)]));if(extra)bands=bands.filter(b=>!b.study||b.eid);}
  const shareHtml=()=>{const x=share();if(!x?.list.length)return '';const heavy=x.list.reduce((n,y)=>n+y.duration,0)>120;return '<div class="pl-head2"><span>시험까지 '+x.left+'일, '+when+' 몫</span><button type="button" data-pl="range">'+(heavy?'많으면 범위 줄이기':'시험 범위')+'</button></div><div class="pl-tray share" role="group" aria-label="시험까지 나눈 '+when+' 몫">'+x.list.map(y=>'<div class="pl-job"><button type="button" class="pl-bk" data-job="'+y.id+'" style="--pen:'+penOf(y.title)+'" aria-label="'+y.title+', '+spanText(y.duration)+' 블록 놓기"><span>'+y.title+'</span><b aria-hidden="true">'+spanText(y.duration)+'</b></button></div>').join('')+'</div>';};
  const shareDraw=()=>{const e=$('.pl-share'),h=step===2?shareHtml():'';if(e&&e.innerHTML!==h)e.innerHTML=h;};
  const trayDraw=()=>{if(step!==2||!$('.pl-jobs'))return;const x=$('.pl-tray')?.scrollLeft||0;$('.pl-jobs').innerHTML=trayHtml();$('.pl-more').innerHTML=moreHtml();if($('.pl-tray'))$('.pl-tray').scrollLeft=x;B?.show();};
@@ -1122,9 +1131,9 @@ function planOpen(day,step=1,from=[],eager=false){
  }
  /* 시험 범위: 안 나오는 단원을 빼면 남은 것만 다시 나눈다 */
  let off=null;
- const rangeRows=()=>{const m=new Map();for(const q of courseUniqueBank(data.questions)){const c=q.part||'기타',x=m.get(c)||{n:0,left:0};x.n++;if(courseNew(q,todayStr()))x.left++;m.set(c,x);}return [...m].sort(([a],[b])=>naturalCompare(a,b));};
+ const rangeRows=()=>{const m=new Map();for(const q of shareBank()){const c=q.part||'기타',x=m.get(c)||{n:0,left:0};x.n++;if(shareNew(q,todayStr()))x.left++;m.set(c,x);}return [...m].sort(([a],[b])=>naturalCompare(a,b));};
  function rangeDraw(){
-  const rows=rangeRows(),x=shareOf(day,{planned:{memo:0,quiz:0},exam,off}),q=shareKinds.filter(k=>x?.all[k].quota).map(k=>shareTitle(k,x.all[k].quota)),all=!off.size,y=d.scrollTop;
+  const rows=rangeRows(),x=shareOf(day,{planned:shareZero(),exam,off}),q=shareKinds.filter(k=>x?.all[k].quota).map(k=>shareTitle(k,x.all[k].quota)),all=!off.size,y=d.scrollTop;
   pageEl.innerHTML='<div class="pl-bar">'+planBtn('unrange',planIcon(dpIcons.back),'','aria-label="이전"')+'</div><h2>시험에 나오는 곳만<br>남겨 주세요</h2><p>고른 단원에서 아직 안 본 것을 시험 전날까지 똑같이 나눠요.</p><div class="pl-head"><h3>단원</h3><button type="button" class="pl-all" data-pl="offall">'+(all?'모두 빼기':'모두 고르기')+'</button></div><div class="pl-range">'+rows.map(([c,r],i)=>'<button type="button" data-pl="off" data-id="'+i+'" aria-pressed="'+!off.has(c)+'"><i>'+planIcon(dpIcons.check,17)+'</i><span>'+E(typeof unitTitle==='function'?unitTitle(c,unitOrgRead(data.unitOrg)):c)+'</span><small>'+(r.left?'안 본 것 '+r.left+'개':'다 봤어요')+'</small></button>').join('')+'</div><div class="pl-foot"><p class="pl-sum" role="status">'+(q.length?'하루에 <b>'+q.join(', ')+'</b>':'나눌 것이 없어요.')+'</p>'+planBtn('putrange','이 범위로 나누기','main',rows.some(([c])=>!off.has(c))?'':'disabled')+'</div>';d.scrollTop=y;
  }
  /* 루틴 한 장 */
@@ -1500,7 +1509,7 @@ function timerDraw(all=false){
  if(M.dataset.s===s&&!all)return;
  M.dataset.s=s;dial.setAttribute('aria-disabled',String(!set));dial.setAttribute('tabindex',set?'0':'-1');
  const st=$('.tm-study'),sx=st&&shareTask((run?run.task:TM.task)?.id),sn=sx?shareDone(sx):0,sall=array(sx?.study?.ids).length||sx?.study?.n;if(st){st.hidden=set||sn>=sall;st.lastChild.textContent=sn?shareNames[sx.study.kind]+(sx.study.kind==='quiz'?' 이어서 풀기 ':' 이어서 보기 ')+sn+'/'+sall:shareTitle(sx.study.kind,sall)+' 열기';}
- const note=st&&set?{set:'시작하면 '+shareTitle(sx.study.kind,sall)+'가 바로 열려요.'}[s]:st&&sn>=sall?shareTitle(sx.study.kind,sall)+'를 다 했어요. 귀를 누르면 끝나요.':{set:'오른쪽 귀를 누르면 사진을 찍고 시작해요.',run:'가운데를 누르면 잠깐 멈춰요. 화면을 꺼도 시간은 가요.',pause:'가운데를 누르면 이어서 해요.',done:!open?'가운데 종을 누르면 끝낼 때까지 이어서 재요.':'시계를 누르면 종이 멈춰요.'}[s];$('.tm-note').textContent=note;
+ const note=st&&set?{set:'시작하면 '+shareTitle(sx.study.kind,sall)+(sx.study.kind==='note'?'이':'가')+' 바로 열려요.'}[s]:st&&sn>=sall?shareTitle(sx.study.kind,sall)+(sx.study.kind==='note'?'을':'를')+' 다 했어요. 귀를 누르면 끝나요.':{set:'오른쪽 귀를 누르면 사진을 찍고 시작해요.',run:'가운데를 누르면 잠깐 멈춰요. 화면을 꺼도 시간은 가요.',pause:'가운데를 누르면 이어서 해요.',done:!open?'가운데 종을 누르면 끝낼 때까지 이어서 재요.':'시계를 누르면 종이 멈춰요.'}[s];$('.tm-note').textContent=note;
  (set?[['play','그냥 시작'],['cam','사진찍고 시작']]:[['check','그냥 끝내기'],['cam','사진찍고 끝내기']]).forEach(([i,t],k)=>{const g=$('.e'+k);g.querySelector('.ic').setAttribute('d',tmIcons[i]);g.querySelector('text').textContent=t;g.setAttribute('aria-label',t);});
  const hub=$('.tm-hub'),on=s==='run'||s==='pause';hub.style.display=on?'':'none';hub.querySelector('.ic').setAttribute('d',tmIcons[s==='run'?'pause':'play']);hub.setAttribute('aria-label',s==='run'?'잠깐 멈추기':'이어서 하기');
  const more=s==='done'&&!open;M.classList.toggle('can-more',more);$('.tm-clock').setAttribute('viewBox',more?'0 -20 360 418':'0 14 360 384');$('.tm-mid-text').textContent='이어서 하기';$('.tm-mid').setAttribute('aria-label','이어서 하기');
