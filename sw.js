@@ -49,11 +49,11 @@ const RELEASE_HASHES = Object.freeze({
   "noah-kind.js": "920784e8842795e43edc520921517ab18b865e9d8013a9745d0c5d6ec122832d",
   "noah-simple.css": "11aefe7e0b997f8ae3fa861ad0ead9b5eb7e62471e14129107f376eed598dffd",
   "noah-simple.js": "4ef8df1cf7f81bacd35e6787cea4fc6b86a68bb994630c10d06a57873796136c",
-  "noah-paper.css": "c3e5866271b8cd75b38482c19ed076461ca41ff9f253c173f37db776b3032461",
+  "noah-paper.css": "8b2cb53a8f77e6b1379a5d96937bbe89d1041f25efbf6118f6f76a48401aceb6",
   "noah-rule.css": "2f43672e61f5234bf18b8b29c8676a662f746e7d249a8073d76a24c80325faa4",
   "noah-paper.js": "d58a4a44a198385a313b6596820bff78b0be65936068d2ac702a0335473c2c9d",
-  "noah-paper-grid.webp": "d04761d2c1cd17977a2d6ec689191247077db3183f8d9c0981726ae3c341ad91",
-  "noah-paper-ten.webp": "891f7de50d73ac9f66b216afbf95bd1ed3ca07be1d6d858a54b9e33a9aa40962",
+  "noah-paper-grid.webp": "bbac056a2a51ee089fbee7998ca8f21f141fa7d0d03a157f749be3345273100e",
+  "noah-paper-ten.webp": "a9bc7ec48b9c9e3855e963a3c0ed7afab6ca2e1ec8a993855ef080a9ecf896b4",
   "noah-paper-ring.webp": "cb0ad077d94b4e70e7d13977a6b0e1c1d183c658f8e67d83af9c666ca1c6487d",
   "noah-sfx.js": "80241f62501f28f729c80249f6817bff865a67df00aa0b9d91b9e627c8812ced",
   "noah-sfx-page1.mp3": "ac8a5a9e98e76db6770ce42f98ff996cdf54fa19aee0930b183d2ad8ec8a7ba7",
@@ -76,7 +76,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "a33227c7f73fdef0"
+const RELEASE_ID = "f91513e930a99ed0"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.
