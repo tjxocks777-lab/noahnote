@@ -163,7 +163,7 @@ function paint(){
  if(w0){const c=$('.sd-cell[data-date="'+w0.dataset.date+'"]',p),r=$('img.new',w0)?.dataset.card;if(c){c.classList.add('wait');for(const i of $$('img',c))if(i.dataset.card===r)i.classList.add('new');}}
  if(w1)for(const i of $$('.mount [data-card]',p))if(i.dataset.card===w1.dataset.card)i.closest('.mount').classList.add('wait');
  new MutationObserver((l,ob)=>{if(!p.isConnected)return ob.disconnect();for(const {target:x} of l)for(const i of $$('img[data-card]:not([src])',p))if(i.dataset.card===x.dataset.card)i.src=x.src;}).observe(o,{subtree:true,attributes:true,attributeFilter:['src']});
- /* 높이는 한꺼번에 재고 한꺼번에 적는다. 하나씩 하면 칸마다 화면을 다시 계산한다 (v20261229-F) */
+ /* 높이는 한꺼번에 재고 한꺼번에 적는다. 하나씩 하면 칸마다 화면을 다시 계산한다 (v20261229-G) */
  const ta=$$('textarea',p);for(const x of ta)x.style.height='auto';const th=ta.map(x=>x.scrollHeight);ta.forEach((x,i)=>{x.style.height=Math.max(th[i],1)+'px';});
  if(mode==='day')bells();
  first();

@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const DAY=86400000;
-  // 같은 날짜를 카드 수만큼 되풀이해 묻는다. 한 번 센 답은 적어 둔다 (v20261229-F)
+  // 같은 날짜를 카드 수만큼 되풀이해 묻는다. 한 번 센 답은 적어 둔다 (v20261229-G)
   const seen=new Map();
   function day(s){
     if(typeof s!=='string')return NaN;

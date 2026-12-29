@@ -1,4 +1,4 @@
-/* 누름과 움직임 (v20261229-F)
+/* 누름과 움직임 (v20261229-G)
    글씨 크기, 모서리, 색, 여백은 여기서 정하지 않는다. 화면을 넘기는 움직임은 index.html 의 nnMove 가 맡는다. */
 :where(button,summary,label,[role=button],[role=tab],.memo-click-area){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* 누르는 순간 바로 옅어지고, 떼면 부드럽게 돌아온다 */

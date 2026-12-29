@@ -1,2 +1,2 @@
 // Generated release metadata.
-export const RELEASE = Object.freeze({"app":"noah-note","build":"20261229-INT256-SMOOTH","release":"854984840de79fa4","worker":"5b0098f5469cb2264bbb90aa4188c8671822ec142bd2d473955847263ae135c1"});
+export const RELEASE = Object.freeze({"app":"noah-note","build":"20261229-INT259-SMOOTH","release":"fa6d3d7be765c07b","worker":"168d25673896d2cc8e8002ab6c6dd42c799044dc3676525da51713b4c2c31778"});
