@@ -2552,7 +2552,7 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
 .nd-foot{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:auto;padding-top:26px}
 .nd-foot button,#na-invite-go,#na-id button{min-height:44px;padding:0 12px;border:0;background:none;color:var(--ink-soft);font:600 15px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 #nn-door button:focus-visible,#na-invite-go:focus-visible,#na-id button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-#na-invite,#na-id{margin:-24px 0 14px;text-align:center}#na-id+#na-invite{margin-top:-10px}#subject-picker[data-empty="false"] #na-id{margin:0 0 10px}#na-invite-go,#na-id button{color:var(--ink)}#na-id .f-account:before,#na-id .f-account:after{content:none!important}.id-card #f-id-go,.id-card #f-id-sync,.id-card #f-id-join{display:block;width:100%;min-height:54px;margin:4px 0 12px;background:var(--hl);color:var(--on-hl);font-size:17px}.id-card #f-id-swap,.id-card #f-id-no,#v-body>#f-id-old,#v-body>#f-id-out{background:none;box-shadow:none;text-decoration:underline;text-underline-offset:4px}.id-card :is(#f-id-swap,#f-id-no):before,#v-body>:is(#f-id-old,#f-id-out):before{content:none!important}.id-card #f-id-msg:empty{display:none}.id-card label:not(.v-check){display:block;margin:0 0 14px}.id-card .id-lead{margin-top:0}.id-card .id-note{margin-bottom:4px}#na-invite .code-hint{justify-content:center}#na-invite .code-hint[hidden]{display:none}
+#na-invite,#na-id{margin:-24px 0 14px;text-align:center}#na-id+#na-invite{margin-top:-10px}#subject-picker[data-empty="false"] #na-id{margin:0 0 10px}#na-invite-go,#na-id button{color:var(--ink)}#na-id .f-account:before,#na-id .f-account:after{content:none!important}.id-card #f-id-go,.id-card #f-id-sync,.id-card #f-id-join{display:block;width:100%;min-height:54px;margin:4px 0 12px;background:var(--hl);color:var(--on-hl);font-size:17px}.id-card #f-id-swap,.id-card #f-id-no,#v-body>#f-id-old,#v-body>#f-id-out,#v-body>#f-id-drop{background:none;box-shadow:none;text-decoration:underline;text-underline-offset:4px}.id-card :is(#f-id-swap,#f-id-no):before,#v-body>:is(#f-id-old,#f-id-out,#f-id-drop):before{content:none!important}.id-card #f-id-msg:empty{display:none}.id-card label:not(.v-check){display:block;margin:0 0 14px}.id-card .id-lead{margin-top:0}.id-card .id-note{margin-bottom:4px}#na-invite .code-hint{justify-content:center}#na-invite .code-hint[hidden]{display:none}
 #beta-copy-guide{margin-top:8px}
 </style>
 <style id="nn-input-tab">
@@ -3457,7 +3457,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261229-INT256-LOGIN</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261229-INT257-LOGIN</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -15112,11 +15112,15 @@ function syncRetryScope(){return {epoch:syncRetryEpoch,pw:lsGet(SYNC_PASS_KEY)};
 function syncRetryScopeValid(scope){return !!scope.pw&&scope.epoch===syncRetryEpoch&&scope.pw===lsGet(SYNC_PASS_KEY)&&syncEnabled();}
 function syncResetRetryScheduler(){
   syncRetryEpoch++;clearTimeout(syncRetryTimer);clearTimeout(syncTimer);
-  syncRetryTimer=null;syncTimer=null;syncPendingRetry=null;
+  syncRetryTimer=null;syncTimer=null;syncSentAt=null;syncPendingRetry=null;
 }
-function syncQueueDirty(ms){
-  const scope=syncRetryScope();clearTimeout(syncTimer);
-  syncTimer=setTimeout(()=>{if(syncRetryScopeValid(scope))syncRun();},ms);
+/* 변경은 모아서 올린다 (v20261229-E). 저장소 쓰기가 하루 1,000번뿐이라, 처음은 5초 뒤에, 그다음부터는 2분에 한 번만 올린다.
+   기다리는 동안의 변경은 이미 이 기기에 저장돼 있고, 앱을 떠나거나 다시 열면 바로 올라간다. 이미 잡힌 일정은 미루지 않는다. */
+const SYNC_BATCH=120000;let syncSentAt=null;
+function syncQueueDirty(){
+  if(syncTimer!==null)return;
+  const scope=syncRetryScope(),wait=syncSentAt===null?0:syncSentAt+SYNC_BATCH-syncRetryClock();
+  syncTimer=setTimeout(()=>{syncTimer=null;if(syncRetryScopeValid(scope)){syncSentAt=syncRetryClock();syncRun();}},Math.max(5000,wait));
 }
 function syncQueueWake(ms){
   const scope=syncRetryScope();setTimeout(()=>{if(syncRetryScopeValid(scope))syncRun();},ms);
@@ -15163,7 +15167,7 @@ function syncOnline(){
 function syncMarkDirty(){
   if(syncApplying || !syncEnabled() || Rescue.pause() || persistenceConflict) return;
   lsSet(SYNC_DIRTY_KEY,'1');
-  syncQueueDirty(5000);
+  syncQueueDirty();
 }
 /* 내용 지문: 마지막으로 서버와 맞춘 내용과 같은지 판별 (같으면 올릴 게 없음) */
 function syncSigOfStr(s){
@@ -15688,7 +15692,7 @@ async function syncPendingCommit(k,pending,text,stamp,lin,sig){
   const dirty=syncSig()!==sig;lsSet(SYNC_DIRTY_KEY,dirty?'1':null);
   if(lsGet(SYNC_BASE_KEY)!==stamp||lsGet(SYNC_BC_KEY)!==stamp||lsGet(SYNC_SIG_KEY)!==sig||lsGet(SYNC_LIN_KEY)!==JSON.stringify(lin.slice(-40))||lsGet(SYNC_DIRTY_KEY)!==(dirty?'1':null))throw Error('sync pending metadata unavailable');
   await syncPendingClear(k,pending);
-  if(dirty)syncQueueDirty(3000);
+  if(dirty)syncQueueDirty();
   syncStatus('마지막 동기화: '+new Date().toLocaleString('ko-KR'));
   };
   if(globalThis.navigator?.locks?.request)return navigator.locks.request('noah-'+pending.key,{mode:'exclusive'},commit);
@@ -16273,7 +16277,7 @@ document.getElementById('sync-down-btn').addEventListener('click', async ()=>{
 });
 document.addEventListener('visibilitychange', ()=>{
   if(document.visibilityState==='visible') syncQueueWake(800);
-  else if(lsGet(SYNC_DIRTY_KEY)==='1'){ clearTimeout(syncTimer); syncRun(); }   // 앱을 떠나는 순간 아직 안 올린 변경이 있으면 바로 올림
+  else if(lsGet(SYNC_DIRTY_KEY)==='1'){ clearTimeout(syncTimer); syncTimer=null; syncSentAt=syncRetryClock(); syncRun(); }   // 앱을 떠나는 순간 아직 안 올린 변경이 있으면 바로 올림
 });
 window.addEventListener('offline',syncOffline);
 window.addEventListener('online',syncOnline);
@@ -17429,11 +17433,15 @@ const Voyage=(()=>{
    el('f-id-no').onclick=close;
    b.onclick=async()=>{b.disabled=true;try{await idDone(keys,inner,false);}catch(e){msg.textContent=e.message;b.disabled=false;}};
  }
+ function idLeave(t){   // 공책은 기기에 남기고 연결만 끊는다
+   idWrite(null);idSyncPass(null);try{localStorage.removeItem(BETA_KEY);}catch(_){}
+   betaCarry();void betaRefresh();syncStatus(t);showToast(t);idPaint();close();renderSubjectList();
+ }
  function idHome(a){
    const on=lsGet(SYNC_PASS_KEY);
    modal('내 아이디','<div class="v-card id-card"><h2>'+esc(a.name)+' 님</h2><p>'+(on?esc(lsGet(SYNC_META)||'공책을 고치면 자동으로 저장돼요.'):'공책 동기화가 꺼져 있어요.')+'</p><p>'+(betaToken()?'AI 이용권이 연결돼 있어요.':'AI 이용권이 없어요. 설정의 AI 이용권에 테스터 코드를 넣어 주세요.')+'</p>'+btn('f-id-sync','지금 공책 맞추기','pri')+'<p role="status" id="f-id-msg"></p></div>'
      +'<details class="v-card id-card"><summary>비밀번호 바꾸기</summary><form id="f-id-form"><input name="username" autocomplete="username" value="'+attr(a.name)+'" hidden><label>새 비밀번호<input id="f-id-pass" type="password" autocomplete="new-password" minlength="8" maxlength="200" placeholder="8자 이상"></label><button class="v-btn" id="f-id-go">바꾸기</button></form></details>'
-     +btn('f-id-old','예전 계정 번호로 백업 열기')+btn('f-id-out','로그아웃'));
+     +btn('f-id-old','예전 계정 번호로 백업 열기')+btn('f-id-out','로그아웃')+btn('f-id-drop','아이디 지우기'));
    const msg=el('f-id-msg'),say=t=>{if(msg.isConnected)msg.textContent=t;};
    el('f-id-old').onclick=()=>accountView();
    el('f-id-sync').onclick=async e=>{const b=e.currentTarget;b.disabled=true;say('공책을 맞추고 있어요…');
@@ -17451,9 +17459,18 @@ const Voyage=(()=>{
    };
    el('f-id-out').onclick=()=>showConfirmModal('로그아웃할까요? 공책은 이 기기에 그대로 남고, 자동 저장과 AI 이용권만 꺼져요.',()=>{
      if(syncBusy||restoreBusy){showToast('공책을 맞추는 중이에요. 잠시 뒤 다시 눌러 주세요');return;}
-     idWrite(null);idSyncPass(null);try{localStorage.removeItem(BETA_KEY);}catch(_){}
-     betaCarry();void betaRefresh();syncStatus('로그아웃했어요');idPaint();close();renderSubjectList();
+     idLeave('로그아웃했어요');
    });
+   el('f-id-drop').onclick=()=>showConfirmModal('아이디를 지울까요? 서버에 저장된 '+a.name+' 님의 공책과 사진이 모두 지워지고 되돌릴 수 없어요. 이 기기의 공책은 그대로 남아요. 다른 기기에도 로그인되어 있으면 거기서 먼저 로그아웃해 주세요. 그대로 두면 그 기기가 공책을 다시 올려요.',async()=>{
+     if(syncBusy||restoreBusy){showToast('공책을 맞추는 중이에요. 잠시 뒤 다시 눌러 주세요');return;}
+     syncBusy=true;say('아이디를 지우고 있어요…');   // 지우는 동안 이 기기가 공책을 다시 올리지 않게 한다
+     try{
+       const now=await idCall('login',{name:a.name,proof:a.proof}),inner=await idOpen(a,now.box);
+       const sync=hex(await crypto.subtle.digest('SHA-256',enc.encode('noah-note:'+inner.sync)));
+       while((await idCall('delete',{name:a.name,proof:a.proof,sync})).more);
+       idLeave('아이디를 지웠어요');
+     }catch(err){say(err.message);}finally{syncBusy=false;}
+   },null,'지우기','취소');
  }
  window.NoahId={open:()=>account?accountView():idView(),name:()=>idRead()?.name||'',carry:()=>void idCarry(),renew:()=>void idRenew()};
  for(const b of document.querySelectorAll('.f-account'))b.onclick=()=>window.NoahId.open();

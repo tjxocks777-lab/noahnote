@@ -34,7 +34,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261229-INT256-LOGIN'
+            assert page.locator('#app-ver').text_content()=='20261229-INT257-LOGIN'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
@@ -215,6 +215,12 @@ try:
         # Logging out keeps the notebooks on the device, only the links are cut.
         other.evaluate("window.NoahId.open()");other.locator('#f-id-out').click();other.locator('#confirm-modal-yes').click()
         assert other.evaluate("window.NoahId.name()===''&&!localStorage.getItem('noah-note-sync-pass')&&!!allSubjects.Bio") and other.evaluate(saved) is None
+        # Deleting the ID wipes the server copy; the notebooks on the device stay.
+        page.evaluate("window.NoahId.open()");page.locator('#f-id-drop').click();page.locator('#confirm-modal-yes').click()
+        page.wait_for_function("window.NoahId.name()===''",timeout=20000)
+        assert page.evaluate("!!allSubjects.Bio&&!localStorage.getItem('noah-note-sync-pass')")
+        other.locator('#na-id button').click();other.locator('#f-id-name').fill('노아tester');other.locator('#f-id-pass').fill('secret-pass-1');other.locator('#f-id-go').click()
+        other.locator('#f-id-msg').get_by_text('달라요',exact=False).wait_for(timeout=20000)
         one.close();two.close()
         browser.close()
     print('End-to-end isolated UI passed: fresh invite, notebook, question, tutor, quota, saved answer, limit and reload.')

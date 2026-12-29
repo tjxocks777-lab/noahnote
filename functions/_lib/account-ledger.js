@@ -30,6 +30,7 @@ export function accountOp(sql,op,p,now){
   }
   if(!row||row.proof!==p.proof){wrong();return [403,{error:'login',message:'아이디나 비밀번호가 달라요.'}];}
   if(op==='login')return [200,{box:row.box,rev:row.rev}];
+  if(op==='delete'){sql.exec('DELETE FROM account WHERE name=?',p.name);return [200,{ok:true}];}
   // save·password: 다른 기기가 먼저 바꿨으면 덮어쓰지 않고 지금 것을 돌려준다
   if(row.rev!==p.rev)return [409,{error:'changed',box:row.box,rev:row.rev}];
   sql.exec('UPDATE account SET proof=?,box=?,rev=rev+1,updated=? WHERE name=?',op==='password'?p.next:row.proof,p.box,now,p.name);
