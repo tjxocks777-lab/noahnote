@@ -2552,7 +2552,7 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
 .nd-foot{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:auto;padding-top:26px}
 .nd-foot button,#na-invite-go,#na-id button{min-height:44px;padding:0 12px;border:0;background:none;color:var(--ink-soft);font:600 15px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 #nn-door button:focus-visible,#na-invite-go:focus-visible,#na-id button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-#na-invite,#na-id{margin:-24px 0 14px;text-align:center}#na-id+#na-invite{margin-top:-10px}#na-invite-go,#na-id button{color:var(--ink)}#na-id .f-account:before,#na-id .f-account:after{content:none!important}.id-card #f-id-go,.id-card #f-id-sync,.id-card #f-id-join{display:block;width:100%;min-height:54px;margin:4px 0 12px;background:var(--hl);color:var(--on-hl);font-size:17px}.id-card #f-id-swap,.id-card #f-id-no,#v-body>#f-id-old,#v-body>#f-id-out{background:none;box-shadow:none;text-decoration:underline;text-underline-offset:4px}.id-card :is(#f-id-swap,#f-id-no):before,#v-body>:is(#f-id-old,#f-id-out):before{content:none!important}.id-card #f-id-msg:empty{display:none}.id-card label:not(.v-check){display:block;margin:0 0 14px}.id-card .id-lead{margin-top:0}.id-card .id-note{margin-bottom:4px}#na-invite .code-hint{justify-content:center}#na-invite .code-hint[hidden]{display:none}
+#na-invite,#na-id{margin:-24px 0 14px;text-align:center}#na-id+#na-invite{margin-top:-10px}#subject-picker[data-empty="false"] #na-id{margin:0 0 10px}#na-invite-go,#na-id button{color:var(--ink)}#na-id .f-account:before,#na-id .f-account:after{content:none!important}.id-card #f-id-go,.id-card #f-id-sync,.id-card #f-id-join{display:block;width:100%;min-height:54px;margin:4px 0 12px;background:var(--hl);color:var(--on-hl);font-size:17px}.id-card #f-id-swap,.id-card #f-id-no,#v-body>#f-id-old,#v-body>#f-id-out{background:none;box-shadow:none;text-decoration:underline;text-underline-offset:4px}.id-card :is(#f-id-swap,#f-id-no):before,#v-body>:is(#f-id-old,#f-id-out):before{content:none!important}.id-card #f-id-msg:empty{display:none}.id-card label:not(.v-check){display:block;margin:0 0 14px}.id-card .id-lead{margin-top:0}.id-card .id-note{margin-bottom:4px}#na-invite .code-hint{justify-content:center}#na-invite .code-hint[hidden]{display:none}
 #beta-copy-guide{margin-top:8px}
 </style>
 <style id="nn-input-tab">
@@ -18436,8 +18436,7 @@ const Rescue=(()=>{
   window.NoahDoor=empty=>{
     // 홈 화면 앱에 이용권이 안 따라왔을 때만 붙여넣는 자리를 보인다
     const row=$('na-invite'); if(row.nextElementSibling!==$('rescue')) $('rescue').before(row);
-    const me=$('na-id'); if(me.nextElementSibling!==row) row.before(me);
-    me.hidden=!!window.NoahId?.name();
+    $('na-id').hidden=!!window.NoahId?.name();
     row.hidden=!(empty&&inHomeApp&&!betaToken()&&!scanCode());
     if(shown||!empty||!window.NoahInvited||inHomeApp) return;
     shown=true;

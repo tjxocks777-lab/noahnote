@@ -198,7 +198,7 @@ function shelf(){
  if(!r.dataset.s){r.dataset.s=1;r.addEventListener('toggle',()=>{if(r.open&&b.contains(r))b.open=true;});$('summary',b).textContent='공책 정리와 백업';}
  const first=$('#subject-picker').dataset.empty==='true';
  if(first&&b.contains(r)){foot.before(r);if(row)r.before(row);}else if(!first&&!b.contains(r)){b.append(r);if(row)foot.before(row);}
- const me=$('#na-id');if(me&&row&&me.nextElementSibling!==row)row.before(me);   // '로그인'은 늘 그 바로 위 (v20261229-B)
+ const me=$('#na-id'),next=first?row||r:b;if(me&&me.nextElementSibling!==next)next.before(me);   // '로그인'은 접힌 곳에 넣지 않는다 (v20261229-B)
 }
 let q=0;function run(){q=0;ob.disconnect();for(const f of [head,review,screens,diary,input,settings,shelf])try{f();}catch(e){console.error('simple',f.name,e);}ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-view','aria-current']});}
 const ob=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(run);});
