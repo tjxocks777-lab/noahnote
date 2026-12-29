@@ -4,7 +4,7 @@ const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>0&&j>i,a);return src.slice(i,j);};
 new Function(readFileSync(new URL('../noah-review-priority.js',import.meta.url),'utf8'))();
 const P=globalThis.NoahReviewPriority,add=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10),D='2026-12-30';
-const {courseGrade,coachSchedule}=new Function('addDays',cut('const COURSE_INTERVALS=','/* 누적 학습 UI */')+cut('function coachLog(','function coachRecord(')+cut('// 맞춤 복습이 켜져','}\n')+'}\nreturn {courseGrade,coachSchedule};')(add);
+const {courseGrade,coachSchedule}=new Function('addDays',cut('const COURSE_INTERVALS=','/* 누적 학습 UI */')+cut('function coachLog(','function coachRecord(')+cut('function coachRisk(','\n}\n')+'\n}\n'+cut('// 맞춤 복습이 켜져','}\n')+'}\nreturn {courseGrade,coachSchedule};')(add);
 const right=(q,t,slow)=>{courseGrade(q,true,t,Date.parse(t+'T03:00:00Z'));q.recall=[...(q.recall||[]),[t,1,slow?20:2,slow?1:0,'']].slice(-6);coachSchedule(q,t,null);return Math.round((Date.parse(q.nextReviewDate)-Date.parse(t))/864e5);};
 const wrong=(q,t)=>{courseGrade(q,false,t,Date.parse(t+'T03:00:00Z'));q.recall=[...(q.recall||[]),[t,0,2,0,'']].slice(-6);return 1;};
 const run=(seq,q={id:'a'})=>{let t='2026-01-05';const gaps=[];for(const c of seq){const n=c==='x'?wrong(q,t):right(q,t,c==='s');gaps.push(n);t=add(t,n);}return {q,t,gaps};};
@@ -42,4 +42,10 @@ test('망가진 기록이 있어도 하루에서 120일 사이로 잡는다',()=
   const r=P.memory({correctCount:3,wrongCount:-2,mem},D,false);assert.ok(Number.isInteger(r.days)&&r.days>=1&&r.days<=120,JSON.stringify(mem));assert.ok(r.mem.slice(0,2).every(Number.isFinite));
  }
  assert.equal(P.memory({},'엉뚱한 날',false),null);
+});
+test('시험 뒤로 넘어갈 복습은 시험 전 마지막 한 주에 나누어 나온다',()=>{
+ const base=run('oooo'),seen=new Set();
+ for(let i=0;i<40;i++){const q={...structuredClone(base.q),id:'w'+i};courseGrade(q,true,base.t,1);coachSchedule(q,base.t,20);const n=Math.round((Date.parse(q.nextReviewDate)-Date.parse(base.t))/864e5);assert.ok(n>=13&&n<=19,String(n));seen.add(n);}
+ assert.ok(seen.size>=5);
+ const near=structuredClone(base.q);courseGrade(near,true,base.t,1);coachSchedule(near,base.t,5);assert.ok(Date.parse(near.nextReviewDate)>Date.parse(add(base.t,5)));
 });
