@@ -185,7 +185,7 @@ function settings(){
  const ed=$('#na-edit-cover');if(ed&&!$('.s-i',ed)){ed.textContent='';ed.append(el(tag('book',4)),el('<span>표지와 공책 이름</span>'));}
  const names=[['bell','복습과 알림','복습 주기, 알림 시각',0],['data','백업과 동기화','기기 바꾸기, 휴지통',3],['more','그 밖의 설정','앱 설치, 스캔, 그룹',5]];
  $$('.nn-section',p).forEach((b,i)=>{const n=names[i];if(!n)return;if(!$('.s-i',b))b.prepend(el(tag(n[0],n[3])));if($('b',b).textContent!==n[1])$('b',b).textContent=n[1];if($('small',b).textContent!==n[2])$('small',b).textContent=n[2];});
- if(!$('#s-ai')){const b=el('<button type="button" id="s-ai" aria-expanded="false">'+tag('ai',1)+'<span>AI 이용권<small>남은 양, 초대 링크</small></span></button>');beta.before(b);b.onclick=()=>b.setAttribute('aria-expanded',String(beta.classList.toggle('s-open')));}
+ if(!$('#s-ai')){const b=el('<button type="button" id="s-ai" aria-expanded="false">'+tag('ai',1)+'<span>AI 이용권<small>남은 양, 테스터 코드</small></span></button>');beta.before(b);b.onclick=()=>b.setAttribute('aria-expanded',String(beta.classList.toggle('s-open')));}
  if(!$('#s-sfx')&&window.NoahSfx&&nf){   // 효과음 (v20261229-A): 스위치로 한 번에 켜고 끄고, 켜져 있을 때만 크기를 고른다
   const b=el('<section id="s-sfx">'+tag('sound',4)+'<span id="s-sfx-t">효과음<small></small></span><button type="button" class="s-switch" role="switch" aria-labelledby="s-sfx-t"></button><div class="set three" role="radiogroup" aria-label="효과음 크기">'+[['low','작게'],['mid','보통'],['high','크게']].map(([k,t])=>'<button type="button" class="s-chip" role="radio" data-v="'+k+'">'+t+'</button>').join('')+'</div></section>'),sw=$('.s-switch',b);
   const mark=()=>{const v=NoahSfx.level(),on=v!=='off';sw.setAttribute('aria-checked',String(on));$('small',b).textContent=on?'책장, 형광펜, 블록, 정답 소리':'꺼져 있어요';$('.set',b).hidden=!on;for(const x of $$('[data-v]',b)){const me=x.dataset.v===v;x.setAttribute('aria-checked',String(me));x.setAttribute('aria-pressed',String(me));}};
@@ -198,6 +198,7 @@ function shelf(){
  if(!r.dataset.s){r.dataset.s=1;r.addEventListener('toggle',()=>{if(r.open&&b.contains(r))b.open=true;});$('summary',b).textContent='공책 정리와 백업';}
  const first=$('#subject-picker').dataset.empty==='true';
  if(first&&b.contains(r)){foot.before(r);if(row)r.before(row);}else if(!first&&!b.contains(r)){b.append(r);if(row)foot.before(row);}
+ const me=$('#na-id'),next=first?row||r:b;if(me&&me.nextElementSibling!==next)next.before(me);   // '로그인'은 접힌 곳에 넣지 않는다 (v20261229-C)
 }
 let q=0;function run(){q=0;ob.disconnect();for(const f of [head,review,screens,diary,input,settings,shelf])try{f();}catch(e){console.error('simple',f.name,e);}ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-view','aria-current']});}
 const ob=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(run);});

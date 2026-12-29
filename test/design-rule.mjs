@@ -1,4 +1,4 @@
-/* 화면 디자인 규칙 (v20261229-E): 글씨 크기와 모서리를 정해진 단계로 맞춘다.
+/* 화면 디자인 규칙 (v20261229-F): 글씨 크기와 모서리를 정해진 단계로 맞춘다.
    검사: noah-design-rule.test.mjs · 맞추기: node test/design-rule.mjs --fix
    종이에 그린 것(일지 속지의 손글씨, 표지 그림, 다이어리 종류의 그림, 항해 지도)은 그림이라서 뺀다. */
 import {readFileSync,writeFileSync} from 'node:fs';

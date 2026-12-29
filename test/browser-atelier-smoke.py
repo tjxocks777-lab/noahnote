@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
-import base64, math
+import base64, json, math
 from datetime import datetime,timedelta
 import os, shutil, tempfile
 root = Path(__file__).resolve().parents[1]
@@ -1020,6 +1020,8 @@ try:
                 if '/api/vault?op=' in url:
                     versions=['1766320800000-00000000-0000-4000-8000-000000000001'] if mode=='existing-backup' else []
                     route.fulfill(json={'ok':True,'versions':versions})
+                elif '/api/account?op=' in url:
+                    route.fulfill(json={'box':json.loads(route.request.post_data)['box'],'rev':1})
                 elif '/api/beta?op=status' in url:
                     route.fulfill(json={'used':0,'limit':1000,'today':0,'daily':20})
                 elif url.startswith(base): route.continue_()
@@ -1032,28 +1034,34 @@ try:
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==('a'*64)
             assert page.locator('#rescue').evaluate('(e)=>!e.open')
             assert page.locator('#nn-tools-picker').is_hidden()
-            assert page.locator('#subject-picker .f-account').is_hidden()
+            assert page.locator('#na-id .f-account').is_visible() and page.locator('#nn-books .f-account').is_hidden()
             page.locator('#nn-books>summary').click()
             assert page.locator('#nn-tools-picker').is_hidden()
-            page.locator('#subject-picker .f-account').click()
-            if mode=='register':
-                page.locator('#f-swap').click()
-                page.locator('#f-repeat').fill('test-pass-only-123!')
-            else: page.locator('#f-id').fill('a'*24)
-            page.locator('#f-pw').fill('test-pass-only-123!')
-            page.locator('#f-submit').click()
-            page.locator('#f-start-notebook').wait_for(state='visible')
-            assert page.locator('#f-save').is_disabled()
-            assert page.locator('#f-auto').is_disabled()
-            assert page.locator('#f-versions [data-version]').count()==(1 if mode=='existing-backup' else 0)
-            if mode=='login':
-                # Exact tester back pattern: still able to create immediately.
-                page.locator('#v-back').click()
-                assert page.locator('#na-create').is_visible()
-                assert not page.locator('#rescue').evaluate('(el)=>el.open')
+            page.locator('#na-id .f-account').click()
+            if mode=='register':   # 새로 온 사람은 번호를 받지 않고 아이디를 직접 정한다 (v20261229-C)
+                page.locator('#f-id-swap').click()
+                assert page.locator('#f-id-code').count()==0   # 초대 링크로 왔으면 코드를 묻지 않는다
+                page.locator('#f-id-name').fill('tester');page.locator('#f-id-pass').fill('test-pass-only-123!')
+                page.locator('#f-id-go').click()
+                page.wait_for_function("window.NoahId.name()==='tester'",timeout=20000)
                 page.locator('#na-create').click()
-            else:
-                page.locator('#f-start-notebook').click()
+            else:   # 예전에 받은 계정 번호로도 그대로 들어간다
+                page.locator('#f-id-old').click()
+                page.locator('#f-id').fill('a'*24)
+                page.locator('#f-pw').fill('test-pass-only-123!')
+                page.locator('#f-submit').click()
+                page.locator('#f-start-notebook').wait_for(state='visible')
+                assert page.locator('#f-save').is_disabled()
+                assert page.locator('#f-auto').is_disabled()
+                assert page.locator('#f-versions [data-version]').count()==(1 if mode=='existing-backup' else 0)
+                if mode=='login':
+                    # Exact tester back pattern: still able to create immediately.
+                    page.locator('#v-back').click()
+                    assert page.locator('#na-create').is_visible()
+                    assert not page.locator('#rescue').evaluate('(el)=>el.open')
+                    page.locator('#na-create').click()
+                else:
+                    page.locator('#f-start-notebook').click()
             assert page.locator('#na-dialog').is_visible()
             page.locator('[data-na-design="7"]').click()
             page.locator('#na-dialog [name=name]').fill('NEW')
