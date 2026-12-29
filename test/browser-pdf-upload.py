@@ -164,12 +164,13 @@ try:
             page.locator('[data-na-tab=study]').click()
             page.locator('[data-na-tab=note]').click()
             # Saved key points become fill-in cards by themselves; a wrong choice is counted, and one's own picks are kept.
-            page.locator('#kp-blank-start').click();page.locator('[data-kb-part]').first.click()
+            assert page.locator('#kp-blank-start:visible').count()==0 # not on the first screen, only inside a unit
+            page.locator('.kp-file:not(.kp-again) .sn-folder').first.click();page.locator('#kp-blank-start').click()
             assert page.locator('#kp-blank .kb-b.now').count()>=1 and page.locator('[data-kb-chip]').count()>=3
             page.locator('[data-kb-show]').click();assert page.locator('#kp-blank .kb-b.no').count()>=1
             page.locator('[data-kb-edit]').click();page.locator('.kb-w[aria-pressed=true]').first.click();page.locator('.kb-w[aria-pressed=false]').first.click()
             page.locator('[data-kb-save]').click();page.wait_for_function('data.notes.some(n=>Array.isArray(n.kb)&&n.kb.length)')
-            page.locator('#kp-blank .kp-x').click();page.locator('#kp-blank .kp-x').click();page.wait_for_function("!document.getElementById('kp-blank')")
+            page.locator('#kp-blank .kp-x').click();page.wait_for_function("!document.getElementById('kp-blank')");page.locator('#kp-back').click()
             assert page.locator('#s-ways [data-way=blank],#rv-modes [data-mode=blank]').count()==0
             page.locator('#kp-start').click()
             assert page.locator('#kp-recall .kp-body:visible').count()==0
