@@ -1750,7 +1750,7 @@ async function land(r,M,endUrl){
    nib.style.opacity=0;nib.style.setProperty('--dp-deep',getComputedStyle(G[0]).backgroundColor);const b2=box(G[0]);fx(nib,[{transform:tip(b2.x+30,b2.y-34)+' rotate(14deg)',opacity:0},{transform:tip(b2.x+3,b2.y+b2.height/2+11),opacity:1}],300);await wait(330);try{navigator.vibrate?.(10);}catch(_){}
    const sum=G.reduce((n,g)=>n+box(g).width,0)||1,slow=Math.min(3000,1150+G.length*420);let past=0;
    for(const g of G){let b=box(g);if(!hurry&&!inView(b)){g.scrollIntoView({block:'center'});b=box(g);}const part=b.width/sum,ms=Math.max(260,slow*part),y=b.y+b.height/2+11,t=performance.now(),ease={easing:'cubic-bezier(.35,.1,.45,1)'};if(!hurry)window.NoahSfx?.play('pen',{ms});
-    fx(nib,[0,1].map(k=>({transform:tip(b.x+3+(b.width-6)*k,y)})),ms,ease);const paint=g.animate([{clipPath:'polygon(6px 0,6px 0,0 100%,0 100%)'},{clipPath:'polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)'}],{duration:hurry?1:ms,fill:'both',...ease});
+    fx(nib,[0,1].map(k=>({transform:tip(b.x+3+(b.width-6)*k,y)})),ms,ease);/* 속지의 띠는 끝이 곧으므로 긋는 모양도 곧게 한다 (v20261230-A) */const sk=g.closest('#pg')?'0px':'6px',paint=g.animate([{clipPath:`polygon(${sk} 0,${sk} 0,0 100%,0 100%)`},{clipPath:`polygon(${sk} 0,100% 0,calc(100% - ${sk}) 100%,0 100%)`}],{duration:hurry?1:ms,fill:'both',...ease});
     while(!hurry){const f=Math.min(1,(performance.now()-t)/ms);if(total)total.textContent=spanText(was+Math.round(r.minutes*(past+part*f)));if(f>=1)break;await new Promise(ok=>setTimeout(ok,16));}
     past+=part;g.style.clipPath='';paint.cancel();}
    for(const e of mins){e.style.opacity='';if(!hurry)fx(e,[{opacity:0},{opacity:1}],300,{fill:'backwards'});}
