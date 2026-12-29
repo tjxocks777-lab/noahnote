@@ -2550,9 +2550,9 @@ html[data-theme="dark"] #memo-list.mn-binder .mn-index-favorite{--mn-tab:#514533
 .nd-q{white-space:nowrap}.nd-two{display:flex;gap:6px}.nd-two .nd-key{width:36px}
 .nd-go{display:flex;justify-content:center;margin-top:30px}
 .nd-foot{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:auto;padding-top:26px}
-.nd-foot button,#na-invite-go{min-height:44px;padding:0 12px;border:0;background:none;color:var(--ink-soft);font:600 15px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
-#nn-door button:focus-visible,#na-invite-go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-#na-invite{margin:-24px 0 14px;text-align:center}#na-invite-go{color:var(--ink)}#na-invite .code-hint{justify-content:center}#na-invite .code-hint[hidden]{display:none}
+.nd-foot button,#na-invite-go,#na-id button{min-height:44px;padding:0 12px;border:0;background:none;color:var(--ink-soft);font:600 15px/1.4 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#nn-door button:focus-visible,#na-invite-go:focus-visible,#na-id button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#na-invite,#na-id{margin:-24px 0 14px;text-align:center}#na-id+#na-invite{margin-top:-10px}#na-invite-go,#na-id button{color:var(--ink)}#na-id .f-account:before,#na-id .f-account:after{content:none!important}.id-card #f-id-go,.id-card #f-id-sync,.id-card #f-id-join{display:block;width:100%;min-height:54px;margin:4px 0 12px;background:var(--hl);color:var(--on-hl);font-size:17px}.id-card #f-id-swap,.id-card #f-id-no,#v-body>#f-id-old,#v-body>#f-id-out{background:none;box-shadow:none;text-decoration:underline;text-underline-offset:4px}.id-card :is(#f-id-swap,#f-id-no):before,#v-body>:is(#f-id-old,#f-id-out):before{content:none!important}.id-card #f-id-msg:empty{display:none}.id-card label:not(.v-check){display:block;margin:0 0 14px}.id-card .id-lead{margin-top:0}.id-card .id-note{margin-bottom:4px}#na-invite .code-hint{justify-content:center}#na-invite .code-hint[hidden]{display:none}
 #beta-copy-guide{margin-top:8px}
 </style>
 <style id="nn-input-tab">
@@ -3075,16 +3075,17 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
     <div id="picker-block" style="display:none;border:1px solid #D64545;background:#fff;color:#16233F;padding:12px 14px;margin-bottom:14px;font-size:13.5px;line-height:1.6;">이 화면에서는 <b>저장이 막혀 있어요.</b> 지금 입력하거나 복구해도 창을 닫으면 사라져요. 사파리(또는 크롬)에서 <b>앱 인터넷 주소(workers.dev)</b>로 직접 열어주세요. 파일 앱·카톡·미리보기에서 열면 이렇게 돼요.</div>
     <div id="picker-warn" style="display:none;border:1px solid #D64545;background:#fff;color:#16233F;padding:12px 14px;margin-bottom:14px;font-size:13.5px;line-height:1.6;">저장된 데이터를 읽지 못했어요. <b>새로 입력하지 말고</b> 아래 "백업 파일에서 복구"로 백업 파일을 불러와 주세요.</div>
     <div class="picker-sync" id="picker-sync">
-      <p>지금은 이 기기에만 저장돼요. 브라우저 기록을 지우거나 기기를 바꾸면 사라집니다. 동기화를 켜면 폰과 PC가 자동으로 맞춰져요.</p>
+      <p>지금은 이 기기에만 저장돼요. 브라우저 기록을 지우거나 기기를 바꾸면 사라집니다. 아이디로 로그인하면 폰과 PC가 자동으로 맞춰져요.</p>
       <div class="row">
-        <button type="button" id="picker-sync-go">동기화 켜기</button>
+        <button type="button" id="picker-sync-go">로그인</button>
         <button type="button" class="ghost" id="picker-sync-later">나중에</button>
       </div>
     </div>
     <div id="re-report" role="status"></div>
     <div id="subject-list"></div>
     <button class="picker-new" id="picker-new-btn" type="button">공책 새로 만들기</button>
-    <div id="na-invite" hidden><button type="button" id="na-invite-go">초대 링크 붙여넣기</button><span class="code-hint" hidden><input type="text" id="na-invite-link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="받은 초대 링크" placeholder="받은 초대 링크"><button type="button" class="ni-flag" id="na-invite-ok">연결하기</button></span></div>
+    <div id="na-id" hidden><button type="button" class="f-account">로그인 · 아이디 만들기</button></div>
+    <div id="na-invite" hidden><button type="button" id="na-invite-go">테스터 코드나 초대 링크 넣기</button><span class="code-hint" hidden><input type="text" id="na-invite-link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="테스터 코드 또는 초대 링크" placeholder="테스터 코드 또는 초대 링크"><button type="button" class="ni-flag" id="na-invite-ok">연결하기</button></span></div>
     <details id="rescue"><summary>이전 공책 찾기 · 복구</summary>
     <p id="re-status" role="status"></p>
     <div id="re-list"></div>
@@ -3099,7 +3100,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <input type="text" id="new-subject-input" placeholder="새 과목 이름" autocomplete="off">
       <button class="btn" id="new-subject-btn">추가</button>
     </div>
-<details class="nn-fold" id="nn-books"><summary>공책 관리 · 백업</summary><div class="picker-account"><button class="f-account v-btn" type="button">로그인 · 계정 백업 (선택)</button><button id="nn-tools-picker" class="v-btn" type="button">전체 학습 도구</button></div>
+<details class="nn-fold" id="nn-books"><summary>공책 관리 · 백업</summary><div class="picker-account"><button class="f-account v-btn" type="button">로그인</button><button id="nn-tools-picker" class="v-btn" type="button">전체 학습 도구</button></div>
     <div class="picker-foot">
       <button type="button" id="picker-restore-btn">백업에서 복구</button>
       <button type="button" id="picker-edit-btn">공책 정리</button>
@@ -3453,7 +3454,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261229-INT252-SOUND</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12.5px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261229-INT253-LOGIN</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3473,10 +3474,10 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
     <div class="settings-block" id="beta-block">
       <h3>AI 이용권</h3>
       <div class="beta-usage">
-        <p id="beta-status" class="st-note" role="status">테스터는 받은 초대 링크를 붙여넣으면 AI를 쓸 수 있어요.</p>
+        <p id="beta-status" class="st-note" role="status">받은 초대 링크나 테스터 코드를 넣으면 AI를 쓸 수 있어요.</p>
         <div class="beta-actions"><button class="btn outline" type="button" id="beta-refresh">이용량 새로고침</button><button class="btn outline" type="button" id="beta-leave" hidden>이용권 연결 해제</button></div>
       </div>
-      <div class="beta-link-row" id="beta-join" style="margin-top:12px"><div class="beta-field"><label for="beta-join-link">받은 초대 링크</label><input type="text" id="beta-join-link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="초대 링크 붙여넣기"></div><button class="btn outline" type="button" id="beta-join-go">연결하기</button></div>
+      <div class="beta-link-row" id="beta-join" style="margin-top:12px"><div class="beta-field"><label for="beta-join-link">초대 링크 또는 테스터 코드</label><input type="text" id="beta-join-link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: AB2C-3DEF"></div><button class="btn outline" type="button" id="beta-join-go">연결하기</button></div>
       <div id="beta-move" style="margin-top:12px" hidden><p class="st-note" style="margin-bottom:8px">홈 화면 앱은 사파리와 저장 공간이 따로예요. 앱에서 AI가 안 되면 내 초대 링크를 복사해 앱의 이 자리에 붙여넣으세요.</p><button class="btn outline" type="button" id="beta-move-copy">내 초대 링크 복사</button></div>
       <details id="beta-feedback" hidden><summary>오류 · 개선 의견 보내기</summary>
         <div class="beta-field"><label for="beta-feedback-type">분류</label><select id="beta-feedback-type"><option value="onboarding">초대·시작</option><option value="ai">AI 학습</option><option value="sync">저장·동기화</option><option value="mobile">모바일 동작</option><option value="other">기타</option></select></div>
@@ -3494,13 +3495,13 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
           <div class="beta-invite">
             <h4>새 테스터 초대</h4>
             <div class="beta-field"><label for="beta-name">테스터 이름</label><input type="text" id="beta-name" maxlength="60" placeholder="이름 입력"></div>
-            <div class="beta-limits">
+            <details class="beta-more"><summary>한도와 기간 바꾸기</summary><div class="beta-limits">
               <div class="beta-field"><label for="beta-credits">월 크레딧</label><input id="beta-credits" type="number" min="1" max="100000" value="1000"></div>
               <div class="beta-field"><label for="beta-daily">하루 요청 횟수</label><input id="beta-daily" type="number" min="1" max="200" value="20"></div>
               <div class="beta-field"><label for="beta-days">초대 유효 기간(일)</label><input id="beta-days" type="number" min="1" max="90" value="14"></div>
-            </div>
-            <button class="btn" id="beta-create" type="button">개인 초대 링크 만들기</button>
-            <div class="beta-link-row"><input id="beta-link" type="text" readonly hidden aria-label="개인 초대 링크"><button class="btn outline" id="beta-copy" type="button" hidden>초대 링크 복사</button></div><button class="btn outline" id="beta-copy-guide" type="button" hidden>안내 문구와 함께 복사</button>
+            </div></details>
+            <button class="btn" id="beta-create" type="button">테스터 초대 만들기</button>
+            <div class="beta-link-row"><p id="beta-code" hidden>테스터 코드 <b></b></p><input id="beta-link" type="text" readonly hidden aria-label="개인 초대 링크"><button class="btn outline" id="beta-copy" type="button" hidden>초대 링크 복사</button></div><button class="btn outline" id="beta-copy-guide" type="button" hidden>안내 문구와 함께 복사</button>
           </div>
           <p id="beta-admin-status" class="st-note" role="status"></p>
           <div id="beta-testers"></div>
@@ -3511,8 +3512,8 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
     </div>
     <div class="settings-block" id="sync-block">
       <h3>기기 간 자동 동기화</h3>
-      <div class="nn-extra-links"><button class="f-account v-btn" type="button">로그인 · 계정 백업</button><button class="v-btn" id="nn-tools-settings" type="button">전체 학습 도구</button></div>
-      <p style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin:0 0 10px;">폰과 PC에서 같은 암호를 입력해 두면 공부한 내용이 자동으로 서로 맞춰져요. 두 기기에서 따로 바꿔도 덮어쓰지 않고 합쳐져요. 암호는 남이 알면 안 되니 길고 나만 아는 걸로 정하세요 (8자 이상). 인터넷 주소(workers.dev)로 열었을 때만 동작해요.</p>
+      <div class="nn-extra-links"><button class="f-account v-btn" type="button">로그인</button><button class="v-btn" id="nn-tools-settings" type="button">전체 학습 도구</button></div>
+      <p style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin:0 0 10px;">아이디로 로그인하면 자동으로 켜져요. 아이디 없이 쓰려면 폰과 PC에서 같은 암호를 입력해 두면 공부한 내용이 자동으로 서로 맞춰져요. 두 기기에서 따로 바꿔도 덮어쓰지 않고 합쳐져요. 암호는 남이 알면 안 되니 길고 나만 아는 걸로 정하세요 (8자 이상). 인터넷 주소(workers.dev)로 열었을 때만 동작해요.</p>
       <input type="password" id="sync-pass" placeholder="동기화 암호 (8자 이상)" autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid var(--line,#ccd);border-radius:10px;font-size:15px;margin-bottom:10px;box-sizing:border-box;">
       <p style="font-size:12.5px;color:var(--ink-soft);margin:0 0 10px;" id="sync-last"></p>
       <div class="btn-row" style="flex-wrap:wrap;gap:8px;">
@@ -10021,11 +10022,26 @@ const SCAN_CODE_KEY = 'noah-note-scan-code';
 function scanCode(){ try{ return localStorage.getItem(SCAN_CODE_KEY) || ''; }catch(_){ return ''; } }
 const BETA_KEY='noah-note-beta-access-v1';
 /* 초대 링크 붙여넣기. 아이폰 홈 화면 앱은 사파리와 저장 공간이 달라서, 사파리에서 연 초대 링크가 앱에는 없다 (v20261225-D) */
-function betaJoin(raw){   // 'ok' 연결함 · 'bad' 초대 링크 같은데 잘렸음 · '' 초대 링크가 아님
+async function betaJoin(raw){   // 'ok' 연결함 · 'bad' 초대 링크 같은데 잘렸음 · 'code' 없는 코드 · 'net' 확인 못 함 · '' 초대 링크도 코드도 아님
+  const r=await betaRead(raw);
+  if(!r.token)return r.why;
+  return betaUse(r.token)?'ok':'blocked';
+}
+/* 받은 글에서 이용권을 찾는다. 링크 말고 여덟 글자 테스터 코드로도 등록한다 (v20261229-B)
+   코드의 이용권은 서버(functions/api/beta.js 의 codeToken)와 같은 식으로 여기서 계산하고, 진짜 있는지 물어본 뒤에만 쓴다 */
+async function betaRead(raw){
   const v=String(raw||'').trim(),m=v.match(/(?:^|#beta=)([a-f0-9]{64})(?![a-f0-9])/i);
-  if(!m)return /^https?:|beta=|workers\.dev/i.test(v)?'bad':'';
-  try{localStorage.setItem(BETA_KEY,m[1].toLowerCase());}catch(_){return 'blocked';}
-  betaCarry();$id('na-invite').hidden=true;void betaRefresh();return 'ok';
+  if(m)return {token:m[1].toLowerCase()};
+  if(/^https?:|beta=|workers\.dev/i.test(v))return {why:'bad'};
+  const code=v.match(/(?:^|[^0-9A-Z])([2-9A-HJKMNP-Z]{4})[- ]?([2-9A-HJKMNP-Z]{4})(?![0-9A-Z])/i);
+  if(!code)return {why:''};
+  const token=await betaFromCode(code[1]+code[2]);
+  try{await betaRequest('status',{},false,token);return {token};}catch(e){return {why:e.status===403?'code':'net'};}
+}
+async function betaFromCode(code){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('noah-code:'+code.toUpperCase()))),b=>b.toString(16).padStart(2,'0')).join('');}
+function betaUse(token){
+  try{localStorage.setItem(BETA_KEY,token);}catch(_){return false;}
+  betaCarry();$id('na-invite').hidden=true;void betaRefresh();window.NoahId?.carry();return true;
 }
 /* 사파리에서 연 초대를 홈 화면 앱까지 데려간다. 둘은 저장 공간이 따로라서 두 길로 넘긴다 (v20261226-A)
    1) 쿠키: 홈 화면에 넣을 때 사파리의 쿠키가 앱으로 복사된다 (iOS 17.2 이상)
@@ -10058,20 +10074,20 @@ function inAppName(){
   const u=navigator.userAgent;
   return /KAKAOTALK/i.test(u)?'카카오톡':/Instagram/i.test(u)?'인스타그램':/Barcelona/i.test(u)?'스레드':/\bLine\//i.test(u)?'라인':/NAVER\(/i.test(u)?'네이버':/FBAN|FBAV|FB_IAB/i.test(u)?'페이스북':'';
 }
-const BETA_JOIN_HELP={bad:'초대 링크가 끝까지 복사되지 않았어요. 받은 메시지에서 링크를 통째로 복사해 주세요',blocked:'이 화면에서는 저장이 안 돼요','':'받은 초대 링크를 붙여넣어 주세요'};
+const BETA_JOIN_HELP={code:'없는 코드거나 기간이 끝났어요. 받은 코드를 다시 확인해 주세요',net:'코드를 확인하지 못했어요. 인터넷을 확인하고 다시 해 주세요',bad:'초대 링크가 끝까지 복사되지 않았어요. 받은 메시지에서 링크를 통째로 복사해 주세요',blocked:'이 화면에서는 저장이 안 돼요','':'받은 초대 링크나 여덟 글자 코드를 넣어 주세요'};
 function betaToken(){try{return localStorage.getItem(BETA_KEY)||'';}catch{return '';}}
-async function betaRequest(op,body,admin=false){
+async function betaRequest(op,body,admin=false,token=betaToken()){
  const h={'Content-Type':'application/json'};
  if(admin){
    const key=document.getElementById('beta-admin-key').value;
    if(key.length<16||key.length>256)throw Error('관리자 인증 키는 16~256자로 입력해 주세요.');
    h['x-beta-admin-utf8']=Array.from(new TextEncoder().encode(key),b=>b.toString(16).padStart(2,'0')).join('');
- }else h['x-beta-token']=betaToken();
+ }else h['x-beta-token']=token;
  const r=await fetch('/api/beta?op='+op,{method:'POST',headers:h,body:JSON.stringify(body||{})});
- const d=await r.json();if(!r.ok)throw Error(d.message||(r.status===403?'권한을 확인해 주세요.':'이용량을 확인할 수 없어요.'));return d;
+ const d=await r.json();if(!r.ok)throw Object.assign(Error(d.message||(r.status===403?'권한을 확인해 주세요.':'이용량을 확인할 수 없어요.')),{status:r.status});return d;
 }
 function betaDisplay(d){document.getElementById('beta-status').textContent='이번 달 크레딧 '+d.used+'/'+d.limit+' (남은 '+Math.max(0,d.limit-d.used)+') · 오늘 '+d.today+'/'+d.daily+'회 · 만료 '+new Date(d.expires).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'});}
-async function betaRefresh(){const e=document.getElementById('beta-status'),on=!!betaToken();document.getElementById('beta-leave').hidden=!on;document.getElementById('beta-feedback').hidden=!on;document.getElementById('beta-join').hidden=on;document.getElementById('beta-move').hidden=!on;if(!on){e.textContent='테스터는 받은 초대 링크를 붙여넣으면 AI를 쓸 수 있어요.';return;}try{betaDisplay(await betaRequest('status'));}catch(err){e.textContent=err.message;}}
+async function betaRefresh(){const e=document.getElementById('beta-status'),on=!!betaToken();document.getElementById('beta-leave').hidden=!on;document.getElementById('beta-feedback').hidden=!on;document.getElementById('beta-join').hidden=on;document.getElementById('beta-move').hidden=!on;if(!on){e.textContent='받은 초대 링크나 테스터 코드를 넣으면 AI를 쓸 수 있어요.';return;}try{betaDisplay(await betaRequest('status'));}catch(err){e.textContent=err.message;if(err.status===403)window.NoahId?.renew();}}
 function betaAdminMessage(t){document.getElementById('beta-admin-status').textContent=t;}
 async function betaList(){try{
  const d=await betaRequest('list',{},true);betaAdminMessage('이번 달 전체 '+d.total.credits+' 크레딧 · '+d.total.calls+'회 · 오늘 '+d.today.calls+'회'+(d.wonLimit?' · AI 비용 '+wonLabel(d.won,d.wonLimit):''));
@@ -10092,7 +10108,7 @@ async function betaList(){try{
  window.NoahInvited=betaArrive();betaCarry();
  const $=id=>document.getElementById(id);
  $('beta-refresh').onclick=betaRefresh;$('beta-leave').onclick=()=>{try{localStorage.removeItem(BETA_KEY);}catch{}betaCarry();betaRefresh();};
- const join=()=>{const r=betaJoin($('beta-join-link').value);if(r==='ok')$('beta-join-link').value='';showToast(r==='ok'?'이용권을 연결했어요':BETA_JOIN_HELP[r]);};
+ const join=async()=>{const r=await betaJoin($('beta-join-link').value);if(r==='ok')$('beta-join-link').value='';showToast(r==='ok'?'이용권을 연결했어요':BETA_JOIN_HELP[r]);};
  $('beta-join-go').onclick=join;$('beta-join-link').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();join();}};
  $('beta-move-copy').onclick=async()=>{const link=location.origin+'/start/#beta='+betaToken();try{await navigator.clipboard.writeText(link);showToast('복사했어요. 홈 화면 앱의 설정 > AI 이용권에 붙여넣으세요');}catch{showToast('복사하지 못했어요. 받은 메시지에서 초대 링크를 복사해 주세요');}};
  $('beta-admin-list').onclick=betaList;
@@ -10102,9 +10118,9 @@ async function betaList(){try{
  $('beta-feedback-list').onclick=async()=>{const list=$('beta-feedback-reports'),b=$('beta-feedback-list'),key=$('beta-admin-key').value;b.disabled=true;list.replaceChildren();
    try{const r=await betaRequest('feedback-list',{},true);if(key!==$('beta-admin-key').value)return;for(const u of r.reports){const line=document.createElement('div');line.className='beta-tester';const body=document.createElement('div');body.className='beta-tester-info';const title=document.createElement('strong');title.textContent=({onboarding:'초대·시작',ai:'AI 학습',sync:'저장·동기화',mobile:'모바일',other:'기타'})[u.category]||'기타';const msg=document.createElement('p');msg.textContent=u.message;const meta=document.createElement('small');meta.textContent=new Date(u.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' · '+u.build;body.append(title,msg,meta);line.append(body);list.append(line);}if(!r.reports.length)list.textContent='접수된 의견이 없어요.';}catch(e){betaAdminMessage(e.message);}finally{b.disabled=false;}};
  $('beta-admin-key').addEventListener('input',()=>$('beta-feedback-reports').replaceChildren());
- $('beta-create').onclick=async()=>{const b=$('beta-create');b.disabled=true;try{const d=await betaRequest('create',{label:$('beta-name').value,credits:Number($('beta-credits').value),daily:Number($('beta-daily').value),days:Number($('beta-days').value)},true);$('beta-link').value=d.link;$('beta-link').hidden=false;$('beta-copy').hidden=$('beta-copy-guide').hidden=false;await betaList();}catch(e){betaAdminMessage(e.message);}finally{b.disabled=false;}};
+ $('beta-create').onclick=async()=>{const b=$('beta-create');b.disabled=true;try{const d=await betaRequest('create',{label:$('beta-name').value,credits:Number($('beta-credits').value),daily:Number($('beta-daily').value),days:Number($('beta-days').value)},true);$('beta-link').value=d.link;$('beta-code').querySelector('b').textContent=d.code||'';$('beta-code').hidden=!d.code;$('beta-link').hidden=false;$('beta-copy').hidden=$('beta-copy-guide').hidden=false;await betaList();}catch(e){betaAdminMessage(e.message);}finally{b.disabled=false;}};
  $('beta-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('beta-link').value);showToast('초대 링크를 복사했어요');}catch{$('beta-link').select();}};
- $('beta-copy-guide').onclick=async()=>{const text='노아노트 1차 테스터로 초대해요!\n\n1. 아래 링크를 눌러요\n2. 화면에 나오는 순서대로 홈 화면에 넣어요\n3. 홈 화면의 NOAH NOTE를 열고 책이나 필기를 찍어요\n\n한 사람만 쓰는 링크라 다른 사람에게 보내지 말아 주세요.\n'+$('beta-link').value;try{await navigator.clipboard.writeText(text);showToast('안내 문구와 초대 링크를 복사했어요');}catch{showToast('복사하지 못했어요. 초대 링크 복사를 눌러 주세요');}};
+ $('beta-copy-guide').onclick=async()=>{const text='노아노트 1차 테스터로 초대해요!\n\n1. 아래 링크를 눌러요\n2. 화면에 나오는 순서대로 홈 화면에 넣어요\n3. 홈 화면의 NOAH NOTE를 열고 책이나 필기를 찍어요\n\n앱에서 AI가 안 되면 설정의 AI 이용권에 이 코드를 넣어 주세요: '+$('beta-code').querySelector('b').textContent+'\n아이디를 만들어 두면 다른 기기에서도 로그인만 하면 돼요.\n\n한 사람만 쓰는 초대라 다른 사람에게 보내지 말아 주세요.\n'+$('beta-link').value;try{await navigator.clipboard.writeText(text);showToast('안내 문구와 초대 링크를 복사했어요');}catch{showToast('복사하지 못했어요. 초대 링크 복사를 눌러 주세요');}};
  if(betaToken())betaRefresh();
 })();
 function scanHeaders(){
@@ -10136,12 +10152,12 @@ function scanCodeHint(el, e, retry){
   const wrong = e?.scanReason==='wrong' || (e?.scanStatus===403 && !!scanCode());   // 초대권이 끝났고 코드도 다를 때
   const ended = e?.scanStatus===403 && !!betaToken() && !scanCode();
   if(!wrong && !ended && e?.scanReason!=='missing') return;
-  el.textContent = ended ? '테스터 이용 기간이 끝났거나 해제됐어요. 새 초대 링크를 받아 붙여넣어 주세요' : wrong ? '스캔 접근 코드가 서버와 달라요. 테스터라면 코드 대신 받은 초대 링크를 붙여넣어 주세요' : '이 기기에 AI 이용권이 없어요. 테스터는 받은 초대 링크를 붙여넣어 주세요';
+  el.textContent = ended ? '테스터 이용 기간이 끝났거나 해제됐어요. 새 초대 링크를 받아 붙여넣어 주세요' : wrong ? '스캔 접근 코드가 서버와 달라요. 테스터라면 코드 대신 받은 초대 링크를 붙여넣어 주세요' : '이 기기에 AI 이용권이 없어요. 테스터는 받은 코드나 초대 링크를 넣어 주세요';
   const box = document.createElement('span'), input = document.createElement('input'), go = document.createElement('button');
   box.className = 'code-hint';
-  input.type = 'password'; input.autocomplete = 'off'; input.placeholder = '초대 링크 또는 접근 코드'; input.setAttribute('aria-label','초대 링크 또는 스캔 접근 코드');
+  input.type = 'password'; input.autocomplete = 'off'; input.placeholder = '테스터 코드 또는 초대 링크'; input.setAttribute('aria-label','테스터 코드, 초대 링크 또는 스캔 접근 코드');
   go.type = 'button'; go.className = 'ni-flag'; go.textContent = '저장하고 계속';
-  const run = ()=>{ if(!input.value.trim()){ input.focus(); return; } const r = betaJoin(input.value); if(r==='ok') return retry(); if(r) return showToast(BETA_JOIN_HELP[r]); if(scanCodeSave(input.value)) retry(); };
+  const run = async()=>{ if(!input.value.trim()){ input.focus(); return; } const r = await betaJoin(input.value); if(r==='ok') return retry(); if(r&&r!=='code') return showToast(BETA_JOIN_HELP[r]); if(scanCodeSave(input.value)) retry(); };
   go.onclick = run;
   input.onkeydown = ev=>{ if(ev.key==='Enter' && !ev.isComposing){ ev.preventDefault(); run(); } };
   box.append(input, go); el.append(box);
@@ -13183,19 +13199,7 @@ document.getElementById('picker-sync-later').addEventListener('click', ()=>{
   document.getElementById('picker-sync').style.display = 'none';
 });
 
-document.getElementById('picker-sync-go').addEventListener('click', ()=>{
-  const names = Object.keys(allSubjects);
-  if(!names.length) return;
-  selectSubject((lastSubject && allSubjects[lastSubject]) ? lastSubject : names[0]);
-  document.querySelector('.tab-btn[data-tab="settings"]').click();
-  const blk = document.getElementById('sync-block');
-  const head = blk && blk.querySelector('h3');
-  if(blk && head && !blk.classList.contains('open')) head.click();   // 접혀 있으면 펼친다
-  setTimeout(()=>{
-    const el = document.getElementById('sync-pass');
-    if(el){ el.scrollIntoView({block:'center'}); el.focus(); }
-  }, 120);
-});
+document.getElementById('picker-sync-go').addEventListener('click', ()=>window.NoahId?.open());
 
 document.getElementById('picker-edit-btn').addEventListener('click', ()=>{
   pickerEditing = !pickerEditing;
@@ -17130,7 +17134,7 @@ const Voyage=(()=>{
  function accountStatus(t){
    if(account)account.status=t;
    if(el('f-msg'))el('f-msg').textContent=t;
-   for(const b of document.querySelectorAll('.f-account'))b.textContent=account?(account.status||'계정 백업 관리'):'로그인 · 백업';
+   for(const b of document.querySelectorAll('.f-account'))b.textContent=account?(account.status||'계정 백업 관리'):idLabel();
  }
  function autoQueue(){
    if(!account?.auto||busy||!dirty||autoTimer)return;
@@ -17240,10 +17244,10 @@ const Voyage=(()=>{
  }
  function accountView(create=false,pendingLogin=false){
    if(!account){
-     modal(create?'백업 계정 만들기':'로그인 · 백업','<div class="v-card"><h2>'+(create?'내 공책을 안전하게':'공책 백업 열기')+'</h2><p>백업 계정은 선택 사항이에요. 공책을 만들고 학습하는 데 로그인이 필요하지 않아요. 로그인하면 암호화 백업을 저장하거나 다른 기기에서 복원할 수 있어요.</p><form id="f-login">'+(create?'':'<label>계정 번호<input id="f-id" autocomplete="username" spellcheck="false" placeholder="24자리 계정 번호" value="'+attr((pendingLogin&&pendingVaultId())||lsGet('nn-vault-id')||pendingVaultId()||'')+'"></label>')+'<label>비밀번호<input id="f-pw" type="password" minlength="10" maxlength="200" autocomplete="'+(create?'new-password':'current-password')+'" placeholder="10자 이상" required></label>'+(create?'<label>비밀번호 확인<input type="password" id="f-repeat" autocomplete="new-password" required></label><p>발급받은 계정 번호와 비밀번호를 따로 보관하세요. 분실하면 백업을 해독할 수 없어요.</p>':'')+'<button id="f-submit" class="v-btn dark">'+(create?'계정 번호 발급':'로그인')+'</button></form><p role="status" id="f-msg"></p>'+btn('f-swap',create?'로그인으로 돌아가기':'새 계정 만들기')+'</div><p>기존 동기화 암호는 공책 목록의 ‘이전 공책 찾기’에서 사용하세요.</p>');
+     modal(create?'백업 계정 만들기':'계정 번호로 백업 열기','<div class="v-card"><h2>'+(create?'내 공책을 안전하게':'공책 백업 열기')+'</h2><p>백업 계정은 선택 사항이에요. 공책을 만들고 학습하는 데 로그인이 필요하지 않아요. 로그인하면 암호화 백업을 저장하거나 다른 기기에서 복원할 수 있어요.</p><form id="f-login">'+(create?'':'<label>계정 번호<input id="f-id" autocomplete="username" spellcheck="false" placeholder="24자리 계정 번호" value="'+attr((pendingLogin&&pendingVaultId())||lsGet('nn-vault-id')||pendingVaultId()||'')+'"></label>')+'<label>비밀번호<input id="f-pw" type="password" minlength="10" maxlength="200" autocomplete="'+(create?'new-password':'current-password')+'" placeholder="10자 이상" required></label>'+(create?'<label>비밀번호 확인<input type="password" id="f-repeat" autocomplete="new-password" required></label><p>발급받은 계정 번호와 비밀번호를 따로 보관하세요. 분실하면 백업을 해독할 수 없어요.</p>':'')+'<button id="f-submit" class="v-btn dark">'+(create?'계정 번호 발급':'로그인')+'</button></form><p role="status" id="f-msg"></p>'+btn('f-swap',create?'로그인으로 돌아가기':'아이디 만들기')+'</div><p>기존 동기화 암호는 공책 목록의 ‘이전 공책 찾기’에서 사용하세요.</p>');
      const pending=pendingVaultId();
      if(create&&pending)el('f-msg').textContent='확인 대기 중인 계정 번호: '+pending+' · 이전에 입력한 비밀번호로 다시 시도하거나 로그인하세요.';
-     el('f-swap').onclick=()=>accountView(!create,create);
+     el('f-swap').onclick=()=>create?accountView(!create,create):idView(true);
      el('f-login').onsubmit=async e=>{
        e.preventDefault();const b=el('f-submit'),msg=el('f-msg'),id=create?(pendingVaultId()||randomId()):el('f-id').value.replace(/[ -]/g,'').toLowerCase(),pw=el('f-pw').value;
        if(!/^[a-f0-9]{24}$/.test(id)){msg.textContent='계정 번호를 확인하세요.';return;}
@@ -17274,7 +17278,182 @@ const Voyage=(()=>{
    el('f-save').onclick=()=>backup();
  }
  async function copyTextF(s,n){try{await navigator.clipboard.writeText(s);showToast(n);}catch{window.prompt('복사할 내용',s);}}
- for(const b of document.querySelectorAll('.f-account'))b.onclick=()=>accountView();
+
+ /* ---------- 아이디로 로그인 (v20261229-B) ----------
+    아이디와 비밀번호를 직접 정한다. 로그인하면 공책 동기화와 AI 이용권이 함께 따라온다.
+    둘의 열쇠(동기화 암호, 이용권)는 비밀번호로 잠근 상자(box)에 담아 서버에 둔다. 서버는 비밀번호도 상자 안도 모른다.
+    합치기 코드는 그대로 쓰고, 여기서는 동기화 암호를 대신 넣어 주기만 한다. */
+ const ID_KEY='noah-note-account';
+ const idName=v=>String(v||'').normalize('NFKC').trim().toLowerCase();
+ function idRead(){try{const a=JSON.parse(lsGet(ID_KEY));return a&&typeof a.name==='string'&&/^[a-f0-9]{64}$/.test(a.proof)&&/^[a-f0-9]{64}$/.test(a.key)?a:null;}catch(_){return null;}}
+ function idWrite(a){const raw=a&&JSON.stringify(a);lsSet(ID_KEY,raw||null);return lsGet(ID_KEY)===(raw||null);}
+ function idLabel(){const a=idRead();return a?a.name+' 님':'로그인 · 아이디 만들기';}
+ function idPaint(){accountStatus(account?.status||'');const me=el('na-id');if(me)me.hidden=!!idRead();}
+ async function idKeys(name,pass){
+   const material=await crypto.subtle.importKey('raw',enc.encode(pass.normalize('NFKC')),'PBKDF2',false,['deriveBits']);
+   const bits=hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('noah-id-1/'+name),iterations:600000,hash:'SHA-256'},material,512));
+   return {name,proof:bits.slice(0,64),key:bits.slice(64)};
+ }
+ const idKey=(a,use)=>crypto.subtle.importKey('raw',Uint8Array.from(a.key.match(/../g),h=>parseInt(h,16)),'AES-GCM',false,[use]);
+ async function idSeal(a,inner){
+   const iv=crypto.getRandomValues(new Uint8Array(12)),z=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(a.name)},await idKey(a,'encrypt'),enc.encode(JSON.stringify(inner))));
+   return btoa(String.fromCharCode(...iv,...z));
+ }
+ async function idOpen(a,box){
+   const b=Uint8Array.from(atob(box),c=>c.charCodeAt(0));
+   const o=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:enc.encode(a.name)},await idKey(a,'decrypt'),b.slice(12))));
+   if(typeof o?.sync!=='string'||o.sync.length<8)throw Error('아이디 정보를 읽지 못했어요.');
+   return {sync:o.sync,beta:/^[a-f0-9]{64}$/.test(o.beta||'')?o.beta:''};
+ }
+ async function idCall(op,body){
+   let r,d;
+   try{r=await fetch('/api/account?op='+op,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});d=await r.json();}
+   catch(_){throw Error('서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.');}
+   if(!r.ok)throw Object.assign(Error(d.message||'지금은 처리하지 못했어요. 잠시 뒤 다시 해 주세요.'),{status:r.status,data:d});
+   return d;
+ }
+ // 상자를 고친다. 그 사이 다른 기기가 먼저 고쳤으면 그 내용 위에 다시 얹는다
+ async function idSave(change){
+   const a=idRead();if(!a)return null;
+   let now=await idCall('login',{name:a.name,proof:a.proof});
+   for(let i=0;i<3;i++){
+     const inner=await idOpen(a,now.box),next=change(inner);
+     if(!next)return inner;
+     try{await idCall('save',{name:a.name,proof:a.proof,rev:now.rev,box:await idSeal(a,next)});return next;}
+     catch(e){if(e.status!==409||!e.data?.box)throw e;now=e.data;}
+   }
+   throw Error('다른 기기와 겹쳤어요. 다시 해 주세요.');
+ }
+ // 로그인한 뒤 새 초대를 등록하면 내 아이디에도 담아, 다른 기기는 로그인만으로 쓴다
+ async function idCarry(){
+   const t=betaToken(),a=idRead();if(!a||!t||a.beta===t)return;
+   try{await idSave(o=>o.beta===t?null:{...o,beta:t});const now=idRead();if(now?.proof===a.proof)idWrite({...now,beta:t});}catch(_){}
+ }
+ // 이 기기의 이용권이 끝났으면 다른 기기에서 새로 등록한 것이 있는지 한 번 본다
+ let idRenewed=false;
+ async function idRenew(){
+   const a=idRead(),old=betaToken();if(!a||idRenewed)return;idRenewed=true;
+   try{const o=await idOpen(a,(await idCall('login',{name:a.name,proof:a.proof})).box);if(o.beta&&o.beta!==old&&betaToken()===old&&idRead()?.proof===a.proof){idWrite({...a,beta:o.beta});betaUse(o.beta);}}catch(_){}
+ }
+ // 설정의 '켜기'와 같은 순서로 동기화 암호를 바꾼다. 암호가 그대로면 기준본을 지우지 않는다
+ function idSyncPass(pw){
+   if(pw!==lsGet(SYNC_PASS_KEY)){syncResetPendingInfo();lsSet(SYNC_PASS_KEY,pw);for(const k of [SYNC_BASE_KEY,SYNC_DIRTY_KEY,SYNC_LIN_KEY,SYNC_SIG_KEY,SYNC_BC_KEY,SYNC_ATT_KEY])lsSet(k,null);syncKeyCache=null;}
+   syncPassEl.value=pw||'';
+ }
+ // 빈 기기는 자동 동기화가 일부러 멈춰 있다(저장본을 잃은 기기일 수 있어서). 방금 로그인한 사람에게는 서버 공책을 바로 가져온다
+ async function idPull(){
+   if(!syncEnabled()||Rescue.pause())return 'off';
+   if(Rescue.has(allSubjects)){await syncRun(true);return 'run';}
+   if(syncBusy||restoreBusy)return 'off';
+   syncBusy=true;
+   try{const k=await syncKey(),meta=await syncMeta(k);if(!meta)return 'none';return await syncMergeIn(k,true);}
+   finally{syncBusy=false;}
+ }
+ async function idBooksOnServer(pw){
+   const k=hex(await crypto.subtle.digest('SHA-256',enc.encode('noah-note:'+pw))),r=await fetch('/api/sync?k='+k+'&meta=1',{cache:'no-store'});
+   if(r.status===404)return false;if(!r.ok)throw Error('공책 저장소에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.');return true;
+ }
+ async function idEnter(a,inner){
+   // 이 기기와 아이디에 이용권이 따로 있으면 살아 있는 쪽을 쓴다
+   const here=betaToken();let beta=inner.beta||here;
+   if(here&&inner.beta&&here!==inner.beta){try{await betaRequest('status',{},false,inner.beta);}catch(e){if(e.status===403)beta=here;}}
+   if(!idWrite({...a,beta:inner.beta}))throw Error('이 화면에서는 로그인을 저장할 수 없어요. 사파리나 크롬에서 열어 주세요.');
+   idSyncPass(inner.sync);
+   if(beta)betaUse(beta);
+   idPaint();
+ }
+ function idView(create=false){
+   const a=idRead();if(a)return idHome(a);
+   const need=!betaToken()&&!scanCode();
+   modal(create?'아이디 만들기':'로그인','<div class="v-card id-card"><p class="id-lead">'+(create?'아이디 하나로 폰과 PC의 공책이 자동으로 맞춰져요.':'공책과 AI 이용권이 그대로 따라와요.')+'</p><form id="f-id-form">'
+     +'<label>아이디<input id="f-id-name" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" required placeholder="'+(create?'한글, 영어, 숫자 2~20자':'')+'"></label>'
+     +'<label>비밀번호<input id="f-id-pass" name="password" type="password" autocomplete="'+(create?'new-password':'current-password')+'" minlength="8" maxlength="200" required placeholder="'+(create?'8자 이상':'')+'"></label>'
+     +(create&&need?'<label>테스터 코드 <small>있으면 넣어 주세요. AI를 쓸 수 있어요</small><input id="f-id-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: AB2C-3DEF"></label>':'')
+     +'<label class="v-check"><input type="checkbox" id="f-id-show"> 비밀번호 보기</label>'
+     +'<button id="f-id-go" class="v-btn pri">'+(create?'만들고 시작하기':'로그인')+'</button></form><p role="status" id="f-id-msg"></p>'
+     +(create?'<p class="id-note">비밀번호는 아무도 볼 수 없어서 대신 찾아 드릴 수 없어요. 꼭 기억해 주세요.</p>':'')+btn('f-id-swap',create?'이미 아이디가 있어요':'처음이에요, 아이디 만들기')+'</div>'
+     +(create?'':btn('f-id-old','예전 계정 번호로 백업 열기')));
+   const form=el('f-id-form'),msg=el('f-id-msg'),go=el('f-id-go'),alive=()=>form.isConnected,say=t=>{if(alive())msg.textContent=t;};
+   el('f-id-swap').onclick=()=>idView(!create);if(!create)el('f-id-old').onclick=()=>accountView();
+   el('f-id-show').onchange=e=>{el('f-id-pass').type=e.target.checked?'text':'password';};
+   el('f-id-name').focus({preventScroll:true});
+   form.noValidate=true;
+   form.onsubmit=async e=>{
+     e.preventDefault();if(go.disabled)return;
+     const name=idName(el('f-id-name').value),pass=el('f-id-pass').value,code=el('f-id-code')?.value.trim()||'';
+     if(!/^[\p{L}\p{N}_.-]{2,20}$/u.test(name))return say('아이디는 한글, 영어, 숫자로 2~20자예요. 띄어쓰기는 뺄게요.');
+     if(pass.length<8)return say('비밀번호는 8자 이상이에요.');
+     go.disabled=true;say(create?'아이디를 만들고 있어요…':'로그인하고 있어요…');
+     try{
+       let beta=betaToken();
+       if(code){const r=await betaRead(code);if(!r.token)throw Error(BETA_JOIN_HELP[r.why]+'.');beta=r.token;}
+       const keys=await idKeys(name,pass);if(!alive())return;
+       let inner;
+       if(create){
+         const want={sync:lsGet(SYNC_PASS_KEY)||hex(crypto.getRandomValues(new Uint8Array(32))),beta};
+         const d=await idCall('signup',{name,proof:keys.proof,box:await idSeal(keys,want)});
+         inner=d.again?await idOpen(keys,d.box):want;
+       }else inner=await idOpen(keys,(await idCall('login',{name,proof:keys.proof})).box);
+       if(!alive())return;
+       if(code)inner={...inner,beta};
+       // 이 기기에 다른 공책이 있고 아이디에도 공책이 있으면, 섞기 전에 묻는다
+       if(Rescue.has(allSubjects)&&lsGet(SYNC_PASS_KEY)!==inner.sync&&await idBooksOnServer(inner.sync)){
+         if(!alive())return;
+         return idAsk(keys,inner);
+       }
+       if(!alive())return;
+       await idDone(keys,inner,create);
+     }catch(err){say(err.name==='OperationError'?'아이디 정보를 읽지 못했어요. 비밀번호를 다시 확인해 주세요.':err.message);}
+     finally{go.disabled=false;}
+   };
+ }
+ async function idDone(keys,inner,create){
+   await idEnter(keys,inner);
+   void idCarry();
+   close();   // 이 창이 떠 있으면 합치기가 미뤄지므로 먼저 닫는다
+   showToast(create?keys.name+' 님, 반가워요':'로그인했어요. 공책을 맞추고 있어요');
+   const r=await idPullSafe();
+   if(!create)showToast(r==='wait'?'공책을 아직 못 가져왔어요. 잠시 뒤 \''+keys.name+' 님\'을 눌러 다시 맞춰 주세요':Rescue.has(allSubjects)?'로그인했어요. 공책을 맞췄어요':'로그인했어요. 아직 저장된 공책이 없어요');
+ }
+ async function idPullSafe(){
+   let r='wait';try{r=await idPull();}catch(_){}
+   renderSubjectList();return ['merged','none','run'].includes(r)?r:'wait';
+ }
+ function idAsk(keys,inner){
+   modal('로그인','<div class="v-card id-card"><h2>이 기기에도 공책이 있어요</h2><p>합치면 이 기기의 공책이 '+esc(keys.name)+' 님의 공책과 함께 저장돼요. 지워지는 것은 없어요. 다른 사람의 기기라면 합치지 마세요.</p>'+btn('f-id-join','합쳐서 같이 쓰기','pri')+btn('f-id-no','로그인하지 않기')+'<p role="status" id="f-id-msg"></p></div>');
+   const b=el('f-id-join'),msg=el('f-id-msg');
+   el('f-id-no').onclick=close;
+   b.onclick=async()=>{b.disabled=true;try{await idDone(keys,inner,false);}catch(e){msg.textContent=e.message;b.disabled=false;}};
+ }
+ function idHome(a){
+   const on=lsGet(SYNC_PASS_KEY);
+   modal('내 아이디','<div class="v-card id-card"><h2>'+esc(a.name)+' 님</h2><p>'+(on?esc(lsGet(SYNC_META)||'공책을 고치면 자동으로 저장돼요.'):'공책 동기화가 꺼져 있어요.')+'</p><p>'+(betaToken()?'AI 이용권이 연결돼 있어요.':'AI 이용권이 없어요. 설정의 AI 이용권에 테스터 코드를 넣어 주세요.')+'</p>'+btn('f-id-sync','지금 공책 맞추기','pri')+'<p role="status" id="f-id-msg"></p></div>'
+     +'<details class="v-card id-card"><summary>비밀번호 바꾸기</summary><form id="f-id-form"><input name="username" autocomplete="username" value="'+attr(a.name)+'" hidden><label>새 비밀번호<input id="f-id-pass" type="password" autocomplete="new-password" minlength="8" maxlength="200" placeholder="8자 이상"></label><button class="v-btn" id="f-id-go">바꾸기</button></form></details>'
+     +btn('f-id-old','예전 계정 번호로 백업 열기')+btn('f-id-out','로그아웃'));
+   const msg=el('f-id-msg'),say=t=>{if(msg.isConnected)msg.textContent=t;};
+   el('f-id-old').onclick=()=>accountView();
+   el('f-id-sync').onclick=async e=>{const b=e.currentTarget;b.disabled=true;say('공책을 맞추고 있어요…');
+     try{if(!lsGet(SYNC_PASS_KEY))idSyncPass((await idSave(()=>null)).sync);
+       close();const r=await idPullSafe();showToast(r==='none'?'아직 저장된 공책이 없어요':r==='wait'?'지금은 맞추지 못했어요. 잠시 뒤 다시 해 주세요':'공책을 맞췄어요');}
+     catch(err){say(err.message);b.disabled=false;}};
+   el('f-id-form').onsubmit=async e=>{
+     e.preventDefault();const b=el('f-id-go'),pass=el('f-id-pass').value;if(b.disabled)return;
+     if(pass.length<8)return say('비밀번호는 8자 이상이에요.');
+     b.disabled=true;say('비밀번호를 바꾸고 있어요…');
+     try{const now=await idCall('login',{name:a.name,proof:a.proof}),inner=await idOpen(a,now.box),next=await idKeys(a.name,pass);
+       await idCall('password',{name:a.name,proof:a.proof,rev:now.rev,next:next.proof,box:await idSeal(next,inner)});
+       idWrite({...next,beta:inner.beta});idHome(idRead());el('f-id-msg').textContent='비밀번호를 바꿨어요. 다른 기기에서는 새 비밀번호로 다시 로그인해 주세요.';}
+     catch(err){say(err.status===409?'다른 기기와 겹쳤어요. 다시 눌러 주세요.':err.message);b.disabled=false;}
+   };
+   el('f-id-out').onclick=()=>showConfirmModal('로그아웃할까요? 공책은 이 기기에 그대로 남고, 자동 저장과 AI 이용권만 꺼져요.',()=>{
+     if(syncBusy||restoreBusy){showToast('공책을 맞추는 중이에요. 잠시 뒤 다시 눌러 주세요');return;}
+     idWrite(null);idSyncPass(null);try{localStorage.removeItem(BETA_KEY);}catch(_){}
+     betaCarry();void betaRefresh();syncStatus('로그아웃했어요');idPaint();close();renderSubjectList();
+   });
+ }
+ window.NoahId={open:()=>account?accountView():idView(),name:()=>idRead()?.name||'',carry:()=>void idCarry(),renew:()=>void idRenew()};
+ for(const b of document.querySelectorAll('.f-account'))b.onclick=()=>window.NoahId.open();
+ idPaint();void idCarry();
 
  function teacher(q,back){
    if(!q)return;
@@ -18257,6 +18436,8 @@ const Rescue=(()=>{
   window.NoahDoor=empty=>{
     // 홈 화면 앱에 이용권이 안 따라왔을 때만 붙여넣는 자리를 보인다
     const row=$('na-invite'); if(row.nextElementSibling!==$('rescue')) $('rescue').before(row);
+    const me=$('na-id'); if(me.nextElementSibling!==row) row.before(me);
+    me.hidden=!!window.NoahId?.name();
     row.hidden=!(empty&&inHomeApp&&!betaToken()&&!scanCode());
     if(shown||!empty||!window.NoahInvited||inHomeApp) return;
     shown=true;
@@ -18264,9 +18445,9 @@ const Rescue=(()=>{
     try{ if(localStorage.getItem(HIDE)==='1') return; }catch(_){}
     if(appleMobile) apple(); else if(android) droid();
   };
-  const join=v=>{ const r=betaJoin(v); if(r==='ok') showToast('이용권을 연결했어요. AI를 쓸 수 있어요'); return r; };
-  $('na-invite-go').onclick=async()=>{ let v=''; try{ v=await navigator.clipboard.readText(); }catch(_){} if(v&&join(v)==='ok') return; const box=document.querySelector('#na-invite .code-hint'); box.hidden=false; $('na-invite-go').hidden=true; $('na-invite-link').focus(); };
-  const ok=()=>{ const r=join($('na-invite-link').value); if(r!=='ok') showToast(BETA_JOIN_HELP[r]); };
+  const join=async v=>{ const r=await betaJoin(v); if(r==='ok') showToast('이용권을 연결했어요. AI를 쓸 수 있어요'); return r; };
+  $('na-invite-go').onclick=async()=>{ let v=''; try{ v=await navigator.clipboard.readText(); }catch(_){} if(v&&await join(v)==='ok') return; const box=document.querySelector('#na-invite .code-hint'); box.hidden=false; $('na-invite-go').hidden=true; $('na-invite-link').focus(); };
+  const ok=async()=>{ const r=await join($('na-invite-link').value); if(r!=='ok') showToast(BETA_JOIN_HELP[r]); };
   $('na-invite-ok').onclick=ok; $('na-invite-link').onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); ok(); } };
 })();
 </script>
