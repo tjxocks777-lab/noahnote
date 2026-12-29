@@ -8084,6 +8084,8 @@ function coachSchedule(q,t,daysLeft){
   if(!r)return;
   let days=r.days;
   if(Number.isInteger(daysLeft)&&daysLeft>1&&daysLeft<=30&&coachRisk(q,t).score>0)days=Math.min(days,daysLeft-1);
+  // 다음 복습이 시험 뒤로 넘어가면 시험 전 마지막 한 주에 나누어 한 번 더 본다.
+  if(Number.isInteger(daysLeft)&&daysLeft>7&&days>=daysLeft)days=daysLeft-1-[...String(q.id)].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)%Math.min(7,daysLeft-7);
   q.mem=r.mem;q.nextReviewDate=addDays(t,days);
 }
 function coachPlan(items,t,prefs,plan,daysLeft){
@@ -8743,7 +8745,7 @@ function csRender(){
           }
         }
         coachRecord(q,c.date,good,seconds,other,data.questions);
-        if(good)coachSchedule(q,c.date,coachExam());
+        if(good)coachSchedule(q,c.date,daysToExam());
       }
       const progress=getTodayProgress();progress.done++;if(good)progress.correct++;
       logHistory(q,good);
@@ -9487,7 +9489,7 @@ async function finishGrading(q, isCorrect){
       const expected=livePersistState(),candidate=JSON.parse(expected),copy=candidate.subjects[book];
       const next=copy?.questions.find(x=>x.id===q.id);
       if(!next)throw Error('문항 없음');
-      reviewGradeCandidate(copy,next,isCorrect,{day,now:Date.now(),retry,selected,adaptive:csPrefs().adaptive,seconds:coachHidden===session.vHidden&&!document.hidden?(performance.now()-session.vStart)/1000:0,exam:coachExam(),guess:guessChecked,choiceGrade:!!guess});
+      reviewGradeCandidate(copy,next,isCorrect,{day,now:Date.now(),retry,selected,adaptive:csPrefs().adaptive,seconds:coachHidden===session.vHidden&&!document.hidden?(performance.now()-session.vStart)/1000:0,exam:daysToExam(),guess:guessChecked,choiceGrade:!!guess});
       saved=await persistCandidate(candidate,expected,()=>{
         for(const k of Object.keys(q))if(!Object.hasOwn(next,k))delete q[k];Object.assign(q,next);
         if(!retry){for(const k of ['todayProgress','history','harborDaily'])if(Object.hasOwn(copy,k))owner[k]=copy[k];}
@@ -16723,7 +16725,7 @@ const Voyage=(()=>{
          q.lastPick=a;if(q.lastWrong!==day)q.wrongCount=(q.wrongCount||0)+1;
          q.lastWrong=day;q.mastered=false;q.correctCount=0;q.box=0;delete q.retryOkOn;
          q.nextReviewDate=courseLast(q,day)===day?addDays(day,1):day;
-       }else{courseGrade(q,true,day,Date.now());if(r.guess)markGuess(q);else if(csPrefs().adaptive)coachSchedule(q,day,coachExam());}
+       }else{courseGrade(q,true,day,Date.now());if(r.guess)markGuess(q);else if(csPrefs().adaptive)coachSchedule(q,day,daysToExam());}
      });
      owner.exams=[...(owner.exams||[]),report].slice(-20);txn.seal();sealed=true;
      ok=!!await saveData();
