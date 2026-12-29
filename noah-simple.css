@@ -83,7 +83,7 @@ button:focus-visible{outline:2px solid var(--s-ink)!important;outline-offset:2px
 #subject-list .sh-stand{position:relative;display:flex;justify-content:center;align-items:flex-end;padding-bottom:11px}
 #subject-list .sh-stand:after{content:'';position:absolute;inset:auto 0 0;height:11px;background:var(--sh-wood);box-shadow:0 6px 8px #0002}
 #subject-list .na-shelf-cover{position:relative;z-index:1;display:flex;align-items:flex-end;width:min(68%,128px);aspect-ratio:.7;transition:transform .2s ease}
-#subject-list .subject-row:hover .na-shelf-cover{transform:translateY(-5px)}
+@media(hover:hover){#subject-list .subject-row:hover .na-shelf-cover{transform:translateY(-5px)}}
 #subject-list .subject-row:active .na-shelf-cover{transform:translateY(-8px)}
 #subject-list .subject-body{padding:18px 8px 0}
 #subject-list .subject-head{display:flex;flex-direction:column;align-items:center;gap:3px}
