@@ -247,6 +247,7 @@ try:
             assert page.locator('[data-na-tab=favorite]').count()==0
             page.locator('[data-na-tab=memo]').click()
             assert page.locator('.mn-index-tab').first.inner_text()=='즐겨찾기'
+            assert page.locator('.mn-index').evaluate("e=>e.scrollLeft===0&&e.firstElementChild.getBoundingClientRect().left>=e.getBoundingClientRect().left")   # 암기를 열면 즐겨찾기가 잘리지 않는다 (v20261229-D)
             page.locator('.mn-index-favorite').click()
             assert page.locator('[data-na-tab=memo]').get_attribute('aria-selected')=='true'
             assert page.locator('.mn-index-favorite').get_attribute('aria-current')=='page'
