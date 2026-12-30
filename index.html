@@ -107,6 +107,7 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
     font-size:16px;line-height:1.6;color:var(--ink);
     margin:0 0 20px;white-space:pre-wrap;
   }
+  .confirm-modal-message{word-break:keep-all;}
   .confirm-modal-actions{display:flex;gap:10px;}
   .confirm-modal-actions .btn{flex:1;}
 
@@ -125,6 +126,10 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   .ie-ink-row{display:flex;align-items:center;gap:10px;margin-top:8px;}
   .ie-ink-row .btn{padding:7px 12px;font-size:14px;}
   #ie-nv{margin-top:8px;}
+  .ie-tip{display:block;margin:0 0 6px;font-size:12px;color:var(--ink-soft);}
+  #ie-nt-full{min-height:44px;padding:0;border:0;background:none;color:var(--ink-soft);font-size:14px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
+  .ie-pick{display:flex;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line);font-size:16px;cursor:pointer;}
+  .ie-pick input{width:20px;height:20px;flex:none;margin:0;}
 
   /* ---- 플래시 (단어 → 뜻·단원 자동 재생) ---- */
   .flash-top{margin:0 0 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
@@ -737,7 +742,7 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   }
   .memo-reveal-all-btn:hover{color:var(--ink);border-color:var(--ink-soft);}
   .memo-group-arrow{font-family:var(--font-num);font-size:12px;transition:transform .15s ease;}
-  .memo-group-ren-btn{background:none;border:none;color:var(--pencil);font-size:14px;line-height:1;padding:6px 8px;cursor:pointer;flex:none;}
+  .memo-group-ren-btn{background:none;border:none;color:var(--ink-soft);font-size:14px;padding:6px 8px;cursor:pointer;flex:none;text-decoration:underline;text-underline-offset:4px;}
   .memo-group-ren-btn:hover{color:var(--ink);}
   .memo-group.expanded .memo-group-arrow{transform:rotate(90deg);}
   .memo-group-count{font-family:var(--font-num);font-size:12px;color:var(--pencil);font-weight:400;}
@@ -1991,8 +1996,10 @@ html[data-theme=dark] #app-shell #wrong-note-list.wa-workbook{--wa-rule:#48505a;
 #panel-memo #wrong-note-list .wa-unit .memo-group-title-row{padding:0 0 12px;gap:5px;border-bottom:2px solid var(--wa-rule);align-items:center;justify-content:space-between}
 #panel-memo #wrong-note-list .wa-unit .memo-group-title{min-height:45px;font-family:var(--na-head,var(--font-body));font-size:clamp(19px,4vw,27px);font-weight:650;cursor:default;overflow-wrap:anywhere;gap:6px}
 #panel-memo #wrong-note-list .wa-unit .memo-group-count{white-space:nowrap;font:14px var(--font-body)}
-#panel-memo #wrong-note-list .wa-unit .memo-group-sel-btn{margin:0;min-height:44px;padding:8px 13px;border:1px solid var(--wa-rule);background:transparent}
-#panel-memo #wrong-note-list .wa-unit .memo-group-ren-btn{min-width:44px;min-height:44px}
+#panel-memo #wrong-note-list .wa-unit .wa-unit-edit{display:inline-flex;align-items:center;order:10;justify-content:center;width:44px;min-height:44px;margin-right:-8px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;flex:none}
+.unit-dots{width:22px;height:22px;flex:none;vertical-align:middle}
+.mn-admin summary{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-height:44px;min-width:44px;list-style:none}.mn-admin summary::-webkit-details-marker{display:none}#memo-list.mn-binder .mn-admin summary .unit-dots{color:var(--ink)}
+#panel-memo #wrong-note-list .wa-unit.selecting .wa-unit-edit{display:none}
 #panel-memo #wrong-note-list .wa-unit .memo-group-rows{padding:0}
 #panel-memo #wrong-note-list .wa-unit .note-item{border:0;border-bottom:1px solid var(--wa-rule);border-radius:0;background:transparent;box-shadow:none;margin:0;padding:12px 0;min-width:0}
 #panel-memo #wrong-note-list .wa-unit .note-item:last-child{border-bottom:0}
@@ -2003,7 +2010,7 @@ html[data-theme=dark] #app-shell #wrong-note-list.wa-workbook{--wa-rule:#48505a;
 .wa-chevron{color:var(--wa-muted);font:18px/1.3 var(--font-body);transition:transform .2s}
 .note-item.expanded .wa-chevron{transform:rotate(180deg)}
 #wrong-note-list .wa-unit .row-actions{display:flex;flex-shrink:0;gap:2px;align-items:center}
-#wrong-note-list .wa-unit .row-actions button{min-width:40px;min-height:44px;background:none;border:0;text-decoration:none;color:var(--wa-muted);font:600 12px var(--font-body)}
+#wrong-note-list .wa-unit .row-actions button{min-width:40px;min-height:44px;background:none;border:0;text-decoration:none;color:var(--wa-muted);font:600 14px var(--font-body)}
 #wrong-note-list .wa-unit .row-actions button.wa-del:hover{color:var(--red)}
 #wrong-note-list .wa-unit .note-item-body{margin:2px 0 0 33px;padding:12px 12px 14px;border-left:2px solid #9cae91;background:color-mix(in srgb,var(--wa-paper) 89%,#819576);border-radius:0 5px 5px 0;font:14px/1.75 var(--na-body,var(--font-body));overflow-wrap:anywhere;color:var(--ink)}
 .wa-question-full{display:none}
@@ -2301,6 +2308,7 @@ html[data-na-active-interior=tajagi] #note-list .kp-tab .sn-folder-label{-webkit
 #note-list .sn-tool-row #v-all svg:last-child{width:12px;height:12px;position:absolute;bottom:8px;right:6px;background:var(--k-sheet);border-radius:50%}
 #note-list #kp-back{margin-left:-6px}#note-list:not(.sn-focused) #kp-back,#note-list:is(.sn-focused,.sn-filtering) #kp-fill{display:none}
 #note-list .sn-tool-row .kp-gap{flex:1}
+#note-list:not(.sn-focused) #kp-unit-edit,#note-list.sn-again #kp-unit-edit{display:none}
 #note-list #kp-fill{min-height:44px;padding:0 8px;border:0;background:none;color:var(--k-soft);font:700 16px var(--k-text);letter-spacing:-.03em;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 #panel-memo #note-list .sn-tool-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);gap:8px;padding:6px 0;margin:0;border:0;background:none}#panel-memo #note-list .sn-tool-panel[hidden]{display:none}
 #panel-memo #note-list .sn-tool-panel :is(input,select){min-width:0;min-height:46px;border:0;border-radius:23px;margin:0;font:16px var(--k-text);padding:7px 15px;background:var(--k-dab);color:var(--k-ink)}
@@ -2980,7 +2988,7 @@ html #app-shell#app-shell[data-na-paper=grid] :is(.panel.active,#wrong-note-list
 html #app-shell#app-shell[data-na-paper=dot] :is(.panel.active,#wrong-note-list .wa-sheet){background-image:radial-gradient(color-mix(in srgb,var(--page-line) 100%,var(--ink) 25%) 1.1px,transparent 1.5px);background-size:19px 19px}
 #app-shell #panel-settings{--st-rule:var(--page-line)}
 html #app-shell #wrong-note-list .wa-sheet{--page-line:#8e826138}html[data-theme=dark] #app-shell #wrong-note-list .wa-sheet{--page-line:#8fa3cf2b}html[data-tone=black] #app-shell #wrong-note-list .wa-sheet{--page-line:#ffffff1f}
-#app-shell :is(#wrong-f-wrong,#f-wrong,#wrong-note-list .memo-group-sel-btn):not([aria-pressed=true],.active,.on){background-color:var(--card)}
+#app-shell :is(#wrong-f-wrong,#f-wrong):not([aria-pressed=true],.active,.on){background-color:var(--card)}
 html[data-theme=dark] #study-diary .sd-icon-tools .sd-icon-tool{color:#dfe5f2}html[data-theme=dark] #study-diary .sd-icon-tools .sd-icon-tool[aria-expanded=true]{color:#fff;border-color:#8b98b5}
 html[data-theme=dark] #study-diary button.sd-swatch{background-color:var(--swatch)}html[data-theme=dark] .fl-cat{color:var(--ink)}
 /* 글씨를 크게 했을 때 */
@@ -5630,7 +5638,7 @@ function neBuildAtt(){
     x.addEventListener('click', ()=>confirmDelete(()=>neRemoveAtt(a.id), '이 첨부(사진·마인드맵)를 정말 삭제하시겠습니까?'));
     d.appendChild(x);
     if(a.mm){
-      const eb = document.createElement('button'); eb.className = 'ne-att-edit'; eb.textContent = '✎ 편집';
+      const eb = document.createElement('button'); eb.className = 'ne-att-edit'; eb.textContent = '편집';
       eb.addEventListener('click', ()=>mmOpen(a.id));
       d.appendChild(eb);
       if(mmHasBlank(a.mm)){
@@ -8188,6 +8196,8 @@ function renderNotesListView(){
   Voyage.noteList(container);
   const row=container.querySelector('.sn-tool-row');
   row.insertAdjacentHTML('afterbegin','<button type="button" class="mn-tool" id="kp-back" aria-label="단원 목록" title="단원 목록"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>'+(needs?'<button type="button" id="kp-fill">예문 없는 요점 '+needs+'장 채우기</button>':'')+'<span class="kp-gap"></span>');
+  row.insertAdjacentHTML('beforeend','<button type="button" class="mn-tool" id="kp-unit-edit" aria-label="단원 편집" title="단원 편집">'+UNIT_DOTS+'</button>');
+  row.querySelector('#kp-unit-edit').onclick=()=>{if(container._kpAt)unitEdit('note',container._kpAt.cat);};
   row.querySelector('#kp-back').onclick=()=>{const was=container.querySelector('.sn-current .sn-folder');openFile(null);was?.focus({preventScroll:true});};
   row.querySelector('#kp-fill')?.addEventListener('click',()=>kpFill());
   container._kpShow();
@@ -8199,7 +8209,7 @@ function renderNotesListView(){
   });
   container.querySelectorAll('.kp-rule.expanded').forEach(row=>ruleOpen(row,unitMap.get(row.dataset.id)));
   container.querySelectorAll('.note-edit-btn').forEach(b=>{
-    b.addEventListener('click', (e)=>{ e.stopPropagation(); openNoteEdit(b.dataset.id); });
+    b.addEventListener('click', (e)=>{ e.stopPropagation(); noteQuickEdit(b.dataset.id); });
   });
   container.querySelectorAll('.note-say-btn').forEach(b=>{
     b.addEventListener('click', (e)=>{ e.stopPropagation(); const n=data.notes.find(x=>String(x.id)===b.dataset.id); if(n) kpSay([sayNote(n)]); });
@@ -8246,6 +8256,7 @@ function buildMemoRowHtml(q,i){
     </div>
   </div>`;
 }
+const UNIT_DOTS='<svg class="unit-dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';   // 단원 편집은 세 탭 모두 점 세 개 (v20261230-T)
 function wlEar(text,label){const t=sayEnglish(text);return t?'<button type="button" class="wl-ear" data-ear="'+escapeAttr(t)+'" aria-label="'+label+'">'+SAY_EAR+'</button>':'';}
 /* ---------- 단어장 (v20261228-Q) ----------
    설명 칸에 섞여 있는 품사, 예문, 해석, 메모를 보일 때만 나눈다. 저장된 글은 그대로 둔다. */
@@ -8472,8 +8483,8 @@ function renderMemoList(){
    content=noteTools+alias.rows.map(([cat])=>{
     const rows = groups[cat].slice().sort((a,b)=>a.question.localeCompare(b.question,'ko'));
     return `<div class="memo-group expanded" data-cat="${escapeAttr(cat)}">
-      <details class="mn-admin${alias.rows.length>1?'':' solo'}"><summary>${alias.rows.length>1?escapeHtml(unitDisplayName(cat))+' · ':''}단원 편집</summary><div class="memo-group-title-row">
-        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(unitTitle(cat,org))} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
+      <details class="mn-admin${alias.rows.length>1?'':' solo'}"><summary aria-label="${escapeAttr(unitDisplayName(cat))} 단원 편집">${alias.rows.length>1?escapeHtml(unitDisplayName(cat)):''}${UNIT_DOTS}</summary><div class="memo-group-title-row">
+        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(unitTitle(cat,org))} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" >이름 바꾸기</button></p>
         <button class="memo-flash-btn" type="button" data-flash="cat" data-cat="${escapeAttr(cat)}">▶ 플래시</button>
         <button class="memo-group-sel-btn" type="button">선택</button>
         <button class="memo-group-del-btn" data-cat="${escapeAttr(cat)}">카테고리 삭제</button>
@@ -8596,7 +8607,7 @@ function renderFavoritesList(){
     const rows = groups[cat].slice().sort((a,b)=>a.question.localeCompare(b.question,'ko'));
     return `<div class="memo-group">
       <div class="memo-group-title-row">
-        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(unitDisplayName(cat))} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></p>
+        <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(unitDisplayName(cat))} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" >이름 바꾸기</button></p>
         <button class="memo-flash-btn" type="button" data-flash="cat" data-fav="1" data-cat="${escapeAttr(cat)}">▶ 플래시</button>
         <button class="memo-reveal-all-btn">뜻 모두 보기</button>
       </div>
@@ -11605,7 +11616,7 @@ function adminDashHtml(d, selfId){
 const TRASH_DAYS = 30;
 function trashPut(kind, item){
   data.trash = data.trash || [];
-  data.trash.push({ kind, item, at: Date.now() });
+  data.trash.push({ kind, item, at: data.trash.reduce((t,x)=>Math.max(t, (x.at||0)+1), Date.now()) });   // 되살릴 때 시각으로 찾으므로, 한꺼번에 지워도 서로 다르게 (v20261230-T)
   trashPurge(false);
 }
 function trashPurge(prune){
@@ -13075,8 +13086,8 @@ function renderWrongArchive(){
     const rows = groups[cat].slice().sort((a,b)=>(b.wrongCount||0)-(a.wrongCount||0) || String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
     return `<section class="memo-group wa-unit" data-cat="${escapeAttr(cat)}" hidden>
       <div class="memo-group-title-row">
-        <h3 class="memo-group-title">${escapeHtml(cat)} <span class="memo-group-count">${rows.length}문제</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" aria-label="이름 바꾸기">✎</button></h3>
-        <button class="memo-group-sel-btn" type="button">선택</button>
+        <h3 class="memo-group-title">${escapeHtml(cat)} <span class="memo-group-count">${rows.length}문제</span></h3>
+        <button class="memo-group-sel-btn" type="button" hidden>선택</button><button class="wa-unit-edit" type="button" aria-label="단원 편집" title="단원 편집">${UNIT_DOTS}</button>
       </div>
       <div class="wa-spread">
       <aside class="wa-index" aria-label="문제 색인"><div class="wa-index-grid">${rows.map((q,j)=>`<button type="button" data-wa-page="${j}" class="hit-${hitLevel(q)}${!hitLevel(q)&&(q.wrongCount||0)>0?' wa-missed':''}" aria-label="${j+1}번 문제 · ${hitText(q)}${(q.wrongCount||0)>0?' · 오답 기록 있음':''}">${j+1}</button>`).join('')}</div></aside>
@@ -13137,6 +13148,7 @@ function renderWrongArchive(){
     n.querySelector('.note-item-body').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }));
   waAttachSel(container);paint();
+  container.querySelector('.wa-unit-edit')?.addEventListener('click',()=>unitEdit('quiz',waOpenCat));
   Voyage.archiveTools(container);
   container.querySelectorAll('.wa-edit').forEach(b=>b.addEventListener('click', e=>{ e.stopPropagation(); editQuestion(b.dataset.id); }));
   hydrateNV(container);
@@ -14094,7 +14106,7 @@ function expHtml(q){
 /* ---------- 항목 수정 창 ---------- */
 /* 암기 항목(용어·뜻·설명)과 문제은행 문제(문제·보기·정답·해설+손글씨)를 목록 자리에서 바로 고친다.
    해설은 작업본(IE.w)에서 고치고 [저장]을 눌러야 원본에 반영된다. */
-const IE = { on:false, id:null, memo:false, w:null, rn:null };
+const IE = { on:false, id:null, memo:false, w:null, rn:null, nt:null };
 const ieEl = i => document.getElementById(i);
 
 function ieGrow(ta){ if(!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 280) + 'px'; }
@@ -14115,7 +14127,7 @@ function ieInkPreview(){
   const vis = !!(w.exp && noteHasVisual(w.exp));
   box.style.display = vis ? '' : 'none';
   if(vis) hydrateNV(box.parentNode);
-  row.textContent = (vis || w.drawing) ? '✎ 손글씨 고치기' : '✎ 손글씨';
+  row.textContent = (vis || w.drawing) ? '손글씨 고치기' : '손글씨 쓰기';
 }
 
 function ieOpen(id){
@@ -14143,7 +14155,7 @@ function ieOpen(id){
       <div class="field"><label>정답</label><input type="text" id="ie-ans"></div>
       <div class="field"><label>해설</label><textarea id="ie-exp" rows="2"></textarea>
         <div class="nv" id="ie-nv" data-xw="1" style="display:none;"></div>
-        <button type="button" class="btn outline" id="ie-ink" style="margin-top:8px;padding:7px 12px;font-size:14px;">✎ 손글씨</button>
+        <button type="button" class="btn outline" id="ie-ink" style="margin-top:8px;padding:7px 12px;font-size:14px;">손글씨 쓰기</button>
       </div>`;
   const sel = ieEl('ie-part');
   sel.value = q.part || '기타';
@@ -14171,9 +14183,10 @@ function ieOpen(id){
 }
 
 function ieClose(){
-  IE.on = false; IE.id = null; IE.w = null; IE.rn = null;
+  IE.on = false; IE.id = null; IE.w = null; IE.rn = null; IE.nt = null;
   ieEl('ie-modal').classList.remove('show');
-  ieEl('ie-body').innerHTML = '';
+  ieEl('ie-body').innerHTML = ''; ieEl('ie-body').onchange = null;
+  ieEl('ie-save').disabled = false; ieEl('ie-save').textContent = '저장';
   document.body.style.overflow = '';
 }
 
@@ -14224,7 +14237,7 @@ function ieRefresh(renamed){
 function ieRename(memo, cat){
   if(IE.on) return;
   IE.on = true; IE.id = null; IE.memo = memo; IE.w = null; IE.rn = { memo, cat };
-  ieEl('ie-title').textContent = '분류 이름 바꾸기';
+  ieEl('ie-title').textContent = '단원 이름 바꾸기';
   ieEl('ie-body').innerHTML = `<div class="field"><input type="text" id="ie-rn" maxlength="60" autocomplete="off"></div>`;
   const inp = ieEl('ie-rn'); inp.value = cat;
   inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); ieSave(); } });
@@ -14254,7 +14267,8 @@ async function ieRenameSave(){
 }
 
 async function ieSave(){
-  if(IE.rn) return ieRenameSave();
+  if(IE.rn) return IE.rn.memo==='note' ? noteUnitRename() : ieRenameSave();
+  if(IE.nt) return IE.nt.pick ? IE.nt.go() : noteQuickSave();
   const q = data.questions.find(x=>x.id===IE.id);
   if(!q){ ieClose(); return; }
   const sel = ieEl('ie-part').value;
@@ -14289,15 +14303,142 @@ async function ieSave(){
   showToast('수정했어요');
 }
 
+/* ---------- 요점 바로 고치기 · 단원 편집 (v20261230-T) ----------
+   요점은 카드의 칸마다 따로 고친다. 고치지 않은 글은 저장된 그대로 두고, 사진과 필기는 예전 편집 화면에서 고친다. */
+function noteQuickEdit(id){
+  const n = data.notes.find(x=>x.id===id);
+  if(!n || IE.on) return;
+  const secs = kpParse(n.content), part = n.part || '기타';
+  IE.on = true; IE.id = id; IE.w = null; IE.memo = false; IE.nt = { heads: secs ? secs.map(x=>x.head) : null, was: [] };
+  const parts = [...new Set(data.notes.map(x=>x.part||'기타'))].sort(naturalCompare);
+  const box = (label, text, rows) => { IE.nt.was.push(text); return `<div class="field"><label>${escapeHtml(label)}</label>${text.includes('|')?'<small class="ie-tip">한 줄에 하나씩, 칸은 | 로 나눠요</small>':''}<textarea data-nt rows="${rows}">${escapeHtml('\n'+text)}</textarea></div>`; };   // textarea 는 첫 줄바꿈 하나를 버린다
+  ieEl('ie-title').textContent = '요점 수정';
+  ieEl('ie-body').innerHTML = `<div class="field"><label>제목</label><input type="text" id="ie-nt-title" autocomplete="off"></div>
+    <div class="field"><label>단원</label><select id="ie-part">${parts.map(v=>`<option value="${escapeAttr(v)}">${escapeHtml(v)}</option>`).join('')}<option value="__new__">+ 새 단원</option></select>
+      <input type="text" id="ie-part-new" style="display:none;margin-top:8px;" placeholder="새 단원 이름"></div>`
+    + (secs ? secs.map(x=>box(x.head, x.lines.join('\n'), 2)).join('') : box('내용', n.content||'', 5))
+    + '<button type="button" id="ie-nt-full">사진 · 필기 고치기</button>';
+  ieEl('ie-nt-title').value = n.title || '';
+  const sel = ieEl('ie-part'); sel.value = part;
+  sel.onchange = ()=>{ const on = sel.value==='__new__'; ieEl('ie-part-new').style.display = on ? 'block' : 'none'; if(on) ieEl('ie-part-new').focus(); };
+  ieEl('ie-nt-full').onclick = ()=>{   // 적던 글을 그대로 들고 간다
+    const v = noteQuickRead(n); ieClose(); openNoteEdit(id);
+    if(v.title!==n.title || v.content!==n.content){ $id('n-title').value = v.title; $id('n-content').value = v.content; refreshNoteContentBox(); }
+  };
+  ieEl('ie-modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  ieEl('ie-body').querySelectorAll('textarea').forEach(t=>{ t.addEventListener('input', ()=>ieGrow(t)); ieGrow(t); });
+  ieEl('ie-body').scrollTop = 0;
+}
+function noteQuickRead(n){
+  const { heads, was } = IE.nt, now = Array.from(ieEl('ie-body').querySelectorAll('[data-nt]'), t=>t.value);
+  const pick = ieEl('ie-part').value, path = v => v.split('/').map(t=>t.trim()).filter(Boolean).join('/') || '기타';
+  const content = now.every((v,i)=>v===was[i]) ? n.content : heads ? heads.map((h,i)=>now[i].trim() ? '■ '+h+'\n'+now[i].trim() : '').filter(Boolean).join('\n') : now[0].trim();
+  return { title: ieEl('ie-nt-title').value.trim(), part: pick==='__new__' ? path(ieEl('ie-part-new').value) : pick, content, core: !heads || !!now[0].trim() };
+}
+async function noteQuickSave(){
+  const owner = data, n = owner.notes.find(x=>x.id===IE.id);
+  if(!n){ ieClose(); showToast('원본 요점정리를 찾지 못했어요.'); return; }
+  const { title, part, content, core } = noteQuickRead(n);
+  if(!title){ showToast('제목을 입력해주세요'); return; }
+  if(!core){ showToast('한 줄 핵심을 입력해주세요'); return; }
+  if(!content && !noteHasVisual(n)){ showToast('내용을 입력해주세요'); return; }
+  const previous = owner.notes, moved = part !== (n.part||'기타');
+  owner.notes = previous.map(x=>x===n ? Object.assign({}, n, { title, part, content }, n.pins ? { pins: n.pins.filter(t=>content.includes(t)) } : {}) : x);
+  if(!await saveData()){ owner.notes = previous; return; }
+  if(data !== owner) return;
+  ieClose();
+  const list = $id('note-list'); if(moved && list._kpAt) list._kpAt = { book: currentSubject, cat: part };
+  renderNotesListView();
+  showToast('수정했어요');
+}
+
+/* 단원 편집: 문제와 요점의 단원 제목 옆 버튼. 이름 바꾸기, 골라서 지우기, 단원 지우기 */
+function noteUnitItems(cat){   // 요점 파일 하나에 담긴 것: 요점과, 암기에 저장된 문법
+  const units = ruleUnits().filter(u=>u.part===cat);
+  return { notes: data.notes.filter(n=>(n.part||'기타')===cat), rules: units.flatMap(u=>u.items) };
+}
+function unitEdit(kind, cat){
+  if(cat==null) return;
+  const quiz = kind==='quiz', it = quiz ? null : noteUnitItems(cat), wide = $id('wrong-note-list');
+  const all = quiz ? data.questions.filter(q=>q.type!=='memo' && (q.part||'기타')===cat) : [...it.notes, ...it.rules];
+  const what = quiz ? '문제 '+all.length+'개' : [it.notes.length ? '요점 '+it.notes.length+'장' : '', it.rules.length ? '문법 '+it.rules.length+'개' : ''].filter(Boolean).join('과 '), them = what+(what.endsWith('개') ? '를' : '을');
+  window.NoahSheet('단원 편집', [
+    ['pen', '이름 바꾸기', escapeHtml(cat), ()=>ieRename(quiz ? false : 'note', cat)],
+    quiz ? ['range', '골라서 지우기', '지울 문제를 여러 개 골라요', ()=>wide.querySelector('.wa-unit:not([hidden]) .memo-group-sel-btn')?.click()]
+      : it.notes.length>1 ? ['range', '골라서 지우기', '지울 요점을 여러 장 골라요', ()=>notePickDelete(cat)] : null,
+    ['bin', '단원 지우기', them+' 모두 지워요', ()=>confirmDelete(()=>quiz ? quizUnitDelete(cat) : noteRemove(it.notes, it.rules), `'${cat}' 단원의 ${them} 모두 지울까요?\n30일 안에는 설정의 휴지통에서 되살릴 수 있어요.`)]
+  ]);
+}
+async function quizUnitDelete(cat){
+  const gone = data.questions.filter(q=>q.type!=='memo' && (q.part||'기타')===cat), ids = new Set(gone), owner = data, before = { questions: data.questions, trash: data.trash };
+  gone.forEach(q=>trashPut('q', q));
+  owner.questions = owner.questions.filter(q=>!ids.has(q));
+  if(!await saveData()){ Object.assign(owner, before); return; }
+  if(data !== owner) return;
+  ieRefresh();
+  showToast(`${gone.length}개를 삭제했어요`);
+}
+async function noteRemove(notes, rules=[]){   // 요점과, 그 요점으로 만든 빈칸 문제를 함께 지운다 (deleteNote 와 같은 규칙)
+  const owner = data, ids = new Set(notes.map(n=>n.id)), cards = new Set(rules.map(q=>q.id)), before = { notes: data.notes, questions: data.questions, trash: data.trash };
+  owner.notes.filter(n=>ids.has(n.id)).forEach(n=>trashPut('note', n));
+  owner.questions.filter(q=>cards.has(q.id)).forEach(q=>trashPut('q', q));
+  owner.notes = owner.notes.filter(n=>!ids.has(n.id));
+  owner.questions = owner.questions.filter(q=>!cards.has(q.id) && !(q.src==='blank' && ids.has(q.srcNote)));
+  if(!await saveData()){ Object.assign(owner, before); return; }
+  if(data !== owner) return;
+  ieRefresh();
+  showToast(`${ids.size+cards.size}개를 삭제했어요`);
+}
+function notePickDelete(cat){
+  const list = noteUnitItems(cat).notes;
+  if(IE.on || !list.length) return;
+  IE.on = true; IE.id = null; IE.w = null; IE.nt = { pick:true };
+  ieEl('ie-title').textContent = '골라서 지우기';
+  ieEl('ie-body').innerHTML = list.map((n,i)=>`<label class="ie-pick"><input type="checkbox" value="${i}"><span>${escapeHtml(n.title)}</span></label>`).join('');
+  const go = ieEl('ie-save'), picked = ()=>Array.from(ieEl('ie-body').querySelectorAll('input:checked'), x=>list[+x.value]);
+  const draw = ()=>{ const k = picked().length; go.disabled = !k; go.textContent = k ? k+'장 지우기' : '지우기'; };
+  ieEl('ie-body').onchange = draw; draw();
+  IE.nt.go = ()=>{ const chosen = picked(); ieClose(); confirmDelete(()=>noteRemove(chosen), `고른 요점 ${chosen.length}장을 지울까요?\n30일 안에는 설정의 휴지통에서 되살릴 수 있어요.`); };
+  ieEl('ie-modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+/* 요점 단원의 이름: 요점은 단원 값을, 암기에 저장된 문법은 보여 주는 카테고리 이름만 바꾼다(원본 분류와 복습 기록은 그대로) */
+async function noteUnitRename(){
+  const { cat } = IE.rn, name = ieEl('ie-rn').value.split('/').map(t=>t.trim()).filter(Boolean).join('/');
+  if(!name){ showToast('이름을 입력해주세요'); return; }
+  if(name === cat){ ieClose(); return; }
+  const { org, groups, parents, rules } = unitSplit(data.questions, data.unitOrg), mine = rules.find(g=>g.name===cat);
+  if(mine && parents.some(g=>g.name===name && g.side!=='rule')){ showToast('암기에 있는 이름이에요. 다른 이름을 써 주세요'); return; }
+  const go = async ()=>{
+    const owner = data, before = { notes: owner.notes, unitOrg: owner.unitOrg };
+    if(mine){
+      const next = unitOrgChange(org, 'move', mine.rows.map(([c])=>c), name, '', new Set(Object.keys(groups)));
+      delete next['f:'+cat]; delete next['s:'+cat]; next['s:'+name] = 'rule';
+      owner.unitOrg = next;
+    }
+    owner.notes = owner.notes.map(n=>(n.part||'기타')===cat ? Object.assign({}, n, { part: name }) : n);
+    if(!await saveData()){ Object.assign(owner, before); return; }
+    if(data !== owner) return;
+    ieClose();
+    const list = $id('note-list'); if(list._kpAt) list._kpAt = { book: currentSubject, cat: name };
+    ieRefresh();
+    showToast(exists ? `'${name}' 단원과 합쳤어요` : '이름을 바꿨어요');
+  };
+  const exists = kpParts().includes(name);
+  if(exists) showConfirmModal(`'${name}' 단원이 이미 있어요.\n'${cat}' 단원을 그 단원으로 합칠까요?`, go, null, '합치기', '아니요');
+  else await go();
+}
+
 ieEl('ie-cancel').addEventListener('click', ieClose);
 ieEl('ie-save').addEventListener('click', ieSave);
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && IE.on && !NEX.on) ieClose(); });
-/* 묶음 제목 옆 ✎ — 제목 눌림(펼치기)보다 먼저 가로챈다 */
+/* 묶음 제목 옆 '이름 바꾸기' — 제목 눌림(펼치기)보다 먼저 가로챈다 */
 document.addEventListener('click', e=>{
   const b = e.target.closest && e.target.closest('.memo-group-ren-btn');
   if(!b) return;
   e.stopPropagation(); e.preventDefault();
-  ieRename(!b.closest('#wrong-note-list'), b.dataset.cat);
+  ieRename(true, b.dataset.cat);
 }, true);
 
 /* ---------- 플래시: 단어를 크게 → 몇 초 뒤 뜻·단원 → 다음 단어 (랜덤으로 계속) ---------- */
@@ -19545,7 +19686,7 @@ const Rescue=(()=>{
 #nn-ops::backdrop{background:#15151060}
 #nn-ops button{display:block;width:100%;border:none;background:none;color:inherit;font:inherit}
 #nn-ops button:last-child{border-top:1px solid var(--line)}
-#app-shell .row-actions.nn-actions>button:not(.nn-more){display:none!important}
+#app-shell .row-actions.nn-actions>button:not(.nn-more,.nn-keep){display:none!important}
 #app-shell .row-actions.nn-actions>.nn-more{display:inline-flex;align-items:center;justify-content:center;font:600 18px system-ui;min-width:44px;min-height:44px;padding:0}
 #memo-list .mn-word-grid,#wrong-note-list .wa-unit .note-item{touch-action:pan-y pinch-zoom}
 #memo-list .memo-term,#wrong-note-list .note-item-title,#note-list .note-item-title{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -19668,9 +19809,9 @@ const filter=one('#nn-filter');
 filter.addEventListener('toggle',()=>{const s=one('.wa-search');if(!filter.open&&s?.value){s.value='';s.dispatchEvent(new Event('input'))}});
 for(const id of ['wrong-f-all','wrong-f-wrong'])one('#'+id).addEventListener('click',()=>filter.open=false);
 const ops=one('#nn-ops');
-function show(box){
+function show(box,rest){   // rest: 수정·삭제는 밖에 나와 있으니 나머지만
  if(ops.open)return;
- const items=[...box.children].filter(b=>b.matches('button:not(.nn-more):not([hidden])')&&!b.disabled&&b.style.display!=='none');
+ const items=[...box.children].filter(b=>b.matches('button:not(.nn-more):not([hidden])'+(rest?':not(.nn-keep)':''))&&!b.disabled&&b.style.display!=='none');
  ops.replaceChildren(...items.map(b=>btn(({'↑':'위로 이동','↓':'아래로 이동'})[b.textContent]||b.textContent,()=>{ops.close();b.click()})),btn('취소',()=>ops.close()));
  ops.showModal();
 }
@@ -19678,8 +19819,10 @@ for(const id of ['memo-list','wrong-note-list','note-list']){
  const root=one('#'+id);
  const setup=()=>root.querySelectorAll('.row-actions:not(.nn-actions)').forEach(box=>{
   if(!box.querySelector('.memo-edit-btn,.note-edit-btn,.wa-edit'))return;
-  const b=btn('···',e=>{e.stopPropagation();show(box)},'nn-more');b.setAttribute('aria-label','더보기 · 항목 관리');
-  box.append(b);box.classList.add('nn-actions');
+  const keep=box.querySelectorAll('.memo-edit-btn,.memo-del-btn,.note-edit-btn,.note-del-btn,.wa-edit,.wa-del');
+  keep.forEach(x=>x.classList.add('nn-keep'));box.classList.add('nn-actions');   // 수정과 삭제는 늘 보이게 (v20261230-T)
+  if(box.children.length===keep.length)return;
+  const b=btn('···',e=>{e.stopPropagation();show(box,true)},'nn-more');b.setAttribute('aria-label','더보기');box.append(b);
  });
  setup();new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('.row-actions')||n.querySelector('.row-actions')))))setup()}).observe(root,{childList:true,subtree:true});
 }
