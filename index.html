@@ -3457,7 +3457,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT269-SMOOTH</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT270-SMOOTH</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -6260,29 +6260,29 @@ function zoomGesture(sc, api){
     api.set(api.get()*Math.exp(-e.deltaY*(e.deltaMode===1 ? 0.05 : 0.01)), e.clientX, e.clientY);
   }, {passive:false});
 }
-async function kpMark(n,ok){   // 떠올린 결과 저장. 못 하면 까닭을 알리고 기록을 되돌린다
+async function kpMark(n,ok,grade=kpGrade){   // 떠올린 결과 저장. 못 하면 까닭을 알리고 기록을 되돌린다
   if(!n||loadFailed||storageBlocked||Rescue.lock()){showToast('지금은 기록을 저장할 수 없어요.');return false;}
-  const before=n.kp,next=kpGrade(before,ok,todayStr());n.kp=next;
+  const before=n.kp,next=grade(before,ok,todayStr());if(next===before)return true;n.kp=next;
   let saved=false;try{saved=await saveData();}catch(_){}
   if(!saved){if(n.kp===next){if(before)n.kp=before;else delete n.kp;}showToast('저장하지 못했어요. 다시 눌러 주세요.');}
   return !!saved;
 }
 /* ---------- 가리고 떠올리기 (v20261225-F) ----------
    이름만 보고 떠올린 뒤 칸을 하나씩 눌러 확인한다. 잊은 요점은 다음 날, 기억한 요점은 3·7·14·30일 뒤에 다시 나온다. */
-function kpRecall(list=kpQueue(data.notes,todayStr())){
+function kpRecall(list=kpQueue(data.notes,todayStr()),after=null){   // after 는 계획의 몫으로 열었을 때 시계로 돌아가는 일
   const owner=data,book=currentSubject,ids=list.map(n=>n.id),cats=kpParts();
   if(!ids.length||document.getElementById('kp-recall'))return;
   kpFonts();
   const d=document.createElement('dialog');d.id='kp-recall';d.className='kp';d.setAttribute('aria-label','가리고 떠올리기');document.body.append(d);
   let at=0,again=0,busy=false;
   const live=()=>d.isConnected&&data===owner&&currentSubject===book;
-  d.onclose=()=>{d.remove();if(data===owner)renderNotesListView();};
+  d.onclose=()=>{d.remove();if(data===owner)renderNotesListView();after?.();};
   function draw(){
     if(!live()){d.close();return;}
     while(at<ids.length&&!owner.notes.some(n=>n.id===ids[at]))at++;
     const n=owner.notes.find(x=>x.id===ids[at]);
     if(!n){
-      d.innerHTML='<div class="kp-page kp-end"><h2>다 떠올렸어요</h2><p>'+(again?'잊은 요점 '+again+'개는 내일 다시 보여 드려요.':'모두 기억했어요. 며칠 뒤에 한 번 더 물어볼게요.')+'</p><button type="button" class="kp-btn main" data-kp-x>요점으로 돌아가기</button></div>';
+      d.innerHTML='<div class="kp-page kp-end"><h2>다 떠올렸어요</h2><p>'+(again?'잊은 요점 '+again+'개는 내일 다시 보여 드려요.':'모두 기억했어요. 며칠 뒤에 한 번 더 물어볼게요.')+'</p><button type="button" class="kp-btn main" data-kp-x>'+(after?'시계로':'요점으로')+' 돌아가기</button></div>';
     }else{
       d.style.setProperty('--f0',kpColor(n.part,cats));
       d.innerHTML='<div class="kp-page"><div class="kp-bar"><span>'+(kpWeak(n)?'자꾸 잊는 요점':escapeHtml(n.part||'기타'))+'</span><span>'+ids.length+'개 중 '+(at+1)+'번째</span><button type="button" class="kp-x" data-kp-x aria-label="닫기">×</button></div><h2>'+escapeHtml(n.title)+'</h2><p class="kp-lead">먼저 떠올려 본 뒤 하나씩 눌러 확인하세요.</p><div class="kp-sheet">'+kpHtml(n.content,[],true)+'<div class="kp-foot"><p role="status"></p><div class="kp-two"><button type="button" class="kp-btn bad" data-kp-g="0">또 잊었어요</button><button type="button" class="kp-btn main" data-kp-g="1">기억났어요</button></div></div></div></div>';
@@ -6532,13 +6532,13 @@ function kpBlank(cards=null){   // cards 가 없으면 단원을 고르는 첫 �
   const owner=data,book=currentSubject,cats=kpParts(),home=!cards,all=()=>kbCards(owner.notes,ruleUnits());
   if(cards&&!cards.length)return;
   const d=document.createElement('dialog');d.id='kp-blank';d.className='kp';d.setAttribute('aria-label','빈칸학습');document.body.append(d);
-  let list=[],at=0,first=0,total=0,again=[],busy=false,cur=-1,open=new Set(),missed=new Set(),picks=null,onHome=false;
+  let list=[],at=0,first=0,total=0,again=[],round=0,busy=false,cur=-1,open=new Set(),missed=new Set(),picks=null,onHome=false;
   let bare=false;try{bare=localStorage.getItem('kb-bare')==='1';}catch(_){}
   const live=()=>d.isConnected&&data===owner&&currentSubject===book,card=()=>list[at],find=s=>d.querySelector(s);
   const say=t=>{const p=find('[role=status]');if(p)p.textContent=t;},sum=l=>l.reduce((n,c)=>n+c.words.length,0);
   const page=(left,right,title,lead,sheet)=>{d.innerHTML='<div class="kp-page"><div class="kp-bar"><span>'+left+'</span>'+(right?'<span>'+right+'</span>':'')+'<button type="button" class="kp-x" data-kp-x aria-label="닫기">×</button></div><h2 tabindex="-1">'+escapeHtml(title)+'</h2>'+(lead?'<p class="kp-lead">'+lead+'</p>':'')+'<div class="kp-sheet">'+sheet+'</div></div>';d.scrollTop=0;find('h2').focus({preventScroll:true});};
   d.onclose=()=>{d.remove();if(data===owner)renderNotesListView();};
-  function start(l){list=l;at=0;first=0;total=0;again=[];draw();}
+  function start(l,n=0){round=n;list=l;at=0;first=0;total=0;again=[];draw();}
   function drawHome(){
     onHome=true;d.style.removeProperty('--f0');
     const l=all(),own=blankSets(),parts=cats.map(p=>[p,l.filter(c=>c.part===p)]).filter(x=>x[1].length),hues=kpHues(parts.map(x=>cats.indexOf(x[0])));
@@ -6576,11 +6576,11 @@ function kpBlank(cards=null){   // cards 가 없으면 단원을 고르는 첫 �
   function fill(i,good){
     open.add(i);if(!good)missed.add(i);
     d.querySelectorAll('.kb-b[data-kb="'+i+'"]').forEach(b=>{const s=document.createElement('span');s.className='kb-b '+(missed.has(i)?'no':'ok');s.textContent=card().words[i];b.replaceWith(s);});
-    if(open.size===card().words.length){first+=card().words.length-missed.size;if(missed.size)again.push(card());}
+    if(open.size===card().words.length){first+=card().words.length-missed.size;if(missed.size)again.push(card());if(!round&&!bare&&card().id)void kpMark(owner.notes.find(n=>n.id===card().id),[...missed].map(k=>card().words[k]),kbGrade);}
     move();foot();
   }
   function drawEnd(){
-    d.innerHTML='<div class="kp-page kp-end"><h2 tabindex="-1">다 채웠어요</h2><p>'+(bare&&!again.length?'빈칸 '+total+'개를 떠올렸어요.':'빈칸 '+total+'개 중 '+first+'개를 한 번에 채웠어요.')+'</p>'+(again.length?'<button type="button" class="kp-btn main" data-kb-again>틀린 요점 '+again.length+'장 다시</button>':'')+'<button type="button" class="kp-btn'+(again.length?'':' main')+'" data-kp-x>'+(home?'빈칸학습으로':'요점으로')+' 돌아가기</button></div>';d.scrollTop=0;find('h2').focus({preventScroll:true});
+    d.innerHTML='<div class="kp-page kp-end"><h2 tabindex="-1">다 채웠어요</h2><p>'+(bare&&!again.length?'빈칸 '+total+'개를 떠올렸어요.':'빈칸 '+total+'개 중 '+first+'개를 한 번에 채웠어요.')+(!round&&again.some(c=>c.id&&kpParse(c.content))?'<br>틀린 요점은 내일 떠올리기에 먼저 나와요.':'')+'</p>'+(again.length?'<button type="button" class="kp-btn main" data-kb-again>틀린 요점 '+again.length+'장 다시</button>':'')+'<button type="button" class="kp-btn'+(again.length?'':' main')+'" data-kp-x>'+(home?'빈칸학습으로':'요점으로')+' 돌아가기</button></div>';d.scrollTop=0;find('h2').focus({preventScroll:true});
   }
   function drawEdit(){
     const c=card(),t=kbTokens(c.content,picks),top=d.scrollTop,was=!!find('.kb-pick');
@@ -6607,7 +6607,7 @@ function kpBlank(cards=null){   // cards 가 없으면 단원을 고르는 첫 �
     if(b=on('kb-part')){start(all().filter(c=>c.part===b.dataset.kbPart));return;}
     if(on('kb-all')){start(shuffleArray(all()));return;}
     if(b=on('kb-own')){const x=blankSets()[+b.dataset.kbOwn];d.close();if(x)blankOpen(x);return;}
-    if(on('kb-again')){start(again);return;}
+    if(on('kb-again')){start(again,1);return;}
     if(on('kb-next')){at++;draw();return;}
     if(b=on('kb-word')){const w=b.dataset.kbWord,i=picks.indexOf(w);if(i>=0)picks.splice(i,1);else picks.push(w);drawEdit();return;}
     if(on('kb-edit')){restart();picks=card().words.slice();drawEdit();return;}
@@ -7333,10 +7333,17 @@ function kpHtml(content,pins=[],hide=false){
     return '<section class="kp-sec '+kind+(x.head==='공식'?' formula':'')+'"><b class="kp-tag">'+escapeHtml(x.head)+'</b><div class="kp-body"'+(hide?' hidden':'')+'>'+html+'</div>'+(hide?'<button type="button" class="kp-cover" data-kp-open aria-label="'+escapeAttr(x.head)+' 보기">눌러서 보기</button>':'')+'</section>';
   }).join('')+'</div>';
 }
-/* 떠올리기 기록 n.kp = {m:잊은 횟수, s:이어서 기억한 횟수, d:다시 볼 날, t:마지막으로 본 날} */
+/* 떠올리기와 빈칸학습 기록 n.kp = {m:잊은 횟수, s:이어서 기억한 횟수, d:다시 볼 날, t:마지막으로 본 날, b:마지막에 틀린 빈칸} */
 function kpGrade(old,ok,today){
   const m=Math.max(0,old?.m|0),s=Math.max(0,old?.s|0);
   return ok?{m,s:s+1,d:addDays(today,[3,7,14,30][Math.min(s,3)]),t:today}:{m:m+1,s:0,d:addDays(today,1),t:today};
+}
+/* 빈칸학습 한 장의 결과. 틀린 낱말(b)이 있으면 내일 다시, 모두 한 번에 채웠으면 며칠 뒤에 다시 나온다.
+   보기에서 고르는 연습이라, 아직 다시 볼 날이 안 된 요점은 맞혀도 날짜를 미루지 않는다. 같은 날 또 틀려도 한 번으로 센다. */
+function kbGrade(old,missed,today){
+  if(!missed.length)return old?.t===today||old?.d>today?old:kpGrade(old,true,today);
+  const b=[...new Set([...(old?.t===today&&Array.isArray(old.b)?old.b:[]),...missed])].slice(0,12);
+  return {...(old?.t===today&&!old.s&&old.m?old:kpGrade(old,false,today)),b};
 }
 function kpWeak(n){return (n.kp?.m|0)>0&&(n.kp?.s|0)<2;}   // 두 번 이어서 기억하면 '자꾸 잊는 요점' 에서 빠진다
 function kpQueue(notes,today,max=10){
@@ -7497,7 +7504,7 @@ function renderNotesListView(){
   const opened=new Set(Array.from(container.querySelectorAll('.note-item.expanded'),x=>x.dataset.id));
   const WEAK='\n자꾸',book=currentSubject;   // 단원 이름에는 줄바꿈이 없어서 겹치지 않는다
   const queue=kpQueue(data.notes,todayStr()),file=(i,n)=>' data-tab="'+(n%3)+'" style="--f0:'+KP_FILES[i%KP_FILES.length]+'"',lead=weak.length?1:0;
-  container.innerHTML = '<div class="sn-folders kp-files">'+(weak.length?'<section class="kp-file kp-again" data-cat="'+WEAK+'" data-tab="0"><button type="button" class="sn-folder" aria-expanded="false">'+kpTab('자꾸 잊는 요점')+'<span class="memo-group-count">'+weak.length+'</span></button><div class="memo-group-rows">'+weak.map(n=>'<button type="button" class="kp-row" data-kp-go="'+escapeAttr(String(n.id))+'"><b>'+escapeHtml(n.title)+'</b><small>'+escapeHtml(kpCore(n.content))+'</small><i>'+n.kp.m+'번 잊음</i></button>').join('')+'</div></section>':'')+catNames.map((cat,i)=>{
+  container.innerHTML = '<div class="sn-folders kp-files">'+(weak.length?'<section class="kp-file kp-again" data-cat="'+WEAK+'" data-tab="0"><button type="button" class="sn-folder" aria-expanded="false">'+kpTab('자꾸 잊는 요점')+'<span class="memo-group-count">'+weak.length+'</span></button><div class="memo-group-rows">'+weak.map(n=>'<button type="button" class="kp-row" data-kp-go="'+escapeAttr(String(n.id))+'"><b>'+escapeHtml(n.title)+'</b><small>'+escapeHtml(kpCore(n.content))+'</small>'+(n.kp.b?.length?'<small>틀린 빈칸 · '+escapeHtml(n.kp.b.join(', '))+'</small>':'')+'<i>'+n.kp.m+'번 잊음</i></button>').join('')+'</div></section>':'')+catNames.map((cat,i)=>{
     const path=cat.split('/'),mine=units.filter(u=>u.part===cat), rows = (groups[cat]||[]).slice().sort((a,b)=>(a.noteOrder||1e7)-(b.noteOrder||1e7)||a.title.localeCompare(b.title,'ko'));
     return `<div class="memo-group kp-file" data-cat="${escapeAttr(cat)}"${file(i,i+lead)}>
       <button type="button" class="sn-folder" aria-expanded="false">${kpTab(path[path.length-1])}${path.length>1?`<small class="kp-path">${escapeHtml(path.slice(0,-1).join(' › '))}</small>`:''}<span class="memo-group-count">${rows.length+mine.length}</span></button>
