@@ -33,17 +33,6 @@ export class Files extends DurableObject{
     const out=[];for(const x of items){const b=this.sound(x.lang+'|'+x.text),n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,b?.byteLength||0,true);out.push(n);if(b)out.push(b);}
     return {pack:await new Blob(out).arrayBuffer(),codes};
   }
-  /* 예시 공책의 소리를 미리 만들어 두고, 만든 소리가 읽을 글과 맞는지 받아 적어 본다 */
-  async warm(){
-    const list=JSON.parse(new TextDecoder().decode((await this.file('clips.json')).body)),{codes}=await this.listen(list,24),have=list.filter(x=>this.sound(x.lang+'|'+x.text));
-    const row=have.map(x=>{const b=new Uint8Array(this.sound(x.lang+'|'+x.text));return [x.text,b.length,[...b.slice(0,4)].map(v=>v.toString(16)).join(' ')];});
-    return {want:list.length,have:have.length,codes,used:this.sql.exec('SELECT * FROM used').toArray(),row};
-  }
-  async hear(keys){
-    const out=[];for(const k of keys){const b=this.sound(k);if(!b){out.push([k,null]);continue;}const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));
-      try{out.push([k,(await this.env.AI.run('@cf/openai/whisper-large-v3-turbo',{audio:btoa(s),language:k.slice(0,2)})).text.trim()]);}catch(e){out.push([k,String(e).slice(0,80)]);}}
-    return out;
-  }
 }
 const J=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 export default{
@@ -62,11 +51,5 @@ export default{
     const h={'Content-Type':TYPE[key.split('.').pop()],'Cache-Control':'no-cache','X-Robots-Tag':'noindex','X-Files':C.slice(0,7)};
     if(key==='index.html'){const t=new TextDecoder().decode(f.body),i=t.lastIndexOf('</body>');return new Response(t.slice(0,i)+'<link rel="stylesheet" href="listen.css"><script src="listen.js"></script><script src="seed.js"></script>'+t.slice(i),{headers:h});}
     return new Response(f.body,{headers:h});
-  },
-  async scheduled(_,env){   // 올린 뒤 몇 분만 켜 둔다. 결과는 KV 의 report 에 적는다
-    const box=env.FILES.get(env.FILES.idFromName('1')),r=await box.warm();
-    if(r.have===r.want&&env.AI&&!(await env.REPORT.get('hear')))await env.REPORT.put('hear',JSON.stringify(await box.hear(r.row.map(x=>(/[가-힣]/.test(x[0])?'ko|':'en|')+x[0]).filter((_,i)=>i%4===0))));
-    r.page=[];for(const n of ['','listen.js','listen.css','seed.js','noah-listen.jpg','noah-face.webp','noah-simple.js'])try{const x=await this.fetch(new Request('https://t/'+n),env),b=await x.arrayBuffer();r.page.push([n,x.status,b.byteLength,x.headers.get('x-files')]);}catch(e){r.page.push([n,String(e)]);}
-    await env.REPORT.put('report',JSON.stringify(r));
   }
 };
