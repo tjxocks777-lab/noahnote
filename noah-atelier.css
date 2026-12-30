@@ -1635,7 +1635,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #study-diary .sd-task,#study-diary .sd-event{display:flex;gap:3px;align-items:center;border-bottom:1px solid #e2dccc;min-height:38px;padding:4px 0}
 #study-diary .sd-task label{display:flex;align-items:center;gap:7px;flex:1;overflow-wrap:anywhere}
 #study-diary input[type=checkbox]{width:17px;height:17px;flex:0 0 17px;accent-color:#78916f}
-#study-diary .sd-task .done{text-decoration:line-through;text-decoration-color:#9aab86;color:var(--sd-muted)}
+#study-diary .sd-task .done{color:var(--sd-muted)}
 #study-diary button.sd-remove{font-size:18px;min-height:35px;width:35px;padding:0;background:transparent;border:0;flex:none;color:#8c7563}
 #study-diary .sd-add{display:flex;gap:5px;align-items:center;margin:8px 0}
 #study-diary .sd-add input{flex:1;width:0}
