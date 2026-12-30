@@ -1996,7 +1996,9 @@ html[data-theme=dark] #app-shell #wrong-note-list.wa-workbook{--wa-rule:#48505a;
 #panel-memo #wrong-note-list .wa-unit .memo-group-title-row{padding:0 0 12px;gap:5px;border-bottom:2px solid var(--wa-rule);align-items:center;justify-content:space-between}
 #panel-memo #wrong-note-list .wa-unit .memo-group-title{min-height:45px;font-family:var(--na-head,var(--font-body));font-size:clamp(19px,4vw,27px);font-weight:650;cursor:default;overflow-wrap:anywhere;gap:6px}
 #panel-memo #wrong-note-list .wa-unit .memo-group-count{white-space:nowrap;font:14px var(--font-body)}
-#panel-memo #wrong-note-list .wa-unit .wa-unit-edit{display:inline-flex;align-items:center;order:10;min-height:44px;padding:8px 13px;cursor:pointer;white-space:nowrap;flex:none;font-size:14px}
+#panel-memo #wrong-note-list .wa-unit .wa-unit-edit{display:inline-flex;align-items:center;order:10;justify-content:center;width:44px;min-height:44px;margin-right:-8px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;flex:none}
+.unit-dots{width:22px;height:22px;flex:none;vertical-align:middle}
+.mn-admin summary{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-height:44px;min-width:44px;list-style:none}.mn-admin summary::-webkit-details-marker{display:none}#memo-list.mn-binder .mn-admin summary .unit-dots{color:var(--ink)}
 #panel-memo #wrong-note-list .wa-unit.selecting .wa-unit-edit{display:none}
 #panel-memo #wrong-note-list .wa-unit .memo-group-rows{padding:0}
 #panel-memo #wrong-note-list .wa-unit .note-item{border:0;border-bottom:1px solid var(--wa-rule);border-radius:0;background:transparent;box-shadow:none;margin:0;padding:12px 0;min-width:0}
@@ -2306,7 +2308,7 @@ html[data-na-active-interior=tajagi] #note-list .kp-tab .sn-folder-label{-webkit
 #note-list .sn-tool-row #v-all svg:last-child{width:12px;height:12px;position:absolute;bottom:8px;right:6px;background:var(--k-sheet);border-radius:50%}
 #note-list #kp-back{margin-left:-6px}#note-list:not(.sn-focused) #kp-back,#note-list:is(.sn-focused,.sn-filtering) #kp-fill{display:none}
 #note-list .sn-tool-row .kp-gap{flex:1}
-#kp-unit-edit{min-height:44px;padding:0 8px;border:0;background:none;color:var(--k-on,var(--k-ink));font:600 14px var(--k-text);cursor:pointer}#note-list:not(.sn-focused) #kp-unit-edit,#note-list.sn-again #kp-unit-edit{display:none}
+#note-list:not(.sn-focused) #kp-unit-edit,#note-list.sn-again #kp-unit-edit{display:none}
 #note-list #kp-fill{min-height:44px;padding:0 8px;border:0;background:none;color:var(--k-soft);font:700 16px var(--k-text);letter-spacing:-.03em;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 #panel-memo #note-list .sn-tool-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);gap:8px;padding:6px 0;margin:0;border:0;background:none}#panel-memo #note-list .sn-tool-panel[hidden]{display:none}
 #panel-memo #note-list .sn-tool-panel :is(input,select){min-width:0;min-height:46px;border:0;border-radius:23px;margin:0;font:16px var(--k-text);padding:7px 15px;background:var(--k-dab);color:var(--k-ink)}
@@ -8193,7 +8195,8 @@ function renderNotesListView(){
   container.classList.remove('sn-filtering');
   Voyage.noteList(container);
   const row=container.querySelector('.sn-tool-row');
-  row.insertAdjacentHTML('afterbegin','<button type="button" class="mn-tool" id="kp-back" aria-label="단원 목록" title="단원 목록"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>'+(needs?'<button type="button" id="kp-fill">예문 없는 요점 '+needs+'장 채우기</button>':'')+'<span class="kp-gap"></span><button type="button" id="kp-unit-edit">단원 편집</button>');
+  row.insertAdjacentHTML('afterbegin','<button type="button" class="mn-tool" id="kp-back" aria-label="단원 목록" title="단원 목록"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>'+(needs?'<button type="button" id="kp-fill">예문 없는 요점 '+needs+'장 채우기</button>':'')+'<span class="kp-gap"></span>');
+  row.insertAdjacentHTML('beforeend','<button type="button" class="mn-tool" id="kp-unit-edit" aria-label="단원 편집" title="단원 편집">'+UNIT_DOTS+'</button>');
   row.querySelector('#kp-unit-edit').onclick=()=>{if(container._kpAt)unitEdit('note',container._kpAt.cat);};
   row.querySelector('#kp-back').onclick=()=>{const was=container.querySelector('.sn-current .sn-folder');openFile(null);was?.focus({preventScroll:true});};
   row.querySelector('#kp-fill')?.addEventListener('click',()=>kpFill());
@@ -8253,6 +8256,7 @@ function buildMemoRowHtml(q,i){
     </div>
   </div>`;
 }
+const UNIT_DOTS='<svg class="unit-dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';   // 단원 편집은 세 탭 모두 점 세 개 (v20261230-T)
 function wlEar(text,label){const t=sayEnglish(text);return t?'<button type="button" class="wl-ear" data-ear="'+escapeAttr(t)+'" aria-label="'+label+'">'+SAY_EAR+'</button>':'';}
 /* ---------- 단어장 (v20261228-Q) ----------
    설명 칸에 섞여 있는 품사, 예문, 해석, 메모를 보일 때만 나눈다. 저장된 글은 그대로 둔다. */
@@ -8479,7 +8483,7 @@ function renderMemoList(){
    content=noteTools+alias.rows.map(([cat])=>{
     const rows = groups[cat].slice().sort((a,b)=>a.question.localeCompare(b.question,'ko'));
     return `<div class="memo-group expanded" data-cat="${escapeAttr(cat)}">
-      <details class="mn-admin${alias.rows.length>1?'':' solo'}"><summary>${alias.rows.length>1?escapeHtml(unitDisplayName(cat))+' · ':''}단원 편집</summary><div class="memo-group-title-row">
+      <details class="mn-admin${alias.rows.length>1?'':' solo'}"><summary aria-label="${escapeAttr(unitDisplayName(cat))} 단원 편집">${alias.rows.length>1?escapeHtml(unitDisplayName(cat)):''}${UNIT_DOTS}</summary><div class="memo-group-title-row">
         <p class="memo-group-title"><span class="memo-group-arrow">▸</span>${escapeHtml(unitTitle(cat,org))} <span class="memo-group-count">${rows.length}</span><button class="memo-group-ren-btn" type="button" data-cat="${escapeAttr(cat)}" >이름 바꾸기</button></p>
         <button class="memo-flash-btn" type="button" data-flash="cat" data-cat="${escapeAttr(cat)}">▶ 플래시</button>
         <button class="memo-group-sel-btn" type="button">선택</button>
@@ -13083,7 +13087,7 @@ function renderWrongArchive(){
     return `<section class="memo-group wa-unit" data-cat="${escapeAttr(cat)}" hidden>
       <div class="memo-group-title-row">
         <h3 class="memo-group-title">${escapeHtml(cat)} <span class="memo-group-count">${rows.length}문제</span></h3>
-        <button class="memo-group-sel-btn" type="button" hidden>선택</button><button class="wa-unit-edit" type="button">단원 편집</button>
+        <button class="memo-group-sel-btn" type="button" hidden>선택</button><button class="wa-unit-edit" type="button" aria-label="단원 편집" title="단원 편집">${UNIT_DOTS}</button>
       </div>
       <div class="wa-spread">
       <aside class="wa-index" aria-label="문제 색인"><div class="wa-index-grid">${rows.map((q,j)=>`<button type="button" data-wa-page="${j}" class="hit-${hitLevel(q)}${!hitLevel(q)&&(q.wrongCount||0)>0?' wa-missed':''}" aria-label="${j+1}번 문제 · ${hitText(q)}${(q.wrongCount||0)>0?' · 오답 기록 있음':''}">${j+1}</button>`).join('')}</div></aside>
