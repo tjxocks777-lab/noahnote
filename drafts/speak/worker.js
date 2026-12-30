@@ -71,6 +71,15 @@ async function speak(request,env,ctx){
   if(Math.random()<.25)ctx.waitUntil(env.FILES.put(day,String(used+text.length*4),{expirationTtl:172800}).catch(()=>{}));   // KV 쓰기를 아끼려고 네 번에 한 번만, 네 배로 센다
   return new Response(r.body,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store'}});
 }
+// 한국어를 쓰는 사람이 자주 바꿔 내는 소리. 낱말마다 바뀐 꼴을 만들어 어느 쪽으로 들리는지 묻는다
+const SOUNDS=[['r',/^r|(?<=[^aeiou])r|(?<=[aeiou])r(?=[aeiou])/i,'l'],['l',/(?<![lL])l(?=[aeiouy])/i,'r'],['f',/ff?|ph/i,'p'],['v',/v/i,'b'],['th',/^th(?=ink|ree|ing|ank|ough|ir|ursday)|(?<=[aeiou])th$/i,'s'],['z',/z|(?<=u)s(?=[iy])/i,'j']];
+function soundPairs(text){
+  const out=[];for(const word of new Set(text.match(/[A-Za-z']+/g)||[]))for(const [sound,at,to] of SOUNDS){if(sound==='f'&&/^of$/i.test(word))continue;const m=at.exec(word);if(m)out.push({word,sound,as:word.slice(0,m.index)+(m[0]===m[0].toUpperCase()?to.toUpperCase():to)+word.slice(m.index+m[0].length)});}
+  return out.slice(0,16);
+}
+const soundState=text=>'The audio is a Korean learner reading this English sentence aloud: "'+text+'" Some consonants may be mispronounced. Judge only the sounds that are actually heard, not the word that was expected.';
+const soundAsk=p=>({type:'choice',instructions:'Listen closely to the word "'+p.word+'". Which consonant is actually heard?',criteria:{right:'It sounds like "'+p.word+'", with a clear '+p.sound.toUpperCase()+' sound.',other:'It sounds like "'+p.as+'", with a '+(p.sound==='z'?'J':p.sound==='th'?'S':p.as===p.word?'':({r:'L',l:'R',f:'P',v:'B'})[p.sound])+' sound instead.'}});
+const CHECKS=[['The meeting was postponed until Friday.','Friday','Priday'],['Can you recommend a good restaurant?','restaurant','lestaurant'],['We anticipate a busy weekend.','busy','bijy'],['If I had more time, I would travel.','travel','trabel'],['This is the book that changed my life.','life','lipe'],['He was reluctant to speak in public.','reluctant','leluctant'],['I think this road is very long.','think','sink'],['I commute to work by subway.','work','walk'],['Tickets are available online.','available','abailable'],['This is the cafe where we first met.','first','pirst'],['I really like fresh fruit.','really','leally'],['She has a zoo ticket.','zoo','joo']];
 export default {async fetch(request,env,ctx){
   const url=new URL(request.url),path=url.pathname;
   if(path==='/api/scan'&&request.method==='POST'){
@@ -80,22 +89,21 @@ export default {async fetch(request,env,ctx){
   }
   if(path==='/api/noah-voice'&&request.method==='POST')return speak(request,env,ctx).catch(()=>J({error:'노아의 목소리를 받지 못했어요.'},502));
   if(path.startsWith('/api')||path==='/sw.js'||!['GET','HEAD'].includes(request.method))return J({error:'시험 주소에서는 쓰지 않아요.'},404);
-  if(path==='/voice-check'){   // 단계마다 걸리는 시간(ms). 노아의 목소리로 만든 문장을 받아 적고, 대답하고, 말하게 해 본다. 10분에 한 번만 새로 한다
-    const old=await env.FILES.get('voice-check');if(old)return J(JSON.parse(old));
-    const out=[],voice=async text=>{const t0=Date.now(),r=await speak(new Request(url.origin+'/api/noah-voice',{method:'POST',headers:{origin:url.origin},body:JSON.stringify({lang:'en',text})}),env,ctx);if(!r.ok)throw Error('voice '+r.status);const b=new Uint8Array(await r.arrayBuffer());return [b,Date.now()-t0];};
-    try{
-      const [mp3]=await voice('I go to school by bicycle every day.');let bin='';for(let i=0;i<mp3.length;i+=8192)bin+=String.fromCharCode(...mp3.subarray(i,i+8192));const wav=btoa(bin);
-      const prompt=(await (await fetch(FROM[0]+'drafts/speak/prompt.txt')).text());
-      for(let i=0;i<3;i++){
-        const o={},b={messages:[{content:[{type:'audio',source:{data:wav}},{type:'text',text:prompt}]}]};
-        let t0=Date.now();await env.AI.run('@cf/openai/whisper-large-v3-turbo',{audio:wav,language:'en',vad_filter:true});o.받아적기=Date.now()-t0;
-        t0=Date.now();const a=JSON.parse(JSON.parse(await (await listen(b,env,ctx)).text()).content[0].text);o.예전_대답까지=Date.now()-t0;o.예전_목소리=(await voice(a.reply))[1];
-        t0=Date.now();const r=await listen({...b,stream:true},env,ctx),rd=r.body.getReader(),dec=new TextDecoder();let raw='',first=0,voiced=null;
-        for(;;){const x=await rd.read();if(x.done)break;raw+=dec.decode(x.value,{stream:true});if(!first){const txt=[...raw.matchAll(/^data: (\{"text".*\})$/gm)].map(m=>JSON.parse(m[1]).text).join(''),m=/"reply"\s*:\s*"([^"]*?[.!?])[\s"]/.exec(txt);if(m){first=Date.now()-t0;voiced=voice(m[1]).then(v=>[v[1],Date.now()-t0,m[1]]);}}}
-        o.새로_첫_문장까지=first;o.새로_글_전부=Date.now()-t0;const v=await voiced;o.새로_첫_문장_목소리=v?.[0];o.새로_소리가_나기까지=v?.[1];o.첫_문장=v?.[2];o.예전_소리가_나기까지=o.예전_대답까지+o.예전_목소리;out.push(o);
-      }
-    }catch(e){out.push(String(e).slice(0,200));}
-    ctx.waitUntil(env.FILES.put('voice-check',JSON.stringify(out),{expirationTtl:600}));return J(out);
+  if(path==='/speech-check'){   // 일부러 틀리게 만든 발음을 AI 가 알아채는지 본다. n 번째 문장의 바른 소리와 틀린 소리를 한 번씩
+    const n=Number(url.searchParams.get('n'))||0,c=CHECKS[n];if(!c)return J({error:'없음'},404);
+    const key='speech-check/3/'+n,old=await env.FILES.get(key);if(old)return J(JSON.parse(old));
+    if(!(await env.RL.limit({key:'all'})).success)return J({error:'잠시 뒤'},429);
+    const out={n,word:c[1],as:c[2]};
+    for(const [name,text] of [['바르게',c[0]],['틀리게',c[0].replace(c[1],c[2])]]){
+      const r=await speak(new Request(url.origin+'/api/noah-voice',{method:'POST',headers:{origin:url.origin},body:JSON.stringify({lang:'en',text})}),env,ctx);if(!r.ok){out[name]='voice '+r.status;continue;}
+      const mp3=new Uint8Array(await r.arrayBuffer());let bin='';for(let i=0;i<mp3.length;i+=8192)bin+=String.fromCharCode(...mp3.subarray(i,i+8192));const b64=btoa(bin),t=async f=>{const t0=Date.now();try{return [await f(),Date.now()-t0];}catch(e){return [String(e?.message||e).slice(0,160),Date.now()-t0];}};
+      const pairs=soundPairs(c[0]);
+      out[name]={
+        whisper:await t(async()=>(await env.AI.run('@cf/openai/whisper-large-v3-turbo',{audio:b64,language:'en',vad_filter:true})).text.trim()),
+        nova:await t(async()=>{const a=(await env.AI.run('@cf/deepgram/nova-3',{audio:{body:new Blob([mp3]).stream(),contentType:'audio/mpeg'},language:'en'})).results.channels[0].alternatives[0];return a.words.map(w=>w.word+' '+w.confidence.toFixed(2)).join(' ');}),
+        clef:await t(async()=>{const a=await env.AI.run('@cf/cloudflare/clef-omni',{model:'clef-omni',audio:['data:audio/mpeg;base64,'+b64],state:soundState(c[0]),questions:Object.fromEntries(pairs.map((p,i)=>['q'+i,soundAsk(p)]))});return pairs.map((p,i)=>p.word+'>'+p.as+' '+(a.answers['q'+i].probabilities?.other??-1).toFixed(2)).join(' ');})};
+    }
+    ctx.waitUntil(env.FILES.put(key,JSON.stringify(out),{expirationTtl:86400}));return J(out);
   }
   const direct=['/noah','/history','/bio'].includes(path),file=path==='/'||direct?'index.html':path.slice(1);
   const page=t=>direct?t.replace('<body>',()=>'<body>'+VEIL):t;
