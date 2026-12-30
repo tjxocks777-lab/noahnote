@@ -32,6 +32,7 @@ async function provider(fn,work){const real=globalThis.fetch,calls=[];globalThis
 test('앱이 부를 수 있는 모델은 모두 단가가 있고, 단가를 모르면 부르지 않는다',()=>{
   const src=readFileSync(new URL('../functions/api/scan.js',import.meta.url),'utf8');
   const models=[...src.matchAll(/^const (?:CLAUDE|GEMINI|FALLBACK) = (.*);$/gm)].flatMap(m=>m[1].match(/'[^']+'/g).map(x=>x.slice(1,-1)));
+  models.push(/MIND = '([^']+)'/.exec(readFileSync(new URL('../functions/api/noah.js',import.meta.url),'utf8'))[1]);   // 노아와 말하기
   assert.deepEqual([...new Set(models)].sort(),Object.keys(PRICE).sort());
   assert.throws(()=>milliWon('new-model',1,1),/cost_unknown/);
   assert.equal(src.match(/boundedProviderFetch\(/g).length,3,'돈이 나가는 호출은 paidFetch 한 곳만 지난다 (정의 1 + paidFetch 안 2)');
