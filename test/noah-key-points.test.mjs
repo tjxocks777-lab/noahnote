@@ -152,3 +152,61 @@ test('요점 파일은 몇 개든, 사이가 빠져도 나란한 둘의 색이 �
   for(let step=1;step<30;step++)for(let from=0;from<6;from++)assert.ok(apart(K.kpHues(all.filter(i=>i>=from&&(i-from)%step===0))));
   assert.ok(apart(K.kpHues([0,6,12,18,1,7,2])));
 });
+
+const T=new Function(code+line('const WL_PAGE=').split('\n')[0]+'\n'+cut('function wlPos(','function wlTools(')+cut('/* ---------- 노아와 대화하기 · 순수 함수 (','/* ---------- 노아와 대화하기 · 순수 함수 끝')+';return {echoLines,talkGoals,sayPick,talkUsed,talkPrompt,talkRead,talkScene,talkOpenPrompt,talkOpenRead,talkHello,talkWords,aiPart,saySplit};')();
+const NOTE={id:'1',part:'관계사',title:'관계대명사',content:'■ 한 줄 핵심\n앞의 명사를 꾸며요.\n■ 공식\n명사 + who + 동사\n■ AI 예문\nThe man **who** called you is here.\n→ 전화한 남자가 여기 있어요.\n■ 예시\nI know the girl who won. (이긴 소녀를 알아요.)\n빈칸은 _____ 입니다'};
+const MEMO={question:'postpone',answer:'미루다; 연기하다',explanation:'동사\nThe meeting was postponed until Friday.\n회의는 금요일로 미뤄졌다.'};
+test('따라 말하기: 요점의 예문 칸과 암기의 예문에서 영어 문장만 고른다',()=>{
+  const l=T.echoLines([NOTE,{...NOTE,id:'2'}],[MEMO,{question:'대동법',answer:'공물을 쌀로 냄',explanation:'광해군 때 시행'}]);
+  assert.deepEqual(l.map(x=>[x.en,x.ko]),[['The man **who** called you is here.','전화한 남자가 여기 있어요.'],['I know the girl who won.','이긴 소녀를 알아요.'],['The meeting was postponed until Friday.','회의는 금요일로 미뤄졌다.']]);
+  assert.equal(l[2].term,'postpone');assert.deepEqual(T.echoLines([{content:'그냥 글'}],[]),[]);
+});
+test('노아와 대화하기: 써 볼 말은 영어만, 바뀐 꼴로 말해도 쓴 것으로 본다',()=>{
+  const g=T.talkGoals([NOTE],[MEMO,MEMO,{question:'대동법',answer:'x'}]);assert.deepEqual(g,[{word:'postpone',ko:'미루다'},{word:'who',ko:'관계대명사'}]);
+  assert.ok(T.talkUsed(g[0],'We postponed it.'));assert.ok(!T.talkUsed(g[0],'We post it.'));assert.ok(T.talkUsed(g[1],'Who is it?'));assert.ok(!T.talkUsed(g[1],'the whole day'));
+  const p=T.talkPrompt(g,[{who:'noah',text:'Hi'},{who:'me',text:'I postponed it'}],2),d=JSON.parse(p.slice(p.lastIndexOf('\n')+1));
+  assert.deepEqual(d.아직_안_쓴_말,['who']);assert.deepEqual(d.지금까지,['노아: Hi','친구: I postponed it']);assert.match(T.talkPrompt(g,[],0),/질문은 하지 않습니다/);
+  assert.equal(new Set(T.sayPick([1,2,3,4,5],3)).size,3);assert.deepEqual(T.sayPick([1],3),[1]);
+});
+test('노아와 대화하기: 답이 다 오기 전에 끝난 문장부터 말한다',()=>{
+  const raw='{"heard":"I go","reply":"It\\u0027s \\"nice\\"! What';
+  assert.deepEqual(T.aiPart(raw,'reply'),{text:'It\'s "nice"! What',done:false});assert.deepEqual(T.aiPart(raw+' time?","ko":"','reply'),{text:'It\'s "nice"! What time?',done:true});
+  assert.deepEqual(T.aiPart(raw,'ko'),{text:'',done:false});assert.equal(T.aiPart('{"reply":"a\\','reply').text,'a');assert.equal(T.aiPart('{"reply":"a\\u00','reply').text,'a');
+  let x=T.saySplit("Hi, I'm Noah! What",0,false);assert.deepEqual(x.parts,["Hi, I'm Noah!"]);
+  x=T.saySplit("Hi, I'm Noah! What is 3.5? Ok.",x.at,true);assert.deepEqual(x,{parts:['What is 3.5? Ok.'],at:30});
+  assert.deepEqual(T.saySplit('Yes! I like it a lot.',0,true).parts,['Yes! I like it a lot.']);assert.deepEqual(T.saySplit('끝에 점이 없는 말',0,true).parts,['끝에 점이 없는 말']);assert.deepEqual(T.saySplit('Still going on.',0,false).parts,[]);
+});
+test('노아와 대화하기: 못 들은 말은 버리고, 같은 문장을 고쳐 주지 않는다',()=>{
+  assert.equal(T.talkRead({heard:' ',reply:'Hi'}),null);assert.throws(()=>T.talkRead({heard:'hello'}));
+  assert.equal(T.talkRead({heard:'I am fine',reply:'Good!',fix:{better:'I am fine.',why:'x'}}).fix,null);
+  assert.deepEqual(T.talkRead({reply:'Nice!',ko:'좋아!',fix:{better:'I went home.',why:'지난 일이에요.'}},'I go home'),{heard:'I go home',reply:'Nice!',ko:'좋아!',words:[],fix:{better:'I went home.',why:'지난 일이에요.'}});
+});
+test('노아와 대화하기: 배운 문장에서 이야깃거리를 가져오고 첫마디에서 정한 주제를 이어 간다',()=>{
+  const l=T.echoLines([NOTE],[MEMO]),g=T.talkGoals([],[MEMO]),c=T.talkScene('여행/일',g,l),tail=p=>JSON.parse(p.slice(p.lastIndexOf('\n')+1));
+  assert.equal(c.part,'여행 › 일');assert.match(c.lines[0],/^The meeting was postponed until Friday\. \(회의는/);assert.equal(c.lines.length,3);assert.ok(!c.lines.join('').includes('**'));
+  assert.deepEqual(tail(T.talkOpenPrompt(g,c)).배운_문장,c.lines);
+  const p=T.talkPrompt(g,[],2,'I go',c,'미뤄진 회의');assert.equal(tail(p).오늘_주제,'미뤄진 회의');assert.equal(tail(p).친구의_글,'I go');
+  assert.equal(T.talkOpenRead({reply:' '}),null);assert.equal(T.talkOpenRead(null),null);assert.deepEqual(T.talkOpenRead({topic:'회의',reply:"Hi, I'm Noah! What was it?",ko:'안녕, 난 노아야! 뭐였어?'}),{topic:'회의',text:"Hi, I'm Noah! What was it?",ko:'안녕, 난 노아야! 뭐였어?',words:[]});
+  assert.deepEqual(T.talkWords([{en:'refresh',ko:'상쾌하게 하다'},{en:'Refresh',ko:'또'},{en:'castle',ko:'성'},{en:'ride',ko:''},null],'It refreshed me.'),[{en:'refresh',ko:'상쾌하게 하다'}]);assert.deepEqual(T.talkWords('x','x'),[]);   // 노아의 말에 없는 낱말, 뜻이 없는 낱말은 버린다
+  assert.match(T.talkHello(g,c).text,/"The meeting was postponed until Friday\." Can you make your own sentence with "postpone"/);assert.match(T.talkHello(g,{part:'',lines:[]}).text,/"postpone"/);
+});
+const H=new Function(code+cut('/* ---------- 말로 설명하기 · 순수 함수 (','/* ---------- 말로 설명하기 · 순수 함수 끝')+cut('/* ---------- 노아에게 가르쳐 주기 · 순수 함수 (','/* ---------- 노아에게 가르쳐 주기 · 순수 함수 끝')+';return {sayNote,teachHello,teachPrompt,teachRead,teachStart,teachAdd,teachNext,teachMissed,teachGrade,TEACH_TURNS};')();
+const WAR=H.sayNote({id:'h',title:'임진왜란',part:'조선',content:'■ 한 줄 핵심\n일본이 쳐들어온 전쟁\n■ 순서\n선조의 피란\n의병의 활약\n일본군 철수'});
+test('노아에게 가르쳐 주기: 빠뜨린 줄만 하나씩 묻고, 틀린 줄은 한 번 더 묻는다',()=>{
+  assert.match(H.teachHello(WAR),/임진왜란.*차례대로/);
+  let st=H.teachStart(WAR),r=H.teachRead({react:'고맙구나.',points:[{n:0,s:'o'},{n:1,s:'o'},{n:2,s:'x',q:'선조가 떠난 뒤 누가 싸웠니?'}],wrong:[{n:1,said:'한양에 남았다',fix:'의주로 갔어요.'}]},4,'글');
+  assert.deepEqual(r.marks,['o','p','x','x']);assert.deepEqual(r.off,[1]);   // 틀렸다고 한 줄은 맞게 말한 것으로 세지 않는다
+  st=H.teachAdd(st,r);let q=H.teachNext(st,WAR.points,r.off);assert.equal(q.n,1);st.tries[1]++;
+  q=H.teachNext(st,WAR.points,r.off);assert.equal(q.n,1);st.tries[1]++;
+  q=H.teachNext(st,WAR.points,r.off);assert.deepEqual(q,{n:2,q:'선조가 떠난 뒤 누가 싸웠니?'});st.tries[2]++;
+  st=H.teachAdd({...st,seen:[false,false,true,false]},H.teachRead({points:[{n:0,s:'x'},{n:2,s:'o'},{n:3,s:'o'}]},4,'글'));
+  assert.deepEqual(st.marks,['o','p','x','o']);assert.deepEqual(H.teachMissed(st),[1,2]);   // 보여 준 줄은 따라 말해도 빠뜨린 줄이다
+  assert.equal(H.teachNext(st,WAR.points),null);assert.equal(H.teachNext({...H.teachStart(WAR),turns:H.TEACH_TURNS},WAR.points),null);
+  assert.equal(H.teachRead({heard:''},4),null);
+});
+test('노아에게 가르쳐 주기: 빠뜨리면 내일, 같은 날 여러 번 해도 한 번으로 센다',()=>{
+  const D='2026-12-30',bad=H.teachGrade(undefined,false,D);assert.deepEqual(bad,{m:1,s:0,d:'2026-12-31',t:D});
+  assert.equal(H.teachGrade(bad,false,D),bad);assert.equal(H.teachGrade(bad,true,D),bad);
+  assert.equal(H.teachGrade(bad,true,'2026-12-31').s,1);const later={m:0,s:2,d:'2027-01-20',t:'2026-12-20'};assert.equal(H.teachGrade(later,true,D),later);
+  const p=H.teachPrompt(WAR,['o','x','x','x'],'왜 그랬을까?','글'),d=JSON.parse(p.slice(p.lastIndexOf('\n')+1));assert.deepEqual(d.앞에서_이미_말한_번호,[0]);assert.equal(d.요점.length,4);
+});
