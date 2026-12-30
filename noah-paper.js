@@ -133,13 +133,14 @@ function paint(){
  const o=$('.sd-paper',host),mode=['day','week','month'].find(m=>o?.classList.contains(m));if(!mode||!data||kind==='off'){delete host.dataset.pg;delete document.documentElement.dataset.pg;if(mode)first();return;}
  fonts();
  host.dataset.pg=kind;document.documentElement.dataset.pg=kind;
- const d=$('[data-date-select]',host)?.value||todayStr(),t=todayStr(),key=[kind,mode,mode==='day'?d:mode==='week'?mon(d):d.slice(0,7)].join();
+ const mates=!!mateOn&&!!window.NoahFriends,d=$('[data-date-select]',host)?.value||todayStr(),t=todayStr(),key=mates?kind+',mates':[kind,mode,mode==='day'?d:mode==='week'?mon(d):d.slice(0,7)].join();
  for(const e of $$('[data-run]',o))e.removeAttribute('data-run');for(const e of $$('.dp-grid,.dp-total',o))e.classList.remove('dp-grid','dp-total');for(const e of $$('textarea[data-field=memo]',o))e.removeAttribute('data-field');
- let html;try{html=DRAW[kind][mode](d);}catch(e){console.error('paper',e);delete host.dataset.pg;return;}
+ let html;try{html=mates?NoahFriends.page():DRAW[kind][mode](d);}catch(e){console.error('paper',e);delete host.dataset.pg;return;}
  const here=mode==='day'?d===t:mode==='week'?mon(d)===mon(t):d.slice(0,7)===t.slice(0,7);
- const p=document.createElement('div');p.id='pg';p.className=kind+' '+mode+(key!==shown?' fresh':'');
- p.innerHTML='<nav class="ix" aria-label="속지">'+[['month','월'],['week','주'],['day','일']].map(([m,n])=>b('mode',n,m===mode?'on':'','data-id="'+m+'" aria-label="'+n+'간" aria-pressed="'+(m===mode)+'"')).join('')+(here?'':b('today','오늘','ribbon','aria-label="오늘로 돌아가기"'))+'</nav><article class="sheet dp-grid">'+bind()+'<div class="in">'+html+'</div></article>';
+ const p=document.createElement('div');p.id='pg';p.className=kind+' '+(mates?'mates':mode)+(key!==shown?' fresh':'');
+ p.innerHTML='<nav class="ix" aria-label="속지">'+[['month','월'],['week','주'],['day','일']].map(([m,n])=>b('mode',n,m===mode&&!mates?'on':'','data-id="'+m+'" aria-label="'+n+'간" aria-pressed="'+(m===mode&&!mates)+'"')).join('')+(window.NoahFriends?'<button type="button" data-mates class="'+(mates?'on':NoahFriends.fresh()?'new':'')+'" aria-label="친구와 같이" aria-pressed="'+mates+'">같<br>이</button>':'')+(here||mates?'':b('today','오늘','ribbon','aria-label="오늘로 돌아가기"'))+'</nav><article class="sheet'+(mates?'':' dp-grid')+'">'+bind()+'<div class="in">'+html+'</div></article>';
  host.prepend(p);
+ if(mates){NoahFriends.shown();first();if(was&&key!==shown&&performance.now()-was.t<900)turn(p,was);was=null;shown=key;return;}
  const inn=$('.in',p),head=$('header',inn);
  if(mode==='day'){
   const lk=linked(d);if(lk.length)($('.strip',inn)||head).insertAdjacentHTML('afterend','<p class="lk">'+lk.map(x=>b('quick-edit',E(x.title),'','data-id="'+E(x.id)+'" aria-label="'+E(x.title)+' 고치기"')).join('')+'</p>');
@@ -148,6 +149,7 @@ function paint(){
    c.innerHTML='<b>'+E(t.innerHTML.replace(/<br>/g,' ').replace(/<[^>]*>/g,''))+'</b><p>'+E($(':scope>p',q)?.textContent)+'</p>';if(g){const w=document.createElement('div');w.className='pre';w.append(g.cloneNode(true));c.append(w);}
    c.insertAdjacentHTML('beforeend','<div class="ac">'+n.map((x,i)=>b(x.dataset.sd,E(x.textContent),i?'qt':'go')).join('')+'</div>');
    ($('.ask',inn)||$('.strip',inn)||head).after(c);$('.none',inn)?.remove();if(!$('.desk .ph',inn))$('.desk',inn)?.remove();}
+  if(d===t&&window.NoahFriends)$('footer',inn)?.insertAdjacentHTML('beforebegin',NoahFriends.strip());
   const j=$('.sd-old-journal',o);if(j){$('.cam',inn)?.remove();$('footer',inn).before(j.cloneNode(true));}
  }
  if(mode==='week'){const k=$('.dw-look',o);if(k){const r=$('[data-sd=review]',k),t=$('p',k);const e=document.createElement('section');e.className='look';e.innerHTML=(t?'<p>'+$$('span',t).map(x=>'<mark>'+E(x.textContent)+'</mark>').join(' ')+'</p>':'')+(r?b('review',E(r.textContent),'go','data-date="'+E(r.dataset.date)+'"'):'');$('.memo',inn).before(e);}}
@@ -198,12 +200,17 @@ function shelf(){
  d.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.k){row.scrollTo({left:mid(x),behavior:'smooth'});return;}
   d.close();if(x.dataset.x!=='ok'||on===kind)return;const at=k=>KINDS.findIndex(x=>x[0]===k);scrollTo({top:0});hold(at(on)<at(kind));kind=on;try{localStorage.setItem('nn-paper',kind);}catch(_){}NoahDiary.render();});}
 document.addEventListener('pg-shelf',shelf);
+/* 친구와 같이 (v20261230-H): 네 번째 색인. 종이 한 장을 noah-friends.js 가 채운다. 월, 주, 일이나 날짜로 가는 버튼을 누르면 내 일지로 돌아온다 */
+let mateOn=false;
+document.addEventListener('pg-mates',()=>{if(!host?.isConnected)return;if(!mateOn){hold(false);mateOn=true;paint();scrollTo({top:0});}});
 const RANK={month:0,week:1,day:2};
 const keep=()=>{const s=$('.sd-savebar [data-sd=save]',host);if(s&&!s.disabled)s.click();};
 function wire(h){if(h===host)return;host=h;const own=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
  /* 원래 일지가 다시 그려지는 바로 그 순간에 속지도 그린다. 타이머가 끝난 뒤 형광펜을 긋는 장면이 이 속지의 줄을 찾을 수 있게 */
  Object.defineProperty(h,'innerHTML',{configurable:true,get(){return own.get.call(this);},set(v){own.set.call(this,v);paint();}});
- h.addEventListener('click',e=>{const x=e.target.closest('[data-more],[data-goals],[data-mon],#pg [data-sd]');if(!x)return;
+ h.addEventListener('click',e=>{const x=e.target.closest('[data-more],[data-goals],[data-mon],[data-mates],#pg [data-sd]');if(!x)return;
+  if('mates' in x.dataset){e.stopPropagation();document.dispatchEvent(new Event('pg-mates'));return;}
+  if(mateOn&&/^(mode|date|today)$/.test(x.dataset.sd)){hold(true);mateOn=false;if(x.dataset.sd==='mode'&&x.dataset.id===$('.sd-paper',h)?.className.match(/day|week|month/)?.[0]){e.stopPropagation();paint();scrollTo({top:0});}return;}
   if('more' in x.dataset){e.stopPropagation();$('.sd-paper',h)&&$('.sd-nav [data-s]',h)?.click();return;}
   if('mon' in x.dataset){mon1=mon1===shown?'':shown;for(const y of $$('.sd-paper>:is(.sd-goals,.sd-events)',h))y.classList.toggle('s-open',!!mon1);if(mon1)$('.sd-paper>.'+x.dataset.mon,h)?.scrollIntoView({block:'center',behavior:'smooth'});return;}
   if('goals' in x.dataset){if(e.target.closest('.ck'))return;$('.sd-paper [data-sd=week-write]',h)?.click();return;}
