@@ -154,6 +154,15 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   .fl-ctrl button#fl-pause{width:72px;height:72px;background:var(--hl);color:var(--on-hl);border:none;}
   .fl-ctrl svg{width:26px;height:26px;fill:currentColor;}
   .fl-stage.paused .fl-term{opacity:.75;}
+  /* 플래시 별표, 글씨 크기, 끝 화면 (v20261230-S) */
+  #fl-star,#fl-size{position:absolute;top:4px;z-index:1;min-width:48px;height:48px;padding:0;border:0;background:none;color:var(--ink-soft);font-family:var(--font-body);cursor:pointer;}
+  #fl-star{right:6px;font-size:28px;line-height:1;}#fl-star[aria-pressed=true]{color:#b8860b;}html[data-theme=dark] #fl-star[aria-pressed=true]{color:#e2b84f;}
+  #fl-size{left:6px;font-size:18px;font-weight:600;}#fl-size small{margin-right:1px;font-size:14px;}
+  #fl-view:not(.end) #fl-end,#fl-view.end :is(#fl-stage,.fl-ctrl){display:none;}#fl-view.end #fl-speed{visibility:hidden;}
+  #fl-panel.size .fl-time-row,#fl-panel:not(.size) .fl-size-row,#fl-panel.size #fl-pick{display:none;}
+  #fl-end{gap:10px;cursor:default;}#fl-end h2{margin:0;font-size:28px;line-height:1.3;}#fl-end p{margin:0 0 20px;font-size:16px;line-height:1.5;color:var(--ink-soft);word-break:keep-all;}
+  #fl-end button{width:min(260px,100%);min-height:52px;padding:0 12px;border:0;border-radius:6px;background:var(--hl);color:var(--on-hl);font:600 16px/1.3 var(--font-body);cursor:pointer;}#fl-end button[hidden]{display:none;}
+  #fl-end button:not([hidden])~button{background:var(--hl-soft);color:var(--ink);}#fl-end #fl-done{background:none;}
   #fl-panel{display:none;position:absolute;left:12px;right:12px;bottom:calc(120px + env(safe-area-inset-bottom,0px));z-index:3;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-pop);padding:14px 18px 12px;}
   #fl-panel.show{display:block;}
   #fl-panel label{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin:4px 0 2px;color:var(--ink);}
@@ -2910,9 +2919,10 @@ html[data-theme=dark]:not([data-tone]) #study-diary .sd-primary{background:#EEF1
 #study-diary form.sd-add.sd-add-event{flex-wrap:wrap}
 #study-diary form.sd-add.sd-add-event input:first-child{flex:1 1 100%;max-width:none}
 #study-diary form.sd-add.sd-add-event input[name=title]{flex:1 1 0;min-width:0}
-.fl-stage .fl-term[style*="--fl-fit"]{font-size:min(clamp(28px,12vw,88px),var(--fl-fit))}
-.fl-stage .fl-term.long[style*="--fl-fit"]{font-size:min(clamp(28px,8vw,56px),var(--fl-fit))}
-.fl-stage .fl-term.xlong[style*="--fl-fit"]{font-size:min(clamp(22px,5.5vw,38px),var(--fl-fit))}
+.fl-stage .fl-term[style*="--fl-fit"]{font-size:min(calc(clamp(28px,12vw,88px)*var(--fl-z,1)),var(--fl-fit))}
+.fl-stage .fl-term.long[style*="--fl-fit"]{font-size:min(calc(clamp(28px,8vw,56px)*var(--fl-z,1)),var(--fl-fit))}
+#fl-stage .fl-ans .fl-def{font-size:calc(22px*var(--fl-z,1))}
+.fl-stage .fl-term.xlong[style*="--fl-fit"]{font-size:min(calc(clamp(22px,5.5vw,38px)*var(--fl-z,1)),var(--fl-fit))}
 html[data-tone=black] #fp-modal{background:#000000B8}html[data-tone=black]{--ni-strip:#0D0D0D;--ni-body:#1C1C1C;--ni-edge:#3A3A3A}
 @media(max-height:450px){#nn-flip{margin-bottom:0}.fl-stage{gap:12px;padding-block:4px}.fl-ctrl{padding-top:12px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}.fl-ctrl button{width:46px;height:46px}.fl-ctrl button#fl-pause{width:54px;height:54px}}
 /* 첫 사용 연습 (튜토리얼) */
@@ -3043,7 +3053,8 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
 [data-wl-cover=term] .wl:not(.revealed) .memo-term::after{left:-2px}
 /* 줄 아래: 예문과 메모 */
 .wl .wl-more{display:none;flex:0 0 100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr) auto;align-items:end;padding:0 0 6px 28px}
-.wl.revealed .wl-more,[data-wl-ex="1"]:not([data-wl-cover]) .wl.has-more .wl-more{display:grid}
+/* 가리고 외울 때는 누른 칸만 보였다 가려진다. 예문은 펼치지 않아 줄이 밀리지 않는다 (v20261230-S) */
+:is(#memo-list,#favorite-list):not([data-wl-cover]) .wl.revealed .wl-more,[data-wl-ex="1"]:not([data-wl-cover]) .wl.has-more .wl-more{display:grid}
 .wl:not(.revealed) .wl-more{padding:0 12px 11px 28px}.wl:not(.revealed) .memo-meta-row{display:none}
 .wl .wl-text{display:grid;gap:8px;min-width:0;padding-bottom:6px}.wl:not(.revealed) .wl-text{padding-bottom:0}
 .wl .wl-text p{margin:0;overflow-wrap:anywhere;color:var(--mn-ink,var(--ink))}
@@ -3058,6 +3069,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
 .wl .wl-memo{font:400 16px/1.55 var(--na-body,var(--font-body));word-break:keep-all}
 .wl .memo-meta-row{grid-column:2;margin:0;gap:4px}
 .memo-group.selecting .wl .wl-more{display:none!important}
+#memo-list .wl-tip{margin:0 0 8px;padding:0 12px;font-size:14px;line-height:1.4;color:var(--mn-ink-soft,var(--ink-soft))}#memo-list:not([data-wl-cover]) .wl-tip{display:none}
 #memo-list .wl-fill{display:block;min-height:44px;margin:-4px 0 4px;padding:0 12px;border:0;background:none;color:var(--mn-ink-soft,var(--ink-soft));font:600 14px/1.2 var(--font-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 #memo-list .wl-tools{flex-wrap:nowrap;gap:8px;margin:0 0 8px}
 .wl-seg{display:flex;flex:1;min-width:0;padding:3px;border-radius:6px;background:var(--mn-mask)}
@@ -3479,7 +3491,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT277-EAR</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT278-FLASH</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3839,14 +3851,19 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
     <button id="fl-speed" type="button" aria-label="속도 조절">뜻 1.5초 · 넘김 3초</button>
   </div>
   <div class="fl-stage" id="fl-stage">
+    <button type="button" id="fl-size" aria-label="글씨 크기 조절"><small>가</small>가</button><button type="button" id="fl-star" aria-label="모르는 단어에 별표" aria-pressed="false">☆</button>
     <div class="fl-term" id="fl-term"></div><button type="button" id="fl-ear" class="fl-ear" aria-label="노아의 발음 듣기" hidden></button>
     <button type="button" id="nn-flip" class="nn-mask"><span>눌러서 뜻 보기</span></button><div class="fl-ans" id="fl-ans"><div class="fl-def" id="fl-def"></div><div class="fl-cat" id="fl-cat"></div></div>
   </div>
+  <div class="fl-stage" id="fl-end" role="status"><h2>다 봤어요!</h2><p id="fl-end-n"></p><button type="button" id="fl-again-star"></button><button type="button" id="fl-again">한 번 더 보기</button><button type="button" id="fl-done">끝내기</button></div>
   <div id="fl-panel">
+    <div class="fl-size-row"><label><span>글씨 크기</span><b id="fl-z-v">100%</b></label>
+    <input type="range" id="fl-z-r" min="0.7" max="1.6" step="0.1" value="1" aria-label="글씨 크기"></div>
+    <div class="fl-time-row">
     <label><span>뜻이 뜨기까지</span><b id="fl-a-v">1.5초</b></label>
     <input type="range" id="fl-a-r" min="0.5" max="8" step="0.5" value="1.5">
     <label><span>다음 단어로 넘어가기까지</span><b id="fl-b-v">3초</b></label>
-    <input type="range" id="fl-b-r" min="0.5" max="10" step="0.5" value="3">
+    <input type="range" id="fl-b-r" min="0.5" max="10" step="0.5" value="3"></div>
     <div class="fl-panel-foot"><button id="fl-pick" type="button" hidden></button><button id="fl-panel-close" type="button">완료</button></div>
   </div>
   <div class="fl-ctrl">
@@ -8278,7 +8295,7 @@ const wlFill=qs=>({per:15,out:2000,max:60,unit:'개',name:'단어',prompt:wlFill
 function wlTools(qs){
   const need=wlNeeds(qs).length;
   const rows=qs.flatMap(q=>wlParts(q).rows),label=rows.some(r=>r.ex)?'예문':rows.length?'설명':'';
-  return '<div class="mn-note-tools wl-tools"><div class="wl-seg" role="group" aria-label="가리고 외우기">'+[['','다 보기'],['def','뜻 가리기'],['term','단어 가리기']].map(([k,t])=>'<button type="button" data-mn-cover="'+k+'">'+t+'</button>').join('')+'</div>'+(label?'<button type="button" data-mn-ex>'+label+'</button>':'')+'</div>'+(need?'<button type="button" class="wl-fill" data-wl-fill>예문 없는 단어 '+need+'개 채우기</button>':'');
+  return '<div class="mn-note-tools wl-tools"><div class="wl-seg" role="group" aria-label="가리고 외우기">'+[['','다 보기'],['def','뜻 가리기'],['term','단어 가리기']].map(([k,t])=>'<button type="button" data-mn-cover="'+k+'">'+t+'</button>').join('')+'</div>'+(label?'<button type="button" data-mn-ex>'+label+'</button>':'')+'</div><p class="wl-tip">누른 칸만 보이고, 다시 누르면 가려져요.</p>'+(need?'<button type="button" class="wl-fill" data-wl-fill>예문 없는 단어 '+need+'개 채우기</button>':'');
 }
 /* ---------- 맞힌 횟수 색 (v20261225-S) ----------
    횟수는 correctCount: 복습에서 이어서 맞힌 횟수라 틀리면 0으로 돌아간다. 5번부터는 같은 색. */
@@ -14285,9 +14302,9 @@ document.addEventListener('click', e=>{
 
 /* ---------- 플래시: 단어를 크게 → 몇 초 뒤 뜻·단원 → 다음 단어 (랜덤으로 계속) ---------- */
 /* 복습 기록에는 영향을 주지 않는 보기 전용 화면이다. */
-const FL = { on:false, list:[], order:[], pos:0, phase:0, paused:false, a:1.5, b:3, t:null, t0:0, left:0, dur:0, lock:null };   // a: 단어만 보이는 시간(초) → 뜻, b: 뜻이 보이는 시간(초) → 다음 단어
+const FL = { on:false, list:[], order:[], pos:0, phase:0, paused:false, a:1.5, b:3, z:1, end:false, starred:false, t:null, t0:0, left:0, dur:0, lock:null };   // a: 단어만 보이는 시간(초) → 뜻, b: 뜻이 보이는 시간(초) → 다음 단어
 const flEl = i => document.getElementById(i);
-try{ const a = parseFloat(localStorage.getItem('noah-note-flash-a')), b = parseFloat(localStorage.getItem('noah-note-flash-b')); if(a >= 0.5 && a <= 10) FL.a = a; if(b >= 0.5 && b <= 10) FL.b = b; }catch(_){}
+try{ const a = parseFloat(localStorage.getItem('noah-note-flash-a')), b = parseFloat(localStorage.getItem('noah-note-flash-b')); if(a >= 0.5 && a <= 10) FL.a = a; if(b >= 0.5 && b <= 10) FL.b = b; const z = parseFloat(localStorage.getItem('noah-note-flash-z')); if(z >= 0.7 && z <= 1.6) FL.z = z; }catch(_){}
 const flFmt = v => (Math.round(v*2)/2) + '초';
 const flPhaseMs = () => (FL.phase === 0 ? FL.a : FL.b) * 1000;
 
@@ -15343,16 +15360,56 @@ function flRender(){
     term.className = 'fl-term' + (t.length > 40 ? ' xlong' : t.length > 16 ? ' long' : '');
     // 가장 긴 낱말이 한 줄에 들어가게 글자 크기를 맞춘다
     const wide=Math.max(1,...t.split(/\s+/).map(w=>[...w].reduce((n,c)=>n+(c>'\u2000'?1:.62),0)));
-    term.style.setProperty('--fl-fit','max(18px,calc((100vw - 56px) / '+wide.toFixed(2)+'))');
+    term.style.setProperty('--fl-fit','max(18px,calc(min(468px,100vw - 96px) / '+wide.toFixed(2)+'))');
     const ear=flEl('fl-ear'),en=sayEnglish(t);ear.hidden=!en;ear.dataset.ear=en;ear.innerHTML=SAY_EAR;
     flEl('fl-def').textContent = String(q.answer||'').trim();
     flEl('fl-cat').textContent = q.part || '기타';
     term.style.animation = 'none'; void term.offsetWidth; term.style.animation = '';
   }
+  flFit(); flStarPaint();
   ans.classList.toggle('on', FL.phase === 1);
   $id('nn-flip').hidden=FL.phase===1;
   flEl('fl-count').textContent = `${FL.pos+1} / ${FL.order.length}`;
   flEl('fl-stage').classList.toggle('paused', FL.paused);
+}
+/* 고른 글씨 크기로 그리되, 뜻이 길어 카드를 넘으면 들어갈 때까지만 줄인다. 뜻을 보기 전과 후 가운데 더 긴 쪽에 맞춰 글씨가 바뀌지 않게 한다 (v20261230-S) */
+function flFit(){
+  const st = flEl('fl-stage'), term = flEl('fl-term'), ans = flEl('fl-ans'), flip = $id('nn-flip');
+  const was = [flip.hidden, ans.classList.contains('on')], h = st.clientHeight, room = h - (h > 320 ? 112 : 8);
+  const tall = shown => { flip.hidden = shown; ans.classList.toggle('on', shown); return (shown ? ans : flip).getBoundingClientRect().bottom - term.getBoundingClientRect().top; };
+  let z = FL.z;
+  for(;;){
+    st.style.setProperty('--fl-z', z.toFixed(1));
+    if(z <= 0.65 || Math.max(tall(true), tall(false)) <= room) break;
+    z -= 0.1;
+  }
+  flip.hidden = was[0]; ans.classList.toggle('on', was[1]);
+}
+/* 모르는 단어 별표: 암기 탭의 즐겨찾기와 같은 별이라, 즐겨찾기에서 모아 볼 수 있다 (v20261230-S) */
+function flStarPaint(){
+  const q = flCur(), b = flEl('fl-star'), on = !!(q && q.favorite);
+  b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', String(on));
+}
+async function flStar(){
+  const q = flCur(); if(!FL.on || FL.end || !q) return;
+  q.favorite = !q.favorite; FL.starred = true; flStarPaint();
+  document.querySelectorAll('.memo-fav-btn').forEach(b=>{ if(b.dataset.id !== q.id) return; b.textContent = q.favorite ? '★' : '☆'; b.classList.toggle('active', q.favorite); b.setAttribute('aria-pressed', String(q.favorite)); });
+  await saveData();
+}
+/* 한 바퀴를 다 돌면 다시 섞어 이어 가지 않고 끝났다고 알린다 (v20261230-S) */
+function flEnd(){
+  clearTimeout(FL.t); FL.end = true; flPanel(false);
+  const n = FL.list.length, stars = FL.list.filter(q=>q.favorite).length, b = flEl('fl-again-star');
+  flEl('fl-end-n').textContent = `카드 ${n}장을 모두 봤어요.` + (stars ? ` 별표는 ${stars}장이에요.` : '');
+  b.hidden = !stars || stars === n; b.textContent = `별표한 ${stars}장만 다시 보기`;
+  flEl('fl-view').classList.add('end');
+  const f = flEl('fl-bar-fill'); f.style.transition = 'none'; f.style.width = '100%';
+  flWake(false);
+}
+function flAgain(list){
+  if(!list.length) return;
+  const last = flCur() && flCur().id;
+  FL.list = list; FL.phase = 0; FL.end = false; flShuffle(last); flSetPause(false); flEl('fl-term').dataset.id = ''; flWake(true); flStart();
 }
 function flBar(pct, ms){
   const f = flEl('fl-bar-fill');
@@ -15365,11 +15422,11 @@ function flArm(ms){
   FL.t = setTimeout(flAuto, ms);
   flBar(100 - (ms / FL.dur) * 100, ms);
 }
-function flStart(){ FL.dur = flPhaseMs(); flRender(); if(!FL.paused) flArm(FL.dur); else { FL.left = FL.dur; flBar(0, 0); } }
+function flStart(){ FL.end = false; flEl('fl-view').classList.remove('end'); FL.dur = flPhaseMs(); flRender(); if(!FL.paused) flArm(FL.dur); else { FL.left = FL.dur; flBar(0, 0); } }
 function flAuto(){ if(!FL.on || FL.paused) return; if(FL.phase === 0){ FL.phase = 1; } else { flAdvance(); return; } flStart(); }
 function flAdvance(){
-  FL.phase = 0;
-  if(FL.pos + 1 >= FL.order.length) flShuffle(flCur() && flCur().id); else FL.pos++;
+  if(FL.pos + 1 >= FL.order.length){ flEnd(); return; }
+  FL.phase = 0; FL.pos++;
   flStart();
 }
 function flNext(){
@@ -15378,7 +15435,7 @@ function flNext(){
 }
 function flPrev(){ FL.phase = 0; FL.pos = Math.max(0, FL.pos - 1); flStart(); }
 function flSetPause(on){
-  if(!FL.on || FL.paused === on) return;
+  if(!FL.on || FL.end || FL.paused === on) return;
   FL.paused = on;
   if(on){
     clearTimeout(FL.t);
@@ -15395,8 +15452,10 @@ function flSetPause(on){
   flEl('fl-pause').setAttribute('aria-label', on ? '재생' : '일시정지');
   flRender();
 }
+function flSizeLabel(){ flEl('fl-z-v').textContent = Math.round(FL.z * 100) + '%'; }
 function flSpeedLabel(){ flEl('fl-speed').textContent = `뜻 ${flFmt(FL.a)} · 넘김 ${flFmt(FL.b)}`; }
-function flPanel(on){ flEl('fl-panel').classList.toggle('show', on); }
+function flPanel(on, size){ const p = flEl('fl-panel'); p.classList.toggle('show', on); if(on) p.classList.toggle('size', !!size); }
+function flPanelTap(size){ const p = flEl('fl-panel'); flPanel(!(p.classList.contains('show') && p.classList.contains('size') === size), size); }
 function flSlide(which, v){
   FL[which] = v;
   try{ localStorage.setItem('noah-note-flash-' + which, String(v)); }catch(_){}
@@ -15422,7 +15481,7 @@ function flOpen(list, scope){
   flShuffle(null);
   flEl('fl-term').dataset.id = '';
   flEl('fl-pause').innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-  flSpeedLabel(); flPanel(false);
+  flSpeedLabel(); flPanel(false); flEl('fl-z-r').value = FL.z; flSizeLabel(); FL.starred = false;
   ['a','b'].forEach(k=>{ flEl('fl-' + k + '-r').value = FL[k]; flEl('fl-' + k + '-v').textContent = flFmt(FL[k]); });
   flEl('fl-view').classList.add('show');
   document.body.style.overflow = 'hidden';
@@ -15433,7 +15492,8 @@ function flClose(){
   if(!FL.on) return;
   fpClose(false);
   FL.on = false; clearTimeout(FL.t); flPanel(false);
-  flEl('fl-view').classList.remove('show'); renderRecentUnits();
+  flEl('fl-view').classList.remove('show','end'); FL.end = false; renderRecentUnits();
+  if(FL.starred && MN.favorite) renderMemoList();   // 즐겨찾기를 보다가 별표를 뺐으면 목록에서도 빠진다
   document.body.style.overflow = '';
   flWake(false);
 }
@@ -15441,7 +15501,14 @@ flEl('fl-close').addEventListener('click', flClose);
 flEl('fl-next').addEventListener('click', flNext);
 flEl('fl-prev').addEventListener('click', flPrev);
 flEl('fl-pause').addEventListener('click', ()=>flSetPause(!FL.paused));
-flEl('fl-speed').addEventListener('click', ()=>flPanel(!flEl('fl-panel').classList.contains('show')));
+flEl('fl-speed').addEventListener('click', ()=>flPanelTap(false));
+flEl('fl-size').addEventListener('click', ()=>flPanelTap(true));
+flEl('fl-star').addEventListener('click', flStar);
+flEl('fl-again').addEventListener('click', ()=>flAgain(FL.list));
+flEl('fl-again-star').addEventListener('click', ()=>flAgain(FL.list.filter(q=>q.favorite)));
+flEl('fl-done').addEventListener('click', flClose);
+flEl('fl-z-r').addEventListener('input', e=>{ FL.z = parseFloat(e.target.value); try{ localStorage.setItem('noah-note-flash-z', String(FL.z)); }catch(_){} flSizeLabel(); flFit(); });
+window.addEventListener('resize', ()=>{ if(FL.on && !FL.end) flFit(); });
 flEl('fl-panel-close').addEventListener('click', ()=>flPanel(false));
 ['a','b'].forEach(k=>{
   const r = flEl('fl-' + k + '-r');
@@ -15449,12 +15516,12 @@ flEl('fl-panel-close').addEventListener('click', ()=>flPanel(false));
   r.addEventListener('change', flApplySpeed);
 });
 $id('nn-flip').onclick=e=>{e.stopPropagation();if(FL.on&&FL.phase===0){FL.phase=1;flStart();}};
-flEl('fl-stage').addEventListener('click', e=>{ if(!e.target.closest('#fl-ear')) flSetPause(!FL.paused); });
+flEl('fl-stage').addEventListener('click', e=>{ if(!e.target.closest('button')) flSetPause(!FL.paused); });
 document.addEventListener('keydown', e=>{
   if(FP.on){ if(e.key==='Escape'){ fpClose(true); e.preventDefault(); e.stopPropagation(); } return; }
   if(!FL.on) return;
   if(e.key==='Escape'){ if(flEl('fl-panel').classList.contains('show')) flPanel(false); else flClose(); }
-  else if(e.target && e.target.type==='range') return;
+  else if(e.target && (e.target.type==='range' || FL.end || e.target.id==='fl-star' || e.target.id==='fl-size')) return;
   else if(e.key===' ' || e.key==='Enter') flSetPause(!FL.paused);
   else if(e.key==='ArrowRight') flNext();
   else if(e.key==='ArrowLeft') flPrev();
@@ -15463,7 +15530,7 @@ document.addEventListener('keydown', e=>{
 }, true);
 document.addEventListener('visibilitychange', ()=>{
   if(!FL.on) return;
-  if(document.hidden) flSetPause(true); else flWake(true);
+  if(document.hidden) flSetPause(true); else if(!FL.end) flWake(true);
 });
 document.addEventListener('click', e=>{
   const pk = e.target.closest && e.target.closest('[data-flashpick]');
