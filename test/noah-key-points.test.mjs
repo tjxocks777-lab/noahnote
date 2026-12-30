@@ -182,3 +182,23 @@ test('노아와 대화하기: 못 들은 말은 버리고, 같은 문장을 고�
   assert.equal(T.talkRead({heard:'I am fine',reply:'Good!',fix:{better:'I am fine.',why:'x'}}).fix,null);
   assert.deepEqual(T.talkRead({reply:'Nice!',ko:'좋아!',fix:{better:'I went home.',why:'지난 일이에요.'}},'I go home'),{heard:'I go home',reply:'Nice!',ko:'좋아!',fix:{better:'I went home.',why:'지난 일이에요.'}});
 });
+const H=new Function(code+cut('/* ---------- 말로 설명하기 · 순수 함수 (','/* ---------- 말로 설명하기 · 순수 함수 끝')+cut('/* ---------- 노아에게 가르쳐 주기 · 순수 함수 (','/* ---------- 노아에게 가르쳐 주기 · 순수 함수 끝')+';return {sayNote,teachHello,teachPrompt,teachRead,teachStart,teachAdd,teachNext,teachMissed,teachGrade,TEACH_TURNS};')();
+const WAR=H.sayNote({id:'h',title:'임진왜란',part:'조선',content:'■ 한 줄 핵심\n일본이 쳐들어온 전쟁\n■ 순서\n선조의 피란\n의병의 활약\n일본군 철수'});
+test('노아에게 가르쳐 주기: 빠뜨린 줄만 하나씩 묻고, 틀린 줄은 한 번 더 묻는다',()=>{
+  assert.match(H.teachHello(WAR),/임진왜란.*차례대로/);
+  let st=H.teachStart(WAR),r=H.teachRead({react:'고맙구나.',points:[{n:0,s:'o'},{n:1,s:'o'},{n:2,s:'x',q:'선조가 떠난 뒤 누가 싸웠니?'}],wrong:[{n:1,said:'한양에 남았다',fix:'의주로 갔어요.'}]},4,'글');
+  assert.deepEqual(r.marks,['o','p','x','x']);assert.deepEqual(r.off,[1]);   // 틀렸다고 한 줄은 맞게 말한 것으로 세지 않는다
+  st=H.teachAdd(st,r);let q=H.teachNext(st,WAR.points,r.off);assert.equal(q.n,1);st.tries[1]++;
+  q=H.teachNext(st,WAR.points,r.off);assert.equal(q.n,1);st.tries[1]++;
+  q=H.teachNext(st,WAR.points,r.off);assert.deepEqual(q,{n:2,q:'선조가 떠난 뒤 누가 싸웠니?'});st.tries[2]++;
+  st=H.teachAdd({...st,seen:[false,false,true,false]},H.teachRead({points:[{n:0,s:'x'},{n:2,s:'o'},{n:3,s:'o'}]},4,'글'));
+  assert.deepEqual(st.marks,['o','p','x','o']);assert.deepEqual(H.teachMissed(st),[1,2]);   // 보여 준 줄은 따라 말해도 빠뜨린 줄이다
+  assert.equal(H.teachNext(st,WAR.points),null);assert.equal(H.teachNext({...H.teachStart(WAR),turns:H.TEACH_TURNS},WAR.points),null);
+  assert.equal(H.teachRead({heard:''},4),null);
+});
+test('노아에게 가르쳐 주기: 빠뜨리면 내일, 같은 날 여러 번 해도 한 번으로 센다',()=>{
+  const D='2026-12-30',bad=H.teachGrade(undefined,false,D);assert.deepEqual(bad,{m:1,s:0,d:'2026-12-31',t:D});
+  assert.equal(H.teachGrade(bad,false,D),bad);assert.equal(H.teachGrade(bad,true,D),bad);
+  assert.equal(H.teachGrade(bad,true,'2026-12-31').s,1);const later={m:0,s:2,d:'2027-01-20',t:'2026-12-20'};assert.equal(H.teachGrade(later,true,D),later);
+  const p=H.teachPrompt(WAR,['o','x','x','x'],'왜 그랬을까?','글'),d=JSON.parse(p.slice(p.lastIndexOf('\n')+1));assert.deepEqual(d.앞에서_이미_말한_번호,[0]);assert.equal(d.요점.length,4);
+});
