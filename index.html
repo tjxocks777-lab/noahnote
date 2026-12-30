@@ -2403,7 +2403,7 @@ html[data-kind] .say-mic{color:var(--kd-aci)}
 @media(prefers-reduced-motion:reduce){.say-list span{animation-duration:.01s;animation-delay:0s}}
 /* 말하기 고르기, 따라 말하기, 노아와 대화하기 (v20261230-H) */
 .say-pick{list-style:none;margin:0;padding:0}.say-pick li+li{border-top:1px solid var(--k-line)}.say-pick button{display:flex;align-items:center;gap:14px;width:100%;min-height:104px;padding:14px 0;border:0;background:none;color:var(--k-ink);text-align:left;cursor:pointer}.say-pick span{flex:1}.say-pick b{display:block;font:800 22px/1.3 var(--k-title);letter-spacing:-.05em}.say-pick small{display:block;margin-top:4px;font:400 16px/1.45 var(--k-text);color:var(--k-soft)}
-.noah-face{--at:0;flex:none;display:block;width:88px;height:88px;background:url(noah-face.webp) calc(var(--at)*25%) 0/500% 100% no-repeat}.noah-face.big{width:min(74vw,32vh);height:auto;aspect-ratio:1;margin:-10px auto 8px;transform-origin:50% 100%}.noah-face.talking{animation:noah-talk 1.1s ease-in-out infinite}@keyframes noah-talk{0%,100%{transform:none}30%{transform:rotate(-1.6deg) translateY(-2px)}70%{transform:rotate(1.6deg)}}@media(prefers-reduced-motion:reduce){.noah-face.talking{animation:none}}
+.noah-face{--at:0;flex:none;display:block;width:88px;height:88px;background:url(noah-face.webp) calc(var(--at)*25%) 0/500% 100% no-repeat}.noah-face.big{width:min(74vw,32vh);height:auto;aspect-ratio:1;margin:-10px auto 8px;}.noah-face.live{background:none}.noah-face canvas{display:block;width:100%;height:100%;transform-origin:50% 96%}
 .say-line{margin:0 0 10px;font:700 28px/1.35 var(--k-text);letter-spacing:-.03em;overflow-wrap:anywhere}.say-line mark{background:linear-gradient(transparent 55%,var(--pen,var(--f)) 55%);color:inherit}.say-ko{margin:0 0 18px;font-size:16px;line-height:1.5;color:var(--k-soft)}
 .say-hear{display:flex;gap:10px}.say-hear .kp-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px}
 .say-room h2:not(.talk-h){font-size:28px}.say-room .say-mid{min-height:200px}.say-room .kp-page>h2{margin:8px 0 14px}
@@ -6631,7 +6631,7 @@ function sayRoom(label,part,onClose){   // 가득 찬 화면 하나와 그 안�
     R.quiet();sayVoice.stop();const mine=R.turn;let peak=0,secs=0,got;wave=[];lost=fail;R.say('마이크를 켜고 있어요');
     R.done=()=>{const s=R.quiet();if(!s)return;if(secs<.4||peak<.01)fail('목소리가 들리지 않았어요. 조금 더 크게 말해 주세요.');else done(s);};
     try{got=await sayMic((top,sec)=>{
-      if(mine!==R.turn)return;peak=Math.max(peak,top);secs=sec;wave.push(top);if(wave.length>BARS)wave.shift();
+      if(mine!==R.turn)return;R.level=top;peak=Math.max(peak,top);secs=sec;wave.push(top);if(wave.length>BARS)wave.shift();
       d.querySelectorAll('.say-wave i').forEach((b,i)=>{if(wave[i]===undefined)return;b.className='on';b.style.height=tall(wave[i]);});
       if(sec>=max-5)R.say(Math.max(0,Math.ceil(max-sec))+'초 남았어요');if(sec>=max)R.done();
     },()=>{if(mine===R.turn){R.quiet();fail('마이크가 꺼져서 녹음을 멈췄어요. 다시 말해 주세요.');}});}
@@ -6711,14 +6711,90 @@ function kpEcho(part,all){
   };
   ask();d.showModal();
 }
+/* 노아의 몸짓 (v20261230-H)
+   그림은 새로 그리지 않고, 팔·연필·고개만 그 자리에서 살짝 휘어 움직인다(WebGL). 눈과 입은 위아래로 눌러 감고 다문다.
+   자리는 noah-face.webp 한 칸(600×600)의 좌표다. 그림을 바꾸면 여기도 맞춘다. 움직임을 줄인 기기나 WebGL 이 없는 기기에서는 멈춘 그림이 나온다. */
+const NOAH_POSE=['base','hi','write','think','star'],NOAH_BODY={   // 부위: 가운데 x,y, 반지름 x,y, 돌아가는 축 x,y, 온전히 움직이는 안쪽 비율
+   // 흔드는 손은 머리카락과 붙어 있어 휘지 않고, cut 선의 왼쪽을 오려 cutArm 을 축으로 돌린다
+  base:{head:[320,170,250,230,310,345,.55],arm:[125,275,95,130,165,375,.5],eyes:[[267,210],[352,219]]},
+  hi:{head:[335,190,250,220,325,365,.55],cutArm:[175,348],cut:[[142,204],[160,212],[174,222],[180,240],[186,262],[187,280],[199,305],[214,350]],eyes:[[298,226],[387,240]],mouth:[333,291,38,34]},
+  write:{head:[325,220,250,230,325,410,.5],arm:[200,388,105,120,150,430,.5],eyes:[[290,274],[375,288]]},
+  think:{head:[270,190,270,250,290,430,.5],arm:[238,388,72,66,205,440,.45],more:[432,345,120,120,440,440,.45],eyes:[[248,274],[340,260]]},
+  star:{head:[350,170,220,200,340,330,.5],arm:[152,125,112,140,175,290,.5]}
+};
+/* 순간의 몸짓: t 는 그 자세를 한 지 몇 초, talk 는 말하는 중, v 는 들리는 목소리 크기(0~1). 각도는 도, 거리는 칸 좌표 */
+function noahMove(pose,t,talk,v){
+  const S=Math.sin,P=Math.PI*2,fade=(a,b)=>Math.max(0,Math.min(1,(b-t)/(b-a))),m={head:0,arm:0,armX:0,armY:0,more:0,shut:1,y:0,tall:1,lean:0};
+  if(pose==='hi'){m.arm=talk&&t>2.4?S(t*P*.45)*4:-S(t*P*1.5)*15*fade(1.7,2.5);m.head=talk?S(t*P*.4)*1.6:S(t*P*.5)*2*fade(1.7,2.5);
+    if(talk)m.shut=Math.max(.12,Math.min(1,.55+.5*S(t*P*2.9)*S(t*P*1.3+1)+.25*S(t*P*4.7)));}
+  if(pose==='write'){const line=t%2.6/2.6;m.armX=v*((line<.85?line/.85:(1-line)/.15)*24-12+S(t*P*3.1)*2);m.armY=v*S(t*P*4.3)*4;m.arm=v*S(t*P*3.1)*2;m.head=1.2*S(t*P*.22);}
+  if(pose==='think'){const k=t%2.8;m.head=-3.5*S(Math.min(t,.6)/.6*Math.PI/2)*(1-.55*(.5-.5*Math.cos(t*P*.2)));m.armY=k<.9?-6*Math.abs(S(k/.9*P)):0;m.more=S(t*P*.2)*2.5;}
+  if(pose==='star'){const hop=t<1.3?Math.abs(S(t/1.3*P)):0,land=t<1.3?Math.max(0,.18-hop):0;m.y=-26*hop;m.tall=1-land*.28;m.arm=S(t*P*1.5)*9*fade(1.4,2.4);m.lean=S(t*P*.75)*2*fade(1.2,2);}
+  if(pose==='base'){const k=t%7-3.2;m.arm=k>0&&k<1.4?-6*S(k/1.4*Math.PI):0;m.head=k>0&&k<1.4?1.4*S(k/1.4*Math.PI):0;}
+  return m;
+}
+function noahBody(){   // → {el, pose(이름), talk, level, stop()}. 움직일 수 없으면 null
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return null;
+  const el=document.createElement('canvas');el.width=el.height=600;   // 크기를 먼저 정해야 그리는 자리가 맞는다
+  const gl=el.getContext('webgl',{alpha:true,antialias:false,depth:false});if(!gl)return null;
+  const make=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;},pr=gl.createProgram();
+  gl.attachShader(pr,make(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 p;void main(){p=vec2(a.x+1.,1.-a.y)*300.;gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(pr,make(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 p;uniform sampler2D pic;uniform float cell;
+uniform vec4 at[3],how[3];uniform float inner[3];uniform vec4 sq[3];uniform float shut[3];uniform vec2 shift;uniform vec2 cut[8];uniform vec3 swing;
+vec4 look(vec2 q){return q.x<0.||q.x>600.||q.y<0.||q.y>600.?vec4(0.):texture2D(pic,vec2((cell+q.x/600.)/5.,q.y/600.));}
+vec2 turn(vec2 q,vec2 o,float deg){float a=radians(deg),c=cos(a),s=sin(a);q-=o;return o+vec2(c*q.x+s*q.y,-s*q.x+c*q.y);}
+float left(vec2 q){float x=cut[0].x;for(int i=0;i<7;i++)if(q.y>cut[i].y)x=mix(cut[i].x,cut[i+1].x,min(1.,(q.y-cut[i].y)/(cut[i+1].y-cut[i].y)));return smoothstep(-1.,1.,x-q.x);}
+void main(){vec2 q=p;
+ for(int i=0;i<3;i++){if(at[i].z<1.)continue;float w=1.-smoothstep(inner[i],1.,length((q-at[i].xy)/at[i].zw));q=turn(q,how[i].xy,how[i].z*w)-(i==1?shift*w:vec2(0.));}
+ if(swing.x>0.){vec2 a=turn(q,swing.xy,swing.z*smoothstep(12.,80.,distance(q,swing.xy))*(1.-smoothstep(325.,372.,q.y)));
+  vec4 hand=look(a)*left(a),rest=look(q);if(q.y>372.){gl_FragColor=rest;return;}
+  if(left(q)>.001||hand.a>.001){vec4 body=rest*(1.-left(q));gl_FragColor=q.y<279.?hand+body*(1.-hand.a):mix(hand+rest*(1.-hand.a)*(1.-left(q+vec2(26.,0.))),rest,1.-left(q));if(q.x<240.)return;}}
+ for(int i=0;i<3;i++){if(sq[i].z<1.)continue;vec2 d=(q-sq[i].xy)/sq[i].zw;float r=1.-d.x*d.x;if(r<=0.)continue;r=sqrt(r);float u=abs(d.y)/r;if(u>=1.)continue;
+  float e=mix(.62,.1,shut[i]),g=u<e?u*.62/e:.62+(u-e)*.38/(1.-e);q.y=sq[i].y+sign(d.y)*g*r*sq[i].w;}
+ gl_FragColor=look(q);}`));
+  gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;
+  gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const U=n=>gl.getUniformLocation(pr,n),u={cell:U('cell'),at:U('at[0]'),how:U('how[0]'),inner:U('inner[0]'),sq:U('sq[0]'),shut:U('shut[0]'),shift:U('shift'),cut:U('cut[0]'),swing:U('swing')};
+  const B={el,ready:false,talk:false,level:0,pose(n){if(n===now)return;now=n;since=performance.now();}};
+  let now='base',since=performance.now(),raf=0,heard=0,blink=since+2200;
+  const draw=time=>{
+    raf=requestAnimationFrame(draw);if(!el.isConnected)return;
+    heard+=((B.level>.04?1:0)-heard)*.12;
+    const body=NOAH_BODY[now],t=(time-since)/1000,m=noahMove(now,Math.max(0,t),B.talk,heard),part=[[body.head,m.head,0,0],[body.arm,m.arm,m.armX,m.armY],[body.more,m.more,0,0]],at=[],how=[],inner=[],sq=[],shut=[];
+    if(time>blink+170)blink=time+2600+Math.random()*2600;
+    const eye=time>blink?Math.sin((time-blink)/170*Math.PI):0;
+    for(const [b,a,x,y] of part){if(!b){at.push(0,0,0,0);how.push(0,0,0,0);inner.push(0);continue;}at.push(b[0]+x,b[1]+y,b[2],b[3]);how.push(b[4],b[5],a,0);inner.push(b[6]);}
+    for(const e of [body.eyes?.[0],body.eyes?.[1]]){sq.push(...(e?[...e,25,29]:[0,0,0,0]));shut.push(eye);}
+    sq.push(...(body.mouth||[0,0,0,0]));shut.push(1-m.shut);
+    gl.uniform1f(u.cell,NOAH_POSE.indexOf(now));gl.uniform4fv(u.at,at);gl.uniform4fv(u.how,how);gl.uniform1fv(u.inner,inner);gl.uniform4fv(u.sq,sq);gl.uniform1fv(u.shut,shut);gl.uniform2f(u.shift,m.armX,m.armY);gl.uniform3f(u.swing,...(body.cutArm||[0,0]),m.arm);if(body.cut)gl.uniform2fv(u.cut,body.cut.flat());
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    const pop=1-.05*Math.exp(-t*14);   // 자세가 바뀔 때 살짝 눌렸다 펴진다
+    el.style.transform='translateY('+(m.y/6).toFixed(2)+'%) rotate('+m.lean.toFixed(2)+'deg) scale('+(pop*(2-m.tall)).toFixed(4)+','+(pop*m.tall).toFixed(4)+')';
+  };
+  const pic=new Image();pic.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pic);
+    for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);B.ready=!gl.getError();if(B.ready)raf=requestAnimationFrame(draw);};
+  pic.src='noah-face.webp';
+  el.addEventListener('webglcontextlost',()=>{B.ready=false;cancelAnimationFrame(raf);el.remove();});
+  B.stop=()=>{B.ready=false;cancelAnimationFrame(raf);gl.getExtension('WEBGL_lose_context')?.loseContext();};
+  return B;
+}
 /* 노아와 대화하기: 노아가 묻고 내가 말한다. 고칠 곳은 한 줄로만 알려 주고 이야기를 끊지 않는다 */
 function kpTalk(part,all){
-  const R=sayRoom('노아와 대화하기',part,()=>{clearInterval(tick);});if(!R)return;
-  const {d}=R;let goals=sayPick(all,3),hello=TALK_HELLO[Math.floor(Math.random()*TALK_HELLO.length)],log=[],left=TALK_TURNS,job=null,typed='',ko=false,mood='base',speaking=false,until=0,tick=0,last=null;
-  const FACE=['base','hi','write','think','star'];   // noah-face.webp 의 칸 순서: 기본, 손 흔들기, 공책에 쓰기, 생각하기, 별
-  const face=()=>d.querySelectorAll('.noah-face').forEach(f=>{f.style.setProperty('--at',FACE.indexOf(mood));f.classList.toggle('talking',speaking);});
-  tick=setInterval(face,130);
-  const noah=()=>log.findLast(x=>x.who==='noah'),speak=(rate=.92)=>{speaking=sayVoice.can();mood=log.length>1?'base':'hi';face();sayVoice.say(noah().text,rate,()=>{speaking=false;},true);};
+  const R=sayRoom('노아와 대화하기',part,()=>{clearInterval(tick);body?.stop();});if(!R)return;
+  const {d}=R,body=noahBody();let goals=sayPick(all,3),hello=TALK_HELLO[Math.floor(Math.random()*TALK_HELLO.length)],log=[],left=TALK_TURNS,job=null,typed='',ko=false,mood='base',speaking=false,wrote=0,tick=0,last=null;
+  let posed=0,was='';
+  const face=()=>{   // 말할 때는 손짓하며 입을 움직이고, 말을 마치면 연필을 들고 기다린다
+    if(mood!==was){was=mood;posed=Date.now();}
+    if(!speaking&&(mood==='talk'||mood==='hi'&&Date.now()-posed>2600))mood=was='base';
+    const pose=mood==='talk'?'hi':mood,big=d.querySelector('.noah-face.big');
+    d.querySelectorAll('.noah-face').forEach(f=>f.style.setProperty('--at',NOAH_POSE.indexOf(pose)));
+    if(!body||!big)return;
+    body.pose(pose);body.talk=speaking;body.level=mood!=='write'?0:R.mic?R.level||0:Date.now()-wrote<700?1:0;
+    big.classList.toggle('live',body.ready);if(body.ready&&!big.contains(body.el))big.append(body.el);
+  };
+  tick=setInterval(face,80);
+  const noah=()=>log.findLast(x=>x.who==='noah'),speak=(rate=.92)=>{speaking=sayVoice.can();mood=log.length>1?'talk':'hi';face();sayVoice.say(noah().text,rate,()=>{speaking=false;},true);};
   const chips=(min=true)=>'<ul class="talk-goals'+(min?' min':'')+'" aria-label="써 볼 말">'+goals.map(g=>'<li'+(log.some(x=>x.who==='me'&&talkUsed(g,x.text))?' class="used"':'')+'><b lang="en">'+escapeHtml(g.word)+'</b>'+(g.ko?'<small>'+escapeHtml(g.ko)+'</small>':'')+'</li>').join('')+'</ul>';
   const stage=html=>{R.page(left<TALK_TURNS&&left>0?left+'번 더 말하면 끝나요':'','<h2 class="talk-h" tabindex="-1">노아와 대화하기</h2><i class="noah-face big" role="img" aria-label="노아"></i><div class="kp-sheet talk">'+html+'</div>');face();};
   const line=()=>'<p class="say-line" lang="en">'+escapeHtml(noah().text)+'</p>'+(ko?'<p class="say-ko">'+escapeHtml(noah().ko||'')+'</p>':'')+'<div class="talk-tools">'+(sayVoice.can()?'<button type="button" data-tk-hear>'+SAY_EAR+'다시 듣기</button>':'')+(noah().ko?'<button type="button" data-tk-ko>'+(ko?'뜻 가리기':'뜻 보기')+'</button>':'')+'</div>';
@@ -6740,7 +6816,7 @@ function kpTalk(part,all){
     job={wav,typed:''};send();},turn);};
   function write(){
     sayVoice.stop();speaking=false;mood='write';stage(line()+chips()+'<textarea class="say-write short" maxlength="400" lang="en" aria-label="내 말" placeholder="영어로 적어 보세요."></textarea>'+R.foot('<div class="kp-two"><button type="button" class="kp-btn" data-say-back>말로 하기</button><button type="button" class="kp-btn main" data-say-check>보내기</button></div>'));
-    const t=d.querySelector('textarea');t.value=typed;t.oninput=()=>typed=t.value;t.focus({preventScroll:true});
+    const t=d.querySelector('textarea');t.value=typed;t.oninput=()=>{typed=t.value;wrote=Date.now();};t.focus({preventScroll:true});
   }
   async function send(){
     const it=job,at=++R.turn;mood='think';speaking=false;
@@ -6752,7 +6828,7 @@ function kpTalk(part,all){
       const before=goals.filter(g=>log.some(x=>x.who==='me'&&talkUsed(g,x.text))).length;
       typed='';ko=false;left--;last=r;log.push({who:'me',text:r.heard,fix:r.fix},{who:'noah',text:r.reply,ko:r.ko});
       turn();
-      if(goals.filter(g=>log.some(x=>x.who==='me'&&talkUsed(g,x.text))).length>before){mood='star';face();setTimeout(()=>{if(mood==='star')mood='base';if(at===R.turn&&R.live()&&!R.mic)speak();},1400);}else speak();
+      if(goals.filter(g=>log.some(x=>x.who==='me'&&talkUsed(g,x.text))).length>before){mood='star';face();setTimeout(()=>{if(mood==='star')mood='base';if(at===R.turn&&R.live()&&!R.mic)speak();},1700);}else speak();
     }catch(e){if(at===R.turn&&R.live()){mood='base';sayFail(R,e,'',send,it.typed?'고쳐 쓰기':'다시 말하기');}}
   }
   function end(){
