@@ -3051,6 +3051,10 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
 .wl .wl-ex small{display:block;margin-top:1px;font-size:16px;font-weight:400;line-height:1.5;color:var(--mn-ink-soft,var(--ink-soft));word-break:keep-all}
 .wl .wl-ex .ni-ai{margin-left:6px;vertical-align:2px}
 .wl .wl-ear{display:inline-grid;place-items:center;width:44px;height:32px;margin:0 0 0 2px;padding:0;border:0;background:none;color:var(--mn-ink-soft,var(--ink-soft));vertical-align:middle;cursor:pointer}
+/* 단어 옆 듣기 단추 (v20261230-R) */
+#panel-memo :is(#memo-list,#favorite-list) .wl .memo-term:has(.wl-ear){padding-right:32px}#panel-memo :is(#memo-list,#favorite-list) .wl .memo-term.long{font-size:16px;letter-spacing:-.03em}#panel-memo :is(#memo-list,#favorite-list) .wl .memo-term.long.more{font-size:14px}
+.wl .memo-term .wl-ear{position:absolute;inset:0 0 0 auto;width:34px;height:auto;margin:0}
+:is(#memo-list,#favorite-list):has(.memo-term .wl-ear) .wl .memo-click-area{grid-template-columns:24px minmax(0,1.22fr) minmax(0,1fr)}
 .wl .wl-memo{font:400 16px/1.55 var(--na-body,var(--font-body));word-break:keep-all}
 .wl .memo-meta-row{grid-column:2;margin:0;gap:4px}
 .memo-group.selecting .wl .wl-more{display:none!important}
@@ -3070,7 +3074,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
 #memo-list.mn-binder .mn-reader .mn-summary{display:inline;white-space:nowrap}
 #memo-list.mn-binder .mn-reader .hit-legend{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 6px;margin:7px 0 0;font-size:12px}
 #memo-list.mn-binder .mn-reader .hit-legend li{gap:3px}#memo-list.mn-binder .mn-reader .hit-legend i{width:9px;height:9px}
-#memo-list.mn-binder .mn-reader .mn-study-actions{margin-top:10px}#memo-list.mn-binder .mn-study-actions:has([data-mn-say]) button{flex:1 1 auto;padding-inline:6px}@media(max-width:374px){#memo-list.mn-binder .mn-study-actions:has([data-mn-say]) svg{display:none}}
+#memo-list.mn-binder .mn-reader .mn-study-actions{margin-top:10px}
 #memo-list.mn-binder .mn-reader .solo>summary{position:absolute;top:8px;right:12px;display:flex;align-items:center;min-height:44px;padding:0 4px;font-size:14px}
 #memo-list.mn-binder .mn-reader .mn-admin.solo:not([open]){margin:0}
 #memo-list.mn-binder .mn-leaf-nav{margin:16px 0 0}
@@ -3475,7 +3479,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT276-ECHO</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT277-EAR</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -8213,7 +8217,7 @@ function buildMemoRowHtml(q,i){
   const [statusCls, statusText] = statusOf(q), {pos,html} = wlParts(q,wlEar);
   return `<div class="memo-row wl ${statusCls}${html?' has-more':''}" data-id="${q.id}">
     <input type="checkbox" class="memo-sel-cb" data-id="${q.id}" aria-label="선택">
-    <div class="memo-click-area" data-say="${escapeAttr(sayEnglish(q.question))}"><span class="wl-n" aria-hidden="true">${Number.isInteger(i)?i+1:''}</span><span class="memo-term"><b>${escapeHtml(q.question)}</b></span><span class="memo-def">${pos?`<small class="wl-pos">${escapeHtml(pos)}</small>`:''}${escapeHtml(q.answer)}</span></div>
+    <div class="memo-click-area"><span class="wl-n" aria-hidden="true">${Number.isInteger(i)?i+1:''}</span><span class="memo-term${/\S{13}/.test(q.question)?' long more':/\S{12}/.test(q.question)?' long':''}"><b>${escapeHtml(q.question)}</b>${wlEar(q.question,q.question+' 발음 듣기')}</span><span class="memo-def">${pos?`<small class="wl-pos">${escapeHtml(pos)}</small>`:''}${escapeHtml(q.answer)}</span></div>
     <button class="memo-fav-btn ${q.favorite ? 'active' : ''}" data-id="${q.id}" title="즐겨찾기" aria-label="즐겨찾기" aria-pressed="${!!q.favorite}">${q.favorite ? '★' : '☆'}</button>
     <div class="wl-more"><div class="wl-text">${html}</div>
       <div class="memo-meta-row"><span class="hit-sr">${statusText}</span>${q.src==='ai'?'<span class="ni-ai">AI</span>':''}
@@ -8297,15 +8301,13 @@ function hitLegend(counts){
 function attachMemoRowHandlers(container, rerenderFn, isFavoritesView){
   container.querySelectorAll('.memo-click-area').forEach(area=>{
     area.addEventListener('click', e=>{
+      if(e.target.closest('[data-ear]')) return;   // 단어 옆 듣기 단추는 소리만 낸다
       if(area.closest('.memo-group.selecting')){
         const cb = area.closest('.memo-row').querySelector('.memo-sel-cb');
         cb.checked = !cb.checked; cb.dispatchEvent(new Event('change'));
         return;
       }
-      /* 영어 단어를 누르면 노아의 발음이 바로 나온다 (v20261230-Q). 펼친 줄의 단어를 또 누르면 다시 들려주기만 하고, 접을 때는 뜻 쪽을 누른다 */
-      const row=area.closest('.memo-row'),say=area.dataset.say,word=say&&e.target.closest('.memo-term'),open=row.classList.contains('revealed');
-      if(say&&(word||!open))sayVoice.read(say);
-      if(!(word&&open))row.classList.toggle('revealed');
+      area.closest('.memo-row').classList.toggle('revealed');
     });
   });
   container.querySelectorAll('.memo-edit-btn').forEach(b=>b.addEventListener('click', ()=>openMemoEdit(b.dataset.id)));
@@ -8438,7 +8440,7 @@ function renderMemoList(){
  const whole=!paged||memoSelCat!==null;let at=0;
  const leaf=rows=>rows.map((q,i)=>{const on=whole||Math.floor(at/WL_PAGE)===MN.page;at++;return on?buildMemoRowHtml(q,i):'';}).join('');
  const pageNav=paged?'<nav class="mn-leaf-nav" aria-label="속지 넘기기"><button type="button" class="mn-turn" data-mn-prev aria-label="이전 장">'+mnIcon('back')+'</button><label class="mn-page-counter"><input type="number" min="1" step="1" inputmode="numeric" data-mn-page aria-label="페이지 번호"><span data-mn-page-total></span></label><button type="button" class="mn-jump" data-mn-jump>이동</button><button type="button" class="mn-turn" data-mn-next aria-label="다음 장">'+mnIcon('back')+'</button></nav>':'';
- const actions=(folder||MN.favorite)?'<div class="mn-study-actions"><button class="mn-primary" type="button" data-mn-flash>'+mnIcon('play')+' 플래시 학습</button><button class="mn-secondary" type="button" data-mn-test>'+mnIcon('check')+' 단어시험</button>'+(alias&&talkGoals([],scoped).length?'<button class="mn-secondary" type="button" data-mn-say>대화하기</button>':'')+'</div>':'';   // 영어 단어가 있는 단원에서만 노아와 대화하기가 나온다 (v20261230-Q)
+ const actions=(folder||MN.favorite)?'<div class="mn-study-actions"><button class="mn-primary" type="button" data-mn-flash>'+mnIcon('play')+' 플래시 학습</button><button class="mn-secondary" type="button" data-mn-test>'+mnIcon('check')+' 단어시험</button></div>':'';
  const header=(folder||MN.favorite)?'<header class="mn-head">'+(breadcrumb?'<div class="mn-top">'+breadcrumb+'</div>':'')+(title?'<h2>'+escapeHtml(title)+'</h2>':'')+(folder?'<div class="mn-summary">'+(alias?'':aliases.length+'개 단원 · ')+scoped.length+'개 단어'+'</div>':'')+ (folder?hitBar(hitCounts(scoped),'mn-meter')+hitLegend(hitCounts(scoped)):'')+actions+'</header>':'';
  let content='';
  if(MN.favorite){
@@ -8491,7 +8493,6 @@ function renderMemoList(){
  container.querySelectorAll('[data-mn-card]').forEach(btn=>btn.onclick=()=>{const item=(folder?aliases:parents)[+btn.dataset.mnCard];if(item)mnNavigate(folder?folder.name:item.name,folder?item.key:null);});
  const flash=container.querySelector('[data-mn-flash]'),test=container.querySelector('[data-mn-test]');
  if(flash){flash.disabled=!scoped.some(flOk);flash.onclick=()=>flOpen(scoped.filter(flOk),'');}
- const talk=container.querySelector('[data-mn-say]');if(talk)talk.onclick=()=>kpTalk(folder.name,talkGoals([],scoped),echoLines([],scoped));
  const fill=container.querySelector('[data-wl-fill]');if(fill)fill.onclick=()=>kpFill(wlFill(scoped));
  if(test){test.disabled=!scoped.some(flOk);test.onclick=()=>wtOpen(scoped.filter(flOk));}
  if(!alias&&!MN.favorite)return;
@@ -8525,7 +8526,7 @@ function renderMemoList(){
   container.querySelector('[data-mn-ex]')?.setAttribute('aria-pressed',String(WL.ex));
   for(const row of container.querySelectorAll('.memo-row')){const on=row.classList.contains('revealed');row.querySelector('.memo-click-area').setAttribute('aria-expanded',String(on));for(const k of ['def','term'])row.querySelector('.memo-'+k).setAttribute('aria-hidden',String(WL.cover===k&&!on));}
  };
- for(const area of container.querySelectorAll('.memo-click-area')){area.setAttribute('role','button');area.tabIndex=0;area.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();area.click();}});area.addEventListener('click',syncAll);}
+ for(const area of container.querySelectorAll('.memo-click-area')){area.setAttribute('role','button');area.tabIndex=0;area.addEventListener('keydown',e=>{if(e.target===area&&(e.key==='Enter'||e.key===' ')){e.preventDefault();area.click();}});area.addEventListener('click',syncAll);}
  const fresh=()=>{MN.shown.clear();container.querySelectorAll('.memo-row.revealed').forEach(r=>r.classList.remove('revealed'));wlSave();syncAll();};   // 보기를 바꾸면 펼친 줄은 모두 접는다
  container.querySelectorAll('[data-mn-cover]').forEach(b=>b.onclick=()=>{WL.cover=b.dataset.mnCover;if(WL.cover)WL.ex=false;fresh();});
  const ex=container.querySelector('[data-mn-ex]');if(ex)ex.onclick=()=>{WL.ex=!WL.ex;if(WL.ex)WL.cover='';fresh();};   // 가린 채로는 예문이 답을 알려 주므로 함께 켜지 않는다

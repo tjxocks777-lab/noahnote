@@ -27,7 +27,7 @@ with sync_playwright() as p:
         const flOffGet=()=>off,flOffSet=x=>off=x,flTopRefresh=()=>{},flCats=()=>{const m=new Map();for(const q of data.questions)m.set(q.part,(m.get(q.part)||0)+1);return [...m];};
         const flItems=()=>data.questions.filter(q=>!off.has(q.part)),miniPool=(m,items)=>items,miniReason=()=>'',wtOpen=list=>{started=list.map(q=>q.id);return true;},miniStart=(m,list)=>wtOpen(list);
         const showToast=()=>{},flSetPause=()=>{},flPanel=()=>{},flOpen=list=>{flashed=list.map(q=>q.id)},flStart=()=>{},flShuffle=()=>{};
-        const sayVoice={read(){}},SAY_EAR='';const statusOf=q=>['new','학습중'],showConfirmModal=()=>{};
+        const SAY_EAR='';const statusOf=q=>['new','학습중'],showConfirmModal=()=>{};
         """)
         page.add_script_tag(content=picker+'\n'+listeners+'\n'+memo)
         page.evaluate("fpOpen(false,'test')")
