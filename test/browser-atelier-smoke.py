@@ -704,7 +704,7 @@ try:
                     plan.locator('[data-pl=back]').click();plan.locator('.pl-rt').filter(has_text=off).locator('[data-pl=drop]').click();plan.locator('.pl-rt').filter(has_text=off).wait_for(state='detached');plan.locator('.pl-foot [data-pl=go]').click();plan.locator('.pl-tick span').first.wait_for()
                     # 할 일 블록은 미리 만들어져 있지 않다. 예시를 누르거나 이름을 적어 직접 만든다 (v20261226-D)
                     job=lambda t:plan.locator('.pl-job').filter(has_text=t)
-                    assert plan.locator('.pl-job').count()==0
+                    assert plan.locator('.pl-tray:not(.share) .pl-job').count()==0   # 두 번 넘게 틀린 것은 권하는 줄(.share)에 따로 나온다 (v20261231-A)
                     plan.locator('.pl-jobs [data-pl=eg]').filter(has_text='오답 다시 보기').click();plan.locator('[data-pl=make]').click();job('오답 다시 보기').wait_for()
                     for title,mins in (('RC 모의고사','60'),('단어 외우기','60')):
                         plan.locator('[data-pl=own]').click();plan.locator('.nm').fill(title);plan.locator('.dp-len input').nth(0).fill('0');plan.locator('.dp-len input').nth(1).fill(mins);plan.locator('[data-pl=make]').click();job(title).wait_for()
@@ -731,7 +731,7 @@ try:
                     page.wait_for_function("()=>"+stored+"['pref:jobs']?.events.some(j=>j.title==='단어 외우기'&&j.duration===25&&j.color==='#a9dce0')",timeout=90000)
                     page.wait_for_function("[...document.querySelectorAll('.pl-len')].some(e=>e.textContent==='25분')",timeout=90000)
                     job('단어 외우기').locator('.pl-len').click();plan.locator('[data-pl=unjob]').click()
-                    page.wait_for_function("()=>"+stored+"['pref:jobs'].events.length===2&&document.querySelectorAll('.pl-job').length===2",timeout=90000)
+                    page.wait_for_function("()=>"+stored+"['pref:jobs'].events.length===2&&document.querySelectorAll('.pl-tray:not(.share) .pl-job').length===2",timeout=90000)
                     assert page.evaluate("document.querySelector('#dp-plan').scrollWidth<=innerWidth")
                     placed=page.evaluate("[...document.querySelectorAll('#dp-plan .pl-board .pl-bk')].map(e=>[e.firstChild.textContent,e.children[1].textContent.slice(0,5)]).sort((a,b)=>a[1]<b[1]?-1:1)")
                     plan.locator('[data-pl=fill]').click()

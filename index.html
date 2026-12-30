@@ -1297,7 +1297,7 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   body.cs-open{overflow:hidden}
   #cs-start{height:52px}
   /* 문제 몫에는 외우기와 게임이 없다 */
-  #course[data-block=quiz] #cs-steps>:nth-child(-n+4){display:none}
+  #course:is([data-block=quiz],[data-block=weak]) #cs-steps>:nth-child(-n+4){display:none}
   #course[data-block] #cs-name:after{content:attr(data-left);margin-left:8px;font-weight:500;opacity:.6;font-variant-numeric:tabular-nums}
   #cs-home{margin-bottom:18px}
   #cs-setup{min-height:40px;padding:6px 0 6px 12px}
@@ -1954,7 +1954,7 @@ html[data-theme=dark] .v-boat{stroke:#626977}
 #v-body #f-start-notebook{width:100%;min-height:48px;margin:12px 0}
 #v-body #f-save:disabled{opacity:.55;cursor:not-allowed}
 </style><link rel="stylesheet" href="noah-tools.css"><link rel="stylesheet" href="ark.css"><link rel="stylesheet" href="ark-harbor.css"><script src="ark-core.js"></script><script src="ark-harbor-core.js"></script><link rel="stylesheet" href="noah-pro.css"><script src="noah-pro-core.js"></script><script src="noah-exam-safe.js"></script><script src="noah-pdf-quick.js"></script><script src="noah-ocr-review.js"></script><script src="noah-variant-core.js"></script><script src="noah-planner-core.js"></script><script src="noah-tutor-evidence.js"></script><script src="noah-review-priority.js"></script><link rel="stylesheet" href="noah-white.css"><link rel="stylesheet" href="noah-studio.css"><script src="noah-studio-core.js"></script><script src="noah-xlsx.js"></script><link rel="stylesheet" href="noah-viewport.css">
-<link rel="stylesheet" href="noah-atelier.css"><link rel="stylesheet" href="noah-cover.css"><link rel="stylesheet" href="noah-kind.css"><link rel="stylesheet" href="noah-simple.css"><link rel="stylesheet" href="noah-paper.css"><link rel="stylesheet" href="noah-motion.css"><link rel="stylesheet" href="noah-rule.css">
+<link rel="stylesheet" href="noah-atelier.css"><link rel="stylesheet" href="noah-cover.css"><link rel="stylesheet" href="noah-kind.css"><link rel="stylesheet" href="noah-simple.css"><link rel="stylesheet" href="noah-paper.css"><link rel="stylesheet" href="noah-friends.css"><link rel="stylesheet" href="noah-motion.css"><link rel="stylesheet" href="noah-rule.css">
 <style>
 /* INT101 — workbook shelf and reading page. Scoped to the problem index. */
 #panel-memo[data-view=wrong] .wrong-filter{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px;padding:0}
@@ -3491,7 +3491,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT278-FLASH</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261231-INT280-MATES</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -9181,7 +9181,7 @@ function csOpen(focusOnly=false){
   $id('app-shell').setAttribute('inert','');
   csRender();
 }
-/* 계획에서 시작한 몫을 연다. 단어는 외우기부터, 문제는 바로 풀기부터. 다 한 몫이면 false (v20261228-V) */
+/* 계획에서 시작한 몫을 연다. 단어는 외우기부터, 문제와 다시 볼 것은 바로 풀기부터. 다 한 몫이면 false (v20261228-V) */
 function csOpenBlock(ids,kind,name,after){
   if(CS)return false;
   csOwner=data;csBook=currentSubject;
@@ -9194,7 +9194,7 @@ function csOpenBlock(ids,kind,name,after){
   if(!CS){
     const todo=batch.filter(id=>courseLast(csIndex.get(id),t)!==t);
     if(!todo.length){clearInterval(csBlock.tick);csBlock=null;csOwner=csBook=null;csIndex.clear();return false;}
-    CS={date:t,batch,fresh:batch.filter(id=>courseNew(csIndex.get(id),t)),phase:kind==='quiz'?'exam':'learn',todo,miss:[],game:[],round:0,graded:0,total:todo.length};
+    CS={date:t,batch,fresh:batch.filter(id=>courseNew(csIndex.get(id),t)),phase:kind==='memo'?'learn':'exam',todo,miss:[],game:[],round:0,graded:0,total:todo.length};
   }
   $id('course').hidden=false;
   document.body.classList.add('cs-open');
@@ -18115,7 +18115,7 @@ const Voyage=(()=>{
    const b=Uint8Array.from(atob(box),c=>c.charCodeAt(0));
    const o=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:enc.encode(a.name)},await idKey(a,'decrypt'),b.slice(12))));
    if(typeof o?.sync!=='string'||o.sync.length<8)throw Error('아이디 정보를 읽지 못했어요.');
-   return {sync:o.sync,beta:/^[a-f0-9]{64}$/.test(o.beta||'')?o.beta:''};
+   return {sync:o.sync,beta:/^[a-f0-9]{64}$/.test(o.beta||'')?o.beta:'',mates:/^[2-9A-HJKMNP-Z]{8}:[a-f0-9]{64}$/.test(o.mates||'')?o.mates:''};
  }
  async function idCall(op,body){
    let r,d;
@@ -18149,6 +18149,8 @@ const Voyage=(()=>{
    const t=betaToken(),a=idRead();if(!a||!t||a.beta===t)return;
    try{await idSave(o=>o.beta===t?null:{...o,beta:t});const now=idRead();if(now?.proof===a.proof)idWrite({...now,beta:t});}catch(_){}
  }
+ // 친구와 같이 공부하는 모임도 상자에 담겨 다른 기기로 따라간다. f 가 지금 값을 받아 새 값을 돌려준다. 로그인하지 않았으면 null (v20261231-A)
+ async function idMates(f){const o=await idSave(o=>{const n=f(o.mates);return n===o.mates?null:{...o,mates:n};});return o?o.mates:null;}
  // 이 기기의 이용권이 끝났으면 다른 기기에서 새로 등록한 것이 있는지 한 번 본다
  let idRenewed=false;
  async function idRenew(){
@@ -18181,6 +18183,7 @@ const Voyage=(()=>{
    idSyncPass(inner.sync);
    if(beta)betaUse(beta);
    idPaint();
+   void window.NoahFriends?.follow(true);
  }
  function idView(create=false){
    const a=idRead();if(a)return idHome(a);
@@ -18275,7 +18278,7 @@ const Voyage=(()=>{
    b.onclick=async()=>{b.disabled=true;try{await idDone(keys,inner,false);}catch(e){msg.textContent=e.message;b.disabled=false;}};
  }
  function idLeave(t){   // 공책은 기기에 남기고 연결만 끊는다
-   idWrite(null);idSyncPass(null);try{localStorage.removeItem(BETA_KEY);}catch(_){}
+   idWrite(null);idSyncPass(null);window.NoahFriends?.forget();try{localStorage.removeItem(BETA_KEY);}catch(_){}
    betaCarry();void betaRefresh();syncStatus(t);showToast(t);idPaint();close();renderSubjectList();
  }
  function idHome(a){
@@ -18307,18 +18310,19 @@ const Voyage=(()=>{
      if(syncBusy||restoreBusy){showToast('공책을 맞추는 중이에요. 잠시 뒤 다시 눌러 주세요');return;}
      idLeave('로그아웃했어요');
    });
-   el('f-id-drop').onclick=()=>showConfirmModal('아이디를 지울까요? 서버에 저장된 '+a.name+' 님의 공책과 사진이 모두 지워지고 되돌릴 수 없어요. 이 기기의 공책은 그대로 남아요. 다른 기기에도 로그인되어 있으면 거기서 먼저 로그아웃해 주세요. 그대로 두면 그 기기가 공책을 다시 올려요.',async()=>{
+   el('f-id-drop').onclick=()=>showConfirmModal('아이디를 지울까요? 서버에 저장된 '+a.name+' 님의 공책과 사진이 모두 지워지고 되돌릴 수 없어요. 친구와 같이 공부하는 모임에서도 나가요. 이 기기의 공책은 그대로 남아요. 다른 기기에도 로그인되어 있으면 거기서 먼저 로그아웃해 주세요. 그대로 두면 그 기기가 공책을 다시 올려요.',async()=>{
      if(syncBusy||restoreBusy){showToast('공책을 맞추는 중이에요. 잠시 뒤 다시 눌러 주세요');return;}
      syncBusy=true;say('아이디를 지우고 있어요…');   // 지우는 동안 이 기기가 공책을 다시 올리지 않게 한다
      try{
        const now=await idCall('login',{name:a.name,proof:a.proof}),inner=await idOpen(a,now.box);
+       await window.NoahFriends?.quit(inner.mates);
        const sync=hex(await crypto.subtle.digest('SHA-256',enc.encode('noah-note:'+inner.sync)));
        while((await idCall('delete',{name:a.name,proof:a.proof,sync})).more);
        idLeave('아이디를 지웠어요');
      }catch(err){say(err.message);}finally{syncBusy=false;}
    },null,'지우기','취소');
  }
- window.NoahId={open:()=>account?accountView():idView(),name:()=>idRead()?.name||'',carry:()=>void idCarry(),renew:()=>void idRenew()};
+ window.NoahId={open:()=>account?accountView():idView(),name:()=>idRead()?.name||'',carry:()=>void idCarry(),renew:()=>void idRenew(),mates:idMates};
  for(const b of document.querySelectorAll('.f-account'))b.onclick=()=>window.NoahId.open();
  idPaint();void idCarry().then(()=>idKeep());
 
@@ -19713,6 +19717,8 @@ document.addEventListener('click',e=>{if(e.detail&&blocked?.contains(e.target)){
 <!-- 간소화한 화면 (v20261228-I): 앞의 모든 스크립트가 만든 화면 위에 얹으므로 맨 끝에 둔다 -->
 <script src="noah-simple.js"></script>
 <!-- 일지 속지 (v20261228-M): 간소화한 일지 위에 그린다 -->
+<!-- 친구와 같이 공부하기 (v20261231-A) -->
+<script src="noah-friends.js"></script>
 <script src="noah-paper.js"></script>
 </body>
 </html>

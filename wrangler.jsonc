@@ -19,9 +19,9 @@
   },
   // 동기화·공유·그룹·알림 데이터 저장소. id 를 적지 않으면 배포할 때 자동으로 만들어 연결한다
   "kv_namespaces": [{ "binding": "NOAH_KV", "id": "743b92f0ddaf4829852724ea20af3a45" }],
-  // AI 이용권 장부, 공부 시작 알람(기기마다 하나, 정한 시각에 스스로 깨어난다), 테스터 신청 목록, 노아가 읽어 둔 낱말 소리
-  "durable_objects": { "bindings": [{ "name": "AI_LEDGER", "class_name": "AIQuotaLedger" }, { "name": "STUDY_ALARM", "class_name": "StudyAlarm" }, { "name": "TESTER_APPLY", "class_name": "TesterApply" }, { "name": "NOAH_SHELF", "class_name": "NoahShelf" }] },
-  "migrations": [{ "tag": "ai-credits-v1", "new_sqlite_classes": ["AIQuotaLedger"] }, { "tag": "study-alarm-v1", "new_sqlite_classes": ["StudyAlarm"] }, { "tag": "tester-apply-v1", "new_sqlite_classes": ["TesterApply"] }, { "tag": "noah-shelf-v1", "new_sqlite_classes": ["NoahShelf"] }],
+  // AI 이용권 장부, 공부 시작 알람(기기마다 하나, 정한 시각에 스스로 깨어난다), 테스터 신청 목록, 노아가 읽어 둔 낱말 소리, 같이 공부하는 모임(모임마다 하나)
+  "durable_objects": { "bindings": [{ "name": "AI_LEDGER", "class_name": "AIQuotaLedger" }, { "name": "STUDY_ALARM", "class_name": "StudyAlarm" }, { "name": "TESTER_APPLY", "class_name": "TesterApply" }, { "name": "NOAH_SHELF", "class_name": "NoahShelf" }, { "name": "STUDY_ROOM", "class_name": "StudyRoom" }] },
+  "migrations": [{ "tag": "ai-credits-v1", "new_sqlite_classes": ["AIQuotaLedger"] }, { "tag": "study-alarm-v1", "new_sqlite_classes": ["StudyAlarm"] }, { "tag": "tester-apply-v1", "new_sqlite_classes": ["TesterApply"] }, { "tag": "noah-shelf-v1", "new_sqlite_classes": ["NoahShelf"] }, { "tag": "study-room-v1", "new_sqlite_classes": ["StudyRoom"] }],
   // 복습 알림: 한 시간에 한 번
   "triggers": { "crons": ["7 * * * *"] }
 }

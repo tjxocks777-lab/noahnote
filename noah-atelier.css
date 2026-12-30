@@ -1758,9 +1758,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* 공부한 시간: 계획과 같은 색을 진하게. 색을 풀어 쓰지 못하는 오래된 브라우저에서는 먹을 섞는다 */
 :is(#study-diary,#dp-sheet,#dp-plan,.nf-day,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,color-mix(in srgb,var(--pen,var(--dp-yellow)) 95%,#6b5a3a) var(--dp-deepen),var(--dp-base))}
 @supports(color:oklch(from red l c h)){:is(#study-diary,#dp-sheet,#dp-plan,.nf-day,.dp-fly),:is(#study-diary,#dp-sheet) [style*="--pen"]{--dp-deep:color-mix(in srgb,oklch(from var(--pen,var(--dp-yellow)) calc(l*.965) calc(c*1.14) h) var(--dp-deepen),var(--dp-base))}}
-:is(#study-diary,#dp-sheet,#dp-plan,.nf-day,.dp-fly){--c:var(--dp-dab);--dp-base:var(--page-bg,#fffefb);--dp-pale:42%;--dp-strong:100%;--dp-deepen:100%;--dp-line:#e6e2d9;--dp-dab:#f1ede3;--dp-ink:#23211e;--dp-soft:#625d54;--dp-text:'Gowun Dodum',var(--font-body,system-ui);--dp-title:'Nanum Pen Script','Gowun Dodum',var(--font-body,system-ui);--dp-yellow:#ffdf85;--dp-shape:polygon(3px 6%,42% 2%,100% 0,calc(100% - 4px) 96%,55% 98%,0 100%)}
-html[data-theme=dark] :is(#study-diary,#dp-sheet,#dp-plan,.nf-day,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:70%;--dp-line:#2d3a59;--dp-dab:#26324f;--dp-ink:#f4f1ea;--dp-soft:#b9c0d2}
-html[data-tone=black] :is(#study-diary,#dp-sheet,#dp-plan,.nf-day,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:70%;--dp-line:#2c2c2c;--dp-dab:#262626;--dp-ink:#f4f1ea;--dp-soft:#bdbab4}
+:is(#study-diary,#dp-sheet,#dp-plan,#dp-mates,.nf-day,.dp-fly){--c:var(--dp-dab);--dp-base:var(--page-bg,#fffefb);--dp-pale:42%;--dp-strong:100%;--dp-deepen:100%;--dp-line:#e6e2d9;--dp-dab:#f1ede3;--dp-ink:#23211e;--dp-soft:#625d54;--dp-text:'Gowun Dodum',var(--font-body,system-ui);--dp-title:'Nanum Pen Script','Gowun Dodum',var(--font-body,system-ui);--dp-yellow:#ffdf85;--dp-shape:polygon(3px 6%,42% 2%,100% 0,calc(100% - 4px) 96%,55% 98%,0 100%)}
+html[data-theme=dark] :is(#study-diary,#dp-sheet,#dp-plan,#dp-mates,.nf-day,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:70%;--dp-line:#2d3a59;--dp-dab:#26324f;--dp-ink:#f4f1ea;--dp-soft:#b9c0d2}
+html[data-tone=black] :is(#study-diary,#dp-sheet,#dp-plan,#dp-mates,.nf-day,.dp-fly){--dp-pale:24%;--dp-strong:62%;--dp-deepen:70%;--dp-line:#2c2c2c;--dp-dab:#262626;--dp-ink:#f4f1ea;--dp-soft:#bdbab4}
 /* 일간 화면에서는 뒤의 줄과 겹종이를 걷어 한 장으로 보이게 한다 */
 html #app-shell .panel.active:has(#study-diary .dp-top){background-image:none!important}
 #study-diary .sd-paper.layout-A:is(.day,.week){--na-body:var(--dp-text);--na-head:var(--dp-title);--sd-muted:var(--dp-soft);--sd-ink:var(--dp-ink);padding:14px 6px 20px;border:0;border-radius:0;box-shadow:none!important;font-family:var(--dp-text);font-size:16px;line-height:1.55;color:var(--dp-ink);background:none}
@@ -1998,7 +1998,7 @@ html #app-shell .panel.active:has(#study-diary .dp-top){background-image:none!im
 #study-diary .dp-now .dp-acts{max-width:360px;margin:20px auto 0}
 /* 탁상시계 타이머 */
 /* 화면 전체를 덮는 공책 한 장. 시계가 남는 자리를 모두 쓴다 */
-/* 위 여백은 --safe-top 을 쓴다. 상태 막대 띠(noah-viewport.css)가 덮는 높이와 늘 같아야 팻말이 가려지지 않는다 (v20261229-B) */
+/* 위 여백은 --safe-top 을 쓴다. 상태 막대 띠(noah-viewport.css)가 덮는 높이와 늘 같아야 팻말이 가려지지 않는다 (v20261231-A) */
 #study-diary .sd-paper.timer{position:fixed;z-index:80;inset:0;box-sizing:border-box;container-type:inline-size;display:flex;flex-direction:column;align-items:center;overflow:hidden auto;max-width:none;margin:0;padding:calc(10px + var(--safe-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));border:0!important;border-radius:0;box-shadow:none!important;background:var(--dp-base);color:var(--dp-ink);font:400 16px/1.5 var(--dp-text);-webkit-user-select:none;user-select:none}
 #study-diary .timer>*{box-sizing:border-box;width:100%;max-width:440px}
 #app-shell[data-na-paper=ruled] .sd-paper.timer{background-image:repeating-linear-gradient(transparent 0 29px,#9c927b28 29px 30px)}
@@ -2339,3 +2339,7 @@ html:has(#dp-sheet .dp-hush) #dp-timer .dp-sign{visibility:hidden}
 #dp-plan .pl-sum{margin:0 0 6px;text-align:center}.pl-sum b{font-weight:400;color:var(--dp-ink)}#dp-plan .pl-foot :disabled{opacity:.45}
 .ex-bars{display:flex;align-items:flex-end;gap:6px;max-width:300px;margin:0 auto 14px}.ex-bars span{display:grid;flex:1;justify-items:center;gap:3px;font-size:12px;line-height:1.1}.ex-bars b{font-weight:400!important;font-size:12px!important;font-family:inherit!important}.ex-bars i{width:100%;background:#f8dd90}#pg#pg .ex-bars{margin:0 0 2px}#pg#pg .ex-bars b{font:inherit;font-size:12px}#pg#pg .ex-bars i{background:#ffd666}#pg#pg.ring .ex-bars i{background:#fffdf4}html[data-theme=dark] #pg#pg .ex-bars i{background:#b08d3f}
 #study-diary .dp-ask.missed{margin-bottom:26px}#dp-timer .tm-study{margin:4px auto 2px}#dp-timer .tm-study[hidden]{display:none}
+/* 두 번 이상 틀린 것 (v20261231-A) */
+#dp-plan .pl-range.weak button{align-items:start;padding:14px 0}.pl-share .pl-tray+.pl-head2{margin-top:8px}
+/* 20분 블록은 높이가 글자만 해서, 이름이 잘리지 않게 넘침을 풀고 테두리를 바깥으로 뺀다 */
+#dp-plan .pl-board .pl-bk.thin span{overflow:visible;flex:none;font-size:10.5px;line-height:10px}#dp-plan .pl-board .pl-bk.thin.sel{outline-offset:1px}#dp-plan .pl-board .thin .grip:after{display:none}
