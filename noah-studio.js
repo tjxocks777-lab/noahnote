@@ -521,7 +521,7 @@
    item.id=uid();if(ids.has(item.id))throw Error('복구 자료 ID가 겹쳐요. 다시 시도하세요.');ids.add(item.id);delete item.studioLinks;delete item.studioDuplicate;
    if(x.type==='questions'){
     delete item.srcNote;delete item.sourceQuote;
-    if(x.status==='changed'){for(const k of ['recall','studyStart','studyDay','studyMisses','lastReviewed','lastWrong','retryOkOn','gameMissDay','guessDay','lastPick'])delete item[k];Object.assign(item,{box:0,correctCount:0,wrongCount:0,mastered:false,nextReviewDate:today()});}
+    if(x.status==='changed'){for(const k of ['mem','recall','studyStart','studyDay','studyMisses','lastReviewed','lastWrong','retryOkOn','gameMissDay','guessDay','lastPick'])delete item[k];Object.assign(item,{box:0,correctCount:0,wrongCount:0,mastered:false,nextReviewDate:today()});}
     qs.push(item);
    }else ns.push(item);
   }

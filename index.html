@@ -3175,7 +3175,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
           <p id="cs-hint"></p>
           <label>하루 새 학습<select id="cs-fresh"><option value="0">복습만</option><option value="5">5개</option><option value="10">10개</option><option value="15">15개</option><option value="20">20개</option><option value="30">30개</option><option value="50">50개</option><option value="100">100개</option></select></label>
           <label>맞춤 복습<input type="checkbox" id="cs-adaptive"></label>
-          <p class="adaptive-note">최근 6회 첫 답과 풀이 시간으로 복습 순서와 간격을 조절해요. 지난 7일간 틀린 항목이 5개 이상이면 새 학습을 절반으로 줄여요. 시험 목표 자동 조절 중에는 설정한 개수를 유지해요.</p>
+          <p class="adaptive-note">단어마다 맞히고 틀린 기록과 풀이 시간을 보고, 잊을 때쯤 다시 나오게 날짜를 잡아요. 지난 7일간 틀린 항목이 5개 이상이면 새 학습을 절반으로 줄여요. 시험 목표 자동 조절 중에는 설정한 개수를 유지해요.</p>
           <label>이전 단원도 함께 복습<input type="checkbox" id="cs-past"></label>
         </div>
 
@@ -8069,14 +8069,16 @@ function coachRisk(q,t,rows){
   const reason=guess?'찍어서 맞힘':stuck?'반복 오답':failed?'최근 오답':game?'게임에서 실수':paper?'오답 표시':slow?'평소보다 오래 걸림':old?'이전 오답':'';
   return {reason,score:(guess?6:0)+(stuck?8:0)+(failed?5:0)+(game?3:0)+(paper?3:0)+(slow?2:0)+(old?1:0)};
 }
+// 맞춤 복습이 켜져 있을 때, 맞힌 단어의 다음 복습일을 단어마다 따로 잡는다. 꺼져 있으면 정해진 간격(COURSE_INTERVALS)을 그대로 쓴다.
 function coachSchedule(q,t,daysLeft){
-  if(!q.nextReviewDate||q.nextReviewDate<=addDays(t,1))return;
-  const risk=coachRisk(q,t);
-  const gap=Math.round((Date.parse(q.nextReviewDate)-Date.parse(t))/86400000);
-  let next=gap;
-  if(risk.score>0)next=Math.max(1,Math.ceil(gap/2));
-  if(Number.isInteger(daysLeft)&&daysLeft>1&&daysLeft<=30&&risk.score>0)next=Math.min(next,daysLeft-1);
-  if(next<gap)q.nextReviewDate=addDays(t,next);
+  if([q.lastWrong,q.gameMissDay,q.guessDay,q.mem?.[2]].includes(t))return;
+  const log=coachLog(q).at(-1),r=globalThis.NoahReviewPriority?.memory(q,t,log?.[0]===t&&!!log[3]);
+  if(!r)return;
+  let days=r.days;
+  if(Number.isInteger(daysLeft)&&daysLeft>1&&daysLeft<=30&&coachRisk(q,t).score>0)days=Math.min(days,daysLeft-1);
+  // 다음 복습이 시험 뒤로 넘어가면 시험 전 마지막 한 주에 나누어 한 번 더 본다.
+  if(Number.isInteger(daysLeft)&&daysLeft>7&&days>=daysLeft)days=daysLeft-1-[...String(q.id)].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)%Math.min(7,daysLeft-7);
+  q.mem=r.mem;q.nextReviewDate=addDays(t,days);
 }
 function coachPlan(items,t,prefs,plan,daysLeft){
   if(!prefs.adaptive)return plan;
@@ -8735,7 +8737,7 @@ function csRender(){
           }
         }
         coachRecord(q,c.date,good,seconds,other,data.questions);
-        if(good)coachSchedule(q,c.date,coachExam());
+        if(good)coachSchedule(q,c.date,daysToExam());
       }
       const progress=getTodayProgress();progress.done++;if(good)progress.correct++;
       logHistory(q,good);
@@ -8771,7 +8773,7 @@ function csRender(){
     reveal(good?'정답이에요':'오답 · 내일 다시 보기',good?'good':'bad');
     if(csPrefs().adaptive&&c.phase==='exam'){
       const a=coachLog(q).at(-1),pair=!good&&coachPair(q,csIndex);
-      const copy=[pair?'내가 고른 보기 · '+pair:'',a?.[2]?a[2]+'초'+(a[3]?' · 평소보다 오래 걸렸어요':''):'',q.nextReviewDate?'다음 복습 '+q.nextReviewDate:''].filter(Boolean);
+      const copy=[pair?'내가 고른 보기 · '+pair:'',a?.[2]?a[2]+'초'+(a[3]?' · 평소보다 오래 걸렸어요':''):'',q.nextReviewDate>c.date?'다음 복습 '+Math.round((Date.parse(q.nextReviewDate)-Date.parse(c.date))/864e5)+'일 뒤':''].filter(Boolean);
       const el=document.createElement('p');el.className='adaptive-note';el.textContent=copy.join('   ·   ');solution.appendChild(el);
     }
     Voyage.reviewTools(q,solution,!good,picked?.label||picked?.text);
@@ -9479,7 +9481,7 @@ async function finishGrading(q, isCorrect){
       const expected=livePersistState(),candidate=JSON.parse(expected),copy=candidate.subjects[book];
       const next=copy?.questions.find(x=>x.id===q.id);
       if(!next)throw Error('문항 없음');
-      reviewGradeCandidate(copy,next,isCorrect,{day,now:Date.now(),retry,selected,adaptive:csPrefs().adaptive,seconds:coachHidden===session.vHidden&&!document.hidden?(performance.now()-session.vStart)/1000:0,exam:coachExam(),guess:guessChecked,choiceGrade:!!guess});
+      reviewGradeCandidate(copy,next,isCorrect,{day,now:Date.now(),retry,selected,adaptive:csPrefs().adaptive,seconds:coachHidden===session.vHidden&&!document.hidden?(performance.now()-session.vStart)/1000:0,exam:daysToExam(),guess:guessChecked,choiceGrade:!!guess});
       saved=await persistCandidate(candidate,expected,()=>{
         for(const k of Object.keys(q))if(!Object.hasOwn(next,k))delete q[k];Object.assign(q,next);
         if(!retry){for(const k of ['todayProgress','history','harborDaily'])if(Object.hasOwn(copy,k))owner[k]=copy[k];}
@@ -15288,7 +15290,7 @@ function syncRefreshInPlace(prev, keepId){
 function syncHasContent(){return Rescue.has(allSubjects);}
 
 /* ── 합치기 (순수 함수: 넘겨받은 객체를 고치지 않음) ── L: 이 기기, R: 서버, B: 마지막으로 맞춘 내용(없으면 null) ── */
-const SYNC_PROG = ['guessDay','recall','studyDay','studyMisses','studyStart','gameMissDay','box','correctCount','mastered','nextReviewDate','lastWrong','retryOkOn','wrongCount','lastReviewed'];
+const SYNC_PROG = ['mem','guessDay','recall','studyDay','studyMisses','studyStart','gameMissDay','box','correctCount','mastered','nextReviewDate','lastWrong','retryOkOn','wrongCount','lastReviewed'];
 const sjs = v => v===undefined ? undefined : JSON.stringify(v);
 function syncProgWinner(l, r){   // 같은 문제를 양쪽에서 풀었을 때, 더 나중에 푼 쪽을 따름
   // 같은 날 양쪽에서 채점했다면 오답 기록과 내일 복습을 우선 보존한다.
@@ -16726,7 +16728,7 @@ const Voyage=(()=>{
          q.lastPick=a;if(q.lastWrong!==day)q.wrongCount=(q.wrongCount||0)+1;
          q.lastWrong=day;q.mastered=false;q.correctCount=0;q.box=0;delete q.retryOkOn;
          q.nextReviewDate=courseLast(q,day)===day?addDays(day,1):day;
-       }else{courseGrade(q,true,day,Date.now());if(r.guess)markGuess(q);else if(csPrefs().adaptive)coachSchedule(q,day,coachExam());}
+       }else{courseGrade(q,true,day,Date.now());if(r.guess)markGuess(q);else if(csPrefs().adaptive)coachSchedule(q,day,daysToExam());}
      });
      owner.exams=[...(owner.exams||[]),report].slice(-20);txn.seal();sealed=true;
      ok=!!await saveData();
