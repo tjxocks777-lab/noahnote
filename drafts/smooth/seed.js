@@ -39,39 +39,3 @@ thorough|철저한, 빈틈없는|형용사|A thorough check is required.|철저�
  }else if(!currentSubject)selectSubject(N);
  const c=document.getElementById('cover-screen');if(c)c.style.display='none';
 };go();})();
-
-/* 섹션을 여는 움직임 시안 5가지 (v20261230-G): 복습 탭에서 번호를 고르고 섹션을 눌러 비교한다. 새 버전에서만 보인다 */
-(()=>{
- if(typeof window.nnMove!=='function')return;
- const K='try-mv',R=document.documentElement,M=[
-  ['바로','움직임 없이 바로 열려요.'],
-  ['스르륵','제자리에서 옅게 바뀌어요.'],
-  ['떠오르기','아주 조금 올라오며 나타나요.'],
-  ['한 박자','앞 화면이 사라진 뒤 다음 화면이 나타나요.'],
-  ['카드부터','누른 카드만 남았다가 화면이 바뀌어요.']];
- let now=1;try{const n=Number(localStorage.getItem(K));if(n>=1&&n<=5)now=n;else now=2;}catch(_){now=2;}
- const st=document.createElement('style');st.textContent=`
- html[data-mv] .w-mv{box-shadow:none}html[data-mv] .w-off{transform:none;opacity:0}
- html[data-mv="1"] .w-mv{transition:none}
- html[data-mv="2"] .w-mv{transition:opacity .24s ease-out}html[data-mv="2"] .w-mv.w-off{transition:opacity .2s ease-out}
- html[data-mv="3"] .w-off{transform:translateY(14px)}
- html[data-mv="3"] .w-mv{transition:opacity .22s ease-out,transform .32s cubic-bezier(.2,.7,.2,1)}html[data-mv="3"] .w-mv.w-off{transition:opacity .18s ease-out,transform .2s ease-in}
- html[data-mv="4"] .w-mv{transition:opacity .24s .14s ease-out}html[data-mv="4"] .w-mv.w-off{transition:opacity .14s ease-out}
- html[data-mv="4"] #app-shell{transition:opacity .22s .13s ease-out}
- html[data-mv="4"]:has(:is(#s-way,#v-layer[data-way]):not([hidden]):not(.w-off):not([aria-hidden])) #app-shell{opacity:0;transition:opacity .14s ease-out}
- html[data-mv="5"] .w-mv{transition:opacity .22s .17s ease-out}html[data-mv="5"] .w-mv.w-off{transition:opacity .18s ease-out}
- html[data-mv="5"] #s-ways [data-way]{transition:opacity .24s .1s ease-out}
- html[data-mv="5"]:has(:is(#s-way,#v-layer[data-way]):not([hidden]):not(.w-off):not([aria-hidden])) #s-ways [data-way]:not(.mv-hit){opacity:.22;transition:opacity .15s ease-out}
- #s-ways>#mv-pick{display:block;margin:0 0 14px}#s-ways #mv-pick button:before{content:none}#mv-pick>div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
- #s-ways #mv-pick button{display:block;min-width:0;min-height:52px;padding:4px 0;border:0;border-radius:6px;background:var(--s-dab);color:var(--s-ink);font:600 14px/1.35 var(--na-body,var(--font-body));word-break:keep-all;cursor:pointer}
- #mv-pick button b{display:block;font-size:16px}#s-ways #mv-pick [aria-pressed=true]{background:var(--s-yel)}
- #mv-pick p{margin:8px 0 0;font:400 14px/1.4 var(--na-body,var(--font-body));color:var(--s-soft)}`;
- document.head.append(st);
- const set=n=>{now=n;R.dataset.mv=n;try{localStorage.setItem(K,n);}catch(_){}
-  const p=document.getElementById('mv-pick');if(!p)return;p.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i+1===n)));p.querySelector('p').textContent=M[n-1][1];};
- set(now);
- document.addEventListener('click',e=>{const b=e.target.closest?.('#s-ways [data-way]');if(!b)return;document.querySelector('.mv-hit')?.classList.remove('mv-hit');b.classList.add('mv-hit');},true);
- setInterval(()=>{const h=document.querySelector('#s-ways>h2');if(!h||document.getElementById('mv-pick'))return;
-  const d=document.createElement('div');d.id='mv-pick';d.innerHTML='<div role="group" aria-label="여는 움직임 고르기">'+M.map((m,i)=>'<button type="button" data-mv-n="'+(i+1)+'"><b>'+(i+1)+'</b>'+m[0]+'</button>').join('')+'</div><p></p>';
-  d.onclick=e=>{const b=e.target.closest('[data-mv-n]');if(b)set(Number(b.dataset.mvN));};h.after(d);set(now);},300);
-})();
