@@ -8,7 +8,7 @@ const J=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'Content
 const VEIL='<style>#noah-veil{position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;gap:14px;background:#f5cebd;color:#23211e;font:700 18px/1.5 "Gothic A1","Noto Sans KR",sans-serif;text-align:center}#noah-veil i{width:220px;height:220px;background:url(noah-face.webp) 0 0/500% 100% no-repeat}#noah-veil button+button{background:#fffefb}#noah-veil button{min-width:220px;min-height:52px;padding:0 24px;border:0;border-radius:6px;background:#ffdc80;color:#23211e;font:inherit}</style><div id="noah-veil"><i></i><span>노아를 부르고 있어요</span></div>';
 async function listen(body,env,ctx){
   const parts=body?.messages?.[0]?.content,wav=parts?.find?.(p=>p.type==='audio')?.source?.data||'',prompt=parts?.find?.(p=>p.type==='text')?.text||'';
-  const kind=prompt.includes('학생에게 배우는 중입니다')?'teach':prompt.includes('요점과 비교하세요')?'say':prompt.includes('영어 문장을 소리 내어 읽은 녹음')?'echo':prompt.startsWith("당신은 '노아'입니다")?'talk':'';
+  const kind=prompt.includes('학생에게 배우는 중입니다')?'teach':prompt.includes('요점과 비교하세요')?'say':prompt.includes('영어 문장을 소리 내어 읽은 녹음')?'echo':prompt.startsWith("당신은 '노아'입니다")?'talk':prompt.startsWith('아래 단어마다 예문을')?'fill':'';
   if(!kind||prompt.length>9000||parts.some(p=>p.type==='image'))return J({error:'시험 주소에서는 말하기만 써 볼 수 있어요.'},400);
   const done=(text,model)=>J({content:[{type:'text',text}],stop_reason:'end_turn',model});
   if(env.GEMINI_API_KEY){
@@ -55,8 +55,8 @@ async function listen(body,env,ctx){
     })());
     return new Response(readable,{headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','Content-Encoding':'identity'}});
   }
-  const r=await env.AI.run('@cf/google/gemma-4-26b-a4b-it',{messages:[{role:'user',content:ask}],max_tokens:1500,temperature:kind==='talk'?.6:.1,chat_template_kwargs:{enable_thinking:false}});
-  const text=String(r?.choices?.[0]?.message?.content??r?.response??''),a=text.indexOf('{'),b=text.lastIndexOf('}');
+  const r=await env.AI.run('@cf/google/gemma-4-26b-a4b-it',{messages:[{role:'user',content:ask}],max_tokens:2500,temperature:kind==='talk'?.6:.1,chat_template_kwargs:{enable_thinking:false}});
+  const text=String(r?.choices?.[0]?.message?.content??r?.response??''),list=kind==='fill',a=text.indexOf(list?'[':'{'),b=text.lastIndexOf(list?']':'}');
   let out;try{out=JSON.parse(text.slice(a,b+1));}catch(_){return J({error:'AI가 답을 끝까지 쓰지 못했어요. 다시 보내 주세요.'},502);}
   if(wav)out.heard=heard;
   return done(JSON.stringify(out),'whisper+gemma');
