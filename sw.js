@@ -49,7 +49,7 @@ const RELEASE_HASHES = Object.freeze({
   "noah-kind.js": "920784e8842795e43edc520921517ab18b865e9d8013a9745d0c5d6ec122832d",
   "noah-simple.css": "ed0419308496c3b1b72b241a0e7d15745ce8a9836b1eed25523ea46d30791733",
   "noah-simple.js": "cef299ed6dd95726440649f3c07cf33fb187bb1ff55bd951d6e888394c150e79",
-  "noah-paper.css": "8b2cb53a8f77e6b1379a5d96937bbe89d1041f25efbf6118f6f76a48401aceb6",
+  "noah-paper.css": "a10d203648299635bebc37367fb1eb2dbd37bae38c7ccef57427553542d15597",
   "noah-motion.css": "c20fca1a43d1076d520b31607f1d6c6356dd4d00ed9a965f1f720e4a3ee4b9f1",
   "noah-rule.css": "2f43672e61f5234bf18b8b29c8676a662f746e7d249a8073d76a24c80325faa4",
   "noah-paper.js": "8f7950458670e3c061c350f2bd8305ac2487eed554d6c1f625f055e6d101c5d8",
@@ -77,7 +77,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "d2dff8d97ead216b"
+const RELEASE_ID = "fc52b8b0cb93e7fb"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.
