@@ -2414,6 +2414,7 @@ html[data-kind] .say-mic{color:var(--kd-aci)}
 .talk-me{border-top:1px solid var(--k-line);padding:12px 0 0}.talk-me small{font-size:14px;line-height:1.45;color:var(--k-soft)}.talk-me p{margin:2px 0 6px;font-size:16px;line-height:1.55}.talk-me .better span{background:var(--pen,var(--f));padding:1px 3px;margin-left:-3px}
 .talk .say-line.teach{letter-spacing:-.02em;word-break:keep-all}.teach-book{border-top:1px solid var(--k-line);margin-top:6px;padding:12px 0 0}.teach-book>small{display:block;margin-bottom:8px;font-size:14px;line-height:1.45;color:var(--k-soft)}.say-list span.still{animation:none;background-size:100% 100%}.talk .teach-next{margin:-8px 0 18px}
 .talk-note{margin:0;font-size:14px;line-height:1.5;color:var(--k-soft)}.talk-go{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}.talk-go .say-mic{width:84px;height:84px}.talk-go .say-mic svg{width:34px;height:34px}.talk-go .kp-btn{padding:0 6px;font-size:16px}.say-write.short{flex:none;min-height:110px;height:110px}.talk .say-mid{min-height:110px}.talk .kp-foot{position:sticky;bottom:0;margin-inline:-24px;padding:10px 24px calc(20px + env(safe-area-inset-bottom));background:var(--k-sheet)}.kp-sheet.talk{padding-bottom:0}.talk-goals.small{gap:4px 14px}.talk-goals.min small{display:none}.talk-line .say-ko{margin-bottom:10px}.talk-words{gap:2px 16px}.talk-words b{font-size:16px}
+#kp-say.typing .noah-face.big{width:68px;margin:-52px auto 0}#kp-say.typing .kp-sheet{flex:1 0 auto;padding-top:14px;padding-bottom:var(--keys,0)}#kp-say.typing .kp-page>h2:not(.talk-h){margin:0 0 10px;font-size:22px}#kp-say.typing :is(.kp-lead,.kp-foot p:empty){display:none}#kp-say.typing .say-line{margin:0 0 6px;font-size:18px}#kp-say.typing:has(.noah-face) .kp-bar span+span{display:none}#kp-say.typing .talk-tools{margin:0}#kp-say.typing :is(.talk-goals,.say-terms){margin-bottom:8px}#kp-say.typing .say-write{flex:none;min-height:76px;height:76px;padding:10px 14px;line-height:1.5}#kp-say.typing .kp-foot{position:static;margin-top:0;padding-top:8px;padding-bottom:0}#kp-say.typing .kp-foot p{margin-bottom:6px}
 .kp-end{justify-content:center;text-align:center}.kp-end p{margin:8px 0 30px;font-size:18px;color:var(--k-soft)}
 /* 빈칸학습 (v20261228-P): 떠올리기, 말하기와 나란한 세 번째 방법. 빈칸은 그 단원 파일 색이다 */
 #panel-memo #note-list .kp-dock .kp-btn{flex:1 1 0;min-width:0;padding:0 6px;font-size:18px;white-space:nowrap}#note-list .kp-dock #kp-say-start{flex:1 1 0;padding:0 6px}#note-list .kp-dock{gap:8px;margin-inline:16px}
@@ -6548,19 +6549,36 @@ async function sayMic(onLevel,onCut){
   ctx.createMediaStreamSource(stream).connect(node);node.connect(ctx.destination);
   return {stop};
 }
+/* 글로 쓸 때 키보드가 올라오면 화면을 위로 모아, 쓰는 칸과 보내기 단추가 가려지지 않게 한다 (v20261230-N).
+   아이폰 사파리는 키보드 위에 주소 막대와 확인 막대를 한 번 더 띄우고 그 높이를 알려 주지 않아서, 화면 높이의 54% 안에 다 넣는다 */
+function sayKeys(d){
+  const v=window.visualViewport;if(!v)return ()=>{};
+  let full=Math.max(innerHeight,v.height),wide=innerWidth;
+  const fit=()=>{
+    if(!d.isConnected)return;
+    if(innerWidth!==wide){wide=innerWidth;full=Math.max(innerHeight,v.height);}full=Math.max(full,innerHeight,v.height);
+    const box=d.querySelector('textarea'),on=!!box&&v.height*v.scale<full-120;d.classList.toggle('typing',on);d.style.top=on?v.offsetTop+'px':'';if(box)box.style.height='';
+    if(!on)return;
+    const end=Math.min(v.height,full*.54);d.style.setProperty('--keys',Math.ceil(d.clientHeight-end+12)+'px');
+    const over=d.querySelector('.kp-foot').getBoundingClientRect().bottom-d.getBoundingClientRect().top-end;if(over>0)d.scrollTop+=over;else box.style.height=Math.min(150,box.offsetHeight-over-8)+'px';
+  };
+  const seen=new MutationObserver(()=>fit());seen.observe(d,{childList:true,subtree:true});
+  v.addEventListener('resize',fit);v.addEventListener('scroll',fit);
+  return ()=>{seen.disconnect();v.removeEventListener('resize',fit);v.removeEventListener('scroll',fit);};
+}
 function kpSay(cards){
   cards=cards.filter(c=>c.points.length);
   if(!cards.length||document.getElementById('kp-say'))return;
   kpFonts();
   const owner=data,book=currentSubject,cats=kpParts(),BARS=45;
-  const d=document.createElement('dialog');d.id='kp-say';d.className='kp';d.setAttribute('aria-label','말로 설명하기');document.body.append(d);
+  const d=document.createElement('dialog');d.id='kp-say';d.className='kp';d.setAttribute('aria-label','말로 설명하기');document.body.append(d);const keys=sayKeys(d);
   let at=0,turn=0,mic=null,wave=[],peak=0,secs=0,guard=null,sending=null,result=null,probe=null,busy=false,done=0,again=0,typed='';
   const live=()=>d.isConnected&&data===owner&&currentSubject===book,card=()=>cards[at],clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   const say=t=>{const p=d.querySelector('[role=status]');if(p)p.textContent=t;};
   const quiet=()=>{turn++;clearTimeout(guard);const sound=mic?.stop();mic=null;return sound;};   // 마이크를 끄고, 오던 답은 버린다
   const away=()=>{if(document.hidden&&mic){quiet();home('화면이 꺼지거나 다른 앱으로 넘어가서 녹음을 멈췄어요. 다시 말해 주세요.');}};
   document.addEventListener('visibilitychange',away);
-  d.onclose=()=>{quiet();document.removeEventListener('visibilitychange',away);d.remove();if(data===owner)renderNotesListView();};
+  d.onclose=()=>{quiet();keys();document.removeEventListener('visibilitychange',away);d.remove();if(data===owner)renderNotesListView();};
   function page(lead,sheet){
     const c=card();d.style.setProperty('--f0',kpColor(c.part,cats));
     d.innerHTML='<div class="kp-page"><div class="kp-bar"><span>'+escapeHtml(c.part.split('/').join(' › '))+'</span>'+(cards.length>1?'<span>'+cards.length+'개 중 '+(at+1)+'번째</span>':'')+'<button type="button" class="kp-x" data-kp-x aria-label="닫기">×</button></div><h2 tabindex="-1">'+escapeHtml(c.title)+'</h2><p class="kp-lead">'+escapeHtml(lead)+'</p><div class="kp-sheet">'+sheet+'</div></div>';
@@ -6716,7 +6734,7 @@ const SAY_EAR='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
 function sayRoom(label,part,onClose){   // 가득 찬 화면 하나와 그 안의 녹음기
   if(document.getElementById('kp-say'))return null;
   kpFonts();
-  const owner=data,book=currentSubject,BARS=45,d=document.createElement('dialog');d.id='kp-say';d.className='kp say-room';d.setAttribute('aria-label',label);d.style.setProperty('--f0',kpColor(part));document.body.append(d);
+  const owner=data,book=currentSubject,BARS=45,d=document.createElement('dialog');d.id='kp-say';d.className='kp say-room';d.setAttribute('aria-label',label);d.style.setProperty('--f0',kpColor(part));document.body.append(d);const keys=sayKeys(d);
   const R={d,turn:0,mic:null,live:()=>d.isConnected&&data===owner&&currentSubject===book};
   const tall=v=>Math.round(4+Math.min(1,v*1.6)*76)+'px';let wave=[],lost=null;
   R.say=t=>{const p=d.querySelector('[role=status]');if(p)p.textContent=t;};
@@ -6740,7 +6758,7 @@ function sayRoom(label,part,onClose){   // 가득 찬 화면 하나와 그 안�
   };
   const away=()=>{if(!document.hidden)return;sayVoice.stop();if(R.mic){R.quiet();lost?.('다른 앱으로 넘어가서 녹음을 멈췄어요. 다시 말해 주세요.');}};
   document.addEventListener('visibilitychange',away);
-  d.onclose=()=>{R.quiet();sayVoice.stop();document.removeEventListener('visibilitychange',away);d.remove();onClose?.();};
+  d.onclose=()=>{R.quiet();keys();sayVoice.stop();document.removeEventListener('visibilitychange',away);d.remove();onClose?.();};
   return R;
 }
 const sayCost=(prompt,out,sound)=>betaToken()&&!scanCode()?'한 번에 AI 이용량 '+(1+Math.ceil(new TextEncoder().encode(prompt).length/4000)+(sound?4:0)+Math.ceil(out/2000))+'을 써요.':'';   // functions/api/beta.js 의 scanCreditCost 와 같은 셈
