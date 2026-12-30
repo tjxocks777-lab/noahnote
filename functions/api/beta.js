@@ -136,10 +136,10 @@ export class AIQuotaLedger{
         const ok=n=>Number.isSafeInteger(n)&&n>=0;
         if(![p.turns,p.chars,p.turnsEach,p.turnsAll,p.charsEach,p.charsAll,p.charsMonth].every(ok)||p.turns+p.chars<1)return json(400,{error:'noah'});
         if(!p.owner&&!this.live(p.id,now))return json(403,{error:'beta_expired',message:'초대 기간이 끝났거나 이용 권한이 해제됐어요.'});
-        const use=(id,period)=>this.one('SELECT turns,chars FROM noah_use WHERE id=? AND period=?',id,period)||{turns:0,chars:0},id=p.owner?'owner':p.id,mine=use(id,day),all=use('global',day),whole=use('global',month);
+        const kind=p.kind==='echo'?'echo:':'',world=kind+'global',use=(id,period)=>this.one('SELECT turns,chars FROM noah_use WHERE id=? AND period=?',id,period)||{turns:0,chars:0},id=kind+(p.owner?'owner':p.id),mine=use(id,day),all=use(world,day),whole=use(world,month);
         if(p.turns&&mine.turns+p.turns>p.turnsEach||p.chars&&mine.chars+p.chars>p.charsEach)return json(429,{error:'noah_each'});
         if(p.turns&&all.turns+p.turns>p.turnsAll||p.chars&&(all.chars+p.chars>p.charsAll||whole.chars+p.chars>p.charsMonth))return json(429,{error:'noah_all'});
-        for(const [who,period] of [[id,day],['global',day],['global',month]])this.sql.exec('INSERT INTO noah_use(id,period,turns,chars) VALUES(?,?,?,?) ON CONFLICT(id,period) DO UPDATE SET turns=turns+excluded.turns,chars=chars+excluded.chars',who,period,p.turns,p.chars);
+        for(const [who,period] of [[id,day],[world,day],[world,month]])this.sql.exec('INSERT INTO noah_use(id,period,turns,chars) VALUES(?,?,?,?) ON CONFLICT(id,period) DO UPDATE SET turns=turns+excluded.turns,chars=chars+excluded.chars',who,period,p.turns,p.chars);
         return json(200,{turns:mine.turns+p.turns,chars:mine.chars+p.chars});
       }
       if(op==='cost-hold'){

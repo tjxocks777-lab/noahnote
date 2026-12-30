@@ -1,6 +1,7 @@
 // 노아와 대화하기, 노아에게 가르쳐 주기 (v20261230-P)
 //   /api/noah        말을 받아 적고(위스퍼) 노아의 답을 만들어(젬마) 글이 나오는 대로 흘려보낸다. Cloudflare AI 를 쓴다.
 //   /api/noah-voice  노아의 말을 ElevenLabs 목소리로 바꾼다. 키나 한도가 없으면 앱이 기기의 목소리로 읽는다.
+//   따라 말하기(v20261230-Q)도 /api/noah 가 받아 적기만 해서 돌려준다. 배운 낱말과 예문(keep)의 소리는 한 번만 만들어 NoahShelf(Durable Object)에 두고 다시 쓴다.
 // 이용권이 있어야 쓰고, 하루 한도는 장부(AI_LEDGER)의 noah 표에 따로 센다. 사진 인식 횟수와 개인 크레딧은 줄지 않는다. KV 는 쓰지 않는다.
 import { hash, ledger, holdCost, settleCost } from './beta.js';
 import { owns } from './scan.js';
@@ -8,6 +9,7 @@ import { milliWon, WON_PER_DOLLAR } from '../_lib/ai-cost.js';
 import { readSyncBody } from './sync.js';
 
 export const NOAH_TURNS = { each: 60, all: 600 };                       // 하루에 답하는 횟수: 한 사람, 모두. 모두 600번이면 Cloudflare AI 하루 무료 몫의 3분의 2쯤
+export const NOAH_ECHO = { each: 100, all: 700 };                       // 하루에 따라 말하는 문장: 따로 센다. 받아쓰기만 해서 한 번에 드는 몫이 대화의 절반 아래
 export const NOAH_CHARS = { each: 6000, all: 20000, month: 100000 };   // 목소리로 바꾸는 글자: 한 사람 하루, 모두 하루, 모두 한 달
 const EAR = '@cf/openai/whisper-large-v3-turbo', MIND = '@cf/google/gemma-4-26b-a4b-it', EAR_DOLLAR = 0.000513;   // 받아쓰기는 1분에
 const HI = "Hi, I'm Noah!";   // 대화마다 똑같이 하는 인사. 한 번 만든 소리를 다시 쓴다
@@ -32,17 +34,17 @@ async function gate(request, env, bytes) {
   try { const b = JSON.parse(input.text); if (b && typeof b === 'object') return { me, b }; } catch (_) {}
   return { res: J(400, { error: 'body' }) };
 }
-async function count(env, me, turns, chars) {   // 장부에 먼저 적고 부른다. 적지 못하면 부르지 않는다
+async function count(env, me, turns, chars, kind = '') {   // 장부에 먼저 적고 부른다. 적지 못하면 부르지 않는다
   try {
-    const r = await ledger(env, 'noah', { ...me, turns, chars, turnsEach: NOAH_TURNS.each, turnsAll: NOAH_TURNS.all, charsEach: NOAH_CHARS.each, charsAll: NOAH_CHARS.all, charsMonth: NOAH_CHARS.month });
+    const r = await ledger(env, 'noah', { ...me, kind, turns, chars, turnsEach: (kind ? NOAH_ECHO : NOAH_TURNS).each, turnsAll: (kind ? NOAH_ECHO : NOAH_TURNS).all, charsEach: NOAH_CHARS.each, charsAll: NOAH_CHARS.all, charsMonth: NOAH_CHARS.month });
     if (r.status === 200) return null;
     if (r.status === 403) return J(403, r.body);
-    if (r.status === 429) return J(429, { error: r.body.error, message: r.body.error === 'noah_each' ? '오늘은 노아와 충분히 이야기했어요. 내일 다시 만나요.' : '오늘은 노아가 많은 친구와 이야기해서 쉬고 있어요. 내일 다시 만나요.' });
+    if (r.status === 429) return J(429, { error: r.body.error, message: kind ? '오늘은 따라 말하기를 충분히 했어요. 내일 다시 만나요.' : r.body.error === 'noah_each' ? '오늘은 노아와 충분히 이야기했어요. 내일 다시 만나요.' : '오늘은 노아가 많은 친구와 이야기해서 쉬고 있어요. 내일 다시 만나요.' });
   } catch (_) {}
   return J(503, { error: 'usage_unavailable', message: '오늘 쓴 양을 확인할 수 없어 멈췄어요. 잠시 뒤 다시 해 주세요.' });
 }
 
-/* 앱이 보낸 요청에서 녹음과 지시문을 꺼낸다. 앱이 만드는 두 가지 지시문만 받는다 */
+/* 앱이 보낸 요청에서 녹음과 지시문을 꺼낸다. 앱이 만드는 세 가지 지시문만 받는다 */
 export function noahAsk(b) {
   const parts = b?.messages?.length === 1 && b.messages[0]?.content;
   if (!Array.isArray(parts) || !parts.length || parts.length > 2) return null;
@@ -50,7 +52,7 @@ export function noahAsk(b) {
   if (text.length !== 1 || text.length + sound.length !== parts.length || typeof text[0].text !== 'string') return null;
   const prompt = text[0].text, wav = sound[0]?.source?.data ?? '';
   if (sound.length && (typeof wav !== 'string' || !wav.startsWith('UklGR') || wav.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(wav))) return null;
-  const kind = prompt.includes('학생에게 배우는 중입니다') ? 'teach' : prompt.startsWith("당신은 '노아'입니다") ? 'talk' : '';
+  const kind = prompt.includes('학생에게 배우는 중입니다') ? 'teach' : prompt.startsWith("당신은 '노아'입니다") ? 'talk' : prompt.includes('영어 문장을 소리 내어 읽은 녹음') && wav ? 'echo' : '';
   return kind && prompt.length <= 9000 ? { kind, prompt, wav } : null;
 }
 export function noahPrompt({ kind, prompt }, heard) {   // 받아 적은 글로 답하게 지시문을 바꾼다
@@ -65,13 +67,22 @@ export async function onTalk({ request, env, ctx }) {
   if (res) return res;
   const it = noahAsk(b);
   if (!it) return J(400, { error: 'messages', message: '보낸 내용을 읽지 못했어요. 다시 보내 주세요.' });
-  const full = await count(env, me, 1, 0);
+  const echo = it.kind === 'echo';
+  if (echo && it.wav.length > 1400000) return J(413, { error: 'body', message: '녹음이 너무 길어요. 조금 짧게 말해 주세요.' });   // 30초쯤
+  const full = await count(env, me, 1, 0, echo ? 'echo' : '');
   if (full) return full;
   // 한 달 3만 원 울타리: 가장 비싼 경우를 먼저 잡고, 끝나면 글 길이로 어림한 값으로 고친다
-  const size = enc.encode(it.prompt).length, held = await holdCost(env, costOf(size + 2000, 1500, it.wav));
+  const size = enc.encode(it.prompt).length, held = await holdCost(env, echo ? costOf(0, 0, it.wav) : costOf(size + 2000, 1500, it.wav));
   if (held.status !== 200) return held.status === 429 ? J(429, { error: 'monthly_budget', message: '이번 달 AI 이용 한도에 도달했어요. 다음 달 1일부터 다시 쓸 수 있어요.' }) : J(503, { error: 'usage_unavailable', message: '이번 달 AI 비용을 확인할 수 없어 멈췄어요. 잠시 뒤 다시 해 주세요.' });
   const settle = out => settleCost(env, held.body.hold, costOf(Math.ceil(size / 2), Math.ceil(enc.encode(out).length / 2), it.wav));
   const done = (text, model) => ({ content: [{ type: 'text', text }], stop_reason: 'end_turn', model });
+  if (echo) {   // 읽을 문장은 알려 주지 않고 들리는 대로만 적게 한다. 견주는 일은 앱이 한다
+    try {
+      const w = await env.AI.run(EAR, { audio: it.wav, language: 'en', vad_filter: true });
+      return J(200, done(JSON.stringify({ heard: String(w?.text || '').trim() }), 'whisper'));
+    } catch (_) { return J(502, { error: 'ai', message: '녹음을 듣지 못했어요. 다시 보내 주세요.' }); }
+    finally { ctx?.waitUntil(settleCost(env, held.body.hold, costOf(0, 0, it.wav))); }
+  }
   let heard = '', stream;
   try {
     if (it.wav) {
@@ -115,6 +126,9 @@ export async function onVoice({ request, env, ctx }) {
   if (!text || text.length > 500 || !['ko', 'en'].includes(b.lang)) return J(400, { error: 'text' });
   const shelf = text === HI ? globalThis.caches?.default : null, key = new Request(new URL('/api/noah-voice/hi-' + encodeURIComponent(env.NOAH_VOICE), request.url)), kept = await shelf?.match(key);
   if (kept) return new Response(kept.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
+  // 배운 낱말과 예문: 만들어 둔 소리가 있으면 그것을 내주고 글자 수도 세지 않는다
+  const box = b.keep === true && b.lang === 'en' && text.length <= 200 && env.NOAH_SHELF ? env.NOAH_SHELF.get(env.NOAH_SHELF.idFromName('say-1')) : null, spot = box && 'https://shelf/' + await hash(env.NOAH_VOICE + '|' + text);
+  if (box) { const old = await box.fetch(spot).catch(() => null); if (old?.ok) return new Response(old.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } }); }
   const full = await count(env, me, 0, text.length);
   if (full) return full;
   let r;
@@ -122,6 +136,22 @@ export async function onVoice({ request, env, ctx }) {
     r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(env.NOAH_VOICE) + '?output_format=mp3_44100_64', { method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/json', 'xi-api-key': env.ELEVENLABS_API_KEY }, body: JSON.stringify({ text, model_id: 'eleven_v4_turbo', language_code: b.lang }) });
   } catch (_) { return J(502, { error: 'voice' }); }
   if (!r.ok) { console.log('noah-voice', r.status); return J(502, { error: 'voice' }); }
+  if (box) { const sound = await r.arrayBuffer(); ctx?.waitUntil(box.fetch(spot, { method: 'PUT', body: sound }).catch(() => {})); return new Response(sound, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } }); }
   if (shelf) { const sound = await r.arrayBuffer(); ctx?.waitUntil(shelf.put(key, new Response(sound, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'max-age=2592000' } }))); return new Response(sound, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } }); }
   return new Response(r.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
+}
+
+/* 만들어 둔 소리 (v20261230-Q). KV 하루 쓰기 한도를 동기화에 남겨 두려고 따로 둔다. 글은 적지 않고 글에서 만든 번호와 소리만 둔다 */
+export class NoahShelf {
+  constructor(ctx) { this.sql = ctx.storage.sql; this.sql.exec('CREATE TABLE IF NOT EXISTS say (id TEXT PRIMARY KEY, sound BLOB NOT NULL)'); }
+  async fetch(request) {
+    const id = new URL(request.url).pathname.slice(1);
+    if (request.method === 'PUT') {
+      const sound = await request.arrayBuffer();
+      if (!sound.byteLength || sound.byteLength > 1000000) return new Response(null, { status: 413 });
+      this.sql.exec('INSERT OR REPLACE INTO say(id,sound) VALUES(?,?)', id, sound); return new Response(null, { status: 204 });
+    }
+    const [row] = this.sql.exec('SELECT sound FROM say WHERE id=?', id).toArray();
+    return row ? new Response(row.sound) : new Response(null, { status: 404 });
+  }
 }

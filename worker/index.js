@@ -12,9 +12,9 @@ import { runDue } from '../functions/_lib/push-lib.js';
 import { onRequest as beta, AIQuotaLedger } from '../functions/api/beta.js';
 import { onRequest as alarm, StudyAlarm } from '../functions/api/alarm.js';
 import { onRequest as account } from '../functions/api/account.js';
-import { onTalk, onVoice } from '../functions/api/noah.js';
+import { onTalk, onVoice, NoahShelf } from '../functions/api/noah.js';
 import { onRequest as apply, TesterApply } from '../functions/api/apply.js';
-export { AIQuotaLedger, StudyAlarm, TesterApply };
+export { AIQuotaLedger, StudyAlarm, TesterApply, NoahShelf };
 import { RELEASE } from './release.js';
 
 const ROUTES = { '/api/beta':beta, '/api/study':study, '/api/vault': vault, '/api/sync': sync, '/api/scan': scan, '/api/group': group, '/api/push': push, '/api/push-run': pushRun, '/api/alarm': alarm, '/api/apply': apply, '/api/account': account, '/api/noah': onTalk, '/api/noah-voice': onVoice };
