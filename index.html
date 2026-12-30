@@ -142,6 +142,7 @@ if(location.pathname==='/' && /^#beta=[a-f0-9]{64}$/.test(location.hash) && loca
   #fl-count{font-family:var(--font-num);font-size:14px;color:var(--pencil);}
   .fl-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px 26px;gap:26px;cursor:pointer;min-height:0;overflow:hidden;}
   .fl-term{font-family:var(--font-display);font-size:clamp(40px,12vw,88px);line-height:1.15;word-break:keep-all;overflow-wrap:anywhere;max-width:100%;animation:flIn .25s ease;}
+  .fl-ear{display:grid;place-items:center;width:52px;height:52px;margin:6px auto 0;padding:0;border:0;background:none;color:inherit;cursor:pointer}.fl-ear[hidden]{display:none}.fl-ear svg{width:26px;height:26px}
   .fl-term.long{font-size:clamp(28px,8vw,56px);}
   .fl-term.xlong{font-size:clamp(22px,5.5vw,38px);line-height:1.35;}
   .fl-ans{min-height:110px;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%;visibility:hidden;}
@@ -2401,13 +2402,15 @@ html[data-kind] .say-mic{color:var(--kd-aci)}
 .say-more{margin:0 0 6px;font:400 16px/1.5 var(--k-text);color:var(--k-soft)}.say-mid.ask{flex:none;min-height:0;padding:8px 0 30px}.say-list.told li{padding-bottom:12px}.say-list.told span{font-size:16px}.say-list .blank i{display:block;width:62%;height:22px;border-bottom:1.5px dashed var(--k-line)}.say-list .blank.now i{border-color:var(--k-ink)}
 .say-again{display:block;min-height:44px;margin:0 auto 8px;padding:0 12px;border:0;background:none;color:var(--k-ink);font:400 16px var(--k-text);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.say-list span{animation-duration:.01s;animation-delay:0s}}
-/* 말하기 고르기, 따라 말하기, 노아와 대화하기 (v20261230-H) */
+/* 따라 말하기 (v20261230-Q) */
+.say-hear{display:flex;gap:10px}.say-hear .kp-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px}
+.say-list.said p{margin:0 0 5px;font-size:18px;line-height:1.75}.say-list.said p span{padding:1px 2px;margin:0 -2px;background:none;animation:none}.say-list.said .hit{background:var(--pen,var(--f))}
+.say-line .hit{background:linear-gradient(transparent 55%,var(--pen,var(--f)) 55%)}:is(.say-line,.say-list.said p) :is(.miss,.near){background:none;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:5px}:is(.say-line,.say-list.said p) .near{text-decoration-style:dotted}.say-hear+.say-more{margin-top:18px}.say-off{list-style:none;margin:16px 0 0;padding:0}.say-off li{padding:10px 0;border-top:1px solid var(--k-line)}.say-off button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--k-ink);font:700 18px/1.3 var(--k-text);cursor:pointer}.say-off p{margin:0;font-size:16px;line-height:1.55;word-break:keep-all}
+/* 말하기 고르기, 노아와 대화하기, 노아에게 가르쳐 주기 (v20261230-P) */
 .say-pick{list-style:none;margin:0;padding:0}.say-pick li+li{border-top:1px solid var(--k-line)}.say-pick button{display:flex;align-items:center;gap:14px;width:100%;min-height:104px;padding:14px 0;border:0;background:none;color:var(--k-ink);text-align:left;cursor:pointer}.say-pick span{flex:1}.say-pick b{display:block;font:800 22px/1.3 var(--k-title);letter-spacing:-.05em}.say-pick small{display:block;margin-top:4px;font:400 16px/1.45 var(--k-text);color:var(--k-soft)}
 .noah-face{--at:0;flex:none;display:block;width:88px;height:88px;background:url(noah-face.webp) calc(var(--at)*25%) 0/500% 100% no-repeat}.noah-face.big{width:min(74vw,32vh);height:auto;aspect-ratio:1;margin:-10px auto 8px;}.kp-page:has(.say-ko) .noah-face.big{width:min(74vw,23vh)}.noah-face.live{background:none}.noah-face canvas{display:block;width:100%;height:100%;transform-origin:50% 96%}
 .say-line{margin:0 0 10px;font:700 28px/1.35 var(--k-text);letter-spacing:-.03em;overflow-wrap:anywhere}.say-line mark{background:linear-gradient(transparent 55%,var(--pen,var(--f)) 55%);color:inherit}.say-ko{margin:0 0 18px;font-size:16px;line-height:1.5;color:var(--k-soft)}
-.say-hear{display:flex;gap:10px}.say-hear .kp-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px}
 .say-room h2:not(.talk-h){font-size:28px}.say-room .say-mid{min-height:200px}.say-room .kp-page>h2{margin:8px 0 14px}
-.say-list.said p{margin:0 0 5px;font-size:18px;line-height:1.75}.say-list.said p span{padding:1px 2px;margin:0 -2px;background:none;animation:none}.say-list.said .hit{background:var(--pen,var(--f))}.say-list.said .miss{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:5px}.say-line .hit{background:linear-gradient(transparent 55%,var(--pen,var(--f)) 55%)}:is(.say-line,.say-list.said p) :is(.miss,.near){background:none;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:5px}:is(.say-line,.say-list.said p) .near{text-decoration-style:dotted}.say-off{list-style:none;margin:16px 0 0;padding:0}.say-off li{padding:10px 0;border-top:1px solid var(--k-line)}.say-off button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--k-ink);font:700 18px/1.3 var(--k-text);cursor:pointer}.say-off p{margin:0;font-size:16px;line-height:1.55;word-break:keep-all}.say-list.said small{font-size:14px}.say-list.said small span{font-size:14px;background:none;animation:none}
 .say-room .talk-h{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.kp-sheet.talk{padding-top:22px}.talk .say-line{font-size:22px}
 .talk-tools{display:flex;gap:18px;margin:0 0 8px}.talk-tools button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;color:var(--k-soft);font:400 16px var(--k-text);cursor:pointer}
 .talk-goals{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;padding:0}.talk-goals b{padding:1px 4px;margin-left:-4px;font:700 18px/1.5 var(--k-text)}.talk-goals small{margin-left:3px;font-size:14px;color:var(--k-soft)}.talk-goals .used b{background:var(--pen,var(--f))}
@@ -3471,7 +3474,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT272-SMOOTH</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261230-INT275-NOAH</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3831,7 +3834,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
     <button id="fl-speed" type="button" aria-label="속도 조절">뜻 1.5초 · 넘김 3초</button>
   </div>
   <div class="fl-stage" id="fl-stage">
-    <div class="fl-term" id="fl-term"></div>
+    <div class="fl-term" id="fl-term"></div><button type="button" id="fl-ear" class="fl-ear" aria-label="노아의 발음 듣기" hidden></button>
     <button type="button" id="nn-flip" class="nn-mask"><span>눌러서 뜻 보기</span></button><div class="fl-ans" id="fl-ans"><div class="fl-def" id="fl-def"></div><div class="fl-cat" id="fl-cat"></div></div>
   </div>
   <div id="fl-panel">
@@ -6431,9 +6434,10 @@ function teachGrade(old,ok,today){
   return old?.t===today&&!old.s&&old.m?old:kpGrade(old,false,today);
 }
 /* ---------- 노아에게 가르쳐 주기 · 순수 함수 끝 ---------- */
-/* ---------- 따라 말하기와 노아와 대화하기 · 순수 함수 (v20261230-H) ----------
+/* ---------- 노아와 대화하기 · 순수 함수 (v20261230-H) ----------
    단원에 있는 영어 예문과 낱말로만 연습한다. 영어가 없는 단원에서는 나오지 않는다. */
-const ECHO_SET=5,ECHO_MAX=15,TALK_TURNS=6,TALK_MAX=40;   // 한 번에 따라 말할 문장, 한 문장 녹음 길이(초), 대화에서 내가 말하는 횟수, 한 번 말하는 길이(초)
+const ECHO_SET=5,ECHO_MAX=15;   // 한 번에 따라 말할 문장, 한 문장 녹음 길이(초)
+const TALK_TURNS=6,TALK_MAX=40;   // 대화에서 내가 말하는 횟수, 한 번 말하는 길이(초)
 const sayWords=t=>String(t||'').toLowerCase().replace(/[‘’]/g,"'").replace(/\*\*/g,'').match(/[a-z0-9]+(?:'[a-z]+)*/g)||[];
 function echoLines(notes,items){   // 요점의 예문 칸과 암기의 예문 → [{en, ko, term}]. 영어 문장만, 같은 문장은 한 번만
   const out=[],seen=new Set(),add=(en,ko,term)=>{
@@ -6482,10 +6486,10 @@ function echoCheck(lines,heard){   // 읽은 문장 전체와 들린 말 전체�
   }
   return own.map((w,k)=>({ok:ok[k],as:as[k].map((x,n)=>ok[k][n]?'':x.join(' ')),heard:said[k].join(' ')}));
 }
-/* 한 문장을 받아쓰기 두 가지로 견준다 (v20261230-P): 둘 다 맞게 들으면 2, 한쪽만 맞게 들으면 1, 둘 다 다르게 들으면 0. 받아쓰기가 하나뿐이면 2 아니면 0 */
+/* 한 문장을 받아쓰기 두 가지로 견준다 (v20261230-Q): 둘 다 맞게 들으면 2, 한쪽만 맞게 들으면 1, 둘 다 다르게 들으면 0. 받아쓰기가 하나뿐이면 2 아니면 0 */
 function echoMark(line,heard,also){
   const a=echoCheck([line],heard)[0],b=typeof also==='string'&&also.trim()&&heard.trim()?echoCheck([line],also)[0]:a;
-  return {marks:a.ok.map((x,i)=>a===b?(x?2:0):(x?1:0)+(b.ok[i]?1:0)),as:a.as.map((x,i)=>x||b.as[i])};
+  return {marks:a.ok.map((x,i)=>a===b?(x?2:0):(x?1:0)+(b.ok[i]?1:0)),as:a.as.map((x,i)=>x||b.as[i]),heard:a.heard};
 }
 /* 다르게 들린 낱말을 소리로 바꿔 견주어, 한국어를 쓰는 사람이 자주 바꿔 내는 소리면 고치는 법을 알려 준다 */
 const SOUND_TIP={r:['R','혀끝을 입천장에 대지 말고 살짝 말아서 내요.','l'],l:['L','혀끝을 윗니 바로 뒤에 붙였다가 떼요.','r'],f:['F','윗니를 아랫입술에 살짝 대고 바람을 내보내요.','p'],v:['V','윗니를 아랫입술에 살짝 대고 목을 울려요.','bp'],T:['TH','혀끝을 윗니와 아랫니 사이에 살짝 내밀고 바람을 내보내요.','stdzf'],z:['Z','S를 내는 입 모양 그대로 목을 울려요.','jsC'],p:['P','두 입술을 붙였다가 터뜨려요.','fb'],b:['B','두 입술을 붙였다가 목을 울리며 터뜨려요.','vp'],S:['SH','입술을 둥글게 내밀고 바람을 내보내요.','s'],s:['S','혀끝을 어디에도 대지 않고 바람만 내보내요.','ST']};
@@ -6566,7 +6570,7 @@ function talkRead(answer,typed=''){   // AI 답 → {heard, reply, ko, fix}. 아
   const same=sayWords(better).join(' ')===sayWords(heard).join(' ');
   return {heard,reply,ko:s(a.ko,400),words:talkWords(a.words,reply),fix:better&&!same?{better,why:s(a.fix.why,160)}:null};
 }
-/* ---------- 따라 말하기와 노아와 대화하기 · 순수 함수 끝 ---------- */
+/* ---------- 노아와 대화하기 · 순수 함수 끝 ---------- */
 const SAY_MIC='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
 /* 아이폰 홈 화면 앱에서는 브라우저의 음성 인식을 쓸 수 없어서, 소리를 직접 담아 AI 에게 보낸다. 누른 그 순간에 불러야 소리가 켜진다. */
 async function sayMic(onLevel,onCut){
@@ -6726,8 +6730,8 @@ function kpSay(cards){
   ask();d.showModal();
 }
 
-/* ---------- 말하기 고르기, 따라 말하기, 노아와 대화하기 (v20261230-H) ----------
-   셋 다 한 화면을 가득 채워 열린다. 목소리는 앱에 저장하지 않고, 노아는 ElevenLabs 목소리로, 배운 낱말과 예문도 노아의 목소리로 읽는다. */
+/* ---------- 말하기 고르기, 노아와 대화하기, 노아에게 가르쳐 주기 (v20261230-P) ----------
+   모두 한 화면을 가득 채워 열린다. 목소리는 앱에 저장하지 않고, 노아는 ElevenLabs 목소리로, 못 받으면 기기에 있는 목소리로 읽는다. 배운 낱말과 예문도 노아의 목소리로 읽는다. */
 const sayVoice=(()=>{   // 소리 내어 읽는다. 끝나면 done 을 꼭 한 번, 소리가 나기 시작하면 started 를 부른다
   let now=null,spk=null,open=false,off=0;const kept=new Map();   // kept: 받아 둔 노아의 목소리. 다시 듣기를 눌러도 새로 만들지 않는다
   const end=mine=>{if(now===mine){now=null;mine.done?.();}};
@@ -6742,8 +6746,8 @@ const sayVoice=(()=>{   // 소리 내어 읽는다. 끝나면 done 을 꼭 한 �
   /* 노아의 목소리 (v20261230-K): 서버가 ElevenLabs 에서 받아 온다. 못 받으면 기기의 목소리로 읽는다 */
   const fetchOne=async(text,lang,keep)=>{
     const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
-    try{const r=await fetch('/api/noah-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,lang,keep}),signal:c.signal});
-      if(!r.ok||!/^audio\//.test(r.headers.get('content-type')||'')){off=Date.now()+(r.status===404?36e5:6e4);throw Error('voice');}
+    try{const r=await fetch('/api/noah-voice',{method:'POST',headers:scanHeaders(),body:JSON.stringify({text,lang,keep}),signal:c.signal});
+      if(!r.ok||!/^audio\//.test(r.headers.get('content-type')||'')){off=Date.now()+([401,403,404].includes(r.status)?36e5:r.status===429?6e5:6e4);throw Error('voice');}
       return URL.createObjectURL(await r.blob());
     }finally{clearTimeout(t);}
   };
@@ -6772,7 +6776,7 @@ const sayVoice=(()=>{   // 소리 내어 읽는다. 끝나면 done 을 꼭 한 �
       this.stop();this.ready();const mine=now={done,started,lang,rate,list:[],closed:false};let at=0;flow(mine);
       return {on:()=>now===mine,feed(text,all=false){if(now!==mine||mine.closed)return;const x=saySplit(text,at,all);at=x.at;for(const t of x.parts){const url=get(t,lang);url.catch(()=>{});mine.list.push({text:t,url});}mine.closed=all;mine.wake?.();}};
     },
-    /* 배운 낱말과 예문을 읽는다 (v20261230-P). keep 이면 서버가 한 번 만든 소리를 담아 두고 다음부터는 그것을 내준다. 천천히는 같은 소리를 느리게 튼다 */
+    /* 배운 낱말과 예문을 읽는다 (v20261230-Q). keep 이면 서버가 한 번 만든 소리를 담아 두고 다음부터는 그것을 내준다. 천천히는 같은 소리를 느리게 튼다 */
     read(text,slow=false,done=null){this.stop();this.ready();const t=sayEnglish(text);if(!t){done?.();return;}const url=get(t,'en',true);url.catch(()=>{});flow(now={done,lang:'en',rate:slow?.6:.95,speed:slow?.7:1,list:[{text:t,url}],closed:true});},
     keep(text){const t=sayEnglish(text);if(t)get(t,'en',true).catch(()=>{});},
     say(text,rate,done,low=false,lang='en',started=null){   // low 는 할아버지인 노아의 목소리: 기기의 목소리로 읽을 때는 낮은 목소리를 먼저 찾고, 없으면 음을 낮춘다
@@ -6824,7 +6828,7 @@ function sayOpen(part,cards,notes,items){
   cards=cards.filter(c=>c.points.length);
   const lines=echoLines(notes,items),goals=talkGoals(notes,items),go=[];
   if(cards.length)go.push(['설명하기','요점을 보지 않고 내 말로 설명해요',()=>kpSay(cards)]);
-  if(lines.length)go.push(['따라 말하기','예문을 듣고 소리 내어 따라 말해요',()=>kpEcho(part,lines)]);
+  if(lines.length)go.push(['따라 말하기','노아의 발음을 듣고 소리 내어 따라 말해요',()=>kpEcho(part,lines)]);
   if(cards.length&&!goals.length&&!lines.length)go.push(['노아에게 가르쳐 주기','선생님이 되어 노아가 묻는 것을 말로 알려 줘요',()=>kpTeach(cards)]);   // 영어가 아닌 과목 (v20261230-J)
   if(goals.length)go.push(['노아와 대화하기','배운 말을 쓰면서 영어로 이야기해요',()=>kpTalk(part,goals,lines)]);
   if(go.length<2){go[0]?.[2]();return;}
@@ -6833,7 +6837,7 @@ function sayOpen(part,cards,notes,items){
   R.d.onclick=e=>{if(e.target.closest('[data-kp-x]')){R.d.close();return;}const b=e.target.closest('[data-say-pick]');if(!b)return;const next=go[+b.dataset.sayPick][2],d=R.d;d.onclose();next();};
   R.d.showModal();R.d.querySelector('h2').focus({preventScroll:true});
 }
-/* 따라 말하기 (v20261230-P): 노아의 소리를 듣고 말하면 문장마다 바로 다르게 들린 낱말과 고치는 법을 알려 준다 */
+/* 따라 말하기 (v20261230-Q): 노아의 소리를 듣고 말하면 문장마다 바로 다르게 들린 낱말과 고치는 법을 알려 준다 */
 function kpEcho(part,all){
   const R=sayRoom('따라 말하기',part,()=>drop());if(!R)return;
   const {d}=R;let set=sayPick(all,ECHO_SET),at=0,res=[],take=null,url='',player=null;
@@ -6842,7 +6846,7 @@ function kpEcho(part,all){
   const sheet=(l,line,mid,foot)=>R.page(count(),'<h2 tabindex="-1">따라 말하기</h2><div class="kp-sheet"><p class="say-line" lang="en">'+line+'</p>'+(l.ko?'<p class="say-ko">'+escapeHtml(l.ko)+'</p>':'')+mid+R.foot(foot)+'</div>');
   function ask(message=''){
     if(!R.live()){d.close();return;}drop();R.turn++;const l=set[at],t=escapeAttr(plain(l));sayVoice.keep(plain(l));if(set[at+1])sayVoice.keep(plain(set[at+1]));
-    sheet(l,wlMark(l.en,l.term),'<div class="say-hear">'+wide('data-ear="'+t+'"','노아 듣기')+wide('data-slow="1" data-ear="'+t+'"','천천히')+'</div><div class="say-mid"><button type="button" class="say-mic" data-say-go aria-label="따라 말하기 시작">'+SAY_MIC+'</button><b>눌러서 따라 말하기</b>'+(at||res.length?'':'<small>'+[sayCost(echoPrompt(),1000,true),'목소리는 구글 AI가 듣고, 앱에는 저장하지 않아요.'].filter(Boolean).join(' ')+'</small>')+'</div>','<button type="button" class="say-again" data-ec-skip>이 문장 건너뛰기</button>');
+    sheet(l,wlMark(l.en,l.term),'<div class="say-hear">'+wide('data-ear="'+t+'"','노아 듣기')+wide('data-slow="1" data-ear="'+t+'"','천천히')+'</div><div class="say-mid"><button type="button" class="say-mic" data-say-go aria-label="따라 말하기 시작">'+SAY_MIC+'</button><b>눌러서 따라 말하기</b>'+(at||res.length?'':'<small>'+'목소리는 Cloudflare의 AI가 듣고, 앱에는 저장하지 않아요.'+'</small>')+'</div>','<button type="button" class="say-again" data-ec-skip>이 문장 건너뛰기</button>');
     R.say(message);
   }
   const record=()=>R.record(ECHO_MAX,()=>sheet(set[at],wlMark(set[at].en,set[at].term),'<div class="say-mid">'+R.bars()+'<b>듣고 있어요</b></div>','<button type="button" class="kp-btn main" data-say-done>다 말했어요</button>'),s=>{take=s;send();},ask);
@@ -6857,11 +6861,11 @@ function kpEcho(part,all){
   }
   const off=r=>sayWords(r.line.en).flatMap((w,i)=>r.marks[i]<2?[{w,as:r.as[i],soft:r.marks[i]===1}]:[]);
   function show(){
-    const r=res[at],l=r.line,bad=off(r),more=bad.length-3;
+    const r=res[at],l=r.line,bad=off(r),more=bad.length-3,far=bad.filter(x=>!x.soft).length>Math.max(2,r.marks.length*.6);   // far: 거의 다 다르게 들렸으면 낱말마다 짚지 않는다
     sheet(l,echoHtml(l.en,r.marks),'<div class="say-hear">'+wide('data-ear="'+escapeAttr(plain(l))+'"','노아')+wide('data-ec-mine','내 목소리')+'</div>'
-      +(bad.length?'<ul class="say-off">'+bad.slice(0,3).map(x=>'<li><button type="button" data-ear="'+escapeAttr(x.w)+'" aria-label="'+escapeAttr(x.w)+' 듣기">'+SAY_EAR+'<b lang="en">'+escapeHtml(x.w)+'</b></button><p>'+(x.as?'<span lang="en">'+escapeHtml(x.as)+'</span>처럼 들'+(x.soft?'리기도 했어요.':'렸어요.'):'이 낱말은 들리지 않았어요.')+' '+escapeHtml(soundTip(x.w,x.as))+'</p></li>').join('')+(more>0?'<li><p>그 밖에 '+more+'개도 다르게 들렸어요.</p></li>':'')+'</ul>':'<p class="say-more">모든 낱말을 알아들었어요.</p>')
+      +(far?'<p class="say-more">다른 말로 들렸어요. 조금 더 크고 또렷하게 다시 말해 보세요.<br><span lang="en">'+escapeHtml(r.heard)+'</span></p>':bad.length?'<ul class="say-off">'+bad.slice(0,3).map(x=>'<li><button type="button" data-ear="'+escapeAttr(x.w)+'" aria-label="'+escapeAttr(x.w)+' 듣기">'+SAY_EAR+'<b lang="en">'+escapeHtml(x.w)+'</b></button><p>'+(x.as?'<span lang="en">'+escapeHtml(x.as)+'</span>처럼 들'+(x.soft?'리기도 했어요.':'렸어요.'):x.soft?'또렷하게 들리지 않았어요.':'이 낱말은 들리지 않았어요.')+' '+escapeHtml(soundTip(x.w,x.as))+'</p></li>').join('')+(more>0?'<li><p>그 밖에 '+more+'개도 다르게 들렸어요.</p></li>':'')+'</ul>':'<p class="say-more">모든 낱말을 알아들었어요.</p>')
       +'<p class="talk-note">작은 발음 차이는 AI가 놓칠 수 있어요. 노아와 내 목소리를 번갈아 들어 보세요.</p>','<div class="kp-two"><button type="button" class="kp-btn" data-say-back>다시 말하기</button><button type="button" class="kp-btn main" data-ec-next>'+(at+1<set.length?'다음 문장':'마무리')+'</button></div>');
-    bad.slice(0,3).forEach(x=>sayVoice.keep(x.w));
+    if(!far)bad.slice(0,3).forEach(x=>sayVoice.keep(x.w));
   }
   function next(){at++;if(at<set.length){ask();return;}const got=res.filter(Boolean);if(!got.length){d.close();return;}end(got);}
   function end(got){
@@ -6881,7 +6885,7 @@ function kpEcho(part,all){
     if(on('ec-skip')||on('ec-next')){sayVoice.stop();next();return;}
     if(on('ec-mine')){sayVoice.stop();player?.pause();player=new Audio(url);player.play().catch(()=>R.say('소리를 틀지 못했어요. 다시 눌러 주세요.'));}
   };
-  ask();d.showModal();
+  ask();d.showModal();d.querySelector('h2').focus({preventScroll:true});
 }
 /* 노아의 몸짓 (v20261230-H)
    그림은 새로 그리지 않고, 팔·연필·고개만 그 자리에서 살짝 휘어 움직인다(WebGL). 눈과 입은 위아래로 눌러 감고 다문다.
@@ -6981,7 +6985,7 @@ function kpTalk(part,all,lines=[]){
   function start(){
     if(!R.live()){d.close();return;}
     log=[];left=TALK_TURNS;last=null;job=null;typed='';ko=false;A.mood='base';scene=talkScene(part,goals,lines);topic='';sayVoice.warm(TALK_HI,'en');
-    R.page('','<h2 tabindex="-1">노아와 대화하기</h2><i class="noah-face big" role="img" aria-label="노아"></i><div class="kp-sheet talk"><p class="say-more">이 말들을 쓰면서 이야기해 보세요.</p>'+chips(false)+'<p class="talk-note">'+[sayCost(talkPrompt(goals,[],5,'',scene),1000,true),'목소리는 구글 AI가 듣고, 앱에는 저장하지 않아요.'].filter(Boolean).join(' ')+'</p>'+R.foot('<div class="kp-two">'+(all.length>3?'<button type="button" class="kp-btn" data-tk-swap>다른 말로</button>':'')+'<button type="button" class="kp-btn main" data-tk-start>이야기 시작</button></div>')+'</div>');A.face();
+    R.page('','<h2 tabindex="-1">노아와 대화하기</h2><i class="noah-face big" role="img" aria-label="노아"></i><div class="kp-sheet talk"><p class="say-more">이 말들을 쓰면서 이야기해 보세요.</p>'+chips(false)+'<p class="talk-note">목소리는 Cloudflare의 AI가 듣고, 앱에는 저장하지 않아요.</p>'+R.foot('<div class="kp-two">'+(all.length>3?'<button type="button" class="kp-btn" data-tk-swap>다른 말로</button>':'')+'<button type="button" class="kp-btn main" data-tk-start>이야기 시작</button></div>')+'</div>');A.face();
   }
   async function open(){   // 첫마디. 못 받으면 배운 문장으로 말을 건다
     const at=++R.turn,v=voice('hi');A.speaking=false;A.mood='hi';let h=null;
@@ -7055,7 +7059,7 @@ function kpTeach(cards){
   function start(){
     if(!R.live()){d.close();return;}
     const c=card();d.style.setProperty('--f0',kpColor(c.part));st=teachStart(c);heard='';shown=null;job=null;typed='';now=teachHello(c);ask=-1;A.speaking=false;A.mood='base';sayVoice.warm(now,'ko');
-    R.page(cards.length>1?cards.length+'개 중 '+(at+1)+'번째':'','<h2 tabindex="-1">노아에게 가르쳐 주기</h2><i class="noah-face big" role="img" aria-label="노아"></i><div class="kp-sheet talk"><h3 class="say-sum">'+escapeHtml(c.title)+'</h3><p class="say-more">요점을 보지 않고 노아에게 말로 알려 주세요. 노아가 모르는 것을 하나씩 물어봐요.</p><p class="talk-note">'+[sayCost(teachPrompt(c,st.marks,now),SAY_OUT,true),'목소리는 구글 AI가 듣고, 앱에는 저장하지 않아요.'].filter(Boolean).join(' ')+'</p>'+R.foot('<button type="button" class="kp-btn main" data-tk-start>가르쳐 주기</button>')+'</div>');A.face();
+    R.page(cards.length>1?cards.length+'개 중 '+(at+1)+'번째':'','<h2 tabindex="-1">노아에게 가르쳐 주기</h2><i class="noah-face big" role="img" aria-label="노아"></i><div class="kp-sheet talk"><h3 class="say-sum">'+escapeHtml(c.title)+'</h3><p class="say-more">요점을 보지 않고 노아에게 말로 알려 주세요. 노아가 모르는 것을 하나씩 물어봐요.</p><p class="talk-note">목소리는 Cloudflare의 AI가 듣고, 앱에는 저장하지 않아요.</p>'+R.foot('<button type="button" class="kp-btn main" data-tk-start>가르쳐 주기</button>')+'</div>');A.face();
   }
   function turn(message='',fresh=[]){
     if(!R.live()){d.close();return;}
@@ -8202,8 +8206,10 @@ function renderNotesListView(){
   hydrateNV(container);
 }
 
+/* 노아의 목소리로 듣기 (v20261230-Q) */
+function wlEar(text,label){const t=sayEnglish(text);return t?'<button type="button" class="wl-ear" data-ear="'+escapeAttr(t)+'" aria-label="'+label+'">'+SAY_EAR+'</button>':'';}
 function buildMemoRowHtml(q,i){
-  const [statusCls, statusText] = statusOf(q), {pos,html} = wlParts(q);
+  const [statusCls, statusText] = statusOf(q), {pos,html} = wlParts(q,wlEar);
   return `<div class="memo-row wl ${statusCls}${html?' has-more':''}" data-id="${q.id}">
     <input type="checkbox" class="memo-sel-cb" data-id="${q.id}" aria-label="선택">
     <div class="memo-click-area"><span class="wl-n" aria-hidden="true">${Number.isInteger(i)?i+1:''}</span><span class="memo-term"><b>${escapeHtml(q.question)}</b></span><span class="memo-def">${pos?`<small class="wl-pos">${escapeHtml(pos)}</small>`:''}${escapeHtml(q.answer)}</span></div>
@@ -8238,8 +8244,7 @@ function wlMark(text,term){
   const head=w[0].length<4?safe(w[0])+'(?:s|es|ed|ing)?':safe(w[0].replace(/[ey]$/i,''))+"[A-Za-z]{0,4}";
   return text.split(new RegExp('\\b('+[head,...w.slice(1).map(safe)].join('\\s+')+')(?![A-Za-z])','gi')).map((x,i)=>i%2?hit(x):escapeHtml(x)).join('');
 }
-function wlEar(text,label){const t=sayEnglish(text);return t?'<button type="button" class="wl-ear" data-ear="'+escapeAttr(t)+'" aria-label="'+label+'">'+SAY_EAR+'</button>':'';}   // 노아의 목소리로 듣기 (v20261230-P)
-function wlParts(q){
+function wlParts(q,ear=()=>''){   // ear: 예문 옆에 붙일 듣기 단추
   const lines=String(q.explanation||'').split('\n').map(x=>x.trim()).filter(Boolean),rows=[];
   const pos=lines.length?wlPos(lines[0]):'';if(pos)lines.shift();
   const read=(line,ai)=>{
@@ -8251,7 +8256,7 @@ function wlParts(q){
   };
   lines.forEach(l=>read(l,false));
   if(typeof q.kpx==='string')q.kpx.split('\n').map(x=>x.trim()).filter(Boolean).forEach(l=>read(l,true));
-  return {pos,rows,html:rows.map(r=>r.ex?'<p class="wl-ex">'+wlMark(r.ex,q.question)+wlEar(r.ex,'예문 듣기')+(r.ko||r.ai?'<small>'+escapeHtml(r.ko)+(r.ai?'<span class="ni-ai">AI 예문</span>':'')+'</small>':'')+'</p>':'<p class="wl-memo">'+escapeHtml(r.memo.replace(/\*\*/g,''))+'</p>').join('')};
+  return {pos,rows,html:rows.map(r=>r.ex?'<p class="wl-ex">'+wlMark(r.ex,q.question)+ear(r.ex,'예문 듣기')+(r.ko||r.ai?'<small>'+escapeHtml(r.ko)+(r.ai?'<span class="ni-ai">AI 예문</span>':'')+'</small>':'')+'</p>':'<p class="wl-memo">'+escapeHtml(r.memo.replace(/\*\*/g,''))+'</p>').join('')};
 }
 function wlTools(qs){
   const rows=qs.flatMap(q=>wlParts(q).rows),label=rows.some(r=>r.ex)?'예문':rows.length?'설명':'';
@@ -12206,12 +12211,12 @@ async function openPdfPick(file,rest=[],missed=[]){
 
 /* ---------- AI 텍스트 호출 · 일반 퀴즈 생성 · 틀린 문제 변형 ---------- */
 const aiTextPending=new Set();
-async function aiJson(prompt,maxTokens,recordKind='기존 AI 학습',wav='',onText=null){   // wav: 말로 설명하기의 녹음(base64)
+async function aiJson(prompt,maxTokens,recordKind='기존 AI 학습',wav='',onText=null){   // wav: 말로 설명하기의 녹음(base64). onText 를 주면 노아가 답한다(functions/api/noah.js)
   const requestedModel=wav?SAY_MODEL:scanModel(),headers=scanHeaders(),key=JSON.stringify([requestedModel,maxTokens||2000,prompt,headers,wav.length]);let d=null,ok=false;
   if(aiTextPending.has(key))throw Error('같은 AI 요청이 처리 중이에요. 추가 요청은 보내지 않았어요.');
   aiTextPending.add(key);
   try{
-    const response=await scanRequest(SCAN_ENDPOINT,{method:'POST',headers,body:JSON.stringify({model:requestedModel,max_tokens:maxTokens||2000,...(onText?{stream:true}:{}),messages:[{role:'user',content:[...(wav?[{type:'audio',source:{type:'base64',media_type:'audio/wav',data:wav}}]:[]),{type:'text',text:prompt}]}]})},null,onText);
+    const response=await scanRequest(onText||recordKind==='따라 말하기'?'/api/noah':SCAN_ENDPOINT,{method:'POST',headers,body:JSON.stringify({model:requestedModel,max_tokens:maxTokens||2000,...(onText?{stream:true}:{}),messages:[{role:'user',content:[...(wav?[{type:'audio',source:{type:'base64',media_type:'audio/wav',data:wav}}]:[]),{type:'text',text:prompt}]}]})},null,onText);
     d=aiResponseData(response);
     const text=d.content.filter(b=>b?.type==='text'&&typeof b.text==='string').map(b=>b.text).join('\n');
     if(d.stop_reason!=null&&!['end_turn','stop_sequence','max_tokens'].includes(d.stop_reason))throw Error('AI 응답이 정상적으로 완료되지 않았어요. 원본을 유지했어요.');
@@ -15320,6 +15325,7 @@ function flRender(){
     // 가장 긴 낱말이 한 줄에 들어가게 글자 크기를 맞춘다
     const wide=Math.max(1,...t.split(/\s+/).map(w=>[...w].reduce((n,c)=>n+(c>'\u2000'?1:.62),0)));
     term.style.setProperty('--fl-fit','max(18px,calc((100vw - 56px) / '+wide.toFixed(2)+'))');
+    const ear=flEl('fl-ear'),en=sayEnglish(t);ear.hidden=!en;ear.dataset.ear=en;ear.innerHTML=SAY_EAR;
     flEl('fl-def').textContent = String(q.answer||'').trim();
     flEl('fl-cat').textContent = q.part || '기타';
     term.style.animation = 'none'; void term.offsetWidth; term.style.animation = '';
@@ -15424,7 +15430,7 @@ flEl('fl-panel-close').addEventListener('click', ()=>flPanel(false));
   r.addEventListener('change', flApplySpeed);
 });
 $id('nn-flip').onclick=e=>{e.stopPropagation();if(FL.on&&FL.phase===0){FL.phase=1;flStart();}};
-flEl('fl-stage').addEventListener('click', ()=>flSetPause(!FL.paused));
+flEl('fl-stage').addEventListener('click', e=>{ if(!e.target.closest('#fl-ear')) flSetPause(!FL.paused); });
 document.addEventListener('keydown', e=>{
   if(FP.on){ if(e.key==='Escape'){ fpClose(true); e.preventDefault(); e.stopPropagation(); } return; }
   if(!FL.on) return;

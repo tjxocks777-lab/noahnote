@@ -153,7 +153,7 @@ test('요점 파일은 몇 개든, 사이가 빠져도 나란한 둘의 색이 �
   assert.ok(apart(K.kpHues([0,6,12,18,1,7,2])));
 });
 
-const T=new Function(code+line('const WL_PAGE=').split('\n')[0]+'\n'+cut('function wlPos(','function wlTools(')+cut('/* ---------- 따라 말하기와 노아와 대화하기 · 순수 함수 (','/* ---------- 따라 말하기와 노아와 대화하기 · 순수 함수 끝')+';return {echoLines,talkGoals,sayPick,echoPrompt,echoCheck,echoHtml,talkUsed,talkPrompt,talkRead,talkScene,talkOpenPrompt,talkOpenRead,talkHello,talkWords,aiPart,saySplit};')();
+const T=new Function(code+line('const WL_PAGE=').split('\n')[0]+'\n'+cut('function wlPos(','function wlTools(')+cut('/* ---------- 노아와 대화하기 · 순수 함수 (','/* ---------- 노아와 대화하기 · 순수 함수 끝')+';return {echoLines,talkGoals,sayPick,echoPrompt,echoCheck,echoMark,echoHtml,soundTip,sayEnglish,talkUsed,talkPrompt,talkRead,talkScene,talkOpenPrompt,talkOpenRead,talkHello,talkWords,aiPart,saySplit};')();
 const NOTE={id:'1',part:'관계사',title:'관계대명사',content:'■ 한 줄 핵심\n앞의 명사를 꾸며요.\n■ 공식\n명사 + who + 동사\n■ AI 예문\nThe man **who** called you is here.\n→ 전화한 남자가 여기 있어요.\n■ 예시\nI know the girl who won. (이긴 소녀를 알아요.)\n빈칸은 _____ 입니다'};
 const MEMO={question:'postpone',answer:'미루다; 연기하다',explanation:'동사\nThe meeting was postponed until Friday.\n회의는 금요일로 미뤄졌다.'};
 test('따라 말하기: 요점의 예문 칸과 암기의 예문에서 영어 문장만 고른다',()=>{
@@ -161,15 +161,23 @@ test('따라 말하기: 요점의 예문 칸과 암기의 예문에서 영어 �
   assert.deepEqual(l.map(x=>[x.en,x.ko]),[['The man **who** called you is here.','전화한 남자가 여기 있어요.'],['I know the girl who won.','이긴 소녀를 알아요.'],['The meeting was postponed until Friday.','회의는 금요일로 미뤄졌다.']]);
   assert.equal(l[2].term,'postpone');assert.deepEqual(T.echoLines([{content:'그냥 글'}],[]),[]);
 });
-test('따라 말하기: 여러 문장을 한 번에 읽어도 문장마다 못 들은 낱말을 찾는다',()=>{
+test('따라 말하기: 못 들은 낱말과 다르게 들린 낱말을 찾는다',()=>{
   const L=[{en:"I'm going to the store."},{en:'The meeting was **postponed** until Friday.'},{en:'She has three dogs.'}];
   const r=T.echoCheck(L,"I am going to store. The meeting was postpone until Friday. She has 3 dogs.");
-  assert.deepEqual(r.map(x=>x.ok.map(Number).join('')),['11101','111011','1111']);assert.equal(r[1].heard,'the meeting was postpone until friday');
+  assert.deepEqual(r.map(x=>x.ok.map(Number).join('')),['11101','111011','1111']);assert.equal(r[1].heard,'the meeting was postpone until friday');assert.deepEqual(r[1].as,['','','','postpone','','']);
   assert.deepEqual(T.echoCheck(L,'').map(x=>x.ok.some(Boolean)),[false,false,false]);
-  assert.deepEqual(T.echoCheck(L.slice(1),'She has three dogs').map(x=>x.ok.map(Number).join('')),['000000','1111']);   // 앞 문장을 안 읽어도 뒤 문장은 맞는다
-  const h=T.echoHtml(L[1].en,r[1].ok);assert.match(h,/<span class="miss">postponed<\/span>/);assert.doesNotMatch(h,/\*\*/);assert.equal(h.match(/class="hit"/g).length,5);
-  assert.match(T.echoHtml('a <b> c',[true,true,true]),/&lt;/);assert.doesNotMatch(T.echoPrompt(),/postponed/);
+  assert.deepEqual(T.echoCheck([{en:'I see two men there.'}],'I sea to men their')[0].ok,[true,true,true,true,true]);   // 소리가 같으면 맞은 것
+  const m=T.echoMark({en:'Can you recommend a good restaurant?'},'can you recommend a good restaurant','Can you recommend a good lestaurant?');
+  assert.deepEqual(m.marks,[2,2,2,2,2,1]);assert.equal(m.as[5],'lestaurant');
+  assert.deepEqual(T.echoMark({en:'She has a zoo ticket.'},'she has a jew ticket').marks,[2,2,2,0,2]);
+  const h=T.echoHtml('Go **to** the zoo',[2,1,2,0]);assert.match(h,/class="near">to<\/span>/);assert.match(h,/class="miss">zoo</);assert.doesNotMatch(h,/\*\*/);assert.match(T.echoHtml('a <b> c',[true,true,true]),/&lt;/);assert.doesNotMatch(T.echoPrompt(),/postponed/);
 });
+test('따라 말하기: 한국어를 쓰는 사람이 자주 바꿔 내는 소리에만 고치는 법을 알려 준다',()=>{
+  const t=(a,b)=>T.soundTip(a,b).slice(0,4).trim();
+  assert.deepEqual([['restaurant','lestaurant'],['light','right'],['work','walk'],['fan','pan'],['very','berry'],['think','sink'],['zoo','jew'],['life','lipe'],['she','see']].map(x=>t(...x)[0]),['R','L','R','F','V','T','Z','F','S']);
+  assert.match(T.soundTip('postponed','postpone'),/끝에 붙은 d/);assert.match(T.soundTip('cat','cut'),/모음/);assert.equal(T.soundTip('meeting','table'),'');assert.equal(T.soundTip('word',''),'');
+});
+test('노아가 읽어 줄 영어만 고른다',()=>{assert.equal(T.sayEnglish('**look** forward to'),'look forward to');for(const x of ['대동법','I ____ go','a','x '.repeat(150)])assert.equal(T.sayEnglish(x),'');});
 test('노아와 대화하기: 써 볼 말은 영어만, 바뀐 꼴로 말해도 쓴 것으로 본다',()=>{
   const g=T.talkGoals([NOTE],[MEMO,MEMO,{question:'대동법',answer:'x'}]);assert.deepEqual(g,[{word:'postpone',ko:'미루다'},{word:'who',ko:'관계대명사'}]);
   assert.ok(T.talkUsed(g[0],'We postponed it.'));assert.ok(!T.talkUsed(g[0],'We post it.'));assert.ok(T.talkUsed(g[1],'Who is it?'));assert.ok(!T.talkUsed(g[1],'the whole day'));

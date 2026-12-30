@@ -38,6 +38,7 @@ function givenCode(request) {
   if (hex.length > 2048 || !/^(?:[a-f0-9]{2})+$/.test(hex)) return '';
   try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(hex.match(/../g), v => parseInt(v, 16))).trim(); } catch (_) { return ''; }
 }
+export const owns = (request, env) => { const code = String(env.SCAN_CODE ?? '').trim(); return !!code && sameSecret(givenCode(request), code); };   // 관리자인지. 노아(noah.js)도 같은 코드를 쓴다
 const SCAN_CODE_HELP = {
   unset: '서버에 스캔 접근 코드(SCAN_CODE)가 아직 없어요. Cloudflare 설정에 먼저 넣어 주세요.',
   missing: '이 기기에 AI 이용권이 없어요. 테스터는 설정 > AI 이용권에 받은 초대 링크를 붙여넣고, 관리자는 스캔 접근 코드를 넣어 주세요.',

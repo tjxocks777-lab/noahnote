@@ -12,7 +12,8 @@ export const PRICE = {
   'claude-sonnet-4-6': [3, 15],
   'gemini-3.1-flash-lite': [0.5, 1.5],
   'gemini-3.5-flash-lite': [0.3, 2.5],
-  'gemini-3.8-flash': [1.5, 7.5]
+  'gemini-3.8-flash': [1.5, 7.5],
+  '@cf/google/gemma-4-26b-a4b-it': [0.1, 0.3]   // 노아와 대화하기(Cloudflare AI). 2026-12-30 가격표
 };
 const enc = new TextEncoder();
 const count = n => Number.isSafeInteger(n) && n >= 0;
