@@ -26,7 +26,7 @@ html[data-theme=dark] #s-ways #ls-start{--w:#6d4a3d}
 #listen-room .say-mic{background:#ffdf85!important;color:#23211e!important}
 .ls-side{display:grid;place-items:center;width:56px;height:56px;border:0;background:none;color:var(--k-ink);cursor:pointer}.ls-side svg{width:30px;height:30px}.ls-go button:disabled{opacity:.35}
 .ls-set{display:flex;justify-content:center;gap:10px;margin-top:12px}#listen-room .ls-set .kp-btn{min-height:48px;padding:0 18px;font-size:16px}
-#listen-room .ls-set [aria-pressed=true]{--c:var(--s-yel,#ffdf85);color:#23211e!important}
+#listen-room .ls-set [aria-pressed=true]{--c:var(--s-yel,#ffdf85)!important;color:#23211e!important}
 .ls-end{display:flex;gap:10px;margin-top:22px}.ls-end .kp-btn{flex:1;padding:0 6px;border-radius:6px}#listen-room .kp-btn.main{background:#ffdf85;color:#23211e}
 @media(max-height:700px){#listen-room .noah-face.big{width:min(46vw,20vh)}.ls-card{min-height:190px}}
 #listen-room .ls-hint{position:absolute;margin-top:-28px;font-size:16px;line-height:1.5;color:var(--k-soft);opacity:0}
