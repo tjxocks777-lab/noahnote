@@ -1,0 +1,1 @@
+[["if(csBlock){csButton('시계로 돌아가기',csExit);return;}","if(csBlock){csButton(csBlock.back||'시계로 돌아가기',csExit);return;}"],["(after?'시계로':'요점으로')+' 돌아가기</button>","(after?after.back||'시계로 돌아가기':'요점으로 돌아가기')+'</button>"]]
