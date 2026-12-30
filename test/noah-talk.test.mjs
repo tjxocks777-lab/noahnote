@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { onTalk, onVoice, noahAsk, noahPrompt, NOAH_TURNS, NOAH_CHARS } from '../functions/api/noah.js';
+import { onTalk, onVoice, noahAsk, noahPrompt, NOAH_TURNS, NOAH_ECHO, NOAH_CHARS, NoahShelf } from '../functions/api/noah.js';
 import { AIQuotaLedger, hash } from '../functions/api/beta.js';
 
 const TOKEN = 'a'.repeat(64), ASK = "당신은 '노아'입니다. 녹음된 친구의 말을 듣고 대답하세요.\nheard는 친구가 한 말입니다.\n{\"단원\":\"일\"}";
@@ -66,4 +66,28 @@ test('앱이 만드는 두 지시문만 받고, 받아 적은 글로 답하게 �
   assert.equal(noahAsk(talk('', ASK)).kind, 'talk'); assert.equal(noahAsk(talk(WAV, '노아는 학생에게 배우는 중입니다. 녹음을 듣고')).kind, 'teach');
   assert.equal(noahAsk(talk('not-wav')), null); assert.equal(noahAsk({ messages: [] }), null);
   assert.match(noahPrompt({ kind: 'talk', prompt: ASK }, 'a'), /받아 적은 친구의 말을 읽고[\s\S]*heard는 빈 문자열입니다/);
+});
+
+const ECHO = '학생이 영어 문장을 소리 내어 읽은 녹음입니다.';
+test('따라 말하기: 받아 적기만 하고 대화 횟수와 따로 센다', async () => {
+  const s = setup(), H = { 'x-scan-code': 'owner-code' }, day = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+  s.db.prepare('INSERT INTO noah_use VALUES(?,?,?,0)').run('owner', day, NOAH_TURNS.each);
+  const r = await onTalk({ request: post(talk(WAV, ECHO), H), ...s }); assert.equal(r.status, 200); await s.all();
+  assert.deepEqual(JSON.parse((await r.json()).content[0].text), { heard: 'I go by bus' });
+  assert.equal(s.ran.length, 1); assert.doesNotMatch(JSON.stringify(s.ran[0][1]), /학생이/);
+  assert.equal(s.db.prepare('SELECT COUNT(*) n FROM ai_cost_hold').get().n, 0);
+  assert.equal((await onTalk({ request: post(talk('', ECHO), H), ...s })).status, 400);
+  s.db.prepare("UPDATE noah_use SET turns=? WHERE id='echo:owner'").run(NOAH_ECHO.each);
+  const full = await onTalk({ request: post(talk(WAV, ECHO), H), ...s }); assert.equal(full.status, 429); assert.match((await full.json()).message, /따라 말하기/); assert.equal(s.ran.length, 1);
+});
+test('배운 낱말의 소리는 한 번만 만들고, 다시 들을 때는 글자 수를 세지 않는다', async () => {
+  const real = globalThis.fetch, sent = []; globalThis.fetch = async u => { sent.push(u); return new Response('mp3'); };
+  try {
+    const db = new DatabaseSync(':memory:'), sql = { exec(q, ...a) { const p = db.prepare(q); a = a.map(x => x instanceof ArrayBuffer ? new Uint8Array(x) : x); let rows = []; if (/^SELECT/.test(q)) rows = p.all(...a); else p.run(...a); return { toArray: () => rows }; } };
+    const box = new NoahShelf({ storage: { sql } }), s = setup({ NOAH_SHELF: { idFromName: x => x, get: () => ({ fetch: (u, i) => box.fetch(new Request(u, i)) }) } }), H = { 'x-scan-code': 'owner-code' };
+    for (let i = 0; i < 2; i++) { const r = await onVoice({ request: post({ text: 'zoo', lang: 'en', keep: true }, H), ...s }); assert.equal(await r.text(), 'mp3'); await s.all(); }
+    assert.equal(sent.length, 1); assert.equal(s.db.prepare("SELECT chars FROM noah_use WHERE id='owner'").get().chars, 3);
+    assert.equal((await onVoice({ request: post({ text: 'zoo', lang: 'en', keep: true }), ...s })).status, 401);
+    await onVoice({ request: post({ text: 'zoo', lang: 'en' }, H), ...s }); assert.equal(sent.length, 2);
+  } finally { globalThis.fetch = real; }
 });
