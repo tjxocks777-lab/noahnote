@@ -76,6 +76,19 @@
    if(all.length<5)return kind==='memo'?45:80;
    const mid=all.sort((a,b)=>a-b)[Math.floor(all.length/2)];return kind==='memo'?Math.max(30,Math.min(120,mid*4+10)):Math.max(40,Math.min(240,mid*1.6+10));
  }
+ /* 두 번 이상 틀렸고 아직 다시 자리 잡지 않은 것 (v20261231-B). 틀린 뒤 두 날을 맞히면 빠진다.
+    한 번 맞힌 것은 복습 날이 와야 다시 나오고, day 가 오늘이면 오늘 이미 본 것은 뺀다. 급한 것(score)부터 늘어놓는다 */
+ function weak(items,{today,day=today,off,skip,last,score=()=>0}){
+   const out=[],seen=new Set();
+   for(const q of items||[]){
+     if(!q||q.id==null||seen.has(String(q.id))||!String(q.question||'').trim()||!String(q.answer||'').trim())continue;
+     seen.add(String(q.id));
+     if(q.mastered||(q.correctCount||0)>=2||Math.max(q.wrongCount||0,q.studyMisses||0)<2)continue;
+     if(off?.has(q.part||'기타')||skip?.has(String(q.id))||(valid(q.nextReviewDate)&&q.nextReviewDate>day)||(day===today&&last(q)===today))continue;
+     out.push({q,s:score(q)});
+   }
+   return out.sort((a,b)=>b.s-a.s||(b.q.wrongCount||0)-(a.q.wrongCount||0)).map(x=>x.q);
+ }
  const minutes=(n,sec)=>Math.max(20,Math.min(480,Math.ceil(n*sec/600)*10));
- return Object.freeze({days,counts,allocate,workload,shares,missed,pace,minutes});
+ return Object.freeze({days,counts,allocate,workload,shares,missed,weak,pace,minutes});
 });
