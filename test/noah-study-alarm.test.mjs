@@ -74,7 +74,7 @@ test('a plan is called late 15 minutes after its start, unless it was begun or f
  assert.deepEqual(c.lateItems(t(11,5)),[{at:t(11,15),text:'11:00 가 하나'}]);assert.deepEqual(c.lateItems(t(11,16)),[]);
 });
 test('putting a plan off pushes only what it now overlaps, and tomorrow moves the task whole',({mock})=>{
- mock.timers.enable({apis:['Date'],now:new Date(2026,11,24,10,30)});   // new Date() 도 함께 멈춘다. 전에는 밤 11시쯤 돌리면 떨어졌다 (v20261231-A)
+ mock.timers.enable({apis:['Date'],now:new Date(2026,11,24,10,30)});   // new Date() 도 함께 멈춘다. 전에는 밤 11시쯤 돌리면 떨어졌다 (v20261231-B)
  try{
   const mk=()=>client({studyDiary:{'day:2026-12-24':{memo:'그대로',tasks:[{id:'1',title:'가'},{id:'2',title:'나'},{id:'3',title:'다'}],events:[{id:'a',title:'가',time:'23:00',duration:30},{id:'b',title:'나',time:'23:20',duration:20},{id:'c',title:'다',time:'08:00',duration:60},{id:'z',title:'약속',time:'23:10',duration:30}]}}});
   let [moved,at]=mk().moveTask('3',22*60+30);assert.deepEqual(moved,[]);

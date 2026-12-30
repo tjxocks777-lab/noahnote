@@ -1,4 +1,4 @@
-/* 친구와 같이 공부하기 (v20261231-A): 일지의 네 번째 색인 '같이'. 서로 오늘 공부한 시간을 보고 응원 도장을 찍는다.
+/* 친구와 같이 공부하기 (v20261231-B): 일지의 네 번째 색인 '같이'. 서로 오늘 공부한 시간을 보고 응원 도장을 찍는다.
    보내는 것은 별명, 날마다 공부한 분, 지금 공부 중인지뿐이다. 공책 내용, 할 일 이름, 사진은 보내지 않는다.
    종이는 noah-paper.js 가 깔고 여기서는 그 안을 채운다. 로그인하면 모임 열쇠가 내 아이디를 따라 다른 기기로도 간다. */
 window.NoahFriends=(()=>{'use strict';
@@ -39,7 +39,7 @@ async function beat(){
  try{const b=await call('beat',{code:st.code,key:st.key,...m});if(st===was){sig=JSON.stringify(m);took(b);}}
  catch(e){if(st===was){if(e.message==='gone')ended();else{at=Date.now();off=true;draw();}}}finally{busy=false;}
 }
-/* ── 내 아이디와 함께 (v20261231-A) ── 아이디 상자에 '코드:열쇠'로 담는다. 로그인한 기기가 모두 한 사람 자리를 같이 쓴다.
+/* ── 내 아이디와 함께 (v20261231-B) ── 아이디 상자에 '코드:열쇠'로 담는다. 로그인한 기기가 모두 한 사람 자리를 같이 쓴다.
    이 기기에 모임이 있고 상자가 비었으면 담고, 이 기기에 없고 상자에 있으면 가져온다. 양쪽이 다르면 이 기기 것을 그대로 둔다 */
 const box=o=>o?o.code+':'+o.key:'';
 let followed=false,following=null;
@@ -104,7 +104,7 @@ function sheet(html,wire){
 }
 const shut=()=>$('#dp-mates')?.close();
 const nickIn=v=>'<label>별명<input name="nick" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="친구가 알아볼 이름" value="'+E(v||'')+'"></label>';
-const back=()=>{const h=$('#study-diary');if(h&&h.getClientRects().length)document.dispatchEvent(new Event('pg-mates'));else document.querySelector('[data-na-tab=journal]')?.click(),setTimeout(()=>document.dispatchEvent(new Event('pg-mates')),500);};
+const back=()=>{const h=$('#study-diary');if(h&&h.getClientRects().length)document.dispatchEvent(new Event('pg-mates'));else{const t=document.querySelector('#na-tabs [data-na-tab=journal]');if(t?.getClientRects().length&&!$('#cover-screen')?.getClientRects().length){t.click();setTimeout(()=>document.dispatchEvent(new Event('pg-mates')),500);}else showToast('들어왔어요. 공책을 펼치고 일지의 ‘같이’에서 볼 수 있어요');}};
 const enter=(b,key)=>{st={code:b.code,key,seen:0,board:b};put();sig='';open='';back();draw();void beat();void follow(true);};
 function newKey(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');}
 /* 누르는 동안 버튼을 잠그고, 안 되면 까닭을 그 자리에 적는다 */

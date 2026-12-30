@@ -20,7 +20,7 @@ const font=k=>coverFonts.find(f=>f[0]===k)[2];
 const tabColors=['#b4c6a5','#e4cba1','#b5cad9','#c7beda','#c3d1c3','#e2bfae','#dedbd0'];
 /* 다이어리 (v20261225-AE): kind 가 있으면 표지와 화면을 그 다이어리로 입힌다. 표지 색과 직접 꾸민 표지는 지우지 않고 두었다가 '기본'으로 돌아오면 다시 쓴다. base 는 다이어리를 고르기 전의 글씨체와 속지다. */
 const dressed=v=>v.kind==='crayon'?NoahCover.asCray(v,v.pic||'서양배'):v.kind?{...v,custom:undefined}:v;
-function cover(v,subject){if(v.kind==='crayon')return NoahCover.cover(dressed(v),subject);if(v.kind)return NoahKind.cover(v.kind);if(v.custom)return NoahCover.cover(v,subject);return '<span class="na-book na-design-'+v.design+'" style="--na-cover:'+v.color+';--na-cover-ink:'+ink(v.color)+';--na-name-font:'+esc(font(v.titleFont))+';--na-sub-font:'+esc(font(v.subjectFont))+';--na-title-size:'+v.titleSize/2.35+'cqw;--na-sub-size:'+v.subjectSize/2.35+'cqw;--na-weight:'+(v.titleFont==='bold'?700:400)+'"><span class="na-back"></span><span class="na-edges">'+tabColors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span class="na-face"><span class="na-imprint">NOAH NOTE</span><span class="na-name">'+esc(v.name||'My Notebook')+'</span><span class="na-sub">'+esc(v.solo?'':subject||'나의 공책')+'</span><span class="na-mark">N O A H</span></span></span>'}
+function cover(v,subject){if(v.kind==='crayon')return NoahCover.cover(dressed(v),subject);if(v.kind)return NoahKind.cover(v.kind);if(v.custom)return NoahCover.cover(v,subject);return '<span class="na-book na-design-'+v.design+'" style="--na-cover:'+v.color+';--na-cover-ink:'+ink(v.color)+';--na-name-font:'+esc(font(v.titleFont))+';--na-sub-font:'+esc(font(v.subjectFont))+';--na-title-size:'+v.titleSize/2.35+'cqw;--na-sub-size:'+v.subjectSize/2.35+'cqw;--na-weight:'+(v.titleFont==='bold'?700:400)+'"><span class="na-back"></span><span class="na-edges">'+tabColors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span class="na-face"><span class="na-imprint">NOAH NOTE</span><span class="na-name">'+esc(v.name||'My Notebook')+'</span><span class="na-sub">'+esc(v.solo||subject===v.name?'':subject||'나의 공책')+'</span><span class="na-mark">N O A H</span></span></span>'}
 let dlg,draft,editing,previousFocus;
 function animateBook(name){if(!name||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const layer=document.createElement('div');layer.className='na-open-animation';layer.innerHTML=cover(get(name),name);$('app-shell').append(layer);layer.addEventListener('animationend',()=>layer.remove(),{once:true});setTimeout(()=>layer.remove(),1200)}
 function close(){if(dlg?.open)dlg.close();previousFocus?.focus?.()}
@@ -803,7 +803,7 @@ function shareOf(d,{planned=shareHeld(d),exam='',extra,off=shareOff()}={}){
 }
 /* 지난번 시간대에 그날의 새 몫을 넣는다. 남은 몫이 없으면 그 자리는 비운다 */
 function shareInto(bands,d){const list=[...shareOf(d)?.list||[],weakJob(d)].filter(Boolean),used=new Set();return bands.flatMap(b=>{if(!b.study)return [b];const x=list.find(x=>x.study.kind===b.study.kind);if(!x||used.has(x.id))return [];used.add(x.id);return [{...b,title:x.title,study:x.study}];});}
-/* ── 두 번 이상 틀린 것을 다음 계획으로 (v20261231-A) ──
+/* ── 두 번 이상 틀린 것을 다음 계획으로 (v20261231-B) ──
    시험일이 없어도 나온다. 단어와 문제를 한 블록에 담고, 많아도 한 번에 열 개만 권한다. 어떤 것을 볼지는 놓을 때 정해져서 study.ids 에 적힌다. */
 const WEAK_MAX=10;
 function weakList(d,mine=[]){
@@ -1173,7 +1173,7 @@ function planOpen(day,step=1,from=[],eager=false,put=false){
   const rows=rangeRows(),x=shareOf(day,{planned:shareZero(),exam,off}),q=shareKinds.filter(k=>x?.all[k].quota).map(k=>shareTitle(k,x.all[k].quota)),all=!off.size,y=d.scrollTop;
   pageEl.innerHTML='<div class="pl-bar">'+planBtn('unrange',planIcon(dpIcons.back),'','aria-label="이전"')+'</div><h2>시험에 나오는 곳만<br>남겨 주세요</h2><p>고른 단원에서 아직 안 본 것을 시험 전날까지 똑같이 나눠요.</p><div class="pl-head"><h3>단원</h3><button type="button" class="pl-all" data-pl="offall">'+(all?'모두 빼기':'모두 고르기')+'</button></div><div class="pl-range">'+rows.map(([c,r],i)=>'<button type="button" data-pl="off" data-id="'+i+'" aria-pressed="'+!off.has(c)+'"><i>'+planIcon(dpIcons.check,17)+'</i><span>'+E(typeof unitTitle==='function'?unitTitle(c,unitOrgRead(data.unitOrg)):c)+'</span><small>'+(r.left?'안 본 것 '+r.left+'개':'다 봤어요')+'</small></button>').join('')+'</div><div class="pl-foot"><p class="pl-sum" role="status">'+(q.length?'하루에 <b>'+q.join(', ')+'</b>':'나눌 것이 없어요.')+'</p>'+planBtn('putrange','이 범위로 나누기','main',rows.some(([c])=>!off.has(c))?'':'disabled')+'</div>';d.scrollTop=y;
  }
- /* 두 번 이상 틀린 것: 무엇이 들어 있는지 보고, 빼거나 더한다 (v20261231-A) */
+ /* 두 번 이상 틀린 것: 무엇이 들어 있는지 보고, 빼거나 더한다 (v20261231-B) */
  let wl=[],on=null;
  function weakDraw(){
   const y=d.scrollTop,n=on.size;pageEl.innerHTML='<div class="pl-bar">'+planBtn('unrange',planIcon(dpIcons.back),'','aria-label="이전"')+'</div><h2>두 번 이상<br>틀린 것이에요</h2><p>고른 것만 블록에 담겨요. 두 날을 맞히면 여기서 빠져요.</p><div class="pl-range weak">'+wl.map((q,i)=>'<button type="button" data-pl="pick" data-id="'+i+'" aria-pressed="'+on.has(String(q.id))+'"><i>'+planIcon(dpIcons.check,17)+'</i><span>'+E(text(q.question,90))+(String(q.question).length>90?'…':'')+'</span><small>'+Math.max(q.wrongCount||0,q.studyMisses||0)+'번</small></button>').join('')+'</div><div class="pl-foot"><p class="pl-sum" role="status">'+(n?'<b>'+n+'개</b>를 골랐어요.':'하나 이상 골라 주세요.')+'</p>'+planBtn('putweak','이대로 담기','main',n?'':'disabled')+'</div>';d.scrollTop=y;

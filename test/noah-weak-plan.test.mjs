@@ -1,4 +1,4 @@
-// 두 번 이상 틀린 것을 다음 계획으로 (v20261231-A)
+// 두 번 이상 틀린 것을 다음 계획으로 (v20261231-B)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

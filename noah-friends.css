@@ -1,4 +1,4 @@
-/* 친구와 같이 공부하기 (v20261231-A). 세 속지가 정한 색과 글씨(--ink, --soft, --pr, --hw)를 그대로 따른다 */
+/* 친구와 같이 공부하기 (v20261231-B). 세 속지가 정한 색과 글씨(--ink, --soft, --pr, --hw)를 그대로 따른다 */
 #pg#pg .ix [data-mates]{font-size:14px;line-height:1.15;text-align:center}
 #pg#pg .ix .new:after{content:'';position:absolute;top:7px;right:6px;width:7px;height:7px;border-radius:50%;background:#d9614c}
 #pg#pg.ring .ix [data-mates]{background:#b9dfc9}html[data-theme=dark] #pg#pg.ring .ix [data-mates]{background:#4d7a62}

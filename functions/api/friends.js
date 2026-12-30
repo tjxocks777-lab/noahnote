@@ -1,4 +1,4 @@
-// 친구와 같이 공부하기 (v20261231-A)
+// 친구와 같이 공부하기 (v20261231-B)
 //  POST /api/friends?op=create {key, nick, day}                       → 모임 만들기. 여덟 글자 초대 코드를 돌려준다
 //  POST /api/friends?op=peek   {code}                                 → 들어가기 전에 누가 있는지 보기 (별명만)
 //  POST /api/friends?op=join   {code, key, nick, day}                 → 들어가기

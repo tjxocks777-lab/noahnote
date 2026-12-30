@@ -203,7 +203,7 @@ function shelf(){
  d.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.k){row.scrollTo({left:mid(x),behavior:'smooth'});return;}
   d.close();if(x.dataset.x!=='ok'||on===kind)return;const at=k=>KINDS.findIndex(x=>x[0]===k);scrollTo({top:0});hold(at(on)<at(kind));kind=on;try{localStorage.setItem('nn-paper',kind);}catch(_){}NoahDiary.render();});}
 document.addEventListener('pg-shelf',shelf);
-/* 친구와 같이 (v20261231-A): 네 번째 색인. 종이 한 장을 noah-friends.js 가 채운다. 월, 주, 일이나 날짜로 가는 버튼을 누르면 내 일지로 돌아온다 */
+/* 친구와 같이 (v20261231-B): 네 번째 색인. 종이 한 장을 noah-friends.js 가 채운다. 월, 주, 일이나 날짜로 가는 버튼을 누르면 내 일지로 돌아온다 */
 let mateOn=false;
 document.addEventListener('pg-mates',()=>{if(!host?.isConnected)return;if(!mateOn){hold(false);mateOn=true;paint();scrollTo({top:0});}});
 const RANK={month:0,week:1,day:2};
