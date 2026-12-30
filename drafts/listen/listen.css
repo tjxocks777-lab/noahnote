@@ -1,0 +1,33 @@
+/* 노아와 이어 듣기 (시안) */
+#s-ways #ls-start{--w:#f5cebd;display:flex;flex-direction:row;justify-content:flex-start;gap:10px;width:100%;min-height:88px;margin:0 0 12px;padding:8px 18px 8px 12px;text-align:left}
+#s-ways #ls-start[hidden]{display:none}
+#ls-start .noah-face{width:72px;height:72px}#ls-start span{flex:1;min-width:0}#ls-start b{display:block;font-size:18px;font-weight:700;line-height:1.35}#ls-start small{display:block;margin-top:2px;font-size:14px;font-weight:400;line-height:1.4}
+#s-ways #ls-start svg{width:26px;height:26px;flex:none}
+html[data-theme=dark] #s-ways #ls-start{--w:#6d4a3d}
+#listen-room{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:auto;overscroll-behavior:contain;background:var(--f)}
+#listen-room::backdrop{background:var(--f)}
+#listen-room .kp-page{padding-bottom:0;color:var(--k-on)}#listen-room .kp-x{color:var(--k-on)}
+#listen-room{--pen:var(--f)}html[data-theme=dark] #listen-room{--pen:color-mix(in srgb,var(--f) 42%,var(--k-sheet))}
+#listen-room .noah-face.big{width:min(66vw,29vh);margin:-4px auto 6px}
+.ls-pick{flex:1;min-width:0}.ls-pick select{width:auto;max-width:100%;field-sizing:content;min-height:44px;padding:0 26px 0 0;border:0;border-radius:0;appearance:none;-webkit-appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b2725' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right center/20px no-repeat;color:var(--k-on);font:700 18px/1.3 var(--k-text);letter-spacing:-.03em;text-overflow:ellipsis}
+.ls-card{min-height:216px}.ls-card{position:relative}.ls-card p{margin:0}
+.ls-word{font:800 28px/1.3 var(--k-title);letter-spacing:-.04em;overflow-wrap:anywhere}
+#listen-room .ls-mean{margin-top:4px;font:700 22px/1.4 var(--k-text);transition:opacity .25s}
+#listen-room .ls-ex{margin-top:18px;font-size:18px;line-height:1.55}.ls-ex mark{background:linear-gradient(transparent 55%,var(--pen) 55%);color:inherit}
+#listen-room .ls-ko{margin-top:4px;font-size:16px;line-height:1.5;color:var(--k-soft)}
+#listen-room .ls-say{font:800 22px/1.4 var(--k-title);letter-spacing:-.04em}
+/* 떠올릴 틈에는 뜻과 예문을 가려 둔다 */
+#listen-room:is([data-part=word],[data-part=think]):not(.done) :is(.ls-mean,.ls-ex,.ls-ko){opacity:0}
+#listen-room :is(.ls-ex,.ls-ko){transition:opacity .25s}
+#listen-room .kp-foot{padding-top:12px}
+.ls-line{height:4px;border-radius:2px;background:var(--k-line);overflow:hidden}.ls-line i{display:block;height:100%;width:0;background:var(--k-ink)}
+#listen-room .ls-count{display:flex;justify-content:space-between;min-height:20px;margin:8px 0 6px;font-size:14px;line-height:20px;font-variant-numeric:tabular-nums}
+.ls-go{display:flex;align-items:center;justify-content:center;gap:34px}.ls-go .say-mic{width:80px;height:80px}.ls-go .say-mic svg{width:34px;height:34px}
+#listen-room .say-mic{background:#ffdf85!important;color:#23211e!important}
+.ls-side{display:grid;place-items:center;width:56px;height:56px;border:0;background:none;color:var(--k-ink);cursor:pointer}.ls-side svg{width:30px;height:30px}.ls-go button:disabled{opacity:.35}
+.ls-set{display:flex;justify-content:center;gap:10px;margin-top:12px}#listen-room .ls-set .kp-btn{min-height:48px;padding:0 18px;font-size:16px}
+#listen-room .ls-set [aria-pressed=true]{--c:var(--s-yel,#ffdf85);color:#23211e!important}
+.ls-end{display:flex;gap:10px;margin-top:22px}.ls-end .kp-btn{flex:1;padding:0 6px;border-radius:6px}#listen-room .kp-btn.main{background:#ffdf85;color:#23211e}
+@media(max-height:700px){#listen-room .noah-face.big{width:min(46vw,20vh)}.ls-card{min-height:190px}}
+#listen-room .ls-hint{position:absolute;margin-top:-28px;font-size:16px;line-height:1.5;color:var(--k-soft);opacity:0}
+#listen-room[data-part=think]:not(.done) .ls-hint{opacity:1;transition:opacity .25s}
