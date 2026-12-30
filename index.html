@@ -6643,19 +6643,42 @@ function kpSay(cards){
 }
 
 /* ---------- 말하기 고르기, 따라 말하기, 노아와 대화하기 (v20261230-H) ----------
-   셋 다 한 화면을 가득 채워 열린다. 목소리는 앱에 저장하지 않고, 읽어 주는 소리는 기기에 있는 목소리를 쓴다. */
-const sayVoice=(()=>{   // 기기의 목소리로 영어를 읽는다. 끝나면 done 을 꼭 한 번 부른다
-  let now=null;
+   셋 다 한 화면을 가득 채워 열린다. 목소리는 앱에 저장하지 않고, 노아는 ElevenLabs 목소리로, 예문은 기기에 있는 목소리로 읽는다. */
+const sayVoice=(()=>{   // 소리 내어 읽는다. 끝나면 done 을 꼭 한 번, 소리가 나기 시작하면 started 를 부른다
+  let now=null,spk=null,open=false,off=0;const kept=new Map();   // kept: 받아 둔 노아의 목소리. 다시 듣기를 눌러도 새로 만들지 않는다
   const end=()=>{const n=now;now=null;if(n){clearTimeout(n.t);n.done?.();}};
+  const wait=(mine,ms)=>{clearTimeout(mine.t);mine.t=setTimeout(()=>{if(now!==mine)return;try{speechSynthesis.cancel();}catch(_){}spk?.pause();end();},ms);};   // 끝났다는 신호가 오지 않는 기기가 있다
+  const device=(mine,text,rate,low,lang)=>{
+    if(!(window.speechSynthesis&&window.SpeechSynthesisUtterance)){end();return;}
+    const u=new SpeechSynthesisUtterance(text),ko=lang==='ko',all=speechSynthesis.getVoices().filter(v=>(ko?/^ko/i:/^en[-_]US/i).test(v.lang)),deep=low&&all.find(x=>(ko?/Minsu|InJoon|Hyunsu|민수/i:/Aaron|Evan|Nathan|Tom|Alex|Guy|Christopher/i).test(x.name)),v=deep||all.find(x=>(ko?/Yuna|유나|Google|SunHi/i:/Samantha|Ava|Google US|Aria/i).test(x.name))||all.find(x=>x.localService)||all[0];
+    u.lang=ko?'ko-KR':'en-US';u.rate=rate;if(low)u.pitch=deep?.9:.75;if(v)u.voice=v;mine.u=u;
+    wait(mine,4000+text.length*(ko?300:160)/rate);
+    u.onend=u.onerror=()=>{if(now===mine)end();};mine.started?.();
+    try{speechSynthesis.speak(u);}catch(_){end();}
+  };
+  /* 노아의 목소리 (v20261230-K): 서버가 ElevenLabs 에서 받아 온다. 못 받으면 기기의 목소리로 읽는다 */
+  const noah=async(mine,text,lang)=>{
+    let url=kept.get(lang+text);
+    if(!url){
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+      try{const r=await fetch('/api/noah-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,lang}),signal:c.signal});
+        if(!r.ok||!/^audio\//.test(r.headers.get('content-type')||'')){off=Date.now()+(r.status===404?36e5:6e4);throw 0;}
+        url=URL.createObjectURL(await r.blob());kept.set(lang+text,url);if(kept.size>24){const k=kept.keys().next().value;URL.revokeObjectURL(kept.get(k));kept.delete(k);}
+      }finally{clearTimeout(t);}
+    }
+    if(now!==mine)return;
+    spk.onended=spk.onerror=()=>{if(now===mine)end();};spk.src=url;await spk.play();
+    if(now!==mine){spk.pause();return;}
+    wait(mine,6000+text.length*400);mine.started?.();
+  };
   return {can:()=>!!(window.speechSynthesis&&window.SpeechSynthesisUtterance),
-    stop(){const n=now;now=null;if(n)clearTimeout(n.t);try{window.speechSynthesis?.cancel();}catch(_){}},
-    say(text,rate,done,low=false,lang='en'){   // low 는 할아버지인 노아의 목소리: 낮은 목소리를 먼저 찾고, 없으면 음을 낮춘다
-      this.stop();if(!this.can()){done?.();return;}
-      const u=new SpeechSynthesisUtterance(String(text).replace(/\*\*/g,'')),ko=lang==='ko',all=speechSynthesis.getVoices().filter(v=>(ko?/^ko/i:/^en[-_]US/i).test(v.lang)),deep=low&&all.find(x=>(ko?/Minsu|InJoon|Hyunsu|민수/i:/Aaron|Evan|Nathan|Tom|Alex|Guy|Christopher/i).test(x.name)),v=deep||all.find(x=>(ko?/Yuna|유나|Google|SunHi/i:/Samantha|Ava|Google US|Aria/i).test(x.name))||all.find(x=>x.localService)||all[0];
-      u.lang=ko?'ko-KR':'en-US';u.rate=rate;if(low)u.pitch=deep?.9:.75;if(v)u.voice=v;const mine=now={u,done,t:0};
-      mine.t=setTimeout(()=>{if(now===mine){try{speechSynthesis.cancel();}catch(_){}end();}},4000+String(text).length*(ko?300:160)/rate);   // 끝났다는 신호가 오지 않는 기기가 있다
-      u.onend=u.onerror=()=>{if(now===mine)end();};
-      try{speechSynthesis.speak(u);}catch(_){end();}
+    /* 아이폰은 손으로 누른 순간에 한 번 틀어 본 소리만 나중에 저절로 튼다 */
+    ready(){if(open)return;spk||=new Audio();spk.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';spk.play().then(()=>{open=true;},()=>{});},
+    stop(){const n=now;now=null;if(n)clearTimeout(n.t);spk?.pause();try{window.speechSynthesis?.cancel();}catch(_){}},
+    say(text,rate,done,low=false,lang='en',started=null){   // low 는 할아버지인 노아의 목소리: 기기의 목소리로 읽을 때는 낮은 목소리를 먼저 찾고, 없으면 음을 낮춘다
+      this.stop();const t=String(text).replace(/\*\*/g,''),mine=now={done,started,t:0};
+      if(low){this.ready();if(Date.now()>=off){noah(mine,t,lang).catch(()=>{if(now===mine)device(mine,t,rate,low,lang);});return;}}
+      device(mine,t,rate,low,lang);
     }};
 })();
 const SAY_EAR='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg>';
@@ -6842,7 +6865,7 @@ function noahActor(R){
 function kpTalk(part,all){
   const R=sayRoom('노아와 대화하기',part,()=>A.stop());if(!R)return;
   const {d}=R,A=noahActor(R);let goals=sayPick(all,3),hello=TALK_HELLO[Math.floor(Math.random()*TALK_HELLO.length)],log=[],left=TALK_TURNS,job=null,typed='',ko=false,last=null;
-  const noah=()=>log.findLast(x=>x.who==='noah'),speak=(rate=.92)=>{A.speaking=sayVoice.can();A.mood=log.length>1?'talk':'hi';A.face();sayVoice.say(noah().text,rate,()=>{A.speaking=false;},true);};
+  const noah=()=>log.findLast(x=>x.who==='noah'),speak=(rate=.92)=>{const how=log.length>1?'talk':'hi';A.speaking=false;A.mood=how;A.face();sayVoice.say(noah().text,rate,()=>{A.speaking=false;},true,'en',()=>{A.speaking=true;A.mood=how;});};
   const chips=(min=true)=>'<ul class="talk-goals'+(min?' min':'')+'" aria-label="써 볼 말">'+goals.map(g=>'<li'+(log.some(x=>x.who==='me'&&talkUsed(g,x.text))?' class="used"':'')+'><b lang="en">'+escapeHtml(g.word)+'</b>'+(g.ko?'<small>'+escapeHtml(g.ko)+'</small>':'')+'</li>').join('')+'</ul>';
   const stage=html=>{R.page(left<TALK_TURNS&&left>0?left+'번 더 말하면 끝나요':'','<h2 class="talk-h" tabindex="-1">노아와 대화하기</h2><i class="noah-face big" role="img" aria-label="노아"></i><div class="kp-sheet talk">'+html+'</div>');A.face();};
   const line=()=>'<p class="say-line" lang="en">'+escapeHtml(noah().text)+'</p>'+(ko?'<p class="say-ko">'+escapeHtml(noah().ko||'')+'</p>':'')+'<div class="talk-tools">'+(sayVoice.can()?'<button type="button" data-tk-hear>'+SAY_EAR+'다시 듣기</button>':'')+(noah().ko?'<button type="button" data-tk-ko>'+(ko?'뜻 가리기':'뜻 보기')+'</button>':'')+'</div>';
@@ -6905,7 +6928,7 @@ function kpTeach(cards){
   const R=sayRoom('노아에게 가르쳐 주기',cards[0].part,()=>A.stop());if(!R)return;
   const {d}=R,A=noahActor(R),owner=data;let at=0,st=null,now='',ask=0,heard='',shown=null,job=null,typed='',busy=false;
   const card=()=>cards[at],told=()=>st.marks.filter((m,i)=>m==='o'&&!st.seen[i]).length;
-  const speak=(rate=1)=>{A.speaking=sayVoice.can();A.mood=st.turns||shown!==null?'talk':'hi';A.face();sayVoice.say(now,rate,()=>{A.speaking=false;},true,'ko');};
+  const speak=(rate=1)=>{const how=st.turns||shown!==null?'talk':'hi';A.speaking=false;A.mood=how;A.face();sayVoice.say(now,rate,()=>{A.speaking=false;},true,'ko',()=>{A.speaking=true;A.mood=how;});};
   const stage=html=>{R.page(card().title,'<h2 class="talk-h" tabindex="-1">노아에게 가르쳐 주기</h2><i class="noah-face big" role="img" aria-label="노아"></i><div class="kp-sheet talk">'+html+'</div>');A.face();};
   const line=()=>'<p class="say-line teach">'+escapeHtml(now)+'</p>';
   const tools=()=>'<div class="talk-tools">'+(sayVoice.can()?'<button type="button" data-tk-hear>'+SAY_EAR+'다시 듣기</button>':'')+(st.turns||shown!==null?'<button type="button" data-tk-end>그만하기</button>':'')+'</div>';
