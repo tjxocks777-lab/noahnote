@@ -1015,13 +1015,15 @@ try:
             page=b.new_page(viewport={'width':375,'height':667},is_mobile=True,has_touch=True,
                 user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Instagram',
                 service_workers='block',reduced_motion='reduce')
+            box=['']
             def api(route):
                 url=route.request.url
                 if '/api/vault?op=' in url:
                     versions=['1766320800000-00000000-0000-4000-8000-000000000001'] if mode=='existing-backup' else []
                     route.fulfill(json={'ok':True,'versions':versions})
                 elif '/api/account?op=' in url:
-                    route.fulfill(json={'box':json.loads(route.request.post_data)['box'],'rev':1})
+                    box.append(json.loads(route.request.post_data).get('box') or box[-1])   # 저장한 상자를 그대로 돌려준다
+                    route.fulfill(json={'box':box[-1],'rev':1})
                 elif '/api/beta?op=status' in url:
                     route.fulfill(json={'used':0,'limit':1000,'today':0,'daily':20})
                 elif url.startswith(base): route.continue_()

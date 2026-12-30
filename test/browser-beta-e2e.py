@@ -34,7 +34,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261230-INT262-SMOOTH'
+            assert page.locator('#app-ver').text_content()=='20261230-INT265-SMOOTH'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
@@ -215,6 +215,33 @@ try:
         # Logging out keeps the notebooks on the device, only the links are cut.
         other.evaluate("window.NoahId.open()");other.locator('#f-id-out').click();other.locator('#confirm-modal-yes').click()
         assert other.evaluate("window.NoahId.name()===''&&!localStorage.getItem('noah-note-sync-pass')&&!!allSubjects.Bio") and other.evaluate(saved) is None
+        # A forgotten password: the admin checks who asks and hands out a one-time code; notebooks and the pass come back (v20261230-D).
+        admin=req('/api/beta?op=id-list',{},{'x-beta-admin-utf8':fixture_key.encode().hex()})['ids'][0]
+        assert admin['name']=='노아tester' and admin['label']=='ID tester' and admin['ready']
+        page.evaluate("window.NoahId.open()");page.locator('.id-own summary').click();page.locator('#f-id-own').click()
+        own=page.locator('#f-id-own-out b').inner_text(timeout=20000);page.locator('#v-back').click()
+        code=req('/api/beta?op=id-code',{'name':'노아tester'},{'x-beta-admin-utf8':fixture_key.encode().hex()})['code']
+        def forgot(use,password):
+            ctx,lost=device()
+            lost.locator('#na-id button').click();lost.locator('#f-id-name').fill('노아tester');lost.locator('#f-id-lost').click()
+            assert lost.locator('#f-id-name').input_value()=='노아tester'
+            lost.locator('#f-id-code').fill('2222-2222');lost.locator('#f-id-pass').fill(password);lost.locator('#f-id-go').click()
+            lost.locator('#f-id-msg').get_by_text('달라요',exact=False).wait_for(timeout=20000)
+            lost.locator('#f-id-code').fill(use);lost.locator('#f-id-go').click()
+            lost.wait_for_function("allSubjects.Bio?.questions?.length===1",timeout=20000)
+            assert lost.evaluate(saved)==token
+            ctx.close()
+        forgot(code.lower(),'secret-pass-2')
+        # The reset also retires the older recovery code, and the old password no longer works.
+        assert page.evaluate("async c=>(await fetch('/api/account?op=find',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'노아tester',code:c})})).status",own)==403
+        page.evaluate("window.NoahId.open()");page.locator('#f-id-out').click();page.locator('#confirm-modal-yes').click()
+        page.locator('#na-id button').click();page.locator('#f-id-name').fill('노아tester');page.locator('#f-id-pass').fill('secret-pass-1');page.locator('#f-id-go').click()
+        page.locator('#f-id-msg').get_by_text('달라요',exact=False).wait_for(timeout=20000)
+        page.locator('#f-id-pass').fill('secret-pass-2');page.locator('#f-id-go').click()
+        page.locator('#f-id-join').or_(page.locator('#f-id-msg:empty')).first.wait_for(state='attached',timeout=20000)
+        page.wait_for_function("window.NoahId.name()!==''||!!document.getElementById('f-id-join')",timeout=20000)
+        if page.locator('#f-id-join').count():page.locator('#f-id-join').click()
+        page.wait_for_function("window.NoahId.name()!==''",timeout=20000);page.wait_for_function("!syncBusy")
         # Deleting the ID wipes the server copy; the notebooks on the device stay.
         page.evaluate("window.NoahId.open()");page.locator('#f-id-drop').click();page.locator('#confirm-modal-yes').click()
         page.wait_for_function("window.NoahId.name()===''",timeout=20000)
