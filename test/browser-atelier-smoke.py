@@ -75,6 +75,7 @@ def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르
             page.wait_for_function("m=>document.querySelector('#pg')?.classList.contains(m)",arg=mode)
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             assert ('주간 목표' if mode=='week' else '모의고사') in sheet.inner_text()
+            if kind=='ring' and mode=='week': assert sheet.locator('.tl .mk.ok').count()==1 and sheet.locator('.tl .mk').count()==2   # 한 일은 긋지 않고 체크한다 (v20261230-I)
         sheet.locator('[data-mon=sd-goals]').click()
         form=diary.locator('.sd-goals form[data-form=task]');form.locator('input').fill('이달 '+kind);form.locator('button').click()
         saved("['month:'+todayStr().slice(0,8)+'01'].tasks?.some(t=>t.title==='이달 "+kind+"')")

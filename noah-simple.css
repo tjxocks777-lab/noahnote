@@ -44,7 +44,6 @@ button:focus-visible{outline:2px solid var(--s-ink)!important;outline-offset:2px
 #study-diary .s-check:before{content:'';position:absolute;inset:10px;background:var(--dp-plan);clip-path:var(--dp-shape)}
 #study-diary .s-check svg{position:absolute;inset:11px;width:22px;height:22px;opacity:0;color:var(--dp-ink)}
 #study-diary .s-check[aria-checked=true]:before{background:var(--dp-real)}#study-diary .s-check[aria-checked=true] svg{opacity:1}
-#study-diary .dp-row.s-did em{text-decoration:line-through;text-decoration-thickness:1.5px}
 #study-diary .dp-photo:has(>.dp-btn:only-child){float:right;width:auto;margin:6px 0 0}
 #study-diary .dp-photo:has(>.dp-btn:only-child) .dp-btn{width:auto;padding:0 14px}
 #study-diary .dp-photo:has(>.dp-btn:only-child)+.dp-line{clear:none}
