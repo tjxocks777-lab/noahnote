@@ -25,7 +25,7 @@
   if(currentSubject!==book||!data){note('화면을 준비하지 못했어요.',[again]);return;}
   const open=()=>{
     document.querySelectorAll('dialog[open]').forEach(d=>d.close());
-    if(at==='/noah')kpTalk('여행과 일',talkGoals([],words));else kpTeach(BOOKS[book][0]().map(x=>sayNote(data.notes.find(y=>y.id===x.id)||x)));
+    if(at==='/noah')kpTalk('여행과 일',talkGoals([],words),echoLines([],words));else kpTeach(BOOKS[book][0]().map(x=>sayNote(data.notes.find(y=>y.id===x.id)||x)));
     if(!document.getElementById('kp-say')){note('화면을 열지 못했어요.',[again]);return;}
     note(at==='/noah'?'이야기를 마쳤어요':'수업을 마쳤어요',[[at==='/noah'?'다시 이야기하기':'다시 가르치기',open],...[['/history','한국사 가르치기'],['/bio','생명과학 가르치기'],['/noah','영어로 대화하기']].filter(x=>x[0]!==at).map(x=>[x[1],go(x[0])]),...(at==='/noah'?[]:[['요점 탭에서 보기',()=>{veil.remove();document.getElementById('cover-screen').style.display='none';document.querySelector('[data-na-tab=study]')?.click();document.querySelector('[data-na-tab=note]')?.click();}]])]);
   };
