@@ -153,7 +153,7 @@ test('요점 파일은 몇 개든, 사이가 빠져도 나란한 둘의 색이 �
   assert.ok(apart(K.kpHues([0,6,12,18,1,7,2])));
 });
 
-const T=new Function(code+line('const WL_PAGE=').split('\n')[0]+'\n'+cut('function wlPos(','function wlTools(')+cut('/* ---------- 따라 말하기와 노아와 대화하기 · 순수 함수 (','/* ---------- 따라 말하기와 노아와 대화하기 · 순수 함수 끝')+';return {echoLines,talkGoals,sayPick,echoPrompt,echoCheck,echoHtml,talkUsed,talkPrompt,talkRead,talkScene,talkOpenPrompt,talkOpenRead,talkHello,talkWords};')();
+const T=new Function(code+line('const WL_PAGE=').split('\n')[0]+'\n'+cut('function wlPos(','function wlTools(')+cut('/* ---------- 따라 말하기와 노아와 대화하기 · 순수 함수 (','/* ---------- 따라 말하기와 노아와 대화하기 · 순수 함수 끝')+';return {echoLines,talkGoals,sayPick,echoPrompt,echoCheck,echoHtml,talkUsed,talkPrompt,talkRead,talkScene,talkOpenPrompt,talkOpenRead,talkHello,talkWords,aiPart,saySplit};')();
 const NOTE={id:'1',part:'관계사',title:'관계대명사',content:'■ 한 줄 핵심\n앞의 명사를 꾸며요.\n■ 공식\n명사 + who + 동사\n■ AI 예문\nThe man **who** called you is here.\n→ 전화한 남자가 여기 있어요.\n■ 예시\nI know the girl who won. (이긴 소녀를 알아요.)\n빈칸은 _____ 입니다'};
 const MEMO={question:'postpone',answer:'미루다; 연기하다',explanation:'동사\nThe meeting was postponed until Friday.\n회의는 금요일로 미뤄졌다.'};
 test('따라 말하기: 요점의 예문 칸과 암기의 예문에서 영어 문장만 고른다',()=>{
@@ -177,6 +177,14 @@ test('노아와 대화하기: 써 볼 말은 영어만, 바뀐 꼴로 말해도 
   assert.deepEqual(d.아직_안_쓴_말,['who']);assert.deepEqual(d.지금까지,['노아: Hi','친구: I postponed it']);assert.match(T.talkPrompt(g,[],0),/질문은 하지 않습니다/);
   assert.equal(new Set(T.sayPick([1,2,3,4,5],3)).size,3);assert.deepEqual(T.sayPick([1],3),[1]);
 });
+test('노아와 대화하기: 답이 다 오기 전에 끝난 문장부터 말한다',()=>{
+  const raw='{"heard":"I go","reply":"It\\u0027s \\"nice\\"! What';
+  assert.deepEqual(T.aiPart(raw,'reply'),{text:'It\'s "nice"! What',done:false});assert.deepEqual(T.aiPart(raw+' time?","ko":"','reply'),{text:'It\'s "nice"! What time?',done:true});
+  assert.deepEqual(T.aiPart(raw,'ko'),{text:'',done:false});assert.equal(T.aiPart('{"reply":"a\\','reply').text,'a');assert.equal(T.aiPart('{"reply":"a\\u00','reply').text,'a');
+  let x=T.saySplit("Hi, I'm Noah! What",0,false);assert.deepEqual(x.parts,["Hi, I'm Noah!"]);
+  x=T.saySplit("Hi, I'm Noah! What is 3.5? Ok.",x.at,true);assert.deepEqual(x,{parts:['What is 3.5? Ok.'],at:30});
+  assert.deepEqual(T.saySplit('Yes! I like it a lot.',0,true).parts,['Yes! I like it a lot.']);assert.deepEqual(T.saySplit('끝에 점이 없는 말',0,true).parts,['끝에 점이 없는 말']);assert.deepEqual(T.saySplit('Still going on.',0,false).parts,[]);
+});
 test('노아와 대화하기: 못 들은 말은 버리고, 같은 문장을 고쳐 주지 않는다',()=>{
   assert.equal(T.talkRead({heard:' ',reply:'Hi'}),null);assert.throws(()=>T.talkRead({heard:'hello'}));
   assert.equal(T.talkRead({heard:'I am fine',reply:'Good!',fix:{better:'I am fine.',why:'x'}}).fix,null);
@@ -187,7 +195,7 @@ test('노아와 대화하기: 배운 문장에서 이야깃거리를 가져오�
   assert.equal(c.part,'여행 › 일');assert.match(c.lines[0],/^The meeting was postponed until Friday\. \(회의는/);assert.equal(c.lines.length,3);assert.ok(!c.lines.join('').includes('**'));
   assert.deepEqual(tail(T.talkOpenPrompt(g,c)).배운_문장,c.lines);
   const p=T.talkPrompt(g,[],2,'I go',c,'미뤄진 회의');assert.equal(tail(p).오늘_주제,'미뤄진 회의');assert.equal(tail(p).친구의_글,'I go');
-  assert.equal(T.talkOpenRead({reply:' '}),null);assert.equal(T.talkOpenRead(null),null);assert.deepEqual(T.talkOpenRead({topic:'회의',reply:'Hi!',ko:'안녕!'}),{topic:'회의',text:'Hi!',ko:'안녕!',words:[]});
+  assert.equal(T.talkOpenRead({reply:' '}),null);assert.equal(T.talkOpenRead(null),null);assert.deepEqual(T.talkOpenRead({topic:'회의',reply:"Hi, I'm Noah! What was it?",ko:'안녕, 난 노아야! 뭐였어?'}),{topic:'회의',text:"Hi, I'm Noah! What was it?",ko:'안녕, 난 노아야! 뭐였어?',words:[]});
   assert.deepEqual(T.talkWords([{en:'refresh',ko:'상쾌하게 하다'},{en:'Refresh',ko:'또'},{en:'castle',ko:'성'},{en:'ride',ko:''},null],'It refreshed me.'),[{en:'refresh',ko:'상쾌하게 하다'}]);assert.deepEqual(T.talkWords('x','x'),[]);   // 노아의 말에 없는 낱말, 뜻이 없는 낱말은 버린다
   assert.match(T.talkHello(g,c).text,/"The meeting was postponed until Friday\." Can you make your own sentence with "postpone"/);assert.match(T.talkHello(g,{part:'',lines:[]}).text,/"postpone"/);
 });
