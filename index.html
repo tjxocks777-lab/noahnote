@@ -2309,6 +2309,7 @@ html[data-na-active-interior=tajagi] #note-list .kp-tab .sn-folder-label{-webkit
 #note-list .memo-group-rows{padding:0;background:var(--f)}#note-list .kp-file .memo-group-rows{display:none}#note-list .kp-file.expanded .memo-group-rows{display:flex;flex-direction:column}
 #note-list .kp-dock{position:sticky;bottom:env(safe-area-inset-bottom);z-index:3;margin:-90px 20px 0;padding-bottom:18px;display:flex;pointer-events:none}
 #note-list .kp-dock .kp-btn{background:var(--k-deep);color:#fff;pointer-events:auto;flex:1;min-height:58px;border-radius:29px;font-size:18px;box-shadow:0 5px 16px #0000002e}#note-list.sn-filtering .kp-dock{display:none}#note-list .kp-dock[hidden]{display:none}
+#note-list:not(.sn-focused):not(.sn-filtering) .kp-files{min-height:calc(100dvh - 264px)}   /* 첫 화면은 아래 버튼이 없는 만큼 짧게 (v20261230-C) */
 /* 연 파일: 판 전체가 그 파일의 색이 되고 흰 종이가 겹쳐 놓인다 */
 #panel-memo #note-list.sn-focused{background:var(--f)}#panel-memo #note-list.sn-again{--f:var(--k-deep);--k-on:#fff}#note-list.sn-focused :is(.v-tools,.sn-tool-row .mn-tool){color:var(--k-on)!important}
 #panel-memo #note-list.sn-focused .sn-tool-row .mn-tool:is([aria-pressed=true],[aria-expanded=true]){background:#ffffff80!important}#note-list.sn-focused .sn-tool-row #v-all svg:last-child{background:var(--f)}
@@ -6508,7 +6509,7 @@ function kpSay(cards){
 }
 
 /* ---------- 빈칸학습 (v20261228-P) ----------
-   요점 탭 첫 화면에는 버튼을 두지 않고, 단원 파일이나 요점을 연 다음 시작한다 (v20261230-C).
+   단원 파일이나 요점을 연 다음 시작한다 (v20261230-C).
    요점을 넣으면 저절로 생긴다. 아래 낱말을 골라 빈칸을 채우고, 틀린 요점은 끝에서 다시 푼다. */
 function kbCards(notes,units=[]){
   const out=notes.filter(n=>!(n.cz?.bl||[]).length).map(n=>({id:n.id,title:n.title,part:n.part||'기타',content:n.content,words:kbWords(n)}));   // 직접 빈칸을 만든 글은 그 빈칸으로 공부한다
@@ -7485,7 +7486,7 @@ function renderNotesListView(){
   const weak=data.notes.filter(n=>kpWeak(n)&&kpParse(n.content)).sort((a,b)=>b.kp.m-a.kp.m).slice(0,5),needs=kpTargets(data).length;
   const opened=new Set(Array.from(container.querySelectorAll('.note-item.expanded'),x=>x.dataset.id));
   const WEAK='\n자꾸',book=currentSubject;   // 단원 이름에는 줄바꿈이 없어서 겹치지 않는다
-  const queue=kpQueue(data.notes,todayStr()),file=(i,n)=>' data-tab="'+(n%3)+'" style="--f0:'+KP_FILES[i%KP_FILES.length]+'"',lead=weak.length?1:0;
+  const file=(i,n)=>' data-tab="'+(n%3)+'" style="--f0:'+KP_FILES[i%KP_FILES.length]+'"',lead=weak.length?1:0;
   container.innerHTML = '<div class="sn-folders kp-files">'+(weak.length?'<section class="kp-file kp-again" data-cat="'+WEAK+'" data-tab="0"><button type="button" class="sn-folder" aria-expanded="false">'+kpTab('자꾸 잊는 요점')+'<span class="memo-group-count">'+weak.length+'</span></button><div class="memo-group-rows">'+weak.map(n=>'<button type="button" class="kp-row" data-kp-go="'+escapeAttr(String(n.id))+'"><b>'+escapeHtml(n.title)+'</b><small>'+escapeHtml(kpCore(n.content))+'</small>'+(n.kp.b?.length?'<small>틀린 빈칸 · '+escapeHtml(n.kp.b.join(', '))+'</small>':'')+'<i>'+n.kp.m+'번 잊음</i></button>').join('')+'</div></section>':'')+catNames.map((cat,i)=>{
     const path=cat.split('/'),mine=units.filter(u=>u.part===cat), rows = (groups[cat]||[]).slice().sort((a,b)=>(a.noteOrder||1e7)-(b.noteOrder||1e7)||a.title.localeCompare(b.title,'ko'));
     return `<div class="memo-group kp-file" data-cat="${escapeAttr(cat)}"${file(i,i+lead)}>
@@ -7525,15 +7526,16 @@ function renderNotesListView(){
       f.classList.toggle('sn-current',f===at);f.classList.toggle('expanded',open);
       f.querySelector('.sn-folder').setAttribute('aria-expanded',String(open));
     }
-    const deck=at?inFile(at.dataset.cat).filter(n=>kpParse(n.content)):queue,flash=at&&!deck.length?ruleCards(at.dataset.cat):[];
-    const talk=container.querySelector('#kp-say-start'),speak=()=>at?[...kpQueue(deck,todayStr(),Infinity),...inFile(at.dataset.cat).filter(n=>!kpParse(n.content))].map(sayNote).concat(units.filter(u=>u.part===at.dataset.cat).flatMap(sayUnit)):queue.map(sayNote);
+    start.parentElement.hidden=!at;if(!at)return;   // 첫 화면에는 단원 파일만 둔다. 공부 버튼은 파일을 연 다음에 나온다 (v20261230-C)
+    const deck=inFile(at.dataset.cat).filter(n=>kpParse(n.content)),flash=deck.length?[]:ruleCards(at.dataset.cat);
+    const talk=container.querySelector('#kp-say-start'),speak=()=>[...kpQueue(deck,todayStr(),Infinity),...inFile(at.dataset.cat).filter(n=>!kpParse(n.content))].map(sayNote).concat(units.filter(u=>u.part===at.dataset.cat).flatMap(sayUnit));
     talk.hidden=!speak().some(c=>c.points.length);talk.onclick=()=>kpSay(speak());
     start.hidden=!deck.length&&!flash.length;
-    const holes=container.querySelector('#kp-blank-start'),cards=at?kbCards(inFile(at.dataset.cat),units.filter(u=>u.part===at.dataset.cat)):[];   // 첫 화면에는 두지 않는다 (v20261230-C)
+    const holes=container.querySelector('#kp-blank-start'),cards=kbCards(inFile(at.dataset.cat),units.filter(u=>u.part===at.dataset.cat));
     holes.hidden=!cards.length;holes.onclick=()=>kpBlank(cards);
     start.parentElement.hidden=start.hidden&&talk.hidden&&holes.hidden;
-    start.textContent=deck.length?'떠올리기':'플래시';start.setAttribute('aria-label',at?(deck.length?'가리고 떠올리기':'플래시 학습'):'오늘 '+queue.length+'장 떠올리기');
-    start.onclick=()=>deck.length?kpRecall(at?kpQueue(deck,todayStr(),Infinity):queue):flOpen(flash,'');
+    start.textContent=deck.length?'떠올리기':'플래시';start.setAttribute('aria-label',deck.length?'가리고 떠올리기':'플래시 학습');
+    start.onclick=()=>deck.length?kpRecall(kpQueue(deck,todayStr(),Infinity)):flOpen(flash,'');
   };
   const openFile=cat=>{
     container._kpAt=cat===null?null:{book,cat};container._kpShow();
