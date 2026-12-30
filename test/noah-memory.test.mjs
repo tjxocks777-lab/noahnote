@@ -1,4 +1,4 @@
-// 단어마다 다른 복습 간격 (v20261230-C). 기준값은 ts-fsrs 5.4.2 (FSRS-6 기본값)로 계산했다.
+// 단어마다 다른 복습 간격 (v20261230-E). 기준값은 ts-fsrs 5.4.2 (FSRS-6 기본값)로 계산했다.
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>0&&j>i,a);return src.slice(i,j);};
