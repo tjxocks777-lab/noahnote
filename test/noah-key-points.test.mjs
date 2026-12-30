@@ -6,7 +6,7 @@ const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>0&&j>i,a);return src.slice(i,j);};
 const line=h=>cut(h,'\n}\n')+'\n}\n';
 const code="const escapeHtml=v=>String(v??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]),escapeAttr=v=>escapeHtml(v).replace(/\"/g,'&quot;');\n"+line('function addDays(')+line('function scanNorm(').split('\n')[0]+'\n'+cut('/* ---------- 요점 카드 · 순수 함수 (','/* ---------- 요점 카드 · 순수 함수 끝')+cut('function groupScanResults(','function scanNorm(')+cut('function kpPartOf(','async function kpCommit(')+line('function kpPractice(')+"const todayStr=()=>'2026-12-30';";
-const K=new Function(code+';return {kpFromScan,kpParse,kpCore,kpHtml,kpGrade,kpWeak,kpQueue,groupScanResults,kpPartOf,kpFirst,kpNeeds,kpMemoEx,kpMemoNeeds,kpAddMade,kpPractice,kbWords,kbMask,kbFit,kbHtml,kbTokens,kbChoices,kpHues,KP_FILES};')();
+const K=new Function(code+';return {kpFromScan,kpParse,kpCore,kpHtml,kpGrade,kbGrade,kpWeak,kpQueue,groupScanResults,kpPartOf,kpFirst,kpNeeds,kpMemoEx,kpMemoNeeds,kpAddMade,kpPractice,kbWords,kbMask,kbFit,kbHtml,kbTokens,kbChoices,kpHues,KP_FILES};')();
 
 test('네 가지 모양이 글로 담기고 같은 내용의 카드로 다시 읽힌다',()=>{
   const f=K.kpFromScan({title:'가정법 과거',core:'지금 사실과 반대로 말할 때 써요.',shape:'formula',body:['If + 주어 + 과거동사,','주어 + would + 동사원형'],example:'If I were you, I would go.',gloss:'내가 너라면 갈 텐데.',tip:'',trap:['뜻은 지금이에요.']});
@@ -46,6 +46,16 @@ test('잊으면 내일, 기억하면 점점 멀리. 두 번 이어 기억하면 
   const content='■ 한 줄 핵심\nx',notes=[{id:'new',content},{id:'weak',content,kp:{m:3,s:0,d:t,t}},{id:'later',content,kp:{m:0,s:1,d:'2027-02-01',t}},{id:'old',content:'옛 요점'}];
   assert.deepEqual(K.kpQueue(notes,t).map(n=>n.id),['weak','new']);
   assert.deepEqual(K.kpQueue([notes[2]],t).map(n=>n.id),['later']);
+});
+test('빈칸학습에서 틀린 요점은 내일 다시 나오고, 틀린 낱말이 남는다',()=>{
+  const t='2026-12-30';let k=K.kbGrade(undefined,['who','that'],t);
+  assert.deepEqual(k,{m:1,s:0,d:'2026-12-31',t,b:['who','that']});assert.equal(K.kpWeak({kp:k}),true);
+  k=K.kbGrade(k,['which'],t);assert.equal(k.m,1);assert.deepEqual(k.b,['who','that','which']);   // 같은 날 또 틀려도 한 번
+  assert.equal(K.kbGrade(k,[],t),k);   // 같은 날 다시 맞혀도 내일 복습은 남는다
+  const next=K.kbGrade(k,[],'2026-12-31');assert.deepEqual(next,{m:1,s:1,d:'2027-01-03',t:'2026-12-31'});
+  assert.equal(K.kbGrade(next,[],'2027-01-01'),next);   // 다시 볼 날이 아니면 맞혀도 미루지 않는다
+  assert.deepEqual(K.kbGrade(undefined,[],t),{m:0,s:1,d:'2027-01-02',t});
+  assert.equal('b' in K.kpGrade(k,true,'2026-12-31'),false);
 });
 test('책에 예문이 없을 때만 AI 예문 칸이 생기고, 문제는 그 요점에 딸려 간다',()=>{
   const made=[{en:'The **annual** report is ready.',ko:'연례 보고서가 준비됐어요.'},{en:'She is **late**.',ko:''},{en:'세 번째'}],quiz={question:'The _____ report is ready.',A:'annual',B:'annually',C:'annuals',D:'annualize',answer:'a',explanation:'명사 앞이에요.'};

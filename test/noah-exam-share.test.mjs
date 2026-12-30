@@ -44,3 +44,16 @@ test('걸리는 시간은 20분보다 짧지 않고 10분 단위다', () => {
   assert.equal(C.minutes(5, 45), 20); assert.equal(C.minutes(40, 45), 30);
   assert.equal(C.pace([], 'memo'), 45);
 });
+test('요점도 시험 전날까지 나누고, 번호가 같은 단어와 섞이지 않는다', () => {
+  const note = (i, x) => ({ id: 'm' + i, type: 'note', part: 'A', question: 't', answer: 'c', ...x }), notes = Array.from({ length: 54 }, (_, i) => note(i));
+  const r = go([...bank(340, 0), ...notes]);
+  assert.equal(r.note.n, 2); assert.equal(r.memo.n, 13); assert.equal(r.note.remain, 54);
+  assert.equal(go([note(1), note(2), note(3)]).note.n, 2);
+  assert.equal(go(notes.map((n, i) => ({ ...n, seen: i < 2, now: i < 2 }))).note.n, 0);
+  assert.equal(C.minutes(2, C.pace([], 'note')), 20);
+});
+test('요점 몫이 없던 예전 기록과 견주어도 못 한 요점으로 세지 않는다', () => {
+  const base = { day: '2026-12-28', per: { memo: 13, quiz: 0 }, put: { memo: 13, quiz: 0 }, seen: { memo: 0, quiz: 0 } };
+  const now = go([{ id: 'n', type: 'note', part: 'A', question: 't', answer: 'c' }], { today: '2026-12-31', day: '2026-12-31' });
+  assert.equal(C.missed(base, now, '2026-12-31', week).note, 0);
+});

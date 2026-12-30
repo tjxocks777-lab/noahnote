@@ -46,19 +46,19 @@
    return {rows,overDays:rows.filter(r=>r.over).length};
  }
  /* 시험일까지 나눈 하루 몫 (v20261228-V). 단어와 문제를 따로 센다.
-    planned 는 그날 이미 잡아 둔 개수, held 는 그날보다 먼저 하기로 한 개수. 몫이 너무 잘게 쪼개지지 않게 하루 5개보다 적게는 나누지 않는다 */
- const KINDS=['memo','quiz'],LEAST=5,kindOf=q=>q.type==='memo'?'memo':'quiz',zero=()=>({memo:0,quiz:0});
+    요점(note)은 한 장이 길어서 하루 2장까지 나눈다. planned 는 그날 이미 잡아 둔 개수, held 는 그날보다 먼저 하기로 한 개수. 몫이 너무 잘게 쪼개지지 않게 하루 5개보다 적게는 나누지 않는다 */
+ const KINDS=['memo','quiz','note'],LEAST={memo:5,quiz:5,note:2},kindOf=q=>q.type==='memo'||q.type==='note'?q.type:'quiz',zero=()=>({memo:0,quiz:0,note:0});
  function shares(items,{today,day=today,exam,week,off,isNew,startedToday,planned=zero(),held=zero(),extra=zero()}){
    const out={},seenIds=new Set();for(const k of KINDS)out[k]={remain:0,started:0,seen:0,quota:0,n:0,days:[]};
    for(const q of items||[]){
-     if(!q||q.id==null||!String(q.question||'').trim()||!String(q.answer||'').trim()||seenIds.has(String(q.id))||off?.has(q.part||'기타'))continue;
-     seenIds.add(String(q.id));const o=out[kindOf(q)];if(isNew(q))o.remain++;else{o.seen++;if(startedToday(q))o.started++;}
+     if(!q||q.id==null||!String(q.question||'').trim()||!String(q.answer||'').trim()||seenIds.has(kindOf(q)+q.id)||off?.has(q.part||'기타'))continue;
+     seenIds.add(kindOf(q)+q.id);const o=out[kindOf(q)];if(isNew(q))o.remain++;else{o.seen++;if(startedToday(q))o.started++;}
    }
    for(const k of KINDS){
-     const o=out[k],now=day===today,left=Math.max(0,o.remain-(now?0:held[k])),started=now?o.started:0,a=allocate(day,exam,week,left,started);
+     const o=out[k],now=day===today,left=Math.max(0,o.remain-(now?0:held[k]||0)),started=now?o.started:0,a=allocate(day,exam,week,left,started);
      o.days=a.days;if(a.days[0]?.day!==day)continue;
-     o.quota=Math.min(left+started,Math.max(a.days[0].n,LEAST));
-     o.n=Math.min(left,Math.max(0,o.quota+extra[k]-Math.max(started,planned[k])));
+     o.quota=Math.min(left+started,Math.max(a.days[0].n,LEAST[k]));
+     o.n=Math.min(left,Math.max(0,o.quota+(extra[k]||0)-Math.max(started,planned[k]||0)));
    }
    return out;
  }
@@ -71,6 +71,7 @@
  }
  /* 하나에 걸리는 시간(초): 내가 답한 시간의 가운데 값에서 어림한다. 단어는 외우고 시험까지 보므로 더 잡는다. 기록이 적으면 정해 둔 값을 쓴다 */
  function pace(items,kind){
+   if(kind==='note')return 150;
    const all=[];for(const q of items||[])if(q&&kindOf(q)===kind)for(const r of Array.isArray(q.recall)?q.recall:[]){const s=Number(r?.[2]);if(s>0&&s<=180)all.push(s);}
    if(all.length<5)return kind==='memo'?45:80;
    const mid=all.sort((a,b)=>a-b)[Math.floor(all.length/2)];return kind==='memo'?Math.max(30,Math.min(120,mid*4+10)):Math.max(40,Math.min(240,mid*1.6+10));
