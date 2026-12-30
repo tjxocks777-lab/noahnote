@@ -171,7 +171,12 @@ try:
             page.locator('[data-kb-save]').click();page.wait_for_function('data.notes.some(n=>Array.isArray(n.kb)&&n.kb.length)')
             page.locator('#kp-blank .kp-x').click();page.locator('#kp-blank .kp-x').click();page.wait_for_function("!document.getElementById('kp-blank')")
             assert page.locator('#s-ways [data-way=blank],#rv-modes [data-mode=blank]').count()==0
-            page.locator('#kp-start').click()
+            # The missed blank is kept with its key point, which waits for tomorrow and then comes first.
+            page.wait_for_function('data.notes.filter(n=>n.kp?.m===1&&n.kp.b?.length&&n.kp.d===addDays(todayStr(),1)).length===1')
+            assert page.evaluate('kpQueue(data.notes,todayStr()).length')==1
+            missed=page.evaluate('data.notes.find(n=>n.kp).title')
+            page.evaluate('for(const n of data.notes)if(n.kp){n.kp.d=todayStr();n.kp.t=addDays(todayStr(),-1);}renderNotesListView()')
+            page.locator('#kp-start').click();assert page.locator('#kp-recall h2').inner_text()==missed
             assert page.locator('#kp-recall .kp-body:visible').count()==0
             page.locator('#kp-recall [data-kp-open]').first.click()
             assert page.locator('#kp-recall .kp-body:visible').count()==1
@@ -179,7 +184,7 @@ try:
             page.locator('#kp-recall [data-kp-g="1"]').click();page.locator('#kp-recall [data-kp-next]').click()
             page.locator('#kp-recall .kp-end [data-kp-x]').click()
             page.locator('.kp-again .sn-folder').click();page.locator('.kp-row').first.wait_for()
-            assert page.locator('.kp-row').count()==1 and '1번 잊음' in page.locator('.kp-row').inner_text()
+            assert page.locator('.kp-row').count()==1 and '2번 잊음' in page.locator('.kp-row').inner_text()
             page.locator('.kp-row').click()
             assert page.locator('.kp-note.expanded .kp-tag').first.is_visible()
             page.locator('#kp-back').click()
