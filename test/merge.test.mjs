@@ -114,6 +114,18 @@ test('틀린 횟수는 큰 쪽을 쓴다', () => {
   assert.equal(byId(M.syncMergeAll(L, R, B).T.questions, 'a').wrongCount, 9);
 });
 
+test('단어별 기억 상태(mem)는 복습 날짜와 같은 쪽 것을 쓴다', () => {
+  const b = q('1'), l = q('1', { mem: [12.5, 2.1, '2026-11-12', 0], correctCount: 3, nextReviewDate: '2026-11-25', lastReviewed: 200 });
+  const r = q('1', { mem: [2, 6.4, '2026-11-11', 1], correctCount: 1, wrongCount: 1, nextReviewDate: '2026-11-13', lastReviewed: 100 });
+  for (const [x, y] of [[l, r], [r, l]]) {
+    const out = M.syncMergeItem(x, y, b, 'q');
+    assert.deepEqual(out.mem, l.mem); assert.equal(out.nextReviewDate, l.nextReviewDate);
+  }
+  // 옛 버전 기기에서 더 나중에 풀었으면 예전 mem 을 섞지 않는다
+  const old = q('1', { correctCount: 4, nextReviewDate: '2026-12-20', lastReviewed: 300 });
+  assert.equal('mem' in M.syncMergeItem(l, old, b, 'q'), false);
+});
+
 test('날짜별 복습 기록은 양쪽에서 푼 만큼을 더한다', () => {
   const B = { T: subject([], { history: { '2026-11-11': { RC5: { done: 2, correct: 1 } } } }) };
   const L = { T: subject([], { history: { '2026-11-11': { RC5: { done: 5, correct: 3 } } } }) };  // 폰에서 3개 더

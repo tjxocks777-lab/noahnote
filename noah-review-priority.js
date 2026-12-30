@@ -1,4 +1,4 @@
-/* Pure review scoring; no writes, no inferred retention metrics. */
+/* Pure review scoring and spacing; no writes. */
 (function(root){
   'use strict';
   const DAY=86400000;
@@ -61,5 +61,53 @@
   function reorder(ids, byId,t,get){
     return ids.map((id,i)=>({id,i,r:rank(byId.get(id)||{},t,get(id)||{})})).sort((a,b)=>b.r.urgent-a.r.urgent||b.r.weight-a.r.weight||a.r.due-b.r.due||a.i-b.i).map(e=>e.id);
   }
-  root.NoahReviewPriority=Object.freeze({day,log,evidence,risk,rank,reorder});
+  /* 단어마다 다른 복습 간격 (FSRS-6 식과 기본값, 목표 기억률 90%. 출처 open-spaced-repetition/ts-fsrs, MIT).
+     q.mem = [기억이 버티는 날수, 어려움 1~10, 마지막으로 맞힌 날, 그때까지 틀린 횟수].
+     맞혔을 때만 다시 적고, 그 사이의 오답은 lastWrong 과 wrongCount 로 되짚는다. 그래서 시험이나 게임, 옛 버전 기기에서 틀린 것도 빠지지 않는다. */
+  const W=[0.212,1.2931,2.3065,8.2956,6.4133,0.8334,3.0194,0.001,1.8722,0.1666,0.796,1.4835,0.0614,0.2629,1.6483,0.6014,1.8729,0.5425,0.0912,0.0658,0.1542];
+  const LADDER=[1,1,3,7,14,30,60,120],GROW=2.5,LONGEST=120;
+  const FACTOR=0.9**(-1/W[20])-1,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+  const firstHard=g=>W[4]-Math.exp(W[5]*(g-1))+1;
+  function memStep(m,g,gap){
+    if(!m)return [W[g-1],clamp(firstHard(g),1,10)];
+    const [s,d]=m,r=(1+FACTOR*Math.max(0,gap)/s)**-W[20];
+    const hard=clamp(W[7]*firstHard(4)+(1-W[7])*(d-W[6]*(g-3)*(10-d)/9),1,10);
+    const next=g>1?s*(1+Math.exp(W[8])*(11-d)*s**-W[9]*(Math.exp(W[10]*(1-r))-1)*(g===2?W[15]:1))
+      :Math.min(s/Math.exp(W[17]*W[18]),W[11]*d**-W[12]*((s+1)**W[13]-1)*Math.exp(W[14]*(1-r)));
+    return [clamp(next,0.1,36500),hard];
+  }
+  // 오늘 맞힌 q(채점이 끝난 뒤)의 새 기억 상태와 다음 복습까지의 날수. q 는 고치지 않는다.
+  function memory(q,t,slow){
+    const now=day(t);if(!Number.isFinite(now))return null;
+    const misses=Math.max(0,Math.floor(Number(q?.wrongCount)||0)),wrong=day(q?.lastWrong);
+    const missed=Number.isFinite(wrong)&&wrong<now?wrong:NaN;
+    let m=null,last=NaN,lapses=0;
+    const a=q?.mem;
+    if(Array.isArray(a)&&a.length===4&&a[0]>0&&a[1]>=1&&a[1]<=10&&day(a[2])<now&&a[3]>=0){
+      m=[Math.min(LONGEST,Number(a[0])),Number(a[1])];last=day(a[2]);
+      lapses=missed>last?Math.max(1,misses-a[3]):0;
+    }else{
+      // 기록이 아직 없는 단어는 지금까지의 연속 정답 횟수와 틀린 횟수에서 시작한다.
+      const run=Math.max(0,Math.floor(Number(q?.correctCount)||0)-1);
+      for(let i=0;i<Math.min(misses,5);i++)m=memStep(m,1,1);
+      if(run>0){
+        const gap=LADDER[Math.min(run,LADDER.length)-1],before=log(q,t).filter(r=>day(r[0])<now).at(-1);
+        m=[gap,m?m[1]:clamp(firstHard(3),1,10)];last=before?day(before[0]):now-gap;
+      }else if(m)last=Number.isFinite(missed)?missed:now-1;
+    }
+    for(let i=Math.min(lapses,5);i>0;i--)m=memStep(m,1,i===Math.min(lapses,5)?Math.max(1,missed-last-(i-1)):1);
+    if(lapses)last=missed;
+    const hit=day(log(q,t).filter(r=>r[1]===1&&day(r[0])<now).at(-1)?.[0]);   // 옛 버전 기기에서 맞힌 날
+    if(m&&hit>last)last=hit;
+    // 찍어서 맞힌 날은 기억한 것으로 치지 않는다.
+    const guess=day(q?.guessDay);
+    if(m&&guess<now&&guess>=last){m[0]=Math.min(m[0],1);last=guess;}
+    const gap=m?Math.max(1,now-last):0,from=m?m[0]:0;
+    m=memStep(m,slow?2:3,gap);
+    // 넷 중 고르기는 찍어서도 맞으므로 한 번에 2.5배보다 멀리 미루지 않는다.
+    m[0]=Math.min(m[0],Math.max(2,GROW*gap,from),LONGEST);
+    const round=x=>Math.round(x*100)/100;
+    return {mem:[round(m[0]),round(m[1]),t,misses],days:clamp(Math.round(m[0]),1,LONGEST)};
+  }
+  root.NoahReviewPriority=Object.freeze({day,log,evidence,risk,rank,reorder,memStep,memory});
 })(globalThis);
