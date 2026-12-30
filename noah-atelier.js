@@ -92,7 +92,7 @@ const keepName=()=>{const a=document.activeElement;if(dlg.open&&dlg.classList.co
 dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-na-close'))close();else if(b.hasAttribute('data-na-more')){const m=q('.nw-more',dlg);m.hidden=!m.hidden;const on=!m.hidden;b.setAttribute('aria-expanded',String(on));b.textContent=on?'표지 고르기':'색 · 속지';q('.nw-title',dlg).textContent=on?'색과 속지를 골라요':'표지를 골라요';q('.nw-shelves',dlg).hidden=on;q('.nw-one',dlg).hidden=!on;refresh();dlg.scrollTop=0}else if(b.dataset.naDesign!==undefined){draft.design=+b.dataset.naDesign;draft.color=designs[draft.design][1];refresh()}else if(b.dataset.naColor){draft.color=b.dataset.naColor;refresh()}});dlg.addEventListener('input',e=>{const t=e.target;if(!t.name)return;draft[t.name]=t.type==='range'?+t.value:t.value;if(t.name==='exam')t.parentNode.classList.toggle('on',!!t.value);q('.na-error',dlg).textContent='';if(t.type==='range')t.previousElementSibling.value=t.value;refresh()});dlg.addEventListener('submit',e=>{e.preventDefault();const name=draft.name.trim(),subject=editing===null?name:draft.subject.trim(),err=q('.na-error',dlg);if(!subject||!name){err.textContent='공책 이름을 적어 주세요.';q('[name=name]',dlg).focus();err.scrollIntoView({block:'nearest'});return}if(editing===null&&Object.hasOwn(allSubjects,subject)){err.textContent='같은 이름의 공책이 있어요.';q('[name=name]',dlg).focus();err.scrollIntoView({block:'nearest'});return}if(!save(subject,{...draft,name,solo:editing===null||draft.solo})){err.textContent='디자인 저장에 실패했습니다.';return}close();if(editing===null){$('new-subject-input').value=subject;$('new-subject-btn').click();if(currentSubject===subject&&takeExam(draft.exam))void saveData();animateBook(subject)}else{apply();renderSubjectList()}});
 const nav=document.createElement('nav');nav.id='na-tabs';nav.setAttribute('aria-label','공책 색인');nav.setAttribute('role','tablist');nav.innerHTML=tabs.map(([key,label,color])=>'<button role="tab" type="button" data-na-tab="'+key+'" style="--na-tab:'+color+'">'+(key==='scaninput'?'<i aria-hidden="true"></i>':'')+label+'</button>').join('');
 const row=document.createElement('div');row.id='na-study';row.setAttribute('role','tablist');row.setAttribute('aria-label','학습');row.innerHTML=studies.map(([key,label,color])=>'<button role="tab" type="button" data-na-tab="'+key+'" style="--na-mark:'+color+'"><span>'+label+'</span></button>').join('');q('#panel-review').prepend(row);
-q('#app-shell .top').after(nav);const pick=e=>{const b=e.target.closest('button[data-na-tab]');if(!b)return;const k=b.dataset.naTab==='study'?lastStudy:b.dataset.naTab;if(['note','memo','wrong','journal'].includes(k)){q('.tabs [data-tab=memo]').click();q('.list-toggle-btn[data-listview='+k+']').click()}else{q('.tab-btn[data-tab='+k+']').click()}syncTabs()};nav.addEventListener('click',pick);row.addEventListener('click',pick);
+q('#app-shell .top').after(nav);const pick=e=>{const b=e.target.closest('button[data-na-tab]');if(!b)return;const k=b.dataset.naTab==='study'?lastStudy:b.dataset.naTab;if(['note','memo','wrong','journal'].includes(k)){const t=q('.tabs [data-tab=memo]');t.dataset.next=k;t.click();delete t.dataset.next;/* 곧 다른 보기로 바뀌므로 보던 보기를 한 번 더 그리지 않는다 (v20261229-G) */q('.list-toggle-btn[data-listview='+k+']').click()}else{q('.tab-btn[data-tab='+k+']').click()}syncTabs();window.nnMove?.(k==='journal'?$('journal-area'):q('.panel.active'))};nav.addEventListener('click',pick);row.addEventListener('click',pick);
 const settings=$('panel-settings');const block=document.createElement('section');block.className='na-appearance';block.innerHTML='<h3>노트 디자인</h3><button type="button" id="nf-open"><i aria-hidden="true">가</i><span>노트와 화면 꾸미기<small>다이어리 · 글씨체 · 속지 · 색 테마 · 앱 이름</small></span></button><button type="button" id="na-edit-cover">표지 · 공책 이름 설정</button>';$('settings-search').after(block);$('settings-search').addEventListener('input',e=>{const query=e.target.value.toLowerCase().replace(/\s/g,'');block.hidden=!('노트와화면꾸미기앱이름과목이름첫화면책장노트디자인다이어리스물일곱올하루한장여행길꽃밭크레파스공책디자인표지공책이름설정색테마화이트기존다크블랙크림블루그린핑크속지글꼴글씨체속지종류표지색글씨크기'.includes(query));if(!block.hidden)$('settings-empty').hidden=true});$('na-edit-cover').onclick=()=>open(current());$('nf-open').onclick=()=>room.open();room.init();
 const hero=q('#cover-screen .cover-inner');const book=document.createElement('div');book.className='na-intro-book';book.innerHTML=cover(normalize({design:7,name:'NOAH',color:'#324a3d'}),'N O T E');hero.prepend(book);
 const create=document.createElement('button');create.type='button';create.id='na-create';create.textContent='공책 새로 만들기';$('rescue').before(create);create.addEventListener('click',()=>open());
@@ -423,20 +423,28 @@ const plannerFold=(id,label,html)=>'<details class="dp-fold" data-fold="'+id+'" 
 /* 공부 시작 알람 (v20261224-R). 이 기기에만 켜진다. 앞으로 7일의 시작 시각을 서버에 맡기고, 서버가 그 시각에 푸시로 알린다.
    공책마다 따로 모아 두었다가 합쳐 보내서, 다른 공책을 열어도 먼저 정한 알람이 사라지지 않는다. */
 const ALARM_KEY='noah-note-alarm',alarmLeads={0:'정각에',5:'5분 전',10:'10분 전',30:'30분 전'};
+/* 일정 하나만 따로 맞춘 알람 (v20261230-H). 일정의 ring 이 숫자면 그만큼 전에 울리고, false 면 울리지 않고, 없으면 공부 알람을 따른다.
+   기기의 only 는 공부 알람은 꺼 두고 따로 맞춘 것만 울리는 상태다. */
+const ringLeads={...alarmLeads,60:'1시간 전',1440:'하루 전'},ringOwn=e=>Number.isInteger(e?.ring),rings=(e,s)=>e?.ring!==false&&(!s.only||ringOwn(e)),alarmAll=(s=alarmState())=>!!s.on&&!s.only;
 let alarmNote='',alarmBusy=false,alarmAgain=false;
 function alarmState(){try{const s=JSON.parse(localStorage.getItem(ALARM_KEY)||'null');return s&&typeof s==='object'?{lead:0,books:{},...s}:{on:false,lead:0,books:{}};}catch(_){return {on:false,lead:0,books:{}};}}
 function alarmStore(s){try{localStorage.setItem(ALARM_KEY,JSON.stringify(s));}catch(_){}}
-function alarmItems(now=Date.now()){
- const out=new Map();
- for(let i=0;i<7;i++){const d=shift(todayStr(),i),v=record('day',d),done=new Set(array(v.tasks).filter(t=>t.done).map(t=>t.title));
-  for(const e of effectiveEvents(d,v)){const m=timeMins(e.time);if(!Number.isFinite(m)||done.has(e.title)||(e.routineId&&e.kind!=='study'))continue;
-   const at=date(d).setHours(0,m,0,0);if(at<=now)continue;const x=out.get(at)||{start:at,titles:[]};x.titles.push(text(String(e.title??''),40));out.set(at,x);}}
- return [...out.values()].sort((a,b)=>a.start-b.start).slice(0,40);
+/* 앞으로 7일은 루틴까지, 그 뒤는 적어 둔 일정만 맡긴다. 몇 주 뒤 일정도 앱을 다시 열지 않고 울리게 하려는 것이다 (v20261230-H) */
+function alarmItems(now=Date.now(),s=alarmState()){
+ const near=new Map(),far=new Map(),end=shift(todayStr(),7);
+ const add=(out,d,v,list)=>{const tasks=array(v.tasks),done=new Set(tasks.filter(t=>t.done).map(t=>t.title));
+  for(const e of list){const m=timeMins(e.time);if(!Number.isFinite(m)||done.has(e.title)||(e.routineId&&e.kind!=='study')||!rings(e,s))continue;
+   const at=date(d).setHours(0,m,0,0);if(at<=now)continue;const lead=ringOwn(e)?e.ring:undefined,k=at+'|'+(lead??''),x=out.get(k)||{start:at,titles:[],...(lead===undefined?{}:{lead}),meet:true};
+   x.titles.push(text(String(e.title??''),40));if(e.routineId||tasks.some(t=>t.title===e.title))x.meet=false;out.set(k,x);}};
+ for(let i=0;i<7;i++){const d=shift(todayStr(),i),v=record('day',d);add(near,d,v,effectiveEvents(d,v));}
+ for(const k of Object.keys(data.studyDiary||{})){const d=/^day:(\d{4}-\d{2}-\d{2})$/.exec(k)?.[1];if(d>=end){const v=record('day',d);add(far,d,v,array(v.events).filter(e=>!e.routineId));}}
+ const pick=(m,n)=>[...m.values()].sort((a,b)=>(a.lead===undefined)-(b.lead===undefined)||a.start-b.start).slice(0,n);
+ return [...pick(near,40),...pick(far,20)].sort((a,b)=>a.start-b.start).map(({meet,...x})=>meet?{...x,meet}:x);
 }
 /* 시작 시각에서 15분이 지나도 그대로면 한 번 더 알린다. 이미 시작했거나 끝낸 것은 뺀다. (v20261224-T) */
 function lateItems(now=Date.now()){
- const out=[],run=globalThis.Ark?.timer?.get(),busy=run?.running?now+window.Ark.timer.left():0;
- for(let i=0;i<7;i++){const d=shift(todayStr(),i),v=record('day',d);for(const t of plannerTasks(v,d)){if(t.done||!Number.isFinite(t.start)||begun(t,d))continue;const at=date(d).setHours(0,t.start+15,0,0);if(at>now&&at>busy)out.push({at,text:clock(t.start)+' '+text(goalText(t.title),60)});}}
+ const out=[],run=globalThis.Ark?.timer?.get(),busy=run?.running?now+window.Ark.timer.left():0,s=alarmState();
+ for(let i=0;i<7;i++){const d=shift(todayStr(),i),v=record('day',d);for(const t of plannerTasks(v,d)){if(t.done||!Number.isFinite(t.start)||begun(t,d)||!rings(effectiveEvents(d,v).find(e=>e.title===t.title&&timeMins(e.time)===t.start),s))continue;const at=date(d).setHours(0,t.start+15,0,0);if(at>now&&at>busy)out.push({at,text:clock(t.start)+' '+text(goalText(t.title),60)});}}
  return out.sort((a,b)=>a.at-b.at).slice(0,20);
 }
 function timerEnd(){const t=globalThis.Ark?.timer?.get();return t?.running&&!t.open?[{at:Date.now()+window.Ark.timer.left(),text:t.task?.title?text(goalText(t.task.title),60)+', 이제 끝내고 기록해요':'이제 끝내고 기록해요',kind:'end',n:Math.round(t.duration/60000),book:t.subject}]:[];}
@@ -444,15 +452,15 @@ function timerEnd(){const t=globalThis.Ark?.timer?.get();return t?.running&&!t.o
 function begun(t,d=todayStr()){const run=globalThis.Ark?.timer?.get();return (run?.subject===currentSubject&&run.task?.id===t.id)||Object.values(data.arkFocus||{}).some(r=>r?.day===d&&(r.title===t.title||(r.app&&Number.isFinite(t.start)&&studyRuns(d).some(x=>x.app&&Math.min(x.b,t.end)-Math.max(x.a,t.start)>=5))));}
 /* 울릴 때(by)를 정한다. 5분 전으로 맞췄는데 벌써 3분 남았으면 시작하는 시각에 울리고, 미리 알림이 이미 울린 일은 다시 울리지 않는다 (v20261228-U) */
 function alarmTimes(list,before,lead,now=Date.now()){
- return array(list).map(x=>{const want=x.start-lead*60000,was=array(before).find(y=>y.start===x.start),rang=was?was.by??want:Infinity;return {...x,by:want>now?want:rang<=now?rang:x.start};});
+ return array(list).map(x=>{const want=x.start-(x.lead??lead)*60000,was=array(before).find(y=>y.start===x.start&&y.lead===x.lead),rang=was?was.by??want:Infinity;return {...x,by:want>now?want:rang<=now?rang:x.start};});
 }
 async function alarmSync(){
  const s=alarmState();if(!s.on||!currentSubject)return;if(alarmBusy){alarmAgain=true;return;}
  alarmBusy=true;
  try{
   const known=typeof allSubjects==='object'&&allSubjects?new Set([...Object.keys(allSubjects),currentSubject]):null;
-  const lead=Number(s.lead)||0,old=s.books;s.late={...s.late};s.books={...old,[currentSubject]:alarmItems()};for(const k of Object.keys(s.books))s.books[k]=alarmTimes(s.books[k],old[k],lead);s.late[currentSubject]=lateItems();for(const m of [s.books,s.late])for(const k of Object.keys(m))if(known&&!known.has(k))delete m[k];
-  const now=Date.now(),of=(m,f)=>Object.entries(m).flatMap(([book,a])=>a.map(x=>({...f(x),book}))),items=of(s.books,x=>({at:x.by,text:clock(new Date(x.start).getHours()*60+new Date(x.start).getMinutes())+' '+x.titles.join(', '),n:Math.round((x.start-x.by)/60000)})).concat(of(s.late,x=>({...x,kind:'late'})),timerEnd(),alarmTry?[{at:alarmTry,text:'공부',n:0}]:[]).filter(x=>x.at>now).sort((a,b)=>a.at-b.at).slice(0,60);
+  const lead=Number(s.lead)||0,old=s.books;s.late={...s.late};s.books={...old,[currentSubject]:alarmItems()};for(const k of Object.keys(s.books))s.books[k]=alarmTimes(s.only?array(s.books[k]).filter(x=>x.lead!==undefined):s.books[k],old[k],lead);s.late[currentSubject]=lateItems();for(const m of [s.books,s.late])for(const k of Object.keys(m))if(known&&!known.has(k))delete m[k];
+  const now=Date.now(),of=(m,f)=>Object.entries(m).flatMap(([book,a])=>a.map(x=>({...f(x),book}))),items=of(s.books,x=>({at:x.by,text:clock(new Date(x.start).getHours()*60+new Date(x.start).getMinutes())+' '+x.titles.join(', '),n:Math.round((x.start-x.by)/60000),...(x.meet?{kind:'event'}:{}),own:x.lead!==undefined})).concat(of(s.late,x=>({...x,kind:'late'})),s.only?[]:timerEnd().map(x=>({...x,own:true})),alarmTry?[{at:alarmTry,text:'공부',n:0,own:true}]:[]).filter(x=>x.at>now).sort((a,b)=>!!b.own-!!a.own||a.at-b.at).slice(0,60).sort((a,b)=>a.at-b.at).map(({own:_,...x})=>x);
   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
   if(!sub||Notification.permission!=='granted'){alarmStore({...s,on:false,sent:''});alarmNote='폰에서 알림이 꺼져 있어서 알람도 꺼졌어요.';return;}
   const sent=JSON.stringify([sub.endpoint,items]);if(sent===s.sent)return;
@@ -460,52 +468,54 @@ async function alarmSync(){
   if(!r.ok)throw new Error();
   if(alarmState().on)alarmStore({...s,lead:alarmState().lead,sent});alarmNote='';
  }catch(_){alarmNote='알람을 아직 맡기지 못했어요. 인터넷에 연결되면 다시 시도해요.';}
- finally{alarmBusy=false;globalThis.document?.dispatchEvent(new Event('noah-alarm'));const el=host?.querySelector('.dp-alarm small');if(el)el.textContent=alarmText();const sw=host?.querySelector('[data-sd=alarm]');if(sw)sw.setAttribute('aria-checked',String(!!alarmState().on));if(alarmAgain){alarmAgain=false;void alarmSync();}}
+ finally{alarmBusy=false;globalThis.document?.dispatchEvent(new Event('noah-alarm'));const el=host?.querySelector('.dp-alarm small');if(el)el.textContent=alarmText();const sw=host?.querySelector('[data-sd=alarm]');if(sw)sw.setAttribute('aria-checked',String(alarmAll()));if(alarmAgain){alarmAgain=false;void alarmSync();}}
 }
 async function alarmToggle(){
  const s=alarmState();alarmNote='';
- if(s.on){alarmStore({...s,on:false,off:true,books:{},late:{},sent:''});render();try{const r=await fetch('/api/alarm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'off',id:pushId()})});if(!r.ok)throw new Error();}catch(_){alarmStore({...alarmState(),on:true,off:false});alarmNote='알람을 끄지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';render();}return;}
- try{await pushSubscribe();alarmStore({...s,on:true,off:false,sent:''});render();await alarmSync();}
+ /* 공부 알람을 꺼도 일정에 따로 맞춘 알람은 남긴다 */
+ if(alarmAll(s)&&Object.values(s.books).flat().some(x=>x?.lead!==undefined&&x.by>Date.now())){alarmStore({...s,only:true,off:true,late:{},sent:''});render();await alarmSync();return;}
+ if(alarmAll(s)){alarmStore({...s,on:false,off:true,books:{},late:{},sent:''});render();try{const r=await fetch('/api/alarm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'off',id:pushId()})});if(!r.ok)throw new Error();}catch(_){alarmStore({...alarmState(),on:true,off:false});alarmNote='알람을 끄지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';render();}return;}
+ try{await pushSubscribe();alarmStore({...s,on:true,only:false,off:false,sent:''});render();await alarmSync();}
  catch(e){alarmNote=e?.message||'알람을 켜지 못했어요.';render();}
 }
 /* 계획을 세우면 알람도 함께 (v20261228-U). 계획 화면의 스위치는 처음부터 켜져 있고, 직접 끈 기기(off)에서만 꺼진 채로 나온다.
    한 번 켜면 그 뒤로는 저장할 때마다 alarmSync 가 새 시각으로 통째로 다시 맡기므로, 옮기거나 지운 계획의 알람이 남지 않는다. */
 const alarmAble=()=>typeof pushSupported==='function'&&pushSupported();
-const alarmWant=()=>{const s=alarmState();return alarmAble()&&Notification.permission!=='denied'&&(!!s.on||!s.off);};
+const alarmWant=()=>{const s=alarmState();return alarmAble()&&Notification.permission!=='denied'&&(alarmAll(s)||!s.off);};
 const alarmWhy=()=>!alarmAble()?(/iP(hone|ad|od)/.test(navigator.userAgent)?'아이폰은 홈 화면에 넣은 앱에서 알람을 쓸 수 있어요.':'이 브라우저에서는 알람을 쓸 수 없어요.'):Notification.permission==='denied'?'폰 설정에서 이 앱의 알림을 허용해 주세요.':'';
 /* 서버에 정말 맡겨진 시작 알람의 시각. 속지의 종 표시가 이것을 본다 */
-const alarmHas=at=>{const s=alarmState();return !!s.on&&array(s.books?.[currentSubject]).some(x=>x.start===at&&x.by>Date.now());};
-const alarmSelect=(lead,extra)=>'<select '+extra+' aria-label="언제 울릴까요">'+Object.entries(alarmLeads).map(([k,n])=>'<option value="'+k+'"'+(Number(k)===Number(lead)?' selected':'')+'>'+n+'</option>').join('')+'</select>';
+const alarmHas=(at,title)=>{const s=alarmState();return !!s.on&&array(s.books?.[currentSubject]).some(x=>x.start===at&&x.by>Date.now()&&(title===undefined||x.titles.includes(text(title,40))));};
+const alarmSelect=(lead,extra,leads=alarmLeads)=>'<select '+extra+' aria-label="언제 울릴까요">'+Object.entries(leads).map(([k,n])=>'<option value="'+k+'"'+(Number(k)===Number(lead)?' selected':'')+'>'+n+'</option>').join('')+'</select>';
 /* 저장이 끝난 계획의 알람을 켜고 맡긴 뒤, 몇 개가 맞춰졌는지 한 줄로 돌려준다. asked 는 누른 그 순간에 시작한 허용 물음이다 */
 async function alarmAfterPlan(day,asked,lead){
  try{await asked;}catch(e){return '계획은 채웠어요. '+(alarmWhy()||e?.message||'알람은 켜지 못했어요.');}
- alarmNote='';alarmStore({...alarmState(),on:true,off:false,lead,sent:''});while(alarmBusy)await new Promise(r=>setTimeout(r,50));await alarmSync();if(alarmNote)return '계획은 채웠어요. '+alarmNote;
+ alarmNote='';alarmStore({...alarmState(),on:true,only:false,off:false,lead,sent:''});while(alarmBusy)await new Promise(r=>setTimeout(r,50));await alarmSync();if(alarmNote)return '계획은 채웠어요. '+alarmNote;
  const mine=array(alarmState().books?.[currentSubject]).filter(x=>dstr(new Date(x.start))===day&&x.by>Date.now());return mine.length?'알람 '+mine.length+'개도 맞췄어요. 첫 알람 '+hm(mine[0].by):'일지에 채웠어요. 앞으로 울릴 알람은 없어요.';
 }
 /* 공부 알람 한 장: 켜고 끄기, 언제 울릴지, 맞춰진 알람, 10초 뒤 한 번 울려 보기 */
 let alarmTry=0;
 function alarmSheet(){
  const body=()=>{const s=alarmState(),lead=Number(s.lead)||0,list=s.on?array(s.books?.[currentSubject]).filter(x=>x.by>Date.now()):[],why=alarmWhy();
-  const on=d=>d===todayStr()?'오늘':d===shift(todayStr(),1)?'내일':dayNames[(date(d).getDay()+6)%7]+'요일';
-  return '<h3>공부 알람</h3><button type="button" class="al-on" role="switch" aria-checked="'+!!s.on+'" data-sd="al-on"><span>계획한 시각에 알려 주기</span><i></i></button>'+
-   (s.on?'<div class="al-lead" role="group" aria-label="언제 울릴까요">'+Object.entries(alarmLeads).map(([k,n])=>'<button type="button" data-sd="al-lead" data-id="'+k+'" aria-pressed="'+(+k===lead)+'">'+n+'</button>').join('')+'</div>'+
-   (list.length?'<ul>'+list.slice(0,6).map(x=>'<li><time>'+hm(x.by)+'</time><b>'+E(x.titles.map(goalText).join(', '))+'</b><span>'+on(dstr(new Date(x.start)))+'</span></li>').join('')+'</ul>'+(list.length>6?'<p>그 뒤로 '+(list.length-6)+'개 더 있어요.</p>':''):'<p>아직 맞춰진 알람이 없어요. 계획을 세우면 여기에 나와요.</p>'):'<p>'+(why||'켜 두면 계획을 세울 때마다 알람도 함께 맞춰요.')+'</p>')+
+  const on=d=>d===todayStr()?'오늘':d===shift(todayStr(),1)?'내일':d<shift(todayStr(),7)?dayNames[(date(d).getDay()+6)%7]+'요일':dayText(d);
+  return '<h3>공부 알람</h3><button type="button" class="al-on" role="switch" aria-checked="'+alarmAll(s)+'" data-sd="al-on"><span>계획한 시각에 알려 주기</span><i></i></button>'+
+   (s.on?(s.only?'<p>일정에 따로 맞춘 알람만 울려요.</p>':'<div class="al-lead" role="group" aria-label="언제 울릴까요">'+Object.entries(alarmLeads).map(([k,n])=>'<button type="button" data-sd="al-lead" data-id="'+k+'" aria-pressed="'+(+k===lead)+'">'+n+'</button>').join('')+'</div>')+
+   (list.length?'<ul>'+list.slice(0,6).map(x=>'<li><time>'+hm(x.by)+'</time><b>'+E(x.titles.map(goalText).join(', '))+'</b><span>'+on(dstr(new Date(x.by)))+'</span></li>').join('')+'</ul>'+(list.length>6?'<p>그 뒤로 '+(list.length-6)+'개 더 있어요.</p>':''):'<p>아직 맞춰진 알람이 없어요. 계획을 세우면 여기에 나와요.</p>'):'<p>'+(why||'켜 두면 계획을 세울 때마다 알람도 함께 맞춰요.')+'</p>')+
    '<p class="al-say" role="status">'+E(alarmNote)+'</p>'+(s.on?dpBtn('al-try','10초 뒤에 울려 보기','later'):'')+'<button type="button" class="dp-quiet" data-sd="close">닫기</button>';};
  const d=sheet(body(),'공부 알람',(a,id)=>{
   const draw=()=>{if(d.isConnected)d.firstElementChild.innerHTML=body();};
-  if(a==='al-on'){const why=alarmWhy();if(!alarmState().on&&why){alarmNote=why;draw();alarmNote='';return false;}void alarmToggle().then(draw);return false;}
+  if(a==='al-on'){const why=alarmWhy();if(!alarmAll()&&why){alarmNote=why;draw();alarmNote='';return false;}void alarmToggle().then(draw);return false;}
   if(a==='al-lead'){alarmStore({...alarmState(),lead:Number(id)});draw();void alarmSync().then(draw);return false;}
   if(a==='al-try'){alarmTry=Date.now()+10000;void alarmSync().then(()=>{draw();if(!alarmNote){const e=d.querySelector('.al-say');if(e)e.textContent='10초 뒤에 울려요. 화면을 잠그고 기다려 보세요.';}});return false;}
   return true;},'alarm');
 }
 function alarmText(){
- if(alarmNote)return alarmNote;const s=alarmState();if(!s.on)return '정한 시각이 되면 폰으로 알려 드려요.';
- const lead=(Number(s.lead)||0)*60000,next=alarmItems().find(x=>x.start-lead>Date.now());if(!next)return '할 일에 시각을 정하면 알려 드려요.';
- const at=new Date(next.start-lead),d=dstr(at);return '다음 알람 '+(d===todayStr()?'오늘':d===shift(todayStr(),1)?'내일':(at.getMonth()+1)+'월 '+at.getDate()+'일')+' '+clock(at.getHours()*60+at.getMinutes());
+ if(alarmNote)return alarmNote;const s=alarmState();if(!s.on)return '정한 시각이 되면 폰으로 알려 드려요.';if(s.only)return '일정에 따로 맞춘 알람만 울려요.';
+ const next=alarmItems().map(x=>({...x,by:x.start-(x.lead??(Number(s.lead)||0))*60000})).filter(x=>x.by>Date.now()).sort((a,b)=>a.by-b.by)[0];if(!next)return '할 일에 시각을 정하면 알려 드려요.';
+ const at=new Date(next.by),d=dstr(at);return '다음 알람 '+(d===todayStr()?'오늘':d===shift(todayStr(),1)?'내일':(at.getMonth()+1)+'월 '+at.getDate()+'일')+' '+clock(at.getHours()*60+at.getMinutes());
 }
 function alarmRow(v){
  if(!array(v.tasks).length)return '';const s=alarmState();
- return '<section class="dp-alarm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><div><b>공부 시작 알람</b><small role="status">'+E(alarmText())+'</small>'+(s.on?alarmSelect(s.lead,'data-alarm-lead'):'')+'</div><button type="button" role="switch" class="dp-switch" data-sd="alarm" aria-checked="'+!!s.on+'" aria-label="공부 시작 알람"></button></section>';
+ return '<section class="dp-alarm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><div><b>공부 시작 알람</b><small role="status">'+E(alarmText())+'</small>'+(alarmAll(s)?alarmSelect(s.lead,'data-alarm-lead'):'')+'</div><button type="button" role="switch" class="dp-switch" data-sd="alarm" aria-checked="'+alarmAll(s)+'" aria-label="공부 시작 알람"></button></section>';
 }
 /* 할 일에 시작 시각을 정하면 같은 이름의 일정으로 적는다. 시간표·10분 표·알람이 모두 그 일정을 본다. */
 /* 걸리는 시간 (v20261225-Z): 할 일에 직접 적은 분(mins)이 먼저고, 없으면 이름에 적힌 'NN분'을 읽는다. 둘 다 없으면 0 */
@@ -773,17 +783,21 @@ function planAgain(d){
  return bands.length?{s,bands,last:p.day===shift(d,-1)?'어제처럼':'지난번처럼'}:null;
 }
 /* ── 시험까지 나눈 하루 몫 (v20261228-V) ──
-   시험일이 있으면 아직 안 본 단어와 문제를 시험 전날까지 똑같이 나눠 '단어 13개' 같은 블록으로 권한다. 날마다 남은 것으로 다시 나누므로 못 한 날이 있어도 밀리지 않는다.
+   시험일이 있으면 아직 안 본 단어와 문제, 요점을 시험 전날까지 똑같이 나눠 '단어 13개' 같은 블록으로 권한다. 날마다 남은 것으로 다시 나누므로 못 한 날이 있어도 밀리지 않는다.
    할 일에는 study:{kind,n,ids} 가 붙는다. ids 는 처음 시작할 때 정해져서 다시 열어도 같은 것이 나온다. 시험에 안 나오는 단원(off)과 지난번 몫은 pref:share 에 적는다. */
-const shareNames={memo:'단어',quiz:'문제'},shareKinds=Object.keys(shareNames),shareTitle=(k,n)=>shareNames[k]+' '+n+'개';
+const shareNames={memo:'단어',quiz:'문제',note:'요점'},shareKinds=Object.keys(shareNames),shareTitle=(k,n)=>shareNames[k]+' '+n+(k==='note'?'장':'개'),shareZero=()=>({memo:0,quiz:0,note:0});
+/* 요점은 떠올리기나 빈칸학습을 한 번이라도 했으면(n.kp) 본 것으로 센다 */
+const shareNotes=()=>typeof kpParse==='function'?array(data.notes).filter(n=>n?.id!=null&&kpParse(n.content)):[];
+const shareBank=()=>[...courseUniqueBank(data.questions),...shareNotes().map(n=>({id:n.id,type:'note',part:n.part||'기타',question:n.title||'요점',answer:n.content,kp:n.kp}))];
+const shareNew=(q,t)=>q.type==='note'?!q.kp:courseNew(q,t);
 const shareExam=(exam='')=>{const e=data.goal?.examDate>=todayStr()?data.goal.examDate:exam;return e>todayStr()?e:'';},shareWeek=()=>Array.isArray(data.goal?.week)&&data.goal.week.length?data.goal.week:[0,1,2,3,4,5,6];
 const shareOff=()=>new Set(array(record('pref','share').off)),studyOf=t=>t?.study&&shareNames[t.study.kind]&&Number(t.study.n)>0?t.study:null;
 /* 그날 할 일에 이미 잡아 둔 개수. open 이면 아직 안 끝낸 것만 */
-const shareHeld=(d,skip=[],open=false)=>array(record('day',d).tasks).reduce((o,t)=>{const x=studyOf(t);if(x&&!skip.includes(t.title)&&!(open&&t.done))o[x.kind]+=Number(x.n);return o;},{memo:0,quiz:0});
+const shareHeld=(d,skip=[],open=false)=>array(record('day',d).tasks).reduce((o,t)=>{const x=studyOf(t);if(x&&!skip.includes(t.title)&&!(open&&t.done))o[x.kind]+=Number(x.n);return o;},shareZero());
 function shareOf(d,{planned=shareHeld(d),exam='',extra,off=shareOff()}={}){
  const C=globalThis.NoahPlannerCore,t=todayStr(),end=shareExam(exam);if(!C?.shares||!end||d<t||d>=end)return null;
- const bank=courseUniqueBank(data.questions),held={memo:0,quiz:0};for(let x=t;x<d;x=shift(x,1)){const h=shareHeld(x,[],true);for(const k of shareKinds)held[k]+=h[k];}
- const all=C.shares(bank,{today:t,day:d,exam:end,week:shareWeek(),off,planned,held,extra,isNew:q=>courseNew(q,t),startedToday:q=>q.studyStart?q.studyStart===t:courseLast(q,t)===t&&(q.correctCount||0)+(q.wrongCount||0)<=1&&!q.mastered});
+ const bank=shareBank(),held=shareZero();for(let x=t;x<d;x=shift(x,1)){const h=shareHeld(x,[],true);for(const k of shareKinds)held[k]+=h[k];}
+ const all=C.shares(bank,{today:t,day:d,exam:end,week:shareWeek(),off,planned,held,extra,isNew:q=>shareNew(q,t),startedToday:q=>q.type==='note'?q.kp?.t===t&&(q.kp.m|0)+(q.kp.s|0)<=1:q.studyStart?q.studyStart===t:courseLast(q,t)===t&&(q.correctCount||0)+(q.wrongCount||0)<=1&&!q.mastered});
  for(const k of shareKinds)all[k].min=C.minutes(all[k].n,C.pace(bank,k));
  return {all,exam:end,left:Math.round((Date.parse(end)-Date.parse(d))/86400000),list:shareKinds.filter(k=>all[k].n>0).map(k=>({id:'share:'+k,title:shareTitle(k,all[k].n),duration:all[k].min,study:{kind:k,n:all[k].n}}))};
 }
@@ -791,7 +805,7 @@ function shareOf(d,{planned=shareHeld(d),exam='',extra,off=shareOff()}={}){
 function shareInto(bands,d){const list=shareOf(d)?.list||[],used=new Set();return bands.flatMap(b=>{if(!b.study)return [b];const x=list.find(x=>x.study.kind===b.study.kind);if(!x||used.has(x.id))return [];used.add(x.id);return [{...b,title:x.title,study:x.study}];});}
 /* 계획을 채울 때 그날의 몫을 적어 둔다. 다음에 열었을 때 얼마나 못 했는지는 이것과 견준다 */
 function shareNote(d){
- const x=shareOf(d,{planned:{memo:0,quiz:0}});if(!x)return;const put=shareHeld(d),ahead=d>todayStr()?shareHeld(todayStr(),[],true):{memo:0,quiz:0},per={},seen={};
+ const x=shareOf(d,{planned:shareZero()});if(!x)return;const put=shareHeld(d),ahead=d>todayStr()?shareHeld(todayStr(),[],true):shareZero(),per={},seen={};
  if(!shareKinds.some(k=>put[k])&&!record('pref','share').day)return;
  for(const k of shareKinds){const a=x.all[k];per[k]=put[k]||a.started?a.quota:0;seen[k]=a.seen-a.started+(d>todayStr()?a.started+ahead[k]:0);}
  planChange('pref:share',v=>{v.day=d;v.per=per;v.put=put;v.seen=seen;});
@@ -807,16 +821,21 @@ function missedAsk(v,empty){
 /* 타이머를 시작하면 그 몫의 단어와 문제가 바로 열린다. 처음 열 때 고른 것을 할 일에 적어 두어, 나갔다 와도 이어진다 */
 const shareTask=id=>array(record('day',todayStr()).tasks).find(t=>t.id===id);
 function shareIds(task){
- const x=studyOf(task);if(!x)return [];const bank=courseUniqueBank(data.questions),t=todayStr(),have=new Map(bank.map(q=>[String(q.id),q]));
+ const x=studyOf(task);if(!x)return [];const bank=shareBank().filter(q=>(q.type==='note')===(x.kind==='note')),t=todayStr(),have=new Map(bank.map(q=>[String(q.id),q]));
  if(array(x.ids).length)return x.ids.filter(id=>have.has(String(id)));
- const off=shareOff(),taken=new Set(array(record('day',t).tasks).filter(y=>y.id!==task.id&&!y.done).flatMap(y=>array(studyOf(y)?.ids)).map(String));
- return bank.filter(q=>(q.type==='memo')===(x.kind==='memo')&&!off.has(q.part||'기타')&&!taken.has(String(q.id))&&courseNew(q,t)).slice(0,x.n).map(q=>q.id);
+ const off=shareOff(),taken=new Set(array(record('day',t).tasks).filter(y=>y.id!==task.id&&!y.done).flatMap(y=>studyOf(y)?.kind===x.kind?array(y.study.ids):[]).map(String));
+ return bank.filter(q=>(x.kind==='note'||(q.type==='memo')===(x.kind==='memo'))&&!off.has(q.part||'기타')&&!taken.has(String(q.id))&&shareNew(q,t)).slice(0,x.n).map(q=>q.id);
 }
-const shareDone=task=>{const ids=array(studyOf(task)?.ids);if(!ids.length)return 0;const set=new Set(ids.map(String)),t=todayStr();return array(data.questions).filter(q=>set.has(String(q?.id))&&courseLast(q,t)===t).length;};
+const shareDone=task=>{const ids=array(studyOf(task)?.ids);if(!ids.length)return 0;const set=new Set(ids.map(String)),t=todayStr();if(task.study.kind==='note')return shareNotes().filter(n=>set.has(String(n.id))&&n.kp?.t===t).length;return array(data.questions).filter(q=>set.has(String(q?.id))&&courseLast(q,t)===t).length;};
 function shareOpen(id){
  const task=shareTask(id),x=studyOf(task);if(!x)return false;const ids=shareIds(task);
  if(!ids.length){showToast('이 몫은 이미 다 봤어요.');return false;}
  if(!array(x.ids).length)void planCommit(book,()=>planChange(key('day',todayStr()),v=>v.tasks=array(v.tasks).map(t=>t.id===id?{...t,study:{...t.study,ids}}:t)));
+ if(x.kind==='note'){
+  const set=new Set(ids.map(String)),t=todayStr(),left=shareNotes().filter(n=>set.has(String(n.id))&&n.kp?.t!==t);
+  if(!left.length){showToast('이 몫은 다 했어요. 시계를 눌러 끝내 주세요.');return false;}
+  kpRecall(left,()=>{if(timing)timerDraw(true);});return true;
+ }
  if(!csOpenBlock(ids,x.kind,shareTitle(x.kind,ids.length),()=>{if(timing)timerDraw(true);})){showToast('이 몫은 다 했어요. 시계를 눌러 끝내 주세요.');return false;}
  return true;
 }
@@ -1104,7 +1123,7 @@ function planOpen(day,step=1,from=[],eager=false){
  const moreHtml=()=>(planJobList().length?planBtn('own','+ 할 일 만들기'):'')+'<button type="button" class="pl-again" role="switch" aria-checked="'+again+'" data-pl="again"><span>다음에도<br>이 시간에</span><i></i></button><div class="pl-ring">'+planIcon('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/>',22)+'<span>알람도 같이</span>'+(ring?alarmSelect(lead,'data-ring'):'')+'<button type="button" class="pl-again" role="switch" aria-checked="'+ring+'" aria-label="알람도 같이 맞추기" data-pl="ring"><i></i></button></div>';
  /* 시험까지 나눈 몫: 먼저 놓아 두지 않고 점선 블록으로 권한다. 놓으면 사라지고, 빼면 다시 나온다 */
  let extra;const share=()=>{const planned=shareHeld(day,mine.map(e=>e.title));for(const b of bands)if(b.study)planned[b.study.kind]+=b.study.n;return shareOf(day,{planned,exam,extra});};
- if(eager){const x=shareOf(day,{planned:{memo:0,quiz:0}}),gone=x&&globalThis.NoahPlannerCore.missed(record('pref','share'),x.all,todayStr(),shareWeek());if(gone)extra={memo:Math.min(gone.memo,x.all.memo.quota),quiz:Math.min(gone.quiz,x.all.quiz.quota)};if(extra)bands=bands.filter(b=>!b.study||b.eid);}
+ if(eager){const x=shareOf(day,{planned:shareZero()}),gone=x&&globalThis.NoahPlannerCore.missed(record('pref','share'),x.all,todayStr(),shareWeek());if(gone)extra=Object.fromEntries(shareKinds.map(k=>[k,Math.min(gone[k],x.all[k].quota)]));if(extra)bands=bands.filter(b=>!b.study||b.eid);}
  const shareHtml=()=>{const x=share();if(!x?.list.length)return '';const heavy=x.list.reduce((n,y)=>n+y.duration,0)>120;return '<div class="pl-head2"><span>시험까지 '+x.left+'일, '+when+' 몫</span><button type="button" data-pl="range">'+(heavy?'많으면 범위 줄이기':'시험 범위')+'</button></div><div class="pl-tray share" role="group" aria-label="시험까지 나눈 '+when+' 몫">'+x.list.map(y=>'<div class="pl-job"><button type="button" class="pl-bk" data-job="'+y.id+'" style="--pen:'+penOf(y.title)+'" aria-label="'+y.title+', '+spanText(y.duration)+' 블록 놓기"><span>'+y.title+'</span><b aria-hidden="true">'+spanText(y.duration)+'</b></button></div>').join('')+'</div>';};
  const shareDraw=()=>{const e=$('.pl-share'),h=step===2?shareHtml():'';if(e&&e.innerHTML!==h)e.innerHTML=h;};
  const trayDraw=()=>{if(step!==2||!$('.pl-jobs'))return;const x=$('.pl-tray')?.scrollLeft||0;$('.pl-jobs').innerHTML=trayHtml();$('.pl-more').innerHTML=moreHtml();if($('.pl-tray'))$('.pl-tray').scrollLeft=x;B?.show();};
@@ -1122,9 +1141,9 @@ function planOpen(day,step=1,from=[],eager=false){
  }
  /* 시험 범위: 안 나오는 단원을 빼면 남은 것만 다시 나눈다 */
  let off=null;
- const rangeRows=()=>{const m=new Map();for(const q of courseUniqueBank(data.questions)){const c=q.part||'기타',x=m.get(c)||{n:0,left:0};x.n++;if(courseNew(q,todayStr()))x.left++;m.set(c,x);}return [...m].sort(([a],[b])=>naturalCompare(a,b));};
+ const rangeRows=()=>{const m=new Map();for(const q of shareBank()){const c=q.part||'기타',x=m.get(c)||{n:0,left:0};x.n++;if(shareNew(q,todayStr()))x.left++;m.set(c,x);}return [...m].sort(([a],[b])=>naturalCompare(a,b));};
  function rangeDraw(){
-  const rows=rangeRows(),x=shareOf(day,{planned:{memo:0,quiz:0},exam,off}),q=shareKinds.filter(k=>x?.all[k].quota).map(k=>shareTitle(k,x.all[k].quota)),all=!off.size,y=d.scrollTop;
+  const rows=rangeRows(),x=shareOf(day,{planned:shareZero(),exam,off}),q=shareKinds.filter(k=>x?.all[k].quota).map(k=>shareTitle(k,x.all[k].quota)),all=!off.size,y=d.scrollTop;
   pageEl.innerHTML='<div class="pl-bar">'+planBtn('unrange',planIcon(dpIcons.back),'','aria-label="이전"')+'</div><h2>시험에 나오는 곳만<br>남겨 주세요</h2><p>고른 단원에서 아직 안 본 것을 시험 전날까지 똑같이 나눠요.</p><div class="pl-head"><h3>단원</h3><button type="button" class="pl-all" data-pl="offall">'+(all?'모두 빼기':'모두 고르기')+'</button></div><div class="pl-range">'+rows.map(([c,r],i)=>'<button type="button" data-pl="off" data-id="'+i+'" aria-pressed="'+!off.has(c)+'"><i>'+planIcon(dpIcons.check,17)+'</i><span>'+E(typeof unitTitle==='function'?unitTitle(c,unitOrgRead(data.unitOrg)):c)+'</span><small>'+(r.left?'안 본 것 '+r.left+'개':'다 봤어요')+'</small></button>').join('')+'</div><div class="pl-foot"><p class="pl-sum" role="status">'+(q.length?'하루에 <b>'+q.join(', ')+'</b>':'나눌 것이 없어요.')+'</p>'+planBtn('putrange','이 범위로 나누기','main',rows.some(([c])=>!off.has(c))?'':'disabled')+'</div>';d.scrollTop=y;
  }
  /* 루틴 한 장 */
@@ -1194,7 +1213,7 @@ function planOpen(day,step=1,from=[],eager=false){
    const ok=await planCommit(name,()=>{selected=day;mode='day';wizard=null;plannerWrite=null;planApply(day,bands,was,again);if(exam)takeExam(exam);});busy=false;if(ok&&day===todayStr())lateHush();
    if(!ok){B?.flat(false);say('저장하지 못했어요. 다시 눌러 주세요.');bands=bands.map(b=>{const e=array(record('day',day).events).find(e=>e.band&&timeMins(e.time)===b.a);return e?{...b,eid:e.id,title:e.title}:b;});was.push(...bands.map(b=>b.eid).filter(x=>x&&!was.includes(x)));return;}
    await pressed;planFresh=Date.now();render();d.close();window.scrollTo(0,0);
-   if(asked)showToast(await alarmAfterPlan(day,asked,lead));else if(!ring&&alarmState().on&&alarmAble())await alarmToggle();
+   if(asked)showToast(await alarmAfterPlan(day,asked,lead));else if(!ring&&alarmAll()&&alarmAble())await alarmToggle();
   }
  };
  d.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b&&!b.disabled){void acts[b.dataset.pl](b.dataset.id,b);return;}const i=e.target.closest('label')?.querySelector('input[type=date]');if(i)try{i.showPicker();}catch(_){}});
@@ -1335,46 +1354,62 @@ function quickDrop(old){planChange(old.k,v=>{if(old.e)v.events=array(v.events).f
 function quickPut(q,old){
  const here=key('day',q.day),stay=old?.task&&old.k===here;
  if(stay){if(old.e)planChange(here,v=>v.events=array(v.events).filter(x=>x.id!==old.e.id));}else if(old)quickDrop(old);
- const {day:_,...kept}=old?.e||{},e={...kept,id:kept.id||uid()},start=timeMins(q.time),timed=Number.isFinite(start);
- if(q.kind==='event'&&!timed){delete e.time;delete e.duration;planChange(key('month',q.day),v=>v.events=[...array(v.events),{...e,title:q.title,day:q.day}]);return;}
+ const {day:_,...kept}=old?.e||{},e={...kept,id:kept.id||uid(),...(q.ring===undefined?{}:{ring:q.ring})},start=timeMins(q.time),timed=Number.isFinite(start);
+ if(q.kind==='event'&&!timed){delete e.time;delete e.duration;delete e.ring;planChange(key('month',q.day),v=>v.events=[...array(v.events),{...e,title:q.title,day:q.day}]);return;}
  planChange(here,v=>{
   const rest=array(v.tasks).filter(t=>!stay||t.id!==old.task.id),title=quickName({tasks:rest,events:v.events},q.title);
   if(q.kind==='task'){const {mins:_,...was}=old?.task||{id:uid(),done:false},t={...was,title,...(q.len?{mins:q.len}:{})};v.tasks=stay?array(v.tasks).map(x=>x.id===t.id?t:x):[...rest,t];}
   if(timed)v.events=[...array(v.events),{...e,title,time:q.time,duration:Math.max(10,Math.min(1440-start,q.len))}];
  });
 }
+/* 저장한 일정의 알람을 맡기고, 언제 울리는지 한마디로 돌려준다. 공부 알람이 꺼진 기기에서는 따로 맞춘 것만 켠다 (v20261230-H) */
+async function quickRing({at,name,asked}){
+ try{await asked;}catch(_){return '. 알람은 켜지 못했어요';}
+ if(!alarmState().on)alarmStore({...alarmState(),on:true,only:true,sent:''});
+ while(alarmBusy)await new Promise(r=>setTimeout(r,50));if(currentSubject!==name)return '';
+ alarmNote='';await alarmSync();if(alarmNote)return '. '+alarmNote;
+ const x=array(alarmState().books?.[name]).filter(x=>x.start===at&&x.by>Date.now()).sort((a,b)=>(a.lead===undefined)-(b.lead===undefined))[0];if(!x)return '';
+ const d=dstr(new Date(x.by));return '. 알람은 '+(d===todayStr()?'오늘':d===shift(todayStr(),1)?'내일':dayText(d))+' '+hm(x.by)+'에 울려요';
+}
 function quickSheet(day,id,typed=''){
  own();const old=id?quickFind(id,day):null,name=book;if(id&&!old)return;
  const q={kind:old&&!old.task?'event':'task',day:old?old.day:day,time:old?.e?.time||'',len:Number(old?.e?.duration)||taskMins(old?.task)};
  /* 이미 타이머로 공부한 할 일은 기록이 이름으로 이어져 있어서 이름은 그대로 둔다 */
  const fixed=!!old?.task&&Object.values(data.arkFocus||{}).some(r=>r?.day===old.day&&r.title===old.task.title);
+ /* 알람 (v20261230-H): 손대지 않으면 공부 알람을 따르고, 켜거나 고르면 이 일정에만 따로 맞춘다. 허용 물음은 스위치를 누른 그 순간에 띄워야 폰이 받아 준다 */
+ const al={on:alarmState().on&&rings(old?.e,alarmState()),lead:ringOwn(old?.e)?old.e.ring:Number(alarmState().lead)||0,set:false,asked:null,note:''};
+ const ringAt=()=>date(q.day).setHours(0,timeMins(q.time),0,0),ringable=()=>!!q.time&&ringAt()>Date.now();
  let open=false;const lens=[30,60,90,120],chip=(a,t)=>'<button type="button" class="dp-btn" data-sd="'+a+'" aria-pressed="false">'+t+'</button>',pick=(type,label)=>'<label class="dp-btn pick" data-pick="'+type+'"><span></span><input type="'+type+'" aria-label="'+label+'"></label>';
  const d=sheet('<form class="dp-quick" novalidate><input class="nm" maxlength="120" enterkeyhint="done" autocomplete="off" aria-label="이름" placeholder="무엇을 하나요?" value="'+E((old?.task||old?.e)?.title||typed||'')+'"'+(fixed?' readonly':'')+'><p class="err" role="status"></p>'+
   (old?'':'<div class="set two" role="group" aria-label="종류">'+chip('q-task','할 일')+chip('q-event','약속 · 시험')+'</div>')+
   '<h3>언제</h3><div class="set three" role="group" aria-label="날짜">'+chip('q-today','오늘')+chip('q-next','내일')+pick('date','다른 날짜')+'</div>'+
   '<h3>몇 시</h3><div class="set two" role="group" aria-label="시각">'+chip('q-none','안 정할래요')+chip('q-time','시각 고르기')+'</div>'+wheelHtml()+
   '<div class="long"><h3>얼마나</h3>'+lenHtml+'<div class="set lens" role="group" aria-label="자주 쓰는 시간">'+lens.map(n=>chip('q-len-'+n,spanText(n).replace('시간 30분','시간 반'))).join('')+'</div></div>'+
+  '<div class="ring"><h3>알람</h3><span></span><button type="button" class="al-sw" role="switch" aria-label="이 일정 알람" data-sd="q-ring"><i></i></button><p role="status"></p></div>'+
   dpBtn('q-put',old?'이대로 고치기':'일지에 넣기','check','main')+'<div class="more">'+(old?'<button type="button" class="dp-quiet" data-sd="q-drop">지우기</button>':'')+'<button type="button" class="dp-quiet" data-sd="close">닫기</button></div></form>',old?'고치기':'할 일이나 일정 넣기',a=>{
    if(a==='close')return true;if(a==='q-put')return put();if(a==='q-drop'){commit(()=>quickDrop(old),'지웠어요');return true;}
+   if(a==='q-ring'){al.note='';if(!al.on){al.note=alarmWhy();if(!al.note){al.on=al.set=true;if(!alarmState().on){al.asked=pushSubscribe();al.asked.catch(e=>{al.on=false;al.note=alarmWhy()||e?.message||'알람을 켜지 못했어요.';if(d.isConnected)draw();});}}}else{al.on=false;al.set=true;}draw();return false;}
    if(a==='q-task'||a==='q-event')q.kind=a.slice(2);else if(a==='q-today')q.day=todayStr();else if(a==='q-next')q.day=shift(todayStr(),1);else if(a==='q-none'){q.time='';open=false;}else if(a==='q-time'){open=!open;if(open){if(!q.time)q.time=clock(wheelStart(q.day));if(q.len<10)q.len=60;q.len=Math.min(q.len,1440-timeMins(q.time));L.show(q.len);W.show();}}else if(a.startsWith('q-len-')){const n=Number(a.slice(6));q.len=q.len===n&&!q.time?0:n;L.show(q.len);}
    draw();return false;
   },'quick'),$=x=>d.querySelector(x),nm=$('.nm'),L=lenBox(d,q.len,n=>{q.len=n;draw();});
  /* 시계는 '시각 고르기'를 누르면 펴지고 다시 누르면 접힌다. 블록 길이가 곧 걸리는 시간이라 펴 있는 동안 '얼마나'는 접어 둔다 (v20261228-R) */
  const W=dayWheel(d,{get:()=>[timeMins(q.time),q.len],set:(a,n)=>{q.time=clock(a);q.len=n;L.show(n);draw();},day:true,pen:'var(--dp-yellow)'});
- const commit=(fn,say)=>void planCommit(name,fn).then(ok=>showToast(ok?say:'저장하지 못했어요. 저장하기를 다시 눌러 주세요.'));
+ const commit=(fn,say,ring)=>void planCommit(name,fn).then(async ok=>showToast(ok?say+(ring?await quickRing(ring):''):'저장하지 못했어요. 저장하기를 다시 눌러 주세요.'));
  function put(){const title=text(nm.value,120).trim();if(!title){$('.err').textContent='이름을 적어 주세요.';nm.focus();return false;}
   if(q.time&&q.len<10){$('.err').textContent='걸리는 시간을 10분 이상 적어 주세요.';d.scrollTo(0,0);return false;}
   if(!old&&q.kind==='task'&&holdPlan(q.day,()=>{if(put())d.close();}))return false;
-  commit(()=>quickPut({...q,title},old),old?'고쳤어요':(q.day===todayStr()?'오늘':dayText(q.day))+(q.time?' '+q.time:'')+'에 넣었어요');return true;}
+  const ring=al.set?al.on?al.lead:false:undefined;commit(()=>quickPut({...q,title,ring},old),old?'고쳤어요':(q.day===todayStr()?'오늘':dayText(q.day))+(q.time?' '+q.time:'')+'에 넣었어요',al.on&&ringable()?{at:ringAt(),name,asked:al.asked}:null);return true;}
  function draw(){
   const t=todayStr(),other=q.day!==t&&q.day!==shift(t,1),on=(e,y)=>{e.classList.toggle('on',y);if(e.matches('button'))e.setAttribute('aria-pressed',String(y));};
   for(const b of d.querySelectorAll('button[data-sd^="q-"]:not([data-sd=q-put],[data-sd=q-drop])')){const a=b.dataset.sd;on(b,a==='q-'+q.kind||(a==='q-today'&&q.day===t)||(a==='q-next'&&q.day===shift(t,1))||(a==='q-none'&&!q.time&&!open)||(a==='q-time'&&(!!q.time||open))||a==='q-len-'+q.len);}
   const l=$('[data-pick=date]');on(l,other);l.firstChild.textContent=other?dayText(q.day):'다른 날';l.lastChild.value=q.day;
   const t24=$('[data-sd=q-time]');t24.textContent=q.time||'시각 고르기';t24.setAttribute('aria-expanded',String(open));$('.dp-wheel').hidden=!open;
   $('.long').hidden=open||(q.kind==='event'&&!q.time);
+  const r=$('.ring');r.hidden=!ringable();r.querySelector('button').setAttribute('aria-checked',String(!!al.on));r.querySelector('p').textContent=al.note;
+  if(!!r.querySelector('select')!==!!al.on)r.querySelector('span').innerHTML=al.on?alarmSelect(al.lead,'data-q-lead',ringLeads):'';
  }
  d.addEventListener('click',e=>{const i=e.target.closest('.pick input');if(i)try{i.showPicker();}catch(_){}});
- d.addEventListener('change',e=>{const i=e.target;if(i.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(i.value))q.day=i.value;else return;draw();});
+ d.addEventListener('change',e=>{const i=e.target;if(i.dataset.qLead!==undefined){al.lead=Number(i.value)||0;al.set=true;return;}if(i.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(i.value))q.day=i.value;else return;draw();});
  d.addEventListener('input',()=>{$('.err').textContent='';});
  /* 글 칸이 여럿이라 엔터가 저절로 넣기가 되지 않는다. 이름에서는 넣고, 시간에서는 자판만 내린다 */
  $('form').addEventListener('submit',e=>e.preventDefault());d.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!e.target.matches('.nm,.dp-len input'))return;e.preventDefault();if(!e.target.matches('.nm'))e.target.blur();else if(put())d.close();});
@@ -1432,7 +1467,7 @@ function moveTask(t,at){
  if(at===null){
   const e=effectiveEvents(today,v).find(y=>y.title===t.title&&timeMins(y.time)===t.start);
   planChange(k,w=>{w.tasks=array(w.tasks).filter(x=>x.id!==t.id);if(e)w.events=[...array(w.events).filter(y=>y.id!==e.id),...(e.routineId?[{...e,routineSkip:true}]:[])];});
-  planChange(key('day',shift(today,1)),w=>{pushTask(w,t.title,t.study);if(!effectiveEvents(shift(today,1),w).some(y=>y.title===t.title))w.events=[...array(w.events),{id:uid(),title:t.title,time:clock(t.start),duration:t.end-t.start}];});
+  planChange(key('day',shift(today,1)),w=>{pushTask(w,t.title,t.study);if(!effectiveEvents(shift(today,1),w).some(y=>y.title===t.title))w.events=[...array(w.events),{id:uid(),title:t.title,time:clock(t.start),duration:t.end-t.start,...(e&&'ring' in e?{ring:e.ring}:{})}];});
   return [];
  }
  const rest=plannerTasks(v,today).filter(x=>x.id!==t.id&&!x.done&&Number.isFinite(x.start)&&x.start>=t.start&&x.start+LATE_ASK>nowMins()).sort((a,b)=>a.start-b.start),moved=[];
@@ -1500,7 +1535,7 @@ function timerDraw(all=false){
  if(M.dataset.s===s&&!all)return;
  M.dataset.s=s;dial.setAttribute('aria-disabled',String(!set));dial.setAttribute('tabindex',set?'0':'-1');
  const st=$('.tm-study'),sx=st&&shareTask((run?run.task:TM.task)?.id),sn=sx?shareDone(sx):0,sall=array(sx?.study?.ids).length||sx?.study?.n;if(st){st.hidden=set||sn>=sall;st.lastChild.textContent=sn?shareNames[sx.study.kind]+(sx.study.kind==='quiz'?' 이어서 풀기 ':' 이어서 보기 ')+sn+'/'+sall:shareTitle(sx.study.kind,sall)+' 열기';}
- const note=st&&set?{set:'시작하면 '+shareTitle(sx.study.kind,sall)+'가 바로 열려요.'}[s]:st&&sn>=sall?shareTitle(sx.study.kind,sall)+'를 다 했어요. 귀를 누르면 끝나요.':{set:'오른쪽 귀를 누르면 사진을 찍고 시작해요.',run:'가운데를 누르면 잠깐 멈춰요. 화면을 꺼도 시간은 가요.',pause:'가운데를 누르면 이어서 해요.',done:!open?'가운데 종을 누르면 끝낼 때까지 이어서 재요.':'시계를 누르면 종이 멈춰요.'}[s];$('.tm-note').textContent=note;
+ const note=st&&set?{set:'시작하면 '+shareTitle(sx.study.kind,sall)+(sx.study.kind==='note'?'이':'가')+' 바로 열려요.'}[s]:st&&sn>=sall?shareTitle(sx.study.kind,sall)+(sx.study.kind==='note'?'을':'를')+' 다 했어요. 귀를 누르면 끝나요.':{set:'오른쪽 귀를 누르면 사진을 찍고 시작해요.',run:'가운데를 누르면 잠깐 멈춰요. 화면을 꺼도 시간은 가요.',pause:'가운데를 누르면 이어서 해요.',done:!open?'가운데 종을 누르면 끝낼 때까지 이어서 재요.':'시계를 누르면 종이 멈춰요.'}[s];$('.tm-note').textContent=note;
  (set?[['play','그냥 시작'],['cam','사진찍고 시작']]:[['check','그냥 끝내기'],['cam','사진찍고 끝내기']]).forEach(([i,t],k)=>{const g=$('.e'+k);g.querySelector('.ic').setAttribute('d',tmIcons[i]);g.querySelector('text').textContent=t;g.setAttribute('aria-label',t);});
  const hub=$('.tm-hub'),on=s==='run'||s==='pause';hub.style.display=on?'':'none';hub.querySelector('.ic').setAttribute('d',tmIcons[s==='run'?'pause':'play']);hub.setAttribute('aria-label',s==='run'?'잠깐 멈추기':'이어서 하기');
  const more=s==='done'&&!open;M.classList.toggle('can-more',more);$('.tm-clock').setAttribute('viewBox',more?'0 -20 360 418':'0 14 360 384');$('.tm-mid-text').textContent='이어서 하기';$('.tm-mid').setAttribute('aria-label','이어서 하기');
@@ -1750,7 +1785,7 @@ async function land(r,M,endUrl){
    nib.style.opacity=0;nib.style.setProperty('--dp-deep',getComputedStyle(G[0]).backgroundColor);const b2=box(G[0]);fx(nib,[{transform:tip(b2.x+30,b2.y-34)+' rotate(14deg)',opacity:0},{transform:tip(b2.x+3,b2.y+b2.height/2+11),opacity:1}],300);await wait(330);try{navigator.vibrate?.(10);}catch(_){}
    const sum=G.reduce((n,g)=>n+box(g).width,0)||1,slow=Math.min(3000,1150+G.length*420);let past=0;
    for(const g of G){let b=box(g);if(!hurry&&!inView(b)){g.scrollIntoView({block:'center'});b=box(g);}const part=b.width/sum,ms=Math.max(260,slow*part),y=b.y+b.height/2+11,t=performance.now(),ease={easing:'cubic-bezier(.35,.1,.45,1)'};if(!hurry)window.NoahSfx?.play('pen',{ms});
-    fx(nib,[0,1].map(k=>({transform:tip(b.x+3+(b.width-6)*k,y)})),ms,ease);const paint=g.animate([{clipPath:'polygon(6px 0,6px 0,0 100%,0 100%)'},{clipPath:'polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)'}],{duration:hurry?1:ms,fill:'both',...ease});
+    fx(nib,[0,1].map(k=>({transform:tip(b.x+3+(b.width-6)*k,y)})),ms,ease);/* 속지의 띠는 끝이 곧으므로 긋는 모양도 곧게 한다 (v20261230-A) */const sk=g.closest('#pg')?'0px':'6px',paint=g.animate([{clipPath:`polygon(${sk} 0,${sk} 0,0 100%,0 100%)`},{clipPath:`polygon(${sk} 0,100% 0,calc(100% - ${sk}) 100%,0 100%)`}],{duration:hurry?1:ms,fill:'both',...ease});
     while(!hurry){const f=Math.min(1,(performance.now()-t)/ms);if(total)total.textContent=spanText(was+Math.round(r.minutes*(past+part*f)));if(f>=1)break;await new Promise(ok=>setTimeout(ok,16));}
     past+=part;g.style.clipPath='';paint.cancel();}
    for(const e of mins){e.style.opacity='';if(!hurry)fx(e,[{opacity:0},{opacity:1}],300,{fill:'backwards'});}

@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
-import base64, math
+import base64, json, math
 from datetime import datetime,timedelta
 import os, shutil, tempfile
 root = Path(__file__).resolve().parents[1]
@@ -75,6 +75,7 @@ def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르
             page.wait_for_function("m=>document.querySelector('#pg')?.classList.contains(m)",arg=mode)
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             assert ('주간 목표' if mode=='week' else '모의고사') in sheet.inner_text()
+            if kind=='ring' and mode=='week': assert sheet.locator('.tl .mk.ok').count()==1 and sheet.locator('.tl .mk').count()==2   # 한 일은 긋지 않고 체크한다 (v20261230-I)
         sheet.locator('[data-mon=sd-goals]').click()
         form=diary.locator('.sd-goals form[data-form=task]');form.locator('input').fill('이달 '+kind);form.locator('button').click()
         saved("['month:'+todayStr().slice(0,8)+'01'].tasks?.some(t=>t.title==='이달 "+kind+"')")
@@ -96,11 +97,26 @@ def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르
     assert page.evaluate("s=>JSON.stringify(JSON.parse(s).subjects['속지'].studyDiary)===JSON.stringify(data.studyDiary)",before)
     assert not errors,errors
     page.close()
+def bars_top(b):   # 위쪽 띠가 타이머 팻말을 가리지 않는다. 다른 앱 안의 브라우저(682)에서는 띠를 두지 않고, 홈 화면 앱(874)에서는 띠 아래에 놓는다 (v20261229-B)
+    for height,strip in ((682,0),(874,64)):
+        c=b.new_context(viewport={'width':402,'height':height},screen={'width':402,'height':874},is_mobile=True,has_touch=True,service_workers='block',reduced_motion='reduce')
+        page=c.new_page();page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+        page.add_init_script(BASE_PAPER+";Object.defineProperty(navigator,'standalone',{get:()=>true});Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15'})")
+        page.goto(base);page.wait_for_function('dataReady===true')
+        if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+        page.evaluate("""async()=>{localStorage.setItem('noah-note-tut-practice','1');localStorage.setItem('nn-plan-intro-seen','1');const s=emptySubjectData(),t=todayStr();
+          s.studyDiary={['day:'+t]:{tasks:[{id:'a',title:'학원',done:false}]},['week:'+addDays(NoahDiary.week(t),-7)]:{rvAt:1}};allSubjects['띠']=s;await selectSubject('띠');}""")
+        page.locator('[data-na-tab=journal]').click();page.locator('#study-diary [data-sd=planner-timer]').click()
+        page.locator('#dp-timer').wait_for()
+        got=page.evaluate("()=>[parseFloat(getComputedStyle(document.documentElement,'::before').height),document.querySelector('#dp-timer .dp-sign').getBoundingClientRect().top,document.querySelector('#dp-timer .tm-back').getBoundingClientRect().top]")
+        assert got[0]==strip and got[1]>=strip+38 and got[2]>=strip,(height,got)
+        c.close()
 try:
     with sync_playwright() as p:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
         b=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
         papers(b)
+        bars_top(b)
         for w in [320,390,1280]:
             phone=b.new_page(viewport={'width':w,'height':800},has_touch=True,is_mobile=w<700,service_workers='block',reduced_motion='reduce')
             phone.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
@@ -232,6 +248,7 @@ try:
             assert page.locator('[data-na-tab=favorite]').count()==0
             page.locator('[data-na-tab=memo]').click()
             assert page.locator('.mn-index-tab').first.inner_text()=='즐겨찾기'
+            assert page.locator('.mn-index').evaluate("e=>e.scrollLeft===0&&e.firstElementChild.getBoundingClientRect().left>=e.getBoundingClientRect().left")   # 암기를 열면 즐겨찾기가 잘리지 않는다 (v20261229-D)
             page.locator('.mn-index-favorite').click()
             assert page.locator('[data-na-tab=memo]').get_attribute('aria-selected')=='true'
             assert page.locator('.mn-index-favorite').get_attribute('aria-current')=='page'
@@ -999,11 +1016,15 @@ try:
             page=b.new_page(viewport={'width':375,'height':667},is_mobile=True,has_touch=True,
                 user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Instagram',
                 service_workers='block',reduced_motion='reduce')
+            box=['']
             def api(route):
                 url=route.request.url
                 if '/api/vault?op=' in url:
                     versions=['1766320800000-00000000-0000-4000-8000-000000000001'] if mode=='existing-backup' else []
                     route.fulfill(json={'ok':True,'versions':versions})
+                elif '/api/account?op=' in url:
+                    box.append(json.loads(route.request.post_data).get('box') or box[-1])   # 저장한 상자를 그대로 돌려준다
+                    route.fulfill(json={'box':box[-1],'rev':1})
                 elif '/api/beta?op=status' in url:
                     route.fulfill(json={'used':0,'limit':1000,'today':0,'daily':20})
                 elif url.startswith(base): route.continue_()
@@ -1016,28 +1037,34 @@ try:
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==('a'*64)
             assert page.locator('#rescue').evaluate('(e)=>!e.open')
             assert page.locator('#nn-tools-picker').is_hidden()
-            assert page.locator('#subject-picker .f-account').is_hidden()
+            assert page.locator('#na-id .f-account').is_visible() and page.locator('#nn-books .f-account').is_hidden()
             page.locator('#nn-books>summary').click()
             assert page.locator('#nn-tools-picker').is_hidden()
-            page.locator('#subject-picker .f-account').click()
-            if mode=='register':
-                page.locator('#f-swap').click()
-                page.locator('#f-repeat').fill('test-pass-only-123!')
-            else: page.locator('#f-id').fill('a'*24)
-            page.locator('#f-pw').fill('test-pass-only-123!')
-            page.locator('#f-submit').click()
-            page.locator('#f-start-notebook').wait_for(state='visible')
-            assert page.locator('#f-save').is_disabled()
-            assert page.locator('#f-auto').is_disabled()
-            assert page.locator('#f-versions [data-version]').count()==(1 if mode=='existing-backup' else 0)
-            if mode=='login':
-                # Exact tester back pattern: still able to create immediately.
-                page.locator('#v-back').click()
-                assert page.locator('#na-create').is_visible()
-                assert not page.locator('#rescue').evaluate('(el)=>el.open')
+            page.locator('#na-id .f-account').click()
+            if mode=='register':   # 새로 온 사람은 번호를 받지 않고 아이디를 직접 정한다 (v20261229-C)
+                page.locator('#f-id-swap').click()
+                assert page.locator('#f-id-code').count()==0   # 초대 링크로 왔으면 코드를 묻지 않는다
+                page.locator('#f-id-name').fill('tester');page.locator('#f-id-pass').fill('test-pass-only-123!')
+                page.locator('#f-id-go').click()
+                page.wait_for_function("window.NoahId.name()==='tester'",timeout=20000)
                 page.locator('#na-create').click()
-            else:
-                page.locator('#f-start-notebook').click()
+            else:   # 예전에 받은 계정 번호로도 그대로 들어간다
+                page.locator('#f-id-old').click()
+                page.locator('#f-id').fill('a'*24)
+                page.locator('#f-pw').fill('test-pass-only-123!')
+                page.locator('#f-submit').click()
+                page.locator('#f-start-notebook').wait_for(state='visible')
+                assert page.locator('#f-save').is_disabled()
+                assert page.locator('#f-auto').is_disabled()
+                assert page.locator('#f-versions [data-version]').count()==(1 if mode=='existing-backup' else 0)
+                if mode=='login':
+                    # Exact tester back pattern: still able to create immediately.
+                    page.locator('#v-back').click()
+                    assert page.locator('#na-create').is_visible()
+                    assert not page.locator('#rescue').evaluate('(el)=>el.open')
+                    page.locator('#na-create').click()
+                else:
+                    page.locator('#f-start-notebook').click()
             assert page.locator('#na-dialog').is_visible()
             page.locator('[data-na-design="7"]').click()
             page.locator('#na-dialog [name=name]').fill('NEW')

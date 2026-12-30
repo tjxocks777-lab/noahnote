@@ -164,22 +164,28 @@ try:
             page.locator('[data-na-tab=study]').click()
             page.locator('[data-na-tab=note]').click()
             # Saved key points become fill-in cards by themselves; a wrong choice is counted, and one's own picks are kept.
-            page.locator('#kp-blank-start').click();page.locator('[data-kb-part]').first.click()
+            assert page.locator('.kp-dock button:visible').count()==0 # study buttons are only inside a unit
+            page.locator('.kp-file:not(.kp-again) .sn-folder').first.click();page.locator('#kp-blank-start').click()
             assert page.locator('#kp-blank .kb-b.now').count()>=1 and page.locator('[data-kb-chip]').count()>=3
             page.locator('[data-kb-show]').click();assert page.locator('#kp-blank .kb-b.no').count()>=1
             page.locator('[data-kb-edit]').click();page.locator('.kb-w[aria-pressed=true]').first.click();page.locator('.kb-w[aria-pressed=false]').first.click()
             page.locator('[data-kb-save]').click();page.wait_for_function('data.notes.some(n=>Array.isArray(n.kb)&&n.kb.length)')
-            page.locator('#kp-blank .kp-x').click();page.locator('#kp-blank .kp-x').click();page.wait_for_function("!document.getElementById('kp-blank')")
+            page.locator('#kp-blank .kp-x').click();page.wait_for_function("!document.getElementById('kp-blank')");page.locator('#kp-back').click()
             assert page.locator('#s-ways [data-way=blank],#rv-modes [data-mode=blank]').count()==0
-            page.locator('#kp-start').click()
+            # The missed blank is kept with its key point, which waits for tomorrow and then comes first.
+            page.wait_for_function('data.notes.filter(n=>n.kp?.m===1&&n.kp.b?.length&&n.kp.d===addDays(todayStr(),1)).length===1')
+            assert page.evaluate('kpQueue(data.notes,todayStr()).length')==1
+            missed=page.evaluate('data.notes.find(n=>n.kp).title')
+            page.evaluate('for(const n of data.notes)if(n.kp){n.kp.d=todayStr();n.kp.t=addDays(todayStr(),-1);}renderNotesListView()')
+            page.locator('.kp-file:not(.kp-again) .sn-folder').first.click();page.locator('#kp-start').click();assert page.locator('#kp-recall h2').inner_text()==missed
             assert page.locator('#kp-recall .kp-body:visible').count()==0
             page.locator('#kp-recall [data-kp-open]').first.click()
             assert page.locator('#kp-recall .kp-body:visible').count()==1
             page.locator('#kp-recall [data-kp-g="0"]').click();page.locator('#kp-recall [data-kp-next]').click()
             page.locator('#kp-recall [data-kp-g="1"]').click();page.locator('#kp-recall [data-kp-next]').click()
-            page.locator('#kp-recall .kp-end [data-kp-x]').click()
+            page.locator('#kp-recall .kp-end [data-kp-x]').click();page.locator('#kp-back').click()
             page.locator('.kp-again .sn-folder').click();page.locator('.kp-row').first.wait_for()
-            assert page.locator('.kp-row').count()==1 and '1번 잊음' in page.locator('.kp-row').inner_text()
+            assert page.locator('.kp-row').count()==1 and '2번 잊음' in page.locator('.kp-row').inner_text()
             page.locator('.kp-row').click()
             assert page.locator('.kp-note.expanded .kp-tag').first.is_visible()
             page.locator('#kp-back').click()
@@ -189,7 +195,10 @@ try:
                 spoken.append(r.request.post_data_json['messages'][0]['content'])
                 r.fulfill(json={'content':[{'type':'text','text':json.dumps({'heard':'지금과 반대로 말해요','points':[{'n':0,'s':'o'}],'wrong':[{'said':'<b>x</b>','fix':'고침'}]},ensure_ascii=False)}],'stop_reason':'end_turn'})
             page.unroute('**/api/scan*');page.route('**/api/scan*',explain)
-            page.locator('#kp-say-start').click();title=page.locator('#kp-say h2').inner_text()
+            page.locator('.kp-file:not(.kp-again) .sn-folder').first.click();page.locator('#kp-say-start').click()
+            # 영어 예문이 있는 단원이라 설명하기와 따라 말하기 가운데 고르는 화면이 먼저 열린다 (v20261230-Q)
+            assert page.locator('[data-say-pick] b').all_inner_texts()==['설명하기','따라 말하기'];page.locator('[data-say-pick]').first.click()
+            title=page.locator('#kp-say h2').inner_text()
             page.evaluate("""()=>{window.micOff=0;window.micLevel=0;
               class Ctx{constructor(){this.sampleRate=48000;this.destination={}}async resume(){}async close(){}createMediaStreamSource(){return {connect(){}}}
                 createScriptProcessor(){const n={connect(){n.t=setInterval(()=>n.onaudioprocess?.({inputBuffer:{getChannelData:()=>new Float32Array(4096).fill(window.micLevel)}}),20)},disconnect(){clearInterval(n.t)}};return n}}
@@ -215,7 +224,7 @@ try:
             kept=page.evaluate("t=>data.notes.find(n=>n.title===t).kp.m",title)
             page.locator('[data-say-g="0"]').click();page.wait_for_function("([t,m])=>data.notes.find(n=>n.title===t).kp.m===m+1",arg=[title,kept])
             page.locator('#kp-say [data-kp-x]').first.click();page.wait_for_function("!document.getElementById('kp-say')")
-            page.unroute('**/api/scan*')
+            page.locator('#kp-back').click();page.unroute('**/api/scan*')
             # Saved key points without an example, and grammar kept in the memo tab, get examples from text alone. Nothing changes until saved.
             page.evaluate("data.questions.push({id:'g1',type:'memo',part:'명사',question:'명사 자리',answer:'[관사 _____ 전치사]는 명사',explanation:'메모',box:2,correctCount:3,nextReviewDate:todayStr()});data.notes.push({id:'e1',part:'형용사',title:'형용사 자리',content:'■ 한 줄 핵심\\n명사 앞은 형용사예요.\\n■ 자주 틀려요\\n부사는 안 돼요.',createdAt:todayStr()});saveData().then(()=>renderNotesListView())")
             before=page.evaluate("JSON.stringify([data.notes,data.questions])")

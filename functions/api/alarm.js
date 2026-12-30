@@ -9,7 +9,7 @@ import { j } from '../_lib/kv.js';
 import { okEndpoint, vapid, subjectFor } from '../_lib/push-lib.js';
 import { sendWebPush } from '../_lib/webpush.js';
 
-const KINDS = ['late', 'end'];
+const KINDS = ['late', 'end', 'event'];   // 'event' = 할 일이 아닌 약속. 타이머를 권하지 않는다 (v20261230-H)
 /* 잠금화면 배너의 글 (v20261225-AF). 배너 모양은 폰이 정하므로, 제목만 봐도 할 일이 보이게 이름을 앞에 둔다. */
 export function bannerFor(x) {
   const m = /^(\d{1,2}):(\d{2}) ([\s\S]+)$/.exec(x.text), name = m ? m[3] : x.text;
@@ -17,10 +17,12 @@ export function bannerFor(x) {
   const link = (k) => './?quick=' + k + (x.book ? '&book=' + encodeURIComponent(x.book) : '');
   if (x.kind === 'end') return { title: x.n ? '목표 ' + spanText(x.n) + '을 채웠어요' : '목표 시간을 채웠어요', body: x.text, url: link('timer') };
   if (x.kind === 'late') return { title: name + ', 지금 할까요?', body: (when ? when + ' 계획이 지났어요. ' : '') + '시간을 미뤄도 돼요.', url: link('late') };
-  return { title: x.n ? x.n + '분 뒤, ' + name : name + ' 시작할 시간이에요', body: (when ? when + '에 시작해요. ' : '') + '누르면 타이머가 열려요.', url: link('timer') };
+  const early = x.n >= 1440 ? '내일, ' : x.n ? spanText(x.n) + ' 뒤, ' : '', start = when ? (x.n >= 1440 ? '내일 ' : '') + when + '에 시작해요.' : '';
+  if (x.kind === 'event') return { title: early ? early + name : name + ' 시작할 시간이에요', body: start, url: link('late') };
+  return { title: early ? early + name : name + ' 시작할 시간이에요', body: (start ? start + ' ' : '') + '누르면 타이머가 열려요.', url: link('timer') };
 }
 const spanText = (n) => [n >= 60 ? Math.floor(n / 60) + '시간' : '', n % 60 ? (n % 60) + '분' : ''].filter(Boolean).join(' ');
-const MAX_BODY = 30000, MAX_ITEMS = 60, AHEAD = 8 * 86400000, LATE = 10 * 60000;
+const MAX_BODY = 30000, MAX_ITEMS = 60, AHEAD = 400 * 86400000, LATE = 10 * 60000;
 
 export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return j({ error: 'method' }, 405);

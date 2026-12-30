@@ -169,7 +169,7 @@
    }catch(_){if(active())status.textContent='점검을 완료하지 못했어요. 공책·계정·저장소 상태를 확인하고 다시 시도하세요.';}
    finally{running=false;if(active())b.disabled=false;}
   });
-  A('pro-backup',()=>route('backup'));A('pro-account',()=>{clear();Voyage.accountView();});
+  A('pro-backup',()=>route('backup'));A('pro-account',()=>{clear();window.NoahId.open();});
  }
  function home(){const m=ArkCore.aggregate(allSubjects,t());show('홈 화면 바로가기',card('<h3>오늘의 학습</h3><p>예정 복습 '+m.due+'개 · 풀이 '+m.done+'회</p>'+Object.entries(allSubjects).filter(([,b])=>b.goal?.examDate).map(([n,b])=>'<p>'+E(n)+' · '+E(b.goal.examDate)+'</p>').join('')+'<small>지원하는 설치형 브라우저에서 앱 아이콘 길게 누르기 바로가기를 이용할 수 있습니다. iOS 네이티브 위젯은 별도 앱이 필요합니다.</small>')+B('pro-review-go','복습')+B('pro-scan-go','스캔')+B('pro-report-go','리포트'));A('pro-review-go',()=>route('mission'));A('pro-scan-go',()=>route('scan'));A('pro-report-go',reports);}
  let quickRunning=false;
