@@ -73,8 +73,8 @@ test('a plan is called late 15 minutes after its start, unless it was begun or f
  const c=client({studyDiary:{'day:2026-12-24':{tasks,events}},arkFocus:{x:{day:'2026-12-24',minutes:5,title:'다'}}});
  assert.deepEqual(c.lateItems(t(11,5)),[{at:t(11,15),text:'11:00 가 하나'}]);assert.deepEqual(c.lateItems(t(11,16)),[]);
 });
-test('putting a plan off pushes only what it now overlaps, and tomorrow moves the task whole',()=>{
- const now=Date.now;Date.now=()=>new Date(2026,11,24,10,30).getTime();
+test('putting a plan off pushes only what it now overlaps, and tomorrow moves the task whole',({mock})=>{
+ mock.timers.enable({apis:['Date'],now:new Date(2026,11,24,10,30)});   // new Date() 도 함께 멈춘다. 전에는 밤 11시쯤 돌리면 떨어졌다 (v20261231-A)
  try{
   const mk=()=>client({studyDiary:{'day:2026-12-24':{memo:'그대로',tasks:[{id:'1',title:'가'},{id:'2',title:'나'},{id:'3',title:'다'}],events:[{id:'a',title:'가',time:'23:00',duration:30},{id:'b',title:'나',time:'23:20',duration:20},{id:'c',title:'다',time:'08:00',duration:60},{id:'z',title:'약속',time:'23:10',duration:30}]}}});
   let [moved,at]=mk().moveTask('3',22*60+30);assert.deepEqual(moved,[]);
@@ -84,7 +84,7 @@ test('putting a plan off pushes only what it now overlaps, and tomorrow moves th
   [moved,at]=mk().moveTask('1',null);const a=at('2026-12-24'),b=at('2026-12-25');
   assert.deepEqual(a.tasks.map(x=>x.id),['2','3']);assert.ok(!a.events.some(e=>e.title==='가'));assert.equal(a.memo,'그대로');
   assert.deepEqual(b.tasks.map(x=>[x.title,x.done]),[['가',false]]);assert.deepEqual(b.events.map(e=>[e.title,e.time,e.duration]),[['가','23:00',30]]);
- }finally{Date.now=now;}
+ }finally{mock.timers.reset();}
 });
 
 test('the lock screen banner names the task first and opens the right book',()=>{
