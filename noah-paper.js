@@ -41,9 +41,9 @@ const I={play:'<path fill="currentColor" d="M8 5.500v13l10.500-6.500z"/>',tick:'
 const b=(act,html,cls='',x='')=>'<button type="button" class="'+cls+'"'+(act?' data-sd="'+act+'"':'')+' '+x+'>'+html+'</button>';
 function moon(d,r=9){const age=((at(d)-Date.UTC(2000,0,6,18,14))/864e5%29.53059+29.53059)%29.53059/29.53059,k=Math.cos(age*2*Math.PI),rx=Math.abs(k)*r,wax=age<.5;const lit='M0 '+-r+'A'+r+' '+r+' 0 0 '+(wax?1:0)+' 0 '+r+'A'+rx.toFixed(1)+' '+r+' 0 0 '+((k>0)===wax?0:1)+' 0 '+-r;return '<svg class="moon" viewBox="-11 -11 22 22" width="22" height="22" role="img" aria-label="달 모양"><circle r="'+r+'"/><path d="'+lit+'"/></svg>';}
 const check=x=>x.id?'<label class="ck"><input type="checkbox" data-task="'+E(x.id)+'"'+(x.done?' checked':'')+' aria-label="'+E(x.title)+' 다 했어요"><i>'+svg(I.tick,20,2.6)+'</i></label>':'';
-const hit=x=>x.eid?b('quick-edit','','hit','data-id="'+E(x.eid)+'" aria-label="'+E(x.title)+' 고치기"'+(x.id&&!x.done&&Number.isFinite(x.a)?' data-ring="'+x.a+'"':'')):'';
+const hit=x=>x.eid?b('quick-edit','','hit','data-id="'+E(x.eid)+'" aria-label="'+E(x.title)+' 고치기"'+(!x.done&&Number.isFinite(x.a)?' data-ring="'+x.a+'" data-name="'+E(x.raw)+'"':'')):'';
 /* 알람이 맞춰진 줄에 작은 종을 붙인다. 맡기는 일은 저장 뒤에 끝나므로 그때 다시 본다 (v20261228-U) */
-const bells=()=>{const d=$('[data-date-select]',host||document)?.value;for(const e of $$('#pg .hit[data-ring]')){const t=d&&at(d).setHours(0,+e.dataset.ring,0,0);e.classList.toggle('bell',!!t&&!!window.NoahDiary?.alarmHas?.(t));}};
+const bells=()=>{const d=$('[data-date-select]',host||document)?.value;for(const e of $$('#pg .hit[data-ring]')){const t=d&&at(d).setHours(0,+e.dataset.ring,0,0);e.classList.toggle('bell',!!t&&!!window.NoahDiary?.alarmHas?.(t,e.dataset.name));}};
 document.addEventListener('noah-alarm',bells);
 const go=x=>b('planner-timer',svg(I.play,17,2)+'시작','go','data-id="'+E(x.id)+'" aria-label="'+E(x.title)+' 타이머 열기"');
 /* 공부 인증 카드: 그림은 원래 앱이 기록과 사진으로 그려 준다. 여기서는 끼울 자리만 만든다 (v20261228-M) */
