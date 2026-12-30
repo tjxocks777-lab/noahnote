@@ -66,6 +66,7 @@ export default{
   async scheduled(_,env){   // 올린 뒤 몇 분만 켜 둔다. 결과는 KV 의 report 에 적는다
     const box=env.FILES.get(env.FILES.idFromName('1')),r=await box.warm();
     if(r.have===r.want&&env.AI&&!(await env.REPORT.get('hear')))await env.REPORT.put('hear',JSON.stringify(await box.hear(r.row.map(x=>(/[가-힣]/.test(x[0])?'ko|':'en|')+x[0]).filter((_,i)=>i%4===0))));
+    r.page=[];for(const n of ['','listen.js','listen.css','seed.js','noah-listen.jpg','noah-face.webp','noah-simple.js'])try{const x=await this.fetch(new Request('https://t/'+n),env),b=await x.arrayBuffer();r.page.push([n,x.status,b.byteLength,x.headers.get('x-files')]);}catch(e){r.page.push([n,String(e)]);}
     await env.REPORT.put('report',JSON.stringify(r));
   }
 };
