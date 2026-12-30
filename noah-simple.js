@@ -45,16 +45,16 @@ function review(){
   if(k==='exam'||k==='coach'){const v=$('#v-layer');v.dataset.way=k;press('#v-'+k)();enter(v);pushed=!v.hidden;}
   else way(k,true);};
 }
-/* 방법마다 따로 된 화면 (v20261229-H): 화면이 통째로 오른쪽에서 밀려 들어오고, 닫으면 같은 길로 나간다. 공부를 마치면 그 방법의 화면으로 돌아온다 */
+/* 방법마다 따로 된 화면 (v20261230-G): 제자리에서 옅게 나타나고, 닫으면 옅게 사라진다. 공부를 마치면 그 방법의 화면으로 돌아온다 */
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 let pushed=false,out=0;
-function enter(e){if(!e||e.hidden||still())return;e.classList.add('w-off');void e.offsetWidth;e.classList.add('w-mv');e.classList.remove('w-off');setTimeout(()=>{if(!e.classList.contains('w-off'))e.classList.remove('w-mv');},460);}
-/* 모의고사와 학습 코치는 닫는 순간 내용이 비워진다. 뒤로를 누른 때의 모습을 잠깐 남겨 밀어낸다 */
+function enter(e){if(!e||e.hidden||still())return;e.classList.add('w-off');void e.offsetWidth;e.classList.add('w-mv');e.classList.remove('w-off');setTimeout(()=>{if(!e.classList.contains('w-off'))e.classList.remove('w-mv');},280);}
+/* 모의고사와 학습 코치는 닫는 순간 내용이 비워진다. 뒤로를 누른 때의 모습을 잠깐 남겨 옅게 지운다 */
 function away(e){
  const v=$('#v-layer');if(!pushed||v.hidden||still()||e.type==='keydown'&&e.key!=='Escape'||e.type==='click'&&!e.target.closest?.('#v-back'))return;
  const g=v.cloneNode(true),y=$('#v-body').scrollTop;g.inert=true;g.setAttribute('aria-hidden','true');g.classList.add('w-mv');g.classList.remove('w-off');
  document.body.append(g);g.querySelector('#v-body').scrollTop=y;
- setTimeout(()=>{if(!v.hidden){g.remove();return;}pushed=false;void g.offsetWidth;g.classList.add('w-off');setTimeout(()=>g.remove(),430);});
+ setTimeout(()=>{if(!v.hidden){g.remove();return;}pushed=false;void g.offsetWidth;g.classList.add('w-off');setTimeout(()=>g.remove(),230);});
 }
 document.addEventListener('click',away,true);document.addEventListener('keydown',away,true);
 let back=null,busy=false;
@@ -69,7 +69,7 @@ function screens(){
  const run=h.dataset.sRun;if(run&&RV.view!=='session'){delete h.dataset.sRun;if(run==='quiz'&&$('#panel-review').classList.contains('active')&&wayPool('quiz').length)way('quiz');}
 }
 function leave(now){if(!wd||wd.hidden)return;back=null;$('#app-shell').inert=false;const k=wd.dataset.way,end=()=>{wd.hidden=true;wd.classList.remove('w-mv','w-off');};clearTimeout(out);
- if(now||still())end();else{wd.classList.add('w-mv');void wd.offsetWidth;wd.classList.add('w-off');out=setTimeout(end,430);}
+ if(now||still())end();else{wd.classList.add('w-mv');void wd.offsetWidth;wd.classList.add('w-off');out=setTimeout(end,230);}
  $('#s-ways [data-way='+k+']')?.focus({preventScroll:true});}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&back&&!wd.inert)leave();});
 /* 이 방법으로 공부할 수 있는 것 전부 */

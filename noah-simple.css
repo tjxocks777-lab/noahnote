@@ -141,8 +141,8 @@ html[data-theme=dark]{--s-dab:#26324f;--s-line:#2d3a59;--s-paper:#141d33;--s-ink
 [data-way=flash],#fl-view{--w:#f6dedf;--w2:#eccbcd}[data-way=test]{--w:#d8eaeb;--w2:#bfdcde}[data-way=game]{--w:#e4dbf6;--w2:#d2c5ee}[data-way=quiz],html[data-s-run=quiz] #rv-sub{--w:#e0ead3;--w2:#cddcbb}[data-way=exam]{--w:#f9d9c4;--w2:#f0c0a3}[data-way=coach]{--w:#d9e5f2;--w2:#c2d4e8}
 html[data-theme=dark] :is([data-way=flash],#fl-view){--w:#3b272d;--w2:#543840}html[data-theme=dark] [data-way=test]{--w:#1e3439;--w2:#2c4b52}html[data-theme=dark] [data-way=game]{--w:#2d2747;--w2:#423a65}html[data-theme=dark] [data-way=quiz],html[data-theme=dark][data-s-run=quiz] #rv-sub{--w:#26331f;--w2:#394b2f}html[data-theme=dark] [data-way=exam]{--w:#42291f;--w2:#5e3c2d}html[data-theme=dark] [data-way=coach]{--w:#1f2e42;--w2:#30455f}
 #s-ways button:before{background:var(--w)}
-/* 여닫는 움직임 (v20261229-H): 바탕과 내용이 한 장으로 함께 움직인다 */
-.w-mv{overflow:hidden;transition:transform .42s cubic-bezier(.32,.72,0,1);box-shadow:-6px 0 22px #2b26201f}.w-off{transform:translateX(calc(100% + 28px));pointer-events:none}
+/* 여닫는 움직임 (v20261230-G): 눈이 편하게, 제자리에서 옅게 바뀐다 */
+.w-mv{transition:opacity .24s ease-out}.w-off{opacity:0;pointer-events:none}.w-mv.w-off{transition-duration:.2s}
 @media(prefers-reduced-motion:reduce){.w-mv{transition:none}}
 #s-way{position:fixed;inset:0;z-index:260;display:flex;flex-direction:column;height:100dvh;padding-top:var(--safe-top,env(safe-area-inset-top,0px));background:var(--w);color:var(--s-ink);font-family:var(--na-body,var(--font-body));outline:0}
 #s-way header{display:flex;align-items:center;gap:2px;min-height:52px;padding:0 10px}#s-way header b{font-size:18px;font-weight:700;opacity:0;transition:opacity .15s}#s-way.up header b{opacity:1}
