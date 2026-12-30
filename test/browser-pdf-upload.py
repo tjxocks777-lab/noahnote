@@ -195,7 +195,10 @@ try:
                 spoken.append(r.request.post_data_json['messages'][0]['content'])
                 r.fulfill(json={'content':[{'type':'text','text':json.dumps({'heard':'지금과 반대로 말해요','points':[{'n':0,'s':'o'}],'wrong':[{'said':'<b>x</b>','fix':'고침'}]},ensure_ascii=False)}],'stop_reason':'end_turn'})
             page.unroute('**/api/scan*');page.route('**/api/scan*',explain)
-            page.locator('.kp-file:not(.kp-again) .sn-folder').first.click();page.locator('#kp-say-start').click();title=page.locator('#kp-say h2').inner_text()
+            page.locator('.kp-file:not(.kp-again) .sn-folder').first.click();page.locator('#kp-say-start').click()
+            # 영어 예문이 있는 단원이라 설명하기와 따라 말하기 가운데 고르는 화면이 먼저 열린다 (v20261230-Q)
+            assert page.locator('[data-say-pick] b').all_inner_texts()==['설명하기','따라 말하기'];page.locator('[data-say-pick]').first.click()
+            title=page.locator('#kp-say h2').inner_text()
             page.evaluate("""()=>{window.micOff=0;window.micLevel=0;
               class Ctx{constructor(){this.sampleRate=48000;this.destination={}}async resume(){}async close(){}createMediaStreamSource(){return {connect(){}}}
                 createScriptProcessor(){const n={connect(){n.t=setInterval(()=>n.onaudioprocess?.({inputBuffer:{getChannelData:()=>new Float32Array(4096).fill(window.micLevel)}}),20)},disconnect(){clearInterval(n.t)}};return n}}
