@@ -106,6 +106,9 @@ final class WebHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavig
         go()
     }
 
+    /// 오래 뒤에 두면 폰이 웹 화면만 끄기도 한다. 빈 화면으로 남지 않게 다시 연다 (v20261231-J)
+    func webViewWebContentProcessDidTerminate(_ v: WKWebView) { loaded = false; handing = false; v.load(URLRequest(url: Self.home)) }
+
     /// 노아노트 밖의 주소와 단축어는 사파리나 그 앱에 맡긴다
     func webView(_ v: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let u = a.request.url, a.targetFrame?.isMainFrame != false else { return .allow }
