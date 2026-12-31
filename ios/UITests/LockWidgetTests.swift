@@ -40,7 +40,12 @@ final class LockWidgetTests: XCTestCase {
         for _ in 0..<5 where find(["NOAH NOTE"]) == nil { (poster.state != .notRunning ? poster : board).swipeUp(); sleep(1) }
         XCTAssertTrue(tap("NOAH NOTE", step: "lw-5-app"))
         XCTAssertTrue(tap("알바", "저녁", "오답 다시 보기", "단어장", "노아의 오늘", step: "lw-6-added"))
-        _ = tap("닫기", "Close", step: "lw-7-close"); _ = tap("완료", "Done", step: "lw-8-done")
+        _ = tap("닫기", "Close", step: "lw-7-close")
+        // 고르는 창을 끌어내려야 위의 '완료' 가 눌린다
+        poster.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.46)).press(forDuration: 0.1, thenDragTo: poster.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.99))); sleep(3)
+        _ = tap("editing-done", step: "lw-8-done")
+        if let e = find(["배경화면 쌍으로 설정", "쌍으로 설정", "Set as Wallpaper Pair"]) { e.tap(); sleep(4) }
+        snap("lw-9-set")
         XCUIDevice.shared.press(.home); sleep(2); XCUIDevice.shared.perform(lock); sleep(2); XCUIDevice.shared.perform(lock); sleep(4); snap("lock-widget")
     }
 }
