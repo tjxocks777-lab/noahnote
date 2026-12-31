@@ -1,4 +1,4 @@
-# 시뮬레이터 시험용: 이 저장소의 노아노트를 예시 공책과 함께 127.0.0.1:8788 에 띄운다 (v20261231-F)
+# 시뮬레이터 시험용: 이 저장소의 노아노트를 예시 공책과 함께 127.0.0.1:8788 에 띄운다 (v20261231-H)
 import http.server, os
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 class H(http.server.SimpleHTTPRequestHandler):

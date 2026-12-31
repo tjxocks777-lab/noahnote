@@ -9,7 +9,7 @@ struct WebScreen: UIViewRepresentable {
     func updateUIView(_ v: WKWebView, context: Context) {}
 }
 
-/// 노아노트 화면은 웹 그대로 쓰고, 웹이 못 하는 잠금화면 타이머와 홈 위젯만 여기서 맡는다 (v20261231-F)
+/// 노아노트 화면은 웹 그대로 쓰고, 웹이 못 하는 잠금화면 타이머와 홈 위젯만 여기서 맡는다 (v20261231-H)
 @MainActor
 final class WebHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     static let home: URL = {

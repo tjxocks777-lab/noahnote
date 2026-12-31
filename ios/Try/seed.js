@@ -1,4 +1,4 @@
-/* 시뮬레이터 시험용 예시 공책. 앱에는 들어가지 않는다 (v20261231-F) */
+/* 시뮬레이터 시험용 예시 공책. 앱에는 들어가지 않는다 (v20261231-H) */
 (()=>{const go=()=>{
  if(typeof dataReady==='undefined'||!dataReady||!window.NoahWord||typeof NoahReviewPriority==='undefined')return setTimeout(go,80);
  for(const k of ['noah-note-tut-practice','noah-note-tut-done','nn-plan-intro-seen'])localStorage.setItem(k,'1');localStorage.setItem('noah-note-sync-hint','off');localStorage.setItem('noah-note-last-backup',todayStr());

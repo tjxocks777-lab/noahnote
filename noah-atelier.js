@@ -1718,7 +1718,7 @@ function rainClock(real,goal){
 }
 /* 폰의 재생 화면에 지금 할 일을 적는다. 그림은 5분마다 새로 그린다 */
 function rainShow(force=false){
- const S=navigator.mediaSession,t=window.Ark.timer.get();if(!S||!rain)return;
+ const S=navigator.mediaSession,t=window.Ark.timer.get();if(!S||!rain||globalThis.noahListenOn)return;   // 노아와 이어 듣기가 잠금화면을 쓰는 중
  const s=tmState();if(!t||!rainOn()){S.metadata=null;S.playbackState='none';rainMark='';try{S.setPositionState?.();}catch(_){}return;}
  const total=t.open||t.duration,done=t.duration-window.Ark.timer.left(),hour=Math.floor(done/3600000)*60,real=done/60000-hour,face=Math.max(0,Math.min(60,total/60000-hour)),mark=[t.id,s,!!t.open,Math.floor(done/300000)].join();
  if(force||mark!==rainMark){rainMark=mark;
@@ -1738,8 +1738,8 @@ function rainMake(){
  });
  a.addEventListener('playing',()=>rainShow());
  const S=navigator.mediaSession,set=(k,f)=>{try{S?.setActionHandler(k,f);}catch(_){}},after=()=>{rainSync();if(timing)timerDraw();void alarmSync();};
- set('play',()=>{if(tmState()==='pause')window.Ark.timer.resume();after();});
- set('pause',()=>{if(tmState()==='run')window.Ark.timer.pause();after();});
+ const keys=()=>{set('play',()=>{if(tmState()==='pause')window.Ark.timer.resume();after();});set('pause',()=>{if(tmState()==='run')window.Ark.timer.pause();after();});};
+ keys();globalThis.addEventListener?.('noah-listen-end',()=>{keys();rainShow(true);});   // 이어 듣기가 끝나면 잠금화면을 돌려받는다
  return a;
 }
 /* 타이머가 바뀔 때마다 부른다. 전화나 다른 앱이 소리를 끊어도 타이머는 그대로 간다 */
@@ -1872,7 +1872,7 @@ function bannerOpen(href,fresh=false){
  const k=u.searchParams.get('quick'),book=u.searchParams.get('book');if(!['timer','late','review','word','plan'].includes(k)||(fresh&&['review','word','plan'].includes(k)))return;
  const seen=id=>!!document.getElementById(id)?.getClientRects().length;
  if(TM.busy||unsavedBooks.size||document.querySelector('dialog[open],#confirm-modal.show')||['aipanel','note-editor','mm-editor','cam-view','ds-view','tut'].some(seen))return;
- /* 아이폰 홈 위젯: 노아의 말을 누르면 그대로 시작하고, 할 일을 누르면 일지를 편다. 공부하던 중이면 그대로 둔다 (v20261231-F) */
+ /* 아이폰 홈 위젯: 노아의 말을 누르면 그대로 시작하고, 할 일을 누르면 일지를 편다. 공부하던 중이면 그대로 둔다 (v20261231-H) */
  if(k==='word'||k==='plan'){if(timing||(CS&&seen('app-shell')))return;if(k==='word'){window.NoahWord?.start();return;}}
  if(book&&Object.hasOwn(allSubjects,book)&&(currentSubject!==book||!seen('app-shell')))selectSubject(book);
  if(!currentSubject||!seen('app-shell'))return;

@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// 홈 위젯 (v20261231-F): 작은 것은 노아의 오늘 한마디, 넓은 것은 오늘 할 일까지, 잠금화면은 한 줄과 남은 날.
+/// 홈 위젯 (v20261231-H): 작은 것은 노아의 오늘 한마디, 넓은 것은 오늘 할 일까지, 잠금화면은 한 줄과 남은 날.
 struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: NoahDay.kind, provider: TodayProvider()) { TodayView(day: $0.day, state: $0.state) }

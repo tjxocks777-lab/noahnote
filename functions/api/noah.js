@@ -1,6 +1,7 @@
 // 노아와 대화하기, 노아에게 가르쳐 주기 (v20261230-P)
 //   /api/noah        말을 받아 적고(위스퍼) 노아의 답을 만들어(젬마) 글이 나오는 대로 흘려보낸다. Cloudflare AI 를 쓴다.
 //   /api/noah-voice  노아의 말을 ElevenLabs 목소리로 바꾼다. 키나 한도가 없으면 앱이 기기의 목소리로 읽는다.
+//   /api/noah-listen 이어 듣기(v20261231-F): 읽을 글 여럿을 받아 만들어 둔 소리를 한 번에 내주고, 없는 것은 조금씩 만든다.
 //   따라 말하기(v20261230-Q)도 /api/noah 가 받아 적기만 해서 돌려준다. 배운 낱말과 예문(keep)의 소리는 한 번만 만들어 NoahShelf(Durable Object)에 두고 다시 쓴다.
 // 이용권이 있어야 쓰고, 하루 한도는 장부(AI_LEDGER)의 noah 표에 따로 센다. 사진 인식 횟수와 개인 크레딧은 줄지 않는다. KV 는 쓰지 않는다.
 import { hash, ledger, holdCost, settleCost } from './beta.js';
@@ -118,6 +119,8 @@ export async function onTalk({ request, env, ctx }) {
   return new Response(readable, { headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': 'identity' } });
 }
 
+const voiceOf = (env, text, lang) => fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(env.NOAH_VOICE) + '?output_format=mp3_44100_64', { method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/json', 'xi-api-key': env.ELEVENLABS_API_KEY }, body: JSON.stringify({ text, model_id: 'eleven_v4_turbo', language_code: lang }) });
+
 export async function onVoice({ request, env, ctx }) {
   if (!env.ELEVENLABS_API_KEY || !env.NOAH_VOICE) return J(404, { error: 'voice' });   // 앱은 한동안 다시 묻지 않고 기기의 목소리로 읽는다
   const { res, me, b } = await gate(request, env, 4096);
@@ -132,13 +135,43 @@ export async function onVoice({ request, env, ctx }) {
   const full = await count(env, me, 0, text.length);
   if (full) return full;
   let r;
-  try {
-    r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(env.NOAH_VOICE) + '?output_format=mp3_44100_64', { method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/json', 'xi-api-key': env.ELEVENLABS_API_KEY }, body: JSON.stringify({ text, model_id: 'eleven_v4_turbo', language_code: b.lang }) });
-  } catch (_) { return J(502, { error: 'voice' }); }
+  try { r = await voiceOf(env, text, b.lang); } catch (_) { return J(502, { error: 'voice' }); }
   if (!r.ok) { console.log('noah-voice', r.status); return J(502, { error: 'voice' }); }
   if (box) { const sound = await r.arrayBuffer(); ctx?.waitUntil(box.fetch(spot, { method: 'PUT', body: sound }).catch(() => {})); return new Response(sound, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } }); }
   if (shelf) { const sound = await r.arrayBuffer(); ctx?.waitUntil(shelf.put(key, new Response(sound, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'max-age=2592000' } }))); return new Response(sound, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } }); }
   return new Response(r.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
+}
+
+/* 노아와 이어 듣기 (v20261231-F): 답은 글마다 [길이 4바이트][mp3]. 길이가 0이면 아직 없는 소리라서 앱이 다시 부탁한다.
+   한 번에 LISTEN_MAKE 개까지만 만들고 만든 만큼만 목소리 글자 수에 넣는다. peek 이면 만들지 않고 있는 것만 준다. 더 만들 수 없으면 X-Noah-Stop 을 붙인다 */
+const LISTEN_MAKE = 12, LISTEN_ITEMS = 400;
+export async function onListen({ request, env, ctx }) {
+  if (!env.ELEVENLABS_API_KEY || !env.NOAH_VOICE || !env.NOAH_SHELF) return J(404, { error: 'voice', message: '노아의 목소리가 아직 준비 중이에요.' });
+  const { res, me, b } = await gate(request, env, 200000);
+  if (res) return res;
+  const items = b.items;
+  if (!Array.isArray(items) || !items.length || items.length > LISTEN_ITEMS || items.some(x => typeof x?.text !== 'string' || !x.text.trim() || x.text.length > 200 || !['ko', 'en'].includes(x.lang))) return J(400, { error: 'text', message: '읽을 글을 확인하지 못했어요. 다시 눌러 주세요.' });
+  const box = env.NOAH_SHELF.get(env.NOAH_SHELF.idFromName('say-1')), ids = await Promise.all(items.map(x => hash(env.NOAH_VOICE + '|' + x.text.trim())));   // 낱말 듣기와 같은 번호라서 소리를 함께 쓴다
+  let old; try { old = await box.fetch('https://shelf/many', { method: 'POST', body: JSON.stringify(ids) }); } catch (_) {}
+  if (!old?.ok) return J(502, { error: 'voice', message: '만들어 둔 소리를 꺼내지 못했어요. 다시 눌러 주세요.' });
+  const pack = new Uint8Array(await old.arrayBuffer()), headers = { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' };
+  if (b.peek === true) return new Response(pack, { headers });
+  const view = new DataView(pack.buffer), cuts = [], miss = new Map(); let at = 0;
+  ids.forEach((id, i) => { const n = view.getUint32(at, true); cuts.push(pack.subarray(at + 4, at + 4 + n)); at += 4 + n; if (!n && miss.size < LISTEN_MAKE) miss.set(id, items[i]); });
+  if (!miss.size) return new Response(pack, { headers });
+  const full = await count(env, me, 0, [...miss.values()].reduce((n, x) => n + x.text.trim().length, 0));
+  if (full) { if (full.status !== 429) return full; return new Response(pack, { headers: { ...headers, 'X-Noah-Stop': 'limit' } }); }
+  const made = new Map(), todo = [...miss], saves = [];
+  await Promise.all([0, 1, 2, 3].map(async () => {
+    for (let one; (one = todo.shift());) try {
+      const [id, x] = one, r = await voiceOf(env, x.text.trim(), x.lang);
+      if (!r.ok) { console.log('noah-listen', r.status); continue; }
+      const sound = await r.arrayBuffer(); if (!sound.byteLength) continue;
+      made.set(id, new Uint8Array(sound)); saves.push(box.fetch('https://shelf/' + id, { method: 'PUT', body: sound }).catch(() => {}));
+    } catch (_) {}
+  }));
+  ctx?.waitUntil(Promise.all(saves));
+  return new Response(new Blob(ids.flatMap((id, i) => { const s = cuts[i].length ? cuts[i] : made.get(id) || cuts[i], n = new Uint8Array(4); new DataView(n.buffer).setUint32(0, s.length, true); return [n, s]; })), { headers });
 }
 
 /* 만들어 둔 소리 (v20261230-Q). KV 하루 쓰기 한도를 동기화에 남겨 두려고 따로 둔다. 글은 적지 않고 글에서 만든 번호와 소리만 둔다 */
@@ -150,6 +183,11 @@ export class NoahShelf {
       const sound = await request.arrayBuffer();
       if (!sound.byteLength || sound.byteLength > 1000000) return new Response(null, { status: 413 });
       this.sql.exec('INSERT OR REPLACE INTO say(id,sound) VALUES(?,?)', id, sound); return new Response(null, { status: 204 });
+    }
+    if (request.method === 'POST') {   // 이어 듣기: 번호 여럿의 소리를 [길이][소리]로 이어서 준다
+      const out = [];
+      for (const one of await request.json()) { const s = this.sql.exec('SELECT sound FROM say WHERE id=?', one).toArray()[0]?.sound, n = new Uint8Array(4); new DataView(n.buffer).setUint32(0, s?.byteLength || 0, true); out.push(n); if (s) out.push(s); }
+      return new Response(new Blob(out));
     }
     const [row] = this.sql.exec('SELECT sound FROM say WHERE id=?', id).toArray();
     return row ? new Response(row.sound) : new Response(null, { status: 404 });

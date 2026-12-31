@@ -1,6 +1,6 @@
 import Foundation
 
-/// 홈 위젯에 보이는 하루 (v20261231-F). 웹(noah-word.js 의 dayCard)이 앞으로 7일 치를 만들어 넘긴다.
+/// 홈 위젯에 보이는 하루 (v20261231-H). 웹(noah-word.js 의 dayCard)이 앞으로 7일 치를 만들어 넘긴다.
 struct NoahDay: Codable, Hashable {
     struct Exam: Codable, Hashable { var name: String; var n: Int }
     struct Plan: Codable, Hashable { var book: String; var title: String; var time: String; var done: Bool; var todo: Bool }

@@ -85,7 +85,7 @@ function draw(){
  n.firstChild.onclick=()=>start(w);
  stand(n.querySelector('.noah-face'),w.pose);
 }
-/* ── 아이폰 앱의 홈 위젯 (v20261231-F) ──
+/* ── 아이폰 앱의 홈 위젯 (v20261231-H) ──
    앱스토어용 앱(ios 폴더) 안에서 열렸을 때만 앞으로 7일 치를 앱에 넘긴다. 앱을 열지 않고 날이 바뀌어도 그날의 말과 할 일이 나온다. */
 const WEEK=7,PLANS=4,whole=n=>n===currentSubject&&data?data:allSubjects[n]||{},list=x=>Array.isArray(x)?x:[],cut=(x,n)=>String(x??'').slice(0,n);
 function plansOn(day){

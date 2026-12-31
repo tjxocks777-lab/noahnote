@@ -1,6 +1,6 @@
 import XCTest
 
-/// 앱을 한 번 열었다 닫은 뒤, 홈 화면에 위젯을 직접 붙이고 눌러 본다 (v20261231-F). 노아노트는 ios/Try/serve.py 가 띄운 것을 연다.
+/// 앱을 한 번 열었다 닫은 뒤, 홈 화면에 위젯을 직접 붙이고 눌러 본다 (v20261231-H). 노아노트는 ios/Try/serve.py 가 띄운 것을 연다.
 final class HomeWidgetTests: XCTestCase {
     private let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     private func snap(_ name: String) {
