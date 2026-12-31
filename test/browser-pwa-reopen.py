@@ -38,7 +38,8 @@ try:
         page.locator('#bulk-text').fill('번호: 1\n문제: 2 + 2 = ?\n정답: 4\n해설: 두 수의 합')
         page.locator('#bulk-add-btn').click()
         page.wait_for_function("data.questions.some(q=>q.question.includes('2 + 2'))")
-        page.wait_for_function("async()=>!!(await navigator.serviceWorker.getRegistration('/'))?.active",timeout=45000)
+        # wait_for_function 은 async 함수의 약속을 기다리지 않고 바로 통과한다. 설치가 끝나기 전에 넘어가면 앱은 일부러 넘겨받지 않아 멈춘다 (v20261231-D)
+        page.evaluate("Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise((_,no)=>setTimeout(()=>no(Error('서비스워커가 45초 안에 켜지지 않음')),45000))])")
         page.goto(browser_base+'/')
         page.wait_for_function("!!navigator.serviceWorker.controller",timeout=30000)
         def verify_local():

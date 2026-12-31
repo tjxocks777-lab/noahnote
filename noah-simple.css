@@ -125,6 +125,19 @@ button:focus-visible{outline:2px solid var(--s-ink)!important;outline-offset:2px
 #subject-list .picker-sync button{min-height:44px;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:5px}
 #subject-list .picker-sync button.ghost{color:var(--ink-soft);font-weight:500;text-decoration:none}
 @media(prefers-reduced-motion:reduce){#subject-list .na-shelf-cover{transition:none}#subject-list .subject-row:is(:hover,:active) .na-shelf-cover{transform:none}}
+/* ── 노아의 오늘 한마디 (v20261231-D): 노란 테이프 위의 노아. 말이 곧 단추다 ── */
+#nh{margin:20px 0 6px}
+#nh button{position:relative;isolation:isolate;display:flex;align-items:center;width:100%;min-height:112px;padding:14px 124px 14px 20px;border:0;background:none;color:#23211e;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#nh button:before{content:'';position:absolute;z-index:-1;inset:0;background:var(--s-yel);clip-path:var(--s-shape);transition:transform .12s}
+#nh button:active:before{transform:scale(.98,.94)}
+#nh button:disabled{cursor:default;color:var(--s-ink);opacity:1}#nh button:disabled:before{background:var(--s-dab);transform:none}
+#nh :is(small,b,em){display:block;word-break:keep-all;overflow-wrap:anywhere}
+#nh :is(small,em){color:#5c5230;font-size:14px;font-style:normal;font-weight:500;line-height:1.5}#nh button:disabled :is(small,em){color:var(--s-soft)}
+#nh em{margin-top:2px;font-weight:400;text-wrap:balance}
+#nh b{font-size:22px;font-weight:700;line-height:1.4;text-wrap:balance}
+#nh .noah-face{position:absolute;right:4px;bottom:3px;width:128px;height:128px}
+#subject-picker[data-nh] #subject-list .sh-go{color:var(--s-ink)}#subject-picker[data-nh] #subject-list .sh-go:before{background:var(--s-dab)}
+@media(max-width:350px){#nh button{padding-right:112px}#nh .noah-face{width:112px;height:112px}#nh b{font-size:18px}}
 #nn-books #rescue{margin:4px 0;border:0;box-shadow:none;background:none}
 /* ── 아래에서 올라오는 종이 한 장 ── */
 #s-sheet{position:fixed;inset:auto 0 0;width:min(100%,520px);max-width:none;max-height:86dvh;margin:0 auto;padding:10px 20px calc(16px + env(safe-area-inset-bottom,0px));border:0;border-radius:18px 18px 0 0;background:var(--s-paper);color:var(--s-ink);font-family:var(--na-body,var(--font-body));overflow:auto;overscroll-behavior:contain}
