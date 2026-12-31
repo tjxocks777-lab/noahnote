@@ -2,8 +2,16 @@
 (function(root){
   'use strict';
   const DAY=86400000;
+  // 같은 날짜를 카드 수만큼 되풀이해 묻는다. 한 번 센 답은 적어 둔다 (v20261229-G)
+  const seen=new Map();
   function day(s){
-    if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return NaN;
+    if(typeof s!=='string')return NaN;
+    let n=seen.get(s);
+    if(n===undefined){n=count(s);if(seen.size>4000)seen.clear();seen.set(s,n);}
+    return n;
+  }
+  function count(s){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return NaN;
     const ms=Date.parse(s+'T00:00:00Z');
     return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===s?ms/DAY:NaN;
   }

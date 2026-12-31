@@ -7,7 +7,7 @@ src=(root/'index.html').read_text()
 modal=src[src.index('<div id="fp-modal"'):src.index('<div id="ie-modal"')]
 picker=src[src.index('function unitPublisher('):src.index('/* ---------- 단어시험')]
 listeners=src[src.index("flEl('fp-cancel').addEventListener"):src.index('function renderJournal',src.index("flEl('fp-cancel').addEventListener"))]
-memo=src[src.index('/* ---------- 요점 카드 · 순수 함수 ('):src.index('/* ---------- 요점 카드 · 순수 함수 끝')]+src[src.index('function buildMemoRowHtml(q'):src.index('function renderFavoritesList(){')]
+memo=src[src.index('/* ---------- 요점 카드 · 순수 함수 ('):src.index('/* ---------- 요점 카드 · 순수 함수 끝')]+src[src.index('/* ---------- 노아와 대화하기 · 순수 함수 ('):src.index('/* ---------- 노아와 대화하기 · 순수 함수 끝')]+src[src.index('function buildMemoRowHtml(q'):src.index('function renderFavoritesList(){')]
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
     for width in [390,1280]:
@@ -27,7 +27,7 @@ with sync_playwright() as p:
         const flOffGet=()=>off,flOffSet=x=>off=x,flTopRefresh=()=>{},flCats=()=>{const m=new Map();for(const q of data.questions)m.set(q.part,(m.get(q.part)||0)+1);return [...m];};
         const flItems=()=>data.questions.filter(q=>!off.has(q.part)),miniPool=(m,items)=>items,miniReason=()=>'',wtOpen=list=>{started=list.map(q=>q.id);return true;},miniStart=(m,list)=>wtOpen(list);
         const showToast=()=>{},flSetPause=()=>{},flPanel=()=>{},flOpen=list=>{flashed=list.map(q=>q.id)},flStart=()=>{},flShuffle=()=>{};
-        const statusOf=q=>['new','학습중'],showConfirmModal=()=>{};
+        const SAY_EAR='';const statusOf=q=>['new','학습중'],showConfirmModal=()=>{};
         """)
         page.add_script_tag(content=picker+'\n'+listeners+'\n'+memo)
         page.evaluate("fpOpen(false,'test')")

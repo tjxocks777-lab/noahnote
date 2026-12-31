@@ -119,6 +119,8 @@ export class AIQuotaLedger{
     // 달마다 쓴 돈(1/1000원)과, 아직 결과를 모르는 호출이 잡아 둔 돈. spent 에는 잡아 둔 돈도 들어 있다.
     this.sql.exec('CREATE TABLE IF NOT EXISTS ai_cost (month TEXT PRIMARY KEY,spent INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS ai_cost_hold (hold TEXT PRIMARY KEY,month TEXT NOT NULL,amount INTEGER NOT NULL,created INTEGER NOT NULL)');
+    // 노아와 말하기: 날마다, 달마다 답한 횟수와 목소리로 바꾼 글자 수 (v20261230-P)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS noah_use (id TEXT NOT NULL,period TEXT NOT NULL,turns INTEGER NOT NULL,chars INTEGER NOT NULL,PRIMARY KEY(id,period))');
     accountTables(this.sql);
   }
   one(query,...args){return this.sql.exec(query,...args).toArray()[0];}
@@ -130,6 +132,16 @@ export class AIQuotaLedger{
     const op=new URL(req.url).pathname.slice(1),now=Date.now(),day=dayKey(now),month=day.slice(0,7);
     return this.storage.transactionSync(()=>{
       if(op.startsWith('account-'))return json(...accountOp(this.sql,op.slice(8),p,now));
+      if(op==='noah'){
+        const ok=n=>Number.isSafeInteger(n)&&n>=0;
+        if(![p.turns,p.chars,p.turnsEach,p.turnsAll,p.charsEach,p.charsAll,p.charsMonth].every(ok)||p.turns+p.chars<1)return json(400,{error:'noah'});
+        if(!p.owner&&!this.live(p.id,now))return json(403,{error:'beta_expired',message:'초대 기간이 끝났거나 이용 권한이 해제됐어요.'});
+        const kind=p.kind==='echo'?'echo:':'',world=kind+'global',use=(id,period)=>this.one('SELECT turns,chars FROM noah_use WHERE id=? AND period=?',id,period)||{turns:0,chars:0},id=kind+(p.owner?'owner':p.id),mine=use(id,day),all=use(world,day),whole=use(world,month);
+        if(p.turns&&mine.turns+p.turns>p.turnsEach||p.chars&&mine.chars+p.chars>p.charsEach)return json(429,{error:'noah_each'});
+        if(p.turns&&all.turns+p.turns>p.turnsAll||p.chars&&(all.chars+p.chars>p.charsAll||whole.chars+p.chars>p.charsMonth))return json(429,{error:'noah_all'});
+        for(const [who,period] of [[id,day],[world,day],[world,month]])this.sql.exec('INSERT INTO noah_use(id,period,turns,chars) VALUES(?,?,?,?) ON CONFLICT(id,period) DO UPDATE SET turns=turns+excluded.turns,chars=chars+excluded.chars',who,period,p.turns,p.chars);
+        return json(200,{turns:mine.turns+p.turns,chars:mine.chars+p.chars});
+      }
       if(op==='cost-hold'){
         if(!secretFormat.test(p.hold)||!Number.isSafeInteger(p.amount)||p.amount<1||!Number.isSafeInteger(p.cap)||p.cap<1)return json(400,{error:'cost'});
         const spent=this.spent(month);
@@ -179,7 +191,7 @@ export class AIQuotaLedger{
         const reports=this.sql.exec('SELECT receipt,created,category,message,build FROM beta_feedback ORDER BY created DESC LIMIT 200').toArray();
         return json(200,{reports});
       }
-      // 아이디를 지울 때 그 이용권으로 보낸 의견도 지운다. 기간이 끝난 이용권으로도 지울 수 있다 (v20261230-G)
+      // 아이디를 지울 때 그 이용권으로 보낸 의견도 지운다. 기간이 끝난 이용권으로도 지울 수 있다 (v20261231-D)
       if(op==='feedback-clear'){this.sql.exec('DELETE FROM beta_feedback WHERE id=?',p.id);return json(200,{ok:true});}
       if(op==='feedback'){
         if(!this.live(p.id,now))return json(403,{error:'beta_expired'});

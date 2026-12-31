@@ -73,8 +73,8 @@ test('a plan is called late 15 minutes after its start, unless it was begun or f
  const c=client({studyDiary:{'day:2026-12-24':{tasks,events}},arkFocus:{x:{day:'2026-12-24',minutes:5,title:'다'}}});
  assert.deepEqual(c.lateItems(t(11,5)),[{at:t(11,15),text:'11:00 가 하나'}]);assert.deepEqual(c.lateItems(t(11,16)),[]);
 });
-test('putting a plan off pushes only what it now overlaps, and tomorrow moves the task whole',()=>{
- const now=Date.now;Date.now=()=>new Date(2026,11,24,10,30).getTime();
+test('putting a plan off pushes only what it now overlaps, and tomorrow moves the task whole',({mock})=>{
+ mock.timers.enable({apis:['Date'],now:new Date(2026,11,24,10,30)});   // new Date() 도 함께 멈춘다. 전에는 밤 11시쯤 돌리면 떨어졌다 (v20261231-B)
  try{
   const mk=()=>client({studyDiary:{'day:2026-12-24':{memo:'그대로',tasks:[{id:'1',title:'가'},{id:'2',title:'나'},{id:'3',title:'다'}],events:[{id:'a',title:'가',time:'23:00',duration:30},{id:'b',title:'나',time:'23:20',duration:20},{id:'c',title:'다',time:'08:00',duration:60},{id:'z',title:'약속',time:'23:10',duration:30}]}}});
   let [moved,at]=mk().moveTask('3',22*60+30);assert.deepEqual(moved,[]);
@@ -84,7 +84,7 @@ test('putting a plan off pushes only what it now overlaps, and tomorrow moves th
   [moved,at]=mk().moveTask('1',null);const a=at('2026-12-24'),b=at('2026-12-25');
   assert.deepEqual(a.tasks.map(x=>x.id),['2','3']);assert.ok(!a.events.some(e=>e.title==='가'));assert.equal(a.memo,'그대로');
   assert.deepEqual(b.tasks.map(x=>[x.title,x.done]),[['가',false]]);assert.deepEqual(b.events.map(e=>[e.title,e.time,e.duration]),[['가','23:00',30]]);
- }finally{Date.now=now;}
+ }finally{mock.timers.reset();}
 });
 
 test('the lock screen banner names the task first and opens the right book',()=>{
@@ -120,4 +120,18 @@ test('노트 효과음은 쓰는 소리가 모두 있고 앱과 함께 저장된
   }
   const used = new Set(['index.html', 'noah-atelier.js', 'noah-paper.js', 'noah-simple.js'].flatMap(f => [...read(f).matchAll(/NoahSfx\??\.play\(([^)]*)\)/g)].flatMap(m => [...m[1].matchAll(/'(\w+)'/g)].map(x => x[1]))));
   for (const n of used) assert.ok(names.includes(n) || (n === 'page' && names.includes('page1')), n);
+});
+
+test('일정 하나에 따로 맞춘 알람은 몇 주 뒤 것도 맡기고, 끈 것은 빼고, 공부 알람을 꺼도 남는다 (v20261230-H)',()=>{
+ const t=(mo,d,h,m=0)=>new Date(mo<12?2027:2026,mo-1,d,h,m).getTime(),ev=(title,time,x={})=>({id:title,title,time,...x});
+ const c=client({studyDiary:{'day:2026-12-24':{tasks:[{id:'1',title:'할 일'}],events:[ev('할 일','20:00'),ev('줌모임','20:00',{ring:60}),ev('조용히','21:00',{ring:false})]},'day:2027-01-15':{events:[ev('먼 약속','20:00',{ring:1440}),ev('그냥 약속','21:00')]},'day:2026-12-01':{events:[ev('지난 것','20:00',{ring:0})]}}});
+ assert.deepEqual(c.alarmItems(t(12,24,10),{only:false}),[{start:t(12,24,20),titles:['줌모임'],lead:60,meet:true},{start:t(12,24,20),titles:['할 일']},{start:t(1,15,20),titles:['먼 약속'],lead:1440,meet:true},{start:t(1,15,21),titles:['그냥 약속'],meet:true}]);
+ assert.deepEqual(c.alarmItems(t(12,24,10),{only:true}).map(x=>x.titles[0]),['줌모임','먼 약속']);
+ const x=c.alarmItems(t(12,24,10),{only:true});assert.deepEqual(c.alarmTimes(x,[],10,t(12,24,10)).map(y=>y.by),[t(12,24,19),t(1,14,20)]);
+});
+test('몇 주 뒤 알람도 서버가 받아 두고, 약속 배너는 타이머를 권하지 않는다',async()=>{
+ const r=rig(),T=Date.now();assert.equal((await (await r.call({action:'set',sub,items:[{at:T+30*86400000,text:'20:00 줌모임',kind:'event',n:10}]})).json()).count,1);
+ assert.equal(r.get().storage.at,T+30*86400000);assert.equal(r.get().storage.m.get('rec').items[0].kind,'event');
+ assert.deepEqual(bannerFor({text:'20:00 줌모임',kind:'event',n:60}),{title:'1시간 뒤, 줌모임',body:'20:00에 시작해요.',url:'./?quick=late'});
+ assert.deepEqual(bannerFor({text:'20:00 줌모임',kind:'event',n:1440}),{title:'내일, 줌모임',body:'내일 20:00에 시작해요.',url:'./?quick=late'});
 });

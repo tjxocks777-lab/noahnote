@@ -37,6 +37,37 @@ def quick_time(quick,at):   # '할 일이나 일정 넣기'의 시각
 def field_time(field,at):   # 일지 안의 시각 칸
     field.click();sheet=field.page.locator('#dp-sheet');turn_time(sheet,at)
     sheet.locator('[data-sd=t-put]').click();sheet.wait_for(state='detached')
+def edits(b):   # 단원 편집과 요점 바로 고치기 (v20261230-T)
+    page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block',reduced_motion='reduce')
+    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+    page.goto(base);page.wait_for_function('dataReady===true')
+    if page.locator('#cover-screen').is_visible(): page.locator('#cover-screen').click()
+    page.evaluate("""async()=>{localStorage.setItem('noah-note-tut-practice','1');const s=emptySubjectData(),q=(id,part,question,answer,x)=>({id,part,question,answer,choices:null,explanation:'',wrongCount:0,createdAt:todayStr(),...x});
+      s.questions=[q('q1','가','첫 문제','답'),q('q2','가','둘째 문제','답'),q('q3','나','셋째 문제','답'),q('b1','가','빈칸','답',{src:'blank',srcNote:'n1'}),q('r1','명사 자리','주어 자리','명사가 온다',{type:'memo'}),q('r2','명사 자리','보어 자리','명사가 온다',{type:'memo'})];
+      s.notes=[['n1','격'],['n2','재귀']].map(([id,title])=>({id,title,part:'대명사',content:'■ 한 줄 핵심\\n핵심 글\\n■ 예시\\nI see.\\n→ 알겠다',strokes:[],att:[],createdAt:todayStr()}));
+      allSubjects['편집']=s;await selectSubject('편집');}""")
+    saved=lambda js:page.wait_for_function("(()=>{const s=JSON.parse(localStorage.getItem('noah-note-srs-data')).subjects['편집'];return "+js+"})()",timeout=30000)
+    menu=lambda opener,name:(page.locator(opener).click(),page.locator('#s-sheet .r').filter(has_text=name).click())
+    def rename(opener,name): menu(opener,'이름 바꾸기');page.locator('#ie-rn').fill(name);page.locator('#ie-save').click()
+    yes=lambda:page.locator('#confirm-modal-yes').click()
+    page.locator('[data-na-tab=note]').click();page.locator('.kp-file[data-cat="대명사"] .sn-folder').click()
+    page.locator('.note-item[data-id=n1] .note-item-title').click();page.locator('.note-item[data-id=n1] .note-edit-btn').click()
+    page.locator('#ie-nt-title').fill('인칭');page.locator('#ie-save').click()
+    saved("s.notes.some(n=>n.title==='인칭'&&n.content==='■ 한 줄 핵심\\n핵심 글\\n■ 예시\\nI see.\\n→ 알겠다')")
+    page.locator('.note-item[data-id=n1] .note-edit-btn').click();page.locator('[data-nt]').first.fill('새 핵심');page.locator('#ie-save').click()
+    saved("s.notes.some(n=>n.content==='■ 한 줄 핵심\\n새 핵심\\n■ 예시\\nI see.\\n→ 알겠다')")
+    rename('#kp-unit-edit','대명사 정리');saved("s.notes.every(n=>n.part==='대명사 정리')")
+    menu('#kp-unit-edit','골라서 지우기');page.locator('.ie-pick').filter(has_text='인칭').click();page.locator('#ie-save').click();yes()
+    saved("s.notes.length===1&&!s.questions.some(q=>q.id==='b1')&&s.trash.length===1")   # 그 요점으로 만든 빈칸 문제도 같이
+    page.locator('#kp-back').click();page.locator('.kp-file[data-cat="명사"] .sn-folder').click()
+    rename('#kp-unit-edit','품사');saved("s.unitOrg?.['s:품사']==='rule'&&s.questions.filter(q=>q.part==='명사 자리').length===2")   # 원본 분류는 그대로
+    menu('#kp-unit-edit','단원 지우기');yes();saved("!s.questions.some(q=>q.type==='memo')&&s.trash.length===3")
+    page.locator('[data-na-tab=wrong]').click();page.locator('.wa-book-card').filter(has_text='가').click()
+    rename('.wa-unit-edit','다');saved("s.questions.filter(q=>q.part==='다').length===2")
+    menu('.wa-unit-edit','단원 지우기');yes();saved("s.questions.length===1&&s.trash.length===5&&new Set(s.trash.map(t=>t.at)).size===5")
+    assert page.locator('.wa-book-card:visible').count()==1
+    assert not errors,errors;page.close()
 def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르고, 어느 속지에서 고쳐도 같은 기록에 바로 저장된다
     page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block',reduced_motion='reduce')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -75,6 +106,7 @@ def papers(b):   # 일지 속지 세 가지 (v20261228-M): 처음 한 번 고르
             page.wait_for_function("m=>document.querySelector('#pg')?.classList.contains(m)",arg=mode)
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             assert ('주간 목표' if mode=='week' else '모의고사') in sheet.inner_text()
+            if kind=='ring' and mode=='week': assert sheet.locator('.tl .mk.ok').count()==1 and sheet.locator('.tl .mk').count()==2   # 한 일은 긋지 않고 체크한다 (v20261230-I)
         sheet.locator('[data-mon=sd-goals]').click()
         form=diary.locator('.sd-goals form[data-form=task]');form.locator('input').fill('이달 '+kind);form.locator('button').click()
         saved("['month:'+todayStr().slice(0,8)+'01'].tasks?.some(t=>t.title==='이달 "+kind+"')")
@@ -114,6 +146,7 @@ try:
     with sync_playwright() as p:
         engine=os.environ.get('NOAH_BROWSER_ENGINE','chromium')
         b=p.webkit.launch() if engine=='webkit' else p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+        edits(b)
         papers(b)
         bars_top(b)
         for w in [320,390,1280]:
@@ -281,8 +314,9 @@ try:
                     page.locator('#note-list .sn-folder').first.click()
                     page.locator('#note-list .note-item-title:visible').first.click()
                     assert page.locator('#note-list .note-item-body:visible').inner_text()=='In and on'
+                    for op in ['수정','삭제']: assert page.locator('#note-list .row-actions:visible').get_by_text(op,exact=True).is_visible()   # 늘 보인다 (v20261230-T)
                     page.locator('#note-list .nn-more:visible').first.click()
-                    assert page.locator('#nn-ops').get_by_text('수정',exact=True).is_visible()
+                    assert page.locator('#nn-ops').get_by_text('폴더 이동',exact=True).is_visible() and page.locator('#nn-ops').get_by_text('수정',exact=True).count()==0
                     page.locator('#nn-ops button').last.click()
                     page.locator('#note-list .note-item-title:visible').first.click()
                     page.locator('#note-list .sn-folder:visible').click()
@@ -703,7 +737,7 @@ try:
                     plan.locator('[data-pl=back]').click();plan.locator('.pl-rt').filter(has_text=off).locator('[data-pl=drop]').click();plan.locator('.pl-rt').filter(has_text=off).wait_for(state='detached');plan.locator('.pl-foot [data-pl=go]').click();plan.locator('.pl-tick span').first.wait_for()
                     # 할 일 블록은 미리 만들어져 있지 않다. 예시를 누르거나 이름을 적어 직접 만든다 (v20261226-D)
                     job=lambda t:plan.locator('.pl-job').filter(has_text=t)
-                    assert plan.locator('.pl-job').count()==0
+                    assert plan.locator('.pl-tray:not(.share) .pl-job').count()==0   # 두 번 넘게 틀린 것은 권하는 줄(.share)에 따로 나온다 (v20261231-B)
                     plan.locator('.pl-jobs [data-pl=eg]').filter(has_text='오답 다시 보기').click();plan.locator('[data-pl=make]').click();job('오답 다시 보기').wait_for()
                     for title,mins in (('RC 모의고사','60'),('단어 외우기','60')):
                         plan.locator('[data-pl=own]').click();plan.locator('.nm').fill(title);plan.locator('.dp-len input').nth(0).fill('0');plan.locator('.dp-len input').nth(1).fill(mins);plan.locator('[data-pl=make]').click();job(title).wait_for()
@@ -730,7 +764,7 @@ try:
                     page.wait_for_function("()=>"+stored+"['pref:jobs']?.events.some(j=>j.title==='단어 외우기'&&j.duration===25&&j.color==='#a9dce0')",timeout=90000)
                     page.wait_for_function("[...document.querySelectorAll('.pl-len')].some(e=>e.textContent==='25분')",timeout=90000)
                     job('단어 외우기').locator('.pl-len').click();plan.locator('[data-pl=unjob]').click()
-                    page.wait_for_function("()=>"+stored+"['pref:jobs'].events.length===2&&document.querySelectorAll('.pl-job').length===2",timeout=90000)
+                    page.wait_for_function("()=>"+stored+"['pref:jobs'].events.length===2&&document.querySelectorAll('.pl-tray:not(.share) .pl-job').length===2",timeout=90000)
                     assert page.evaluate("document.querySelector('#dp-plan').scrollWidth<=innerWidth")
                     placed=page.evaluate("[...document.querySelectorAll('#dp-plan .pl-board .pl-bk')].map(e=>[e.firstChild.textContent,e.children[1].textContent.slice(0,5)]).sort((a,b)=>a[1]<b[1]?-1:1)")
                     plan.locator('[data-pl=fill]').click()
@@ -835,9 +869,8 @@ try:
             assert leaf.locator('.wa-answer').is_hidden() and leaf.locator('.wa-right,.wa-miss,.wa-picked').count()==0
             leaf.locator('.wa-choice[data-k=A]').click()
             assert leaf.locator('.wa-verdict').inner_text()=='정답' and leaf.locator('.wa-miss').count()==0
-            page.locator('.wa-unit:visible .nn-more:visible').first.click()
-            for op in ['수정','삭제']: assert page.locator('#nn-ops').get_by_text(op,exact=True).is_visible()
-            page.locator('#nn-ops button').last.click()
+            for op in ['수정','삭제']: assert page.locator('.wa-unit:visible .wa-leaf-tools:visible').get_by_text(op,exact=True).is_visible()
+            assert page.locator('.wa-unit:visible .nn-more').count()==0
             # Exercise the pointer recognizer independently of OS-generated touch events.
             def finger(event,x,y):
                 leaf.locator('.wa-question-text').dispatch_event('pointer'+event,dict(pointerId=3,pointerType='touch',isPrimary=True,
@@ -868,7 +901,7 @@ try:
             page.locator('.wa-unit:visible [data-wa-page="1"]').click()
             assert page.locator('.wa-unit:visible .wa-counter').inner_text()=='2 / 2'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            page.locator('.wa-unit:visible .memo-group-sel-btn').click()
+            page.locator('.wa-unit:visible .wa-unit-edit').click();page.locator('#s-sheet .r').filter(has_text='골라서 지우기').click()
             assert page.locator('.wa-unit:visible .note-item:visible').count()==2
             page.locator('.wa-unit:visible .memo-sel-cb[data-id=q1]').check()
             assert page.locator('.wa-unit:visible .memo-sel-info').inner_text()=='1개 선택됨'

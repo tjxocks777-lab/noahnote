@@ -88,7 +88,7 @@ export async function onRequest({request,env}){
    return new Response(val,{headers:{'Content-Type':'application/octet-stream','Cache-Control':'no-store'}});
  }
  if(op==='erase'){
-   // 주인이 직접 지울 때만. 백업을 먼저, 계정을 맨 나중에 지워서 중간에 끊겨도 다시 눌러 이어서 지울 수 있다 (v20261230-G)
+   // 주인이 직접 지울 때만. 백업을 먼저, 계정을 맨 나중에 지워서 중간에 끊겨도 다시 눌러 이어서 지울 수 있다 (v20261231-D)
    try{
      const versions=await index();await mapLimit(versions.slice(0,200),20,v=>s.delete(prefix+v));
      if(versions.length>200)return j({more:true});

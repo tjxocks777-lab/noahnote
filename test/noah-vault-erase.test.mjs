@@ -1,4 +1,4 @@
-// 계정 번호와 백업 지우기 (v20261230-G)
+// 계정 번호와 백업 지우기 (v20261231-D)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {onRequest} from '../functions/api/vault.js';

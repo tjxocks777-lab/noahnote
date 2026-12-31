@@ -1,7 +1,7 @@
 /* 간소화한 화면 (v20261228-I): 원래 버튼은 지우지 않고 숨겨 두고, 새 자리에서 그 버튼을 대신 누른다. 그래서 기능은 그대로다. */
 (()=>{'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const P={sound:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.500a7.800 7.800 0 0 1 0 11"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/>',star:'<path d="m12 3.800 2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.800v2.700M12 18.500v2.700M2.800 12h2.700M18.500 12h2.700M5.500 5.500l1.900 1.900M16.600 16.600l1.900 1.900M18.500 5.500l-1.900 1.900M7.400 16.600l-1.900 1.900"/>',range:'<path d="M4 6h16M4 12h10M4 18h6"/><path d="m15 17 2 2 4-4"/>',wrong:'<path d="M5 4h14v16H5z"/><path d="m9 9 6 6M15 9l-6 6"/>',quiz:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.500 6 1 1 1.800-2M3.500 12l1 1 1.800-2M3.500 18l1 1 1.800-2"/>',game:'<path d="M4 18 7.500 8 11 18M5.200 15h4.600M14 8h6M14 13h6M14 18h4"/>',flash:'<rect x="4" y="7" width="13" height="12"/><path d="M8 4h12v11"/>',blank:'<path d="M4 7h16M4 17h4M16 17h4"/><rect x="9" y="13" width="6" height="7"/>',exam:'<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2M9.500 3h5"/>',coach:'<path d="M5 5h14v10h-8l-4 4v-4H5z"/><path d="M9 9h6M9 12h3"/>',folder:'<path d="M3.500 6h6l2 2.500h9V19h-17z"/>',plan:'<path d="M5 5h14v15H5zM5 9.500h14M9 3v4M15 3v4"/><path d="m9 14.500 2 2 4-4"/>',look:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 11h8M8 15h5"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',goal:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.500"/>',stats:'<path d="M5 20v-8M12 20V5M19 20v-6"/>',clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',ai:'<path d="m12 4 1.800 5.200L19 11l-5.200 1.800L12 18l-1.800-5.200L5 11l5.200-1.800z"/>',data:'<path d="M12 4v10M8 10.500l4 4 4-4M5 19h14"/>',pen:'<path d="m5 19 1-4L16 5l3 3L9 18z"/>',more:'<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>',book:'<path d="M6 4h12v16H6zM9 4v16"/>',check:'<path d="m5 12.500 4.500 4.500L19 7"/>'};
+const P={pen:'<path d="M4.500 19.500l1-4.200L16 4.800l3.200 3.200L8.700 18.500z"/><path d="m13.800 7 3.200 3.200"/>',bin:'<path d="M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7"/><path d="M10.300 10.500v5.500M13.700 10.500v5.500"/>',sound:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.500a7.800 7.800 0 0 1 0 11"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/>',star:'<path d="m12 3.800 2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.800v2.700M12 18.500v2.700M2.800 12h2.700M18.500 12h2.700M5.500 5.500l1.900 1.900M16.600 16.600l1.900 1.900M18.500 5.500l-1.900 1.900M7.400 16.600l-1.900 1.900"/>',range:'<path d="M4 6h16M4 12h10M4 18h6"/><path d="m15 17 2 2 4-4"/>',wrong:'<path d="M5 4h14v16H5z"/><path d="m9 9 6 6M15 9l-6 6"/>',quiz:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.500 6 1 1 1.800-2M3.500 12l1 1 1.800-2M3.500 18l1 1 1.800-2"/>',game:'<path d="M4 18 7.500 8 11 18M5.200 15h4.600M14 8h6M14 13h6M14 18h4"/>',flash:'<rect x="4" y="7" width="13" height="12"/><path d="M8 4h12v11"/>',blank:'<path d="M4 7h16M4 17h4M16 17h4"/><rect x="9" y="13" width="6" height="7"/>',exam:'<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2M9.500 3h5"/>',coach:'<path d="M5 5h14v10h-8l-4 4v-4H5z"/><path d="M9 9h6M9 12h3"/>',folder:'<path d="M3.500 6h6l2 2.500h9V19h-17z"/>',plan:'<path d="M5 5h14v15H5zM5 9.500h14M9 3v4M15 3v4"/><path d="m9 14.500 2 2 4-4"/>',look:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 11h8M8 15h5"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',goal:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.500"/>',stats:'<path d="M5 20v-8M12 20V5M19 20v-6"/>',clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',ai:'<path d="m12 4 1.800 5.200L19 11l-5.200 1.800L12 18l-1.800-5.200L5 11l5.200-1.800z"/>',data:'<path d="M12 4v10M8 10.500l4 4 4-4M5 19h14"/>',pen:'<path d="m5 19 1-4L16 5l3 3L9 18z"/>',more:'<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>',book:'<path d="M6 4h12v16H6zM9 4v16"/>',check:'<path d="m5 12.500 4.500 4.500L19 7"/>'};
 const ic=(n,w=1.8)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>';
 const C=['#ffeebb','#f9dfe0','#dccff5','#d3ebed','#dfe9d0','#f1ede3'],tag=(n,i)=>'<i class="s-i" style="--p:'+C[i%6]+'">'+ic(n)+'</i>';
 const el=(h)=>{const t=document.createElement('template');t.innerHTML=h;return t.content.firstElementChild;};
@@ -12,6 +12,7 @@ let sh;function sheet(title,rows){
  rows.filter(Boolean).forEach(([i,t,s,go,v],n)=>{const b=el('<button type="button" class="r">'+tag(i,n)+'<span>'+t+(s?'<small>'+s+'</small>':'')+'</span><b></b></button>');b.lastChild.textContent=v||'';b.onclick=()=>{sh.close();go();};sh.append(b);});
  const x=el('<button type="button" class="x">닫기</button>');x.onclick=()=>sh.close();sh.append(x);sh.showModal();sh.scrollTop=0;
 }
+window.NoahSheet=sheet;   // 단원 편집도 같은 종이를 쓴다 (v20261230-T)
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const press=s=>()=>{const b=typeof s==='string'?$(s):s;b?.click();};
 /* 머리글 */
@@ -41,26 +42,35 @@ function review(){
  const am=$('#s-amount'),off=$('#cs-setup').hidden;if(am.hidden!==off)am.hidden=off;
  if($('#s-ways'))return;
  const w=el('<section id="s-ways" aria-labelledby="s-ways-t"><h2 id="s-ways-t">골라서 공부하기</h2><div>'+WAYS.map(([k,t])=>'<button type="button" data-way="'+k+'">'+ART[k]+'<span>'+t+'</span></button>').join('')+'</div></section>');
- h.after(w);w.onclick=e=>{const b=e.target.closest('[data-way]'),k=b?.dataset.way;if(!k)return;grow(b);
-  if(k==='exam'||k==='coach'){const v=$('#v-layer');v.dataset.way=k;press('#v-'+k)();enter(v);}
+ h.after(w);w.onclick=e=>{const b=e.target.closest('[data-way]'),k=b?.dataset.way;if(!k)return;
+  if(k==='exam'||k==='coach'){const v=$('#v-layer');v.dataset.way=k;press('#v-'+k)();enter(v);pushed=!v.hidden;}
   else way(k,true);};
 }
-/* 방법마다 따로 된 화면 (v20261228-H): 누른 카드가 그 자리에서 화면 전체로 펼쳐지고, 공부를 마치면 그 방법의 화면으로 돌아온다 */
-function grow(b){const r=b.getBoundingClientRect();document.documentElement.style.setProperty('--w-from',[r.top,innerWidth-r.right,innerHeight-r.bottom,r.left].map(n=>Math.max(0,Math.round(n))+'px').join(' '));}
-function enter(e){if(!e)return;e.classList.remove('w-in');void e.offsetWidth;e.classList.add('w-in');setTimeout(()=>e.classList.remove('w-in'),700);}
+/* 방법마다 따로 된 화면 (v20261230-G): 제자리에서 옅게 나타나고, 닫으면 옅게 사라진다. 공부를 마치면 그 방법의 화면으로 돌아온다 */
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+let pushed=false,out=0;
+function enter(e){if(!e||e.hidden||still())return;e.classList.add('w-off');void e.offsetWidth;e.classList.add('w-mv');e.classList.remove('w-off');setTimeout(()=>{if(!e.classList.contains('w-off'))e.classList.remove('w-mv');},280);}
+/* 모의고사와 학습 코치는 닫는 순간 내용이 비워진다. 뒤로를 누른 때의 모습을 잠깐 남겨 옅게 지운다 */
+function away(e){
+ const v=$('#v-layer');if(!pushed||v.hidden||still()||e.type==='keydown'&&e.key!=='Escape'||e.type==='click'&&!e.target.closest?.('#v-back'))return;
+ const g=v.cloneNode(true),y=$('#v-body').scrollTop;g.inert=true;g.setAttribute('aria-hidden','true');g.classList.add('w-mv');g.classList.remove('w-off');
+ document.body.append(g);g.querySelector('#v-body').scrollTop=y;
+ setTimeout(()=>{if(!v.hidden){g.remove();return;}pushed=false;void g.offsetWidth;g.classList.add('w-off');setTimeout(()=>g.remove(),230);});
+}
+document.addEventListener('click',away,true);document.addEventListener('keydown',away,true);
 let back=null,busy=false;
 function screens(){
  const h=document.documentElement,on=s=>$(s)?.classList.contains('show'),live=on('#fl-view')||on('#wt-view'),wt=$('#wt-view'),v=$('#v-layer');
  if(wt){const k=$('#wt-title').textContent==='단어시험'?'test':'game';if(wt.dataset.way!==k)wt.dataset.way=k;}
- if(v){if(v.hidden){if(v.dataset.way)delete v.dataset.way;}
+ if(v){if(v.hidden){if(v.dataset.way)delete v.dataset.way;v.classList.remove('w-mv','w-off');}
   else{const t=$('#v-title').textContent,k=/모의고사|시험/.test(t)?'exam':t==='학습 코치'?'coach':'';if(k&&v.dataset.way!==k)v.dataset.way=k;else if(!k&&v.dataset.way)delete v.dataset.way;
    if((k==='coach'||k==='exam'&&$('#v-sub'))&&!$('#v-body>.w-h'))$('#v-body').prepend(el('<div class="w-h">'+ART[k]+'<h2>'+(k==='exam'?'모의고사':t)+'</h2></div>'));}}
  if(wd&&!wd.hidden&&wd.inert!==live)wd.inert=live;
  if(live)busy=true;else if(busy){busy=false;if(wd&&!wd.hidden&&back)way(back);}
  const run=h.dataset.sRun;if(run&&RV.view!=='session'){delete h.dataset.sRun;if(run==='quiz'&&$('#panel-review').classList.contains('active')&&wayPool('quiz').length)way('quiz');}
 }
-function leave(now){if(!wd||wd.hidden)return;back=null;$('#app-shell').inert=false;const k=wd.dataset.way,end=()=>{wd.hidden=true;wd.classList.remove('w-out');};
- if(now||matchMedia('(prefers-reduced-motion:reduce)').matches)end();else{wd.classList.add('w-out');setTimeout(end,220);}
+function leave(now){if(!wd||wd.hidden)return;back=null;$('#app-shell').inert=false;const k=wd.dataset.way,end=()=>{wd.hidden=true;wd.classList.remove('w-mv','w-off');};clearTimeout(out);
+ if(now||still())end();else{wd.classList.add('w-mv');void wd.offsetWidth;wd.classList.add('w-off');out=setTimeout(end,230);}
  $('#s-ways [data-way='+k+']')?.focus({preventScroll:true});}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&back&&!wd.inert)leave();});
 /* 이 방법으로 공부할 수 있는 것 전부 */
@@ -154,7 +164,7 @@ let wd;function way(k,fresh){
   else{leave(true);document.documentElement.dataset.sRun='quiz';reviewCats=new Set();startSession();session.queue=reorderAvoidingRepeatAnswers(cut);renderReview();rvShow('session');$('#rv-sub').scrollTop=0;}
  }
  const top=$('.b',wd);top.onscroll=()=>wd.classList.toggle('up',top.scrollTop>50);wd.classList.remove('up');
- draw();wd.hidden=false;back=k;$('#app-shell').inert=true;if(fresh){enter(wd);wd.focus({preventScroll:true});}
+ draw();clearTimeout(out);wd.classList.remove('w-off');wd.hidden=false;back=k;$('#app-shell').inert=true;if(fresh){enter(wd);wd.focus({preventScroll:true});}
 }
 /* 일지 */
 let shown='';
