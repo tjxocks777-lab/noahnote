@@ -97,7 +97,11 @@ private struct Word: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             yellow
-            Image("noah-" + (["base", "hi", "write", "think", "star"].contains(pose) ? pose : "base")).resizable().scaledToFit().frame(width: 82, height: 82).padding(.trailing, 6).padding(.bottom, 6)
+            // 작은 폰에서도 모자가 글에 닿지 않게 위젯 높이에 맞춘다
+            GeometryReader { g in
+                Image("noah-" + (["base", "hi", "write", "think", "star"].contains(pose) ? pose : "base")).resizable().scaledToFit().frame(width: g.size.height * 0.44, height: g.size.height * 0.44)
+                    .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 if !lead.isEmpty { Text(lead).font(.system(size: 12, weight: .medium)).foregroundStyle(olive).lineLimit(1).minimumScaleFactor(0.8) }
                 Text(whole(say)).accessibilityLabel(say).font(.system(size: 17, weight: .bold)).foregroundStyle(ink).lineSpacing(2).lineLimit(3).minimumScaleFactor(0.75).padding(.top, 3)
