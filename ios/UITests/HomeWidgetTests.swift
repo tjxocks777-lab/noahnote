@@ -45,7 +45,7 @@ final class HomeWidgetTests: XCTestCase {
         let app = XCUIApplication(); app.launchArguments = ["-noahHome", "http://127.0.0.1:8788/"]; app.launch()
         XCTAssertTrue(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '부터 봐요'")).firstMatch.waitForExistence(timeout: 90), seen("앱"))
         sleep(4); snap("app")
-        XCUIDevice.shared.press(.home); sleep(2); board.swipeLeft(); sleep(2)
+        XCUIDevice.shared.press(.home); sleep(4)   // 앱이 깔린 쪽으로 돌아온다. 한 번 더 넘기면 앱 보관함이다
         addWidget(wide: true); addWidget(wide: false)
         if button("완료", "Done").exists { button("완료", "Done").tap() }
         sleep(6); snap("home")
