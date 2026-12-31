@@ -71,7 +71,7 @@ function tick(){
 setInterval(tick,5e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-at>4e3)void beat();});
 /* ── '같이' 종이 ── */
 const now=()=>Date.now()+skew,isOn=m=>m.until>now(),sum=(m,k)=>m[k]+(m.on?Math.max(0,Math.min(now(),m.until)-m.on)/6e4:0);
-const stamp=(k,cls='')=>'<i class="st s'+k+' '+cls+'" role="img" aria-label="'+STAMPS[k]+' 도장"><b>'+STAMPS[k].replace(' ','<br>')+'</b></i>';
+const stamp=(k,cls='')=>'<i class="mstp k'+k+' '+cls+'" role="img" aria-label="'+STAMPS[k]+' 도장"><b>'+STAMPS[k].replace(' ','<br>')+'</b></i>';
 const who=id=>st.board.members.find(m=>m.id===id)?.nick||'';
 const btn=(a,t,cls='',x='')=>'<button type="button" class="'+cls+'" data-mate="'+a+'" '+x+'>'+t+'</button>';
 function row(m,i,top){
