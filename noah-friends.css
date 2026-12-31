@@ -15,18 +15,18 @@
 #pg#pg .stp{display:grid;place-items:center;width:62px;height:56px;margin:0 -2px 0 0}
 #pg#pg .slot{display:grid;place-items:center;width:50px;height:50px;border:1.3px dashed var(--soft);border-radius:50%;font:400 18px/1 var(--hw);color:var(--soft)}
 html[data-theme=dark] #pg#pg .mb .mbar{background:color-mix(in srgb,var(--pen) 20%,transparent)}html[data-theme=dark] #pg#pg .mb .mbar i{background:color-mix(in srgb,var(--pen) 62%,#1a1510)}@supports(color:oklch(from red l c h)){html[data-theme=dark] #pg#pg .mb .mbar i{background:oklch(from var(--pen) .62 calc(c*1.2) h)}}
-/* 도장: 살짝 기울여 찍힌 잉크 한 색 */
-#pg#pg .st{--c:#c4503d;display:grid;place-items:center;flex:none;width:54px;height:54px;border:2px solid var(--c);border-radius:50%;outline:1px solid var(--c);outline-offset:-6px;color:var(--c);transform:rotate(-9deg);opacity:.9}#pg#pg .st b{font:400 16px/.92 var(--hw);text-align:center;white-space:nowrap}
-#pg#pg .s1{--c:#3c62a8;transform:rotate(7deg)}#pg#pg .s2{--c:#7a559b;transform:rotate(-5deg)}#pg#pg .s3{--c:#3b7d5c;transform:rotate(9deg)}
-html[data-theme=dark] #pg#pg .st{--c:#ec9a86}html[data-theme=dark] #pg#pg .s1{--c:#9dbcf0}html[data-theme=dark] #pg#pg .s2{--c:#cbb0ea}html[data-theme=dark] #pg#pg .s3{--c:#94d0b1}
-#pg#pg .st.hit{animation:mthit .28s cubic-bezier(.3,0,.3,1)}@keyframes mthit{from{scale:1.7;opacity:0}60%{scale:.94;opacity:1}}
+/* 도장: 살짝 기울여 찍힌 잉크 한 색. 속지의 .st(공부한 날)와 이름이 겹치면 날짜에 도장 테두리가 둘러진다 (v20261231-C) */
+#pg#pg .mstp{--c:#c4503d;display:grid;place-items:center;flex:none;width:54px;height:54px;border:2px solid var(--c);border-radius:50%;outline:1px solid var(--c);outline-offset:-6px;color:var(--c);transform:rotate(-9deg);opacity:.9}#pg#pg .mstp b{font:400 16px/.92 var(--hw);text-align:center;white-space:nowrap}
+#pg#pg .mstp.k1{--c:#3c62a8;transform:rotate(7deg)}#pg#pg .mstp.k2{--c:#7a559b;transform:rotate(-5deg)}#pg#pg .mstp.k3{--c:#3b7d5c;transform:rotate(9deg)}
+html[data-theme=dark] #pg#pg .mstp{--c:#ec9a86}html[data-theme=dark] #pg#pg .mstp.k1{--c:#9dbcf0}html[data-theme=dark] #pg#pg .mstp.k2{--c:#cbb0ea}html[data-theme=dark] #pg#pg .mstp.k3{--c:#94d0b1}
+#pg#pg .mstp.hit{animation:mthit .28s cubic-bezier(.3,0,.3,1)}@keyframes mthit{from{scale:1.7;opacity:0}60%{scale:.94;opacity:1}}
 #pg#pg .four{display:grid;grid-template-columns:repeat(4,1fr);margin:6px 0 2px;padding:9px 0;background:color-mix(in srgb,var(--pen) 20%,transparent)}#pg#pg .four button{display:grid;place-items:center;min-height:60px}
 #pg#pg :is(.got,.mate-got>div){display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 0}#pg#pg :is(.got,.mate-got) span:not(.pr){display:grid;justify-items:center;gap:5px}
 #pg#pg .mate-got{display:block;margin:14px 0 4px;cursor:pointer}#pg#pg .mate-got small{font:500 12px/1.2 var(--pr);color:var(--soft)}#pg#pg .mate-got>div{padding-top:8px}
 #pg#pg.mates .go{min-width:200px;height:52px;margin:8px auto 0;display:flex}#pg#pg.mates .ln{display:block;min-height:44px;margin:4px auto 0;padding:0 14px;font:400 15px/1.2 var(--pr);color:var(--soft);text-decoration:underline;text-underline-offset:4px}
 #pg#pg :is(.alone,.offl){margin:18px 0 6px;text-align:center;font:400 14px/1.5 var(--pr);color:var(--soft)}
 #pg#pg .mate-0{padding:44px 0 40px;text-align:center;font:400 15px/1.6 var(--pr);color:var(--ink)}#pg#pg .mate-0 p{margin:0 0 14px}#pg#pg .mate-0 .big{font:400 32px/1.15 var(--hw);margin-bottom:18px}#pg#pg .mate-0 .sm{margin-bottom:26px;font-size:13px;color:var(--soft)}
-@media(prefers-reduced-motion:reduce){#pg#pg .mb .live:before,#pg#pg .st.hit{animation:none}}
+@media(prefers-reduced-motion:reduce){#pg#pg .mb .live:before,#pg#pg .mstp.hit{animation:none}}
 /* 전체 화면 */
 #dp-mates{box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden auto;overscroll-behavior:contain;background:var(--dp-base);color:var(--dp-ink);font:400 16px/1.55 var(--dp-text);word-break:keep-all}#dp-mates::backdrop{background:var(--dp-base)}
 #dp-mates .pg{box-sizing:border-box;width:100%;max-width:440px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top,0px)) 22px calc(28px + env(safe-area-inset-bottom,0px))}

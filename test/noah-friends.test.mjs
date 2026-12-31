@@ -62,3 +62,9 @@ test('bad input never reaches a room',async()=>{
  assert.equal((await r.call('peek',{code:c})).s,404);assert.equal(r.stat.puts,0);
  assert.equal(cleanNick(' 민\u200b지\n '),'민 지');
 });
+test('stamp styles never reach the diary pages: no shared class names (v20261231-C)',async()=>{
+ const {readFileSync:f}=await import('node:fs'),css=f('noah-friends.css','utf8'),page=f('noah-paper.js','utf8');
+ /* '#pg#pg .이름'으로 시작하는 것은 일지의 모든 속지에 닿는다. 속지가 쓰는 이름이면 남의 칸 모양이 바뀐다 */
+ const names=new Set([...css.matchAll(/#pg#pg \.([a-z][\w-]*)/g)].map(m=>m[1]).filter(n=>n!=='ix'));assert.ok(names.has('mstp'));
+ for(const n of names)if(n!=='mate-got')assert.doesNotMatch(page,new RegExp("['\" ]"+n+"['\" ]"),n);
+});
