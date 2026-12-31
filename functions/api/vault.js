@@ -1,5 +1,5 @@
 // Account data is encrypted in the browser. Each snapshot has its own immutable key.
-import { j, store } from '../_lib/kv.js';
+import { j, store, mapLimit } from '../_lib/kv.js';
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
 const denied=()=>j({error:'로그인 정보를 확인해 주세요.'},403);
 const unavailable=()=>j({error:'백업 저장소를 확인할 수 없어요. 기존 자료는 유지됩니다.'},503);
@@ -86,6 +86,15 @@ export async function onRequest({request,env}){
    try{if(await s.get(owner)!==tag)throw Error('owner changed');}
    catch(_){try{Promise.resolve(val.cancel()).catch(()=>{});}catch(_){}return unavailable();}
    return new Response(val,{headers:{'Content-Type':'application/octet-stream','Cache-Control':'no-store'}});
+ }
+ if(op==='erase'){
+   // 주인이 직접 지울 때만. 백업을 먼저, 계정을 맨 나중에 지워서 중간에 끊겨도 다시 눌러 이어서 지울 수 있다 (v20261231-D)
+   try{
+     const versions=await index();await mapLimit(versions.slice(0,200),20,v=>s.delete(prefix+v));
+     if(versions.length>200)return j({more:true});
+     if(await s.get(owner)!==tag)return unavailable();
+     await s.delete(owner);return j({ok:true});
+   }catch(_){return unavailable();}
  }
  if(op!=='save')return denied();
  if(throttle(id+'-save',6))return j({error:'저장 요청이 너무 많아요. 1분 뒤 다시 시도하세요.'},429);

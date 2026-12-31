@@ -16,7 +16,7 @@ assert.ok(process.env.NOAH_FIXTURE_ADMIN_KEY?.length>=16,'isolated ephemeral key
 const env={NOAH_KV:makeKV(),BETA_ADMIN_KEY:process.env.NOAH_FIXTURE_ADMIN_KEY,SCAN_CODE:'isolated-owner-only',GEMINI_API_KEY:'fixture-only',AI_LEDGER:{idFromName:x=>x,get:()=>({fetch:(url,options)=>ledger.fetch(new Request(url,options))})},ASSETS:{fetch:async req=>{
   const pathname=new URL(req.url).pathname,file=pathname==='/'?'index.html':pathname.slice(1);
   if(!/^[a-zA-Z0-9_.-]+$/.test(file))return new Response(null,{status:404});
-  try{return new Response(readFileSync(resolve(file)),{headers:{'Content-Type':({'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.icc':'application/octet-stream','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'})[extname(file)]||'text/plain'}});}catch{return new Response(null,{status:404});}
+  try{return new Response(readFileSync(resolve(file)),{headers:{'Content-Type':({'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.icc':'application/octet-stream','.css':'text/css','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json'})[extname(file)]||'text/plain'}});}catch{return new Response(null,{status:404});}
 }}};
 globalThis.fetch=async(url,opts)=>{
   assert.match(String(url),/^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-3\.5-flash-lite:generateContent$/);
@@ -28,7 +28,7 @@ globalThis.fetch=async(url,opts)=>{
 };
 const server=createServer(async(req,res)=>{
  try{
-  const base='http://127.0.0.1:'+server.address().port;
+  const base='http://'+(req.headers.host||'127.0.0.1:'+server.address().port);   // 동기화는 localhost 로 열었을 때만 켜진다
   if(req.url==='/__legacy-entry'){res.setHeader('Content-Type','text/html');res.end('<html><script>navigator.serviceWorker.register("/__legacy-sw.js",{scope:"/"})</script></html>');return;}
   if(req.url==='/__legacy-sw.js'){res.setHeader('Content-Type','application/javascript');res.setHeader('Service-Worker-Allowed','/');res.end(`self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(u.origin===self.location.origin&&(u.pathname==='/'||/^\\/[^/]+\\.(js|css)$/.test(u.pathname)))e.respondWith(new Response('legacy cache',{headers:{'Content-Type':'text/plain'}}));});`);return;}
   if(req.url==='/__fixture_counters'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({calls}));return;}

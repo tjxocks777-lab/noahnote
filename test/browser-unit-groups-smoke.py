@@ -7,7 +7,7 @@ src=(root/'index.html').read_text()
 modal=src[src.index('<div id="fp-modal"'):src.index('<div id="ie-modal"')]
 picker=src[src.index('function unitPublisher('):src.index('/* ---------- 단어시험')]
 listeners=src[src.index("flEl('fp-cancel').addEventListener"):src.index('function renderJournal',src.index("flEl('fp-cancel').addEventListener"))]
-memo=src[src.index('/* ---------- 요점 카드 · 순수 함수 ('):src.index('/* ---------- 요점 카드 · 순수 함수 끝')]+src[src.index('function buildMemoRowHtml(q)'):src.index('function renderFavoritesList(){')]
+memo=src[src.index('/* ---------- 요점 카드 · 순수 함수 ('):src.index('/* ---------- 요점 카드 · 순수 함수 끝')]+src[src.index('/* ---------- 노아와 대화하기 · 순수 함수 ('):src.index('/* ---------- 노아와 대화하기 · 순수 함수 끝')]+src[src.index('function buildMemoRowHtml(q'):src.index('function renderFavoritesList(){')]
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
     for width in [390,1280]:
@@ -27,7 +27,7 @@ with sync_playwright() as p:
         const flOffGet=()=>off,flOffSet=x=>off=x,flTopRefresh=()=>{},flCats=()=>{const m=new Map();for(const q of data.questions)m.set(q.part,(m.get(q.part)||0)+1);return [...m];};
         const flItems=()=>data.questions.filter(q=>!off.has(q.part)),miniPool=(m,items)=>items,miniReason=()=>'',wtOpen=list=>{started=list.map(q=>q.id);return true;},miniStart=(m,list)=>wtOpen(list);
         const showToast=()=>{},flSetPause=()=>{},flPanel=()=>{},flOpen=list=>{flashed=list.map(q=>q.id)},flStart=()=>{},flShuffle=()=>{};
-        const statusOf=q=>['new','학습중'],showConfirmModal=()=>{};
+        const SAY_EAR='';const statusOf=q=>['new','학습중'],showConfirmModal=()=>{};
         """)
         page.add_script_tag(content=picker+'\n'+listeners+'\n'+memo)
         page.evaluate("fpOpen(false,'test')")
@@ -85,10 +85,13 @@ with sync_playwright() as p:
         assert page.locator('.mn-index-tab[aria-current="page"]').inner_text()=='동사'
         assert page.locator('.mn-word-grid').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length")==1
         assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+        assert page.locator('.memo-def').get_attribute('aria-hidden')=='false'
+        page.click('[data-mn-cover=def]')
         assert page.locator('.memo-def').get_attribute('aria-hidden')=='true'
         page.locator('.memo-click-area').click()
         assert page.locator('.memo-def').get_attribute('aria-hidden')=='false'
-        page.click('[data-mn-reveal]')
+        page.click('[data-mn-cover=term]')
+        assert page.locator('.memo-term').get_attribute('aria-hidden')=='true'
         assert not page.locator('.memo-row').evaluate("(e)=>e.classList.contains('revealed')")
         page.locator('.memo-click-area').focus()
         page.keyboard.press('Enter')
@@ -127,8 +130,10 @@ with sync_playwright() as p:
         assert '해커스' not in page.locator('#memo-list').inner_text()
         page.locator('.mn-book').filter(has_text=re.compile(r"day\s*0?1\b",re.I)).click()
         assert page.locator('.memo-row').count()==3
-        page.click('[data-mn-reveal]')
-        assert page.locator('.memo-row.revealed').count()==3
+        page.click('[data-mn-cover=""]')
+        assert page.locator('.memo-row.revealed').count()==0
+        assert page.locator('.memo-def[aria-hidden=false]').count()==3
+        assert page.locator('.mn-leaf-nav').count()==0
         page.click('[data-mn-test]')
         assert page.evaluate("JSON.stringify(started.slice().sort())===JSON.stringify(['h1','h2','h3'])")
         assert page.evaluate('JSON.stringify(data)===updated')
@@ -183,22 +188,22 @@ with sync_playwright() as p:
         assert page.locator('[aria-label="명사 전체 선택"]').count()==0
         page.click('#fp-cancel')
         assert not page.locator('#unit-manager').is_visible()
-        page.evaluate("data.questions.push(...Array.from({length:10},(_,i)=>({id:'leaf'+i,type:'memo',question:'leaf '+String(i).padStart(2,'0'),answer:'answer '+i,part:'독립단원'})));window.leafSnapshot=JSON.stringify(data.questions);mnNavigate(null)")
-        page.evaluate("mnNavigate(unitGroups([['독립단원',10]],unitOrgRead(data.unitOrg))[0].name)")
+        page.evaluate("data.questions.push(...Array.from({length:70},(_,i)=>({id:'leaf'+i,type:'memo',question:'leaf '+String(i).padStart(2,'0'),answer:'answer '+i,part:'독립단원'})));window.leafSnapshot=JSON.stringify(data.questions);mnNavigate(null)")
+        page.evaluate("mnNavigate(unitGroups([['독립단원',70]],unitOrgRead(data.unitOrg))[0].name)")
         page.locator('.mn-book').filter(has_text='독립단원').click()
         assert page.locator('.mn-reader').count()==1
-        assert page.locator('.memo-row:visible').count()==4
+        assert page.locator('.memo-row:visible').count()==30
         assert page.locator('[data-mn-page-total]').inner_text()=='/ 3'
         page.locator('[data-mn-next]').click()
-        assert page.locator('.memo-row:visible').count()==4
+        assert page.locator('.memo-row:visible').count()==30
         assert page.locator('[data-mn-page]').input_value()=='2'
         page.locator('[data-mn-page]').fill('3')
         page.locator('[data-mn-jump]').click()
         assert page.evaluate('MN.page===2')
-        assert page.locator('.memo-row:visible').count()==2, page.evaluate("({page:MN.page,rows:[...document.querySelectorAll('.memo-row')].map(e=>[e.dataset.id,e.hidden,getComputedStyle(e).display]),select:document.querySelector('[data-mn-page]').value})")
+        assert page.locator('.memo-row:visible').count()==10, page.evaluate("({page:MN.page,rows:[...document.querySelectorAll('.memo-row')].map(e=>[e.dataset.id,e.hidden,getComputedStyle(e).display]),select:document.querySelector('[data-mn-page]').value})")
         assert page.locator('[data-mn-next]').is_disabled()
         page.locator('[data-mn-test]').click()
-        assert page.evaluate("started.length===10")
+        assert page.evaluate("started.length===70")
         assert page.evaluate("JSON.stringify(data.questions)===leafSnapshot")
         page.locator('.mn-back').click()
         assert page.locator('.mn-book').filter(has_text='독립단원').is_visible()

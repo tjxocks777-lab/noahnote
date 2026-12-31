@@ -18,3 +18,13 @@ test('old app root cache explicitly ignores invite path and all relative asset p
  const code=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');
  assert.match(code,/if\(req.mode==='navigate'\|\|!shellPaths.has\(url.pathname\)\)return/);
 });
+
+test('an iPhone home screen install carries the invite in the start address, and only a well-formed one',async()=>{
+ const token='a'.repeat(64),manifest=fs.readFileSync(new URL('../manifest.webmanifest',import.meta.url),'utf8');
+ const own={ASSETS:{fetch:async()=>new Response(manifest)}};
+ const get=q=>worker.fetch(new Request(origin+'/start/manifest.webmanifest'+q),own,{});
+ const r=await get('?i='+token),m=await r.json();
+ assert.match(r.headers.get('Cache-Control'),/no-store/);
+ assert.deepEqual([m.start_url,m.id,m.scope,m.icons[0].src,m.shortcuts[0].url],['/#beta='+token,'/','/','/icon-192.png','/?quick=review']);
+ for(const q of ['','?i=','?i='+token.slice(1),'?i='+token+'0','?i="><script>'])assert.equal((await get(q)).status,307);
+});

@@ -93,7 +93,7 @@ html[data-na-active-interior=batang],#app-shell[data-na-interior=batang]{--na-bo
 html[data-na-active-interior=jua],#app-shell[data-na-interior=jua]{--na-body:"Jua","Noto Sans KR",-apple-system,sans-serif}
 html[data-na-active-interior=pen],#app-shell[data-na-interior=pen]{--na-body:"Gowun Dodum","Noto Sans KR",-apple-system,sans-serif}
 #app-shell[data-na-interior=pen]{--nc-pen:"Nanum Pen Script","Gowun Dodum","Noto Sans KR",sans-serif}
-#app-shell[data-na-interior=pen] :is(#memo-list .memo-term,#memo-list .memo-def,#memo-list .memo-note,#note-list .note-item-title,#note-list .note-item-body,#note-list .kp-body :is(p,small),#wrong-note-list .wa-sheet p){font-family:var(--nc-pen)!important;font-size-adjust:.7;font-weight:400;letter-spacing:0}
+#app-shell[data-na-interior=pen] :is(#memo-list .memo-term,#memo-list .memo-def,#memo-list .wl-text p,#note-list .note-item-title,#note-list .note-item-body,#note-list .kp-body :is(p,small),#wrong-note-list .wa-sheet p){font-family:var(--nc-pen)!important;font-size-adjust:.7;font-weight:400;letter-spacing:0}
 #app-shell[data-nc] .kp{--k-text:var(--na-body);--k-title:var(--na-body)}
 /* 새 속지. 코넬: 요점 한 장을 왼쪽 제목·오른쪽 내용·아래 핵심으로 나눈다. 단어장: 단어와 뜻 사이에 세로줄을 긋는다 */
 .nw-p-corn{background:linear-gradient(#6f7c92,#6f7c92) 0 76%/100% 1.5px no-repeat,linear-gradient(#6f7c92,#6f7c92) 32% 0/1.5px 76% no-repeat}
@@ -105,13 +105,7 @@ html[data-na-active-interior=pen],#app-shell[data-na-interior=pen]{--na-body:"Go
 #app-shell[data-na-paper=corn] #note-list .kp-sec.core{order:9;display:flex;flex-direction:column;gap:4px;border-top:2px solid var(--nc-line,#b9ab8b)}
 #app-shell[data-na-paper=corn] #note-list .kp-sec.core>:is(.kp-body,.kp-cover){border:0;padding:0 0 12px}
 #app-shell[data-na-paper=corn] #note-list .kp-sec.core>.kp-tag{margin-bottom:0}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row .memo-click-area{grid-template-columns:46% minmax(0,1fr);gap:0;align-items:stretch}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row{--nc-rule:linear-gradient(var(--nc-line,#b9ab8b) 0 0)}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row:not(:has(.memo-note,.kp-memo)){background:var(--nc-rule) 46% 0/2px 100% no-repeat}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row:has(.memo-note,.kp-memo) .memo-click-area{background:var(--nc-rule) 46% 0/2px 100% no-repeat}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row .memo-term{align-self:center;padding-right:10px}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row .memo-def{display:flex;align-items:center;padding:4px 6px 4px 14px;border-radius:0;background:none}
-#app-shell[data-na-paper=voca] #memo-list.mn-binder .memo-row:not(.revealed) .memo-def::after{left:14px;top:calc(50% - 10px)}
+#app-shell[data-na-paper=voca] #memo-list{--wl-w:2px;--wl-line:var(--nc-line,#b9ab8b)}
 @media(max-width:374px){.nc-entry{gap:8px;padding-inline:12px}.nc-entry b{font-size:16px}}
 @media(max-height:700px){.nw:has(.nc-entry) .nw-shelf button{width:clamp(38px,7.2dvh,50px)}.nw:has(.nc-entry) .nw-shelf{padding-top:11px;margin-bottom:19px}.nc-entry{padding-block:6px}.nc-entry .nc-bk{width:32px}}
 
@@ -234,7 +228,17 @@ html[data-theme=dark] .nf-pg.kp>p,html[data-theme=dark] .nf-pg.kp.card{backgroun
 #nf-room .nf-cover button{display:grid;place-items:center;min-width:0;height:44px;padding:0;border:0;background:none;box-shadow:none}
 .nf-cover i{width:32px;height:32px;border-radius:50%;background:var(--sw);box-shadow:inset 0 0 0 1px #0002}.nf-cover [aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:3px}
 #nf-room .nf-link{width:100%;min-height:48px;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-size:15px;font-weight:600}
-#nf-room #pf-size{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#nf-room #pf-size button{min-height:46px;margin:0;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);color:var(--ink);font-size:14px;white-space:nowrap}#nf-room #pf-size button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}
+#nf-room #pf-size,#nf-room #pf-font{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}#nf-room #pf-font{grid-template-columns:1fr 1fr}#nf-room :is(#pf-size,#pf-font) button{min-height:46px;margin:0;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);color:var(--ink);font-size:14px;white-space:nowrap}#nf-room :is(#pf-size,#pf-font) button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}
+/* 화면 꾸미기에서 옮겨 온 것 (v20261226-C) */
+.nf-sec{display:flex;align-items:center;gap:8px;margin:34px 0 -8px;padding-bottom:9px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4;color:var(--ink-soft)}.nf-sec:first-child{margin-top:16px}
+.nf-sec b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+#nf-room .pf-name-row{display:flex;flex-wrap:nowrap;gap:8px;margin:0}
+#nf-room .pf-name-row input{flex:1;min-width:0;min-height:48px;padding:8px 13px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);color:var(--ink);font-size:16px;box-shadow:none}
+#nf-room .pf-name-row button{flex:none;min-width:68px;min-height:48px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-size:15px;font-weight:600}
+#nf-room #pf-font button{font:500 18px/1.3 'Noto Sans KR',sans-serif}#nf-room #pf-font [data-v=serif]{font-family:'Noto Serif KR','Noto Sans KR',serif}
+.nf-start{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 20px 24px;font-family:'Noto Sans KR',sans-serif;text-align:center}html[data-font=serif] .nf-start{font-family:'Noto Serif KR','Noto Sans KR',serif}
+/* 첫 화면은 다이어리 색을 입지 않는다 */html[data-kind]:not([data-theme]) .nf-start{background:#fff;color:#222}
+.nf-start .nf-bk{width:150px;margin-bottom:36px}.nf-start b{max-width:100%;overflow-wrap:anywhere;font:500 32px/1.25 Georgia,serif;letter-spacing:.08em}.nf-start>span:last-child{margin-top:22px;font-size:15px;color:var(--ink-soft)}
 .nf-note{margin:22px 0 0;font-size:13px;line-height:1.6;color:var(--ink-soft)}
 @media(max-height:640px){.nf-scr{zoom:.36}.nf-show{padding-bottom:12px}}
 /* 설정의 들어가는 단추 */

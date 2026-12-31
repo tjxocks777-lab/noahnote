@@ -34,12 +34,13 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20261226-INT226-IOS-TIMER'
+            assert page.locator('#app-ver').text_content()=='20261231-INT291-IOS-WIDGET'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 
             assert page.locator('#rescue').evaluate('(e)=>!e.open')
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')") == token
+            if page.locator('#nn-door').is_visible():page.locator('#nd-later').click()
             page.locator('#na-create').click()
             page.locator('[data-na-design="7"]').click()
             page.locator('#na-dialog [name=name]').fill('Math')
@@ -70,9 +71,9 @@ try:
                 assert page.evaluate("data.questions.length===1 && document.querySelector('#bulk-text').value===''")
             page.locator('[data-na-tab=study]').click()
             page.locator('[data-na-tab=review]').click()
-            assert page.locator('#rv-modes').evaluate("(e)=>getComputedStyle(e).display==='grid'")
-            assert page.locator('#rv-modes .rv-mode').first.evaluate("(e)=>e.getBoundingClientRect().height>=100")
-            page.locator('[data-na-tab=settings]').click()
+            assert page.locator('#s-ways>div').evaluate("(e)=>getComputedStyle(e).display==='grid'")
+            assert page.locator('#s-ways [data-way]').first.evaluate("(e)=>e.getBoundingClientRect().height>=100")
+            page.locator('#s-gear').click();page.locator('#s-ai').click()
             # The iPhone home-screen app has its own storage, so an invite opened in Safari is pasted here.
             page.locator('#beta-move-copy').wait_for();assert page.locator('#beta-join').is_hidden()
             page.locator('#beta-leave').click();assert page.locator('#beta-move').is_hidden()
@@ -81,12 +82,13 @@ try:
             page.locator('#beta-join-link').fill('초대해요! '+invite['link']+' 여기로');page.locator('#beta-join-go').click()
             page.locator('#beta-status').get_by_text('0/30',exact=False).wait_for()
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==token and page.locator('#beta-join').is_hidden()
-            page.locator('#beta-block .beta-admin summary').click()
+            page.locator('#beta-block .beta-admin>summary').click()
             page.locator('#beta-admin-key').fill(fixture_key)
             page.locator('#beta-admin-list').click()
             page.locator('#beta-testers .beta-tester').filter(has_text='Isolated '+str(width)).wait_for()
             assert page.locator('#beta-block').evaluate('''e=>[...e.querySelectorAll('.beta-admin input:not([hidden])')].every(n=>{const r=n.getBoundingClientRect(), b=e.getBoundingClientRect();return r.height>=44&&r.left>=b.left&&r.right<=b.right+1})''')
             page.locator('#beta-name').fill('UI invite '+str(width))
+            page.locator('.beta-more summary').click()
             page.locator('#beta-credits').fill('10')
             page.locator('#beta-daily').fill('1')
             page.locator('#beta-days').fill('1')
@@ -96,7 +98,7 @@ try:
             page.locator('#beta-testers .beta-tester').filter(has_text='UI invite '+str(width)).wait_for()
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==token
             assert req('/api/beta?op=status',{},auth)['used']==0
-            page.locator('#beta-block .beta-admin summary').click()
+            page.locator('#beta-block .beta-admin>summary').click()
             page.locator('#beta-feedback summary').click()
             page.locator('#beta-feedback-type').select_option('mobile')
             page.locator('#beta-feedback-text').fill('격리 테스트 의견')
@@ -105,11 +107,12 @@ try:
             page.locator('#beta-feedback-status').get_by_text('접수 완료',exact=False).wait_for()
             assert req('/api/beta?op=status',{},auth)['used']==0
             page.locator('#beta-feedback summary').click()
-            page.locator('#beta-block .beta-admin summary').click()
+            page.locator('#beta-block .beta-admin>summary').click()
             page.locator('#beta-feedback-list').click()
             page.locator('#beta-feedback-reports').get_by_text('격리 테스트 의견',exact=True).first.wait_for()
-            page.locator('#beta-block .beta-admin summary').click()
+            page.locator('#beta-block .beta-admin>summary').click()
 
+            page.locator('.nn-section').filter(has_text='백업과 동기화').click()
             if not page.locator('#nn-tools-settings').is_visible(): page.locator('#sync-block > h3').click()
             page.locator('#nn-tools-settings').click()
             page.locator('[data-nn-tool=teacher]').click()
@@ -140,6 +143,112 @@ try:
             assert page.evaluate("localStorage.getItem('noah-note-beta-access-v1')")==token
             assert page.evaluate("!localStorage.getItem('nn-vault-id') && !localStorage.getItem('noah-note-scan-code')")
             page.close()
+        # First five minutes of an invited tester, by the browser the link was opened in (v20261226-A).
+        phone='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '
+        safari=phone+'Version/26.1 Mobile/15E148 Safari/604.1'
+        saved="localStorage.getItem('noah-note-beta-access-v1')"
+        invite=req('/api/beta?op=create',{'label':'First five minutes','credits':30,'daily':2,'days':1},{'x-beta-admin-utf8':fixture_key.encode().hex()})
+        token=invite['link'].split('#beta=')[1]
+        def opened(agent,url,app=False,cookies=()):
+            context=browser.new_context(viewport={'width':390,'height':760},user_agent=agent,service_workers='block',reduced_motion='reduce',has_touch=True,is_mobile=True)
+            context.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
+            if app:context.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
+            if cookies:context.add_cookies(list(cookies))
+            page=context.new_page();page.goto(url);page.wait_for_function('dataReady===true')
+            return context,page
+        # Instagram's own browser: the invite must stay in the address so that Safari receives it.
+        context,page=opened(phone+'Mobile/22H20 Instagram 400.0.0 (iPhone16,1; iOS 18_7; ko_KR)',invite['link'])
+        assert '사파리에서' in page.locator('#nd-title').inner_text() and page.url.endswith('#beta='+token)
+        context.close()
+        context,page=opened(safari,invite['link'])
+        assert '홈 화면에 넣고' in page.locator('#nd-title').inner_text() and '#' not in page.url
+        assert page.evaluate("fetch(document.querySelector('link[rel=manifest]').href).then(r=>r.json()).then(m=>m.start_url)")=='/#beta='+token
+        jar=[{k:c[k] for k in ('name','value','domain','path')} for c in context.cookies()]
+        assert [c['value'] for c in jar]==[token]
+        page.locator('#nd-later').click();page.locator('#na-create').wait_for();page.reload();page.wait_for_function('dataReady===true')
+        assert page.locator('#nn-door').is_hidden()
+        context.close()
+        # The home screen app has separate storage. Either route alone connects it, once; leaving stays left.
+        for start,cookies in ((base+'/',jar),(base+'/#beta='+token,())):
+            context,page=opened(safari,start,True,cookies)
+            assert page.evaluate(saved)==token and not context.cookies() and '#' not in page.url
+            page.evaluate("document.getElementById('beta-leave').onclick()")
+            page.goto('about:blank');page.goto(start);page.wait_for_function('dataReady===true')
+            assert page.evaluate(saved) is None
+            context.close()
+        context,page=opened(safari,base+'/',True)
+        page.locator('#cover-screen').click();page.locator('#na-invite-go').click()
+        page.locator('#na-invite-link').fill(invite['link'][:-9]);page.locator('#na-invite-ok').click()
+        assert page.evaluate(saved) is None
+        page.locator('#na-invite-link').fill('초대해요! '+invite['link']);page.locator('#na-invite-ok').click()
+        assert page.evaluate(saved)==token and page.locator('#na-invite').is_hidden()
+        context.close()
+        # One ID carries the notebooks and the AI pass to a second, empty device (v20261229-C).
+        home=base.replace('127.0.0.1','localhost')
+        def device():
+            context=browser.new_context(viewport={'width':390,'height':760},service_workers='block',reduced_motion='reduce')
+            context.route('**/*',lambda r:r.continue_() if r.request.url.startswith(home) else r.abort())
+            page=context.new_page();page.goto(home+'/');page.wait_for_function('dataReady===true')
+            if page.locator('#cover-screen').is_visible():page.locator('#cover-screen').click()
+            return context,page
+        invite=req('/api/beta?op=create',{'label':'ID tester','credits':30,'daily':2,'days':1},{'x-beta-admin-utf8':fixture_key.encode().hex()})
+        token=invite['link'].split('#beta=')[1]
+        one,page=device()
+        page.locator('#na-id button').click();page.locator('#f-id-swap').click()
+        page.locator('#f-id-name').fill('노아 Tester');page.locator('#f-id-pass').fill('secret-pass-1');page.locator('#f-id-go').click()
+        page.locator('#f-id-msg').get_by_text('띄어쓰기',exact=False).wait_for()
+        page.locator('#f-id-name').fill('노아Tester');page.locator('#f-id-code').fill('2222-2222');page.locator('#f-id-go').click()
+        page.locator('#f-id-msg').get_by_text('없는 코드',exact=False).wait_for()
+        page.locator('#f-id-code').fill(invite['code'].lower());page.locator('#f-id-go').click()
+        page.wait_for_function("window.NoahId.name()==='노아tester'",timeout=20000)
+        assert page.evaluate(saved)==token and page.locator('#na-id').is_hidden()
+        page.evaluate("""async()=>{allSubjects.Bio={notes:[],drafts:[],settings:{wrongDays:1,correctDays:3,dailyLimit:15,masteredLimit:5},questions:[{id:'q1',question:'세포의 발전소는?',choices:null,answer:'미토콘드리아',part:'세포',history:[]}]};currentSubject='Bio';data=allSubjects.Bio;await saveData();await syncRun(true);}""")
+        page.wait_for_function("!!localStorage.getItem('noah-note-sync-base')",timeout=20000)
+        two,other=device()
+        other.locator('#na-id button').click()
+        other.locator('#f-id-name').fill('노아TESTER');other.locator('#f-id-pass').fill('wrong-pass-1');other.locator('#f-id-go').click()
+        other.locator('#f-id-msg').get_by_text('달라요',exact=False).wait_for(timeout=20000)
+        other.locator('#f-id-pass').fill('secret-pass-1');other.locator('#f-id-go').click()
+        other.wait_for_function("allSubjects.Bio?.questions?.length===1",timeout=20000)
+        assert other.evaluate(saved)==token
+        other.locator('#subject-list .subject-row').wait_for()
+        # Logging out keeps the notebooks on the device, only the links are cut.
+        other.evaluate("window.NoahId.open()");other.locator('#f-id-out').click();other.locator('#confirm-modal-yes').click()
+        assert other.evaluate("window.NoahId.name()===''&&!localStorage.getItem('noah-note-sync-pass')&&!!allSubjects.Bio") and other.evaluate(saved) is None
+        # A forgotten password: the admin checks who asks and hands out a one-time code; notebooks and the pass come back (v20261230-D).
+        admin=req('/api/beta?op=id-list',{},{'x-beta-admin-utf8':fixture_key.encode().hex()})['ids'][0]
+        assert admin['name']=='노아tester' and admin['label']=='ID tester' and admin['ready']
+        page.evaluate("window.NoahId.open()");page.locator('.id-own summary').click();page.locator('#f-id-own').click()
+        own=page.locator('#f-id-own-out b').inner_text(timeout=20000);page.locator('#v-back').click()
+        code=req('/api/beta?op=id-code',{'name':'노아tester'},{'x-beta-admin-utf8':fixture_key.encode().hex()})['code']
+        def forgot(use,password):
+            ctx,lost=device()
+            lost.locator('#na-id button').click();lost.locator('#f-id-name').fill('노아tester');lost.locator('#f-id-lost').click()
+            assert lost.locator('#f-id-name').input_value()=='노아tester'
+            lost.locator('#f-id-code').fill('2222-2222');lost.locator('#f-id-pass').fill(password);lost.locator('#f-id-go').click()
+            lost.locator('#f-id-msg').get_by_text('달라요',exact=False).wait_for(timeout=20000)
+            lost.locator('#f-id-code').fill(use);lost.locator('#f-id-go').click()
+            lost.wait_for_function("allSubjects.Bio?.questions?.length===1",timeout=20000)
+            assert lost.evaluate(saved)==token
+            ctx.close()
+        forgot(code.lower(),'secret-pass-2')
+        # The reset also retires the older recovery code, and the old password no longer works.
+        assert page.evaluate("async c=>(await fetch('/api/account?op=find',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'노아tester',code:c})})).status",own)==403
+        page.evaluate("window.NoahId.open()");page.locator('#f-id-out').click();page.locator('#confirm-modal-yes').click()
+        page.locator('#na-id button').click();page.locator('#f-id-name').fill('노아tester');page.locator('#f-id-pass').fill('secret-pass-1');page.locator('#f-id-go').click()
+        page.locator('#f-id-msg').get_by_text('달라요',exact=False).wait_for(timeout=20000)
+        page.locator('#f-id-pass').fill('secret-pass-2');page.locator('#f-id-go').click()
+        page.locator('#f-id-join').or_(page.locator('#f-id-msg:empty')).first.wait_for(state='attached',timeout=20000)
+        page.wait_for_function("window.NoahId.name()!==''||!!document.getElementById('f-id-join')",timeout=20000)
+        if page.locator('#f-id-join').count():page.locator('#f-id-join').click()
+        page.wait_for_function("window.NoahId.name()!==''",timeout=20000);page.wait_for_function("!syncBusy")
+        # Deleting the ID wipes the server copy; the notebooks on the device stay.
+        page.evaluate("window.NoahId.open()");page.locator('#f-id-drop').click();page.locator('#confirm-modal-yes').click()
+        page.wait_for_function("window.NoahId.name()===''",timeout=20000)
+        assert page.evaluate("!!allSubjects.Bio&&!localStorage.getItem('noah-note-sync-pass')")
+        other.locator('#na-id button').click();other.locator('#f-id-name').fill('노아tester');other.locator('#f-id-pass').fill('secret-pass-1');other.locator('#f-id-go').click()
+        other.locator('#f-id-msg').get_by_text('달라요',exact=False).wait_for(timeout=20000)
+        one.close();two.close()
         browser.close()
     print('End-to-end isolated UI passed: fresh invite, notebook, question, tutor, quota, saved answer, limit and reload.')
 finally:
