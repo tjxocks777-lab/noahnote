@@ -13,7 +13,7 @@ final class LockWidgetTests: XCTestCase {
         }
     }
     private func find(_ words: [String]) -> XCUIElement? {
-        for app in [board, poster] where app.state != .notRunning {
+        for app in [poster, board] where app.state != .notRunning {
             for w in words {
                 let hits = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@ OR identifier CONTAINS[c] %@", w, w))
                 if let e = hits.allElementsBoundByIndex.last(where: { $0.exists && $0.isHittable }) { return e }
@@ -22,7 +22,12 @@ final class LockWidgetTests: XCTestCase {
         return nil
     }
     @discardableResult private func tap(_ words: String..., step: String) -> Bool {
-        for _ in 0..<6 { if let e = find(words) { e.tap(); sleep(3); snap(step); return true }; sleep(2) }
+        for _ in 0..<4 { if let e = find(words) { e.tap(); sleep(3); snap(step); return true }; sleep(2) }
+        // 꾸미기 화면의 칸은 누를 수 없다고 나오지만, 그 자리를 누르면 듣는다
+        for w in words {
+            let e = poster.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR identifier CONTAINS %@", w, w)).firstMatch
+            if e.exists, e.frame.width > 1 { let c = e.frame; poster.coordinate(withNormalizedOffset: .zero).withOffset(.init(dx: c.midX, dy: c.midY)).tap(); sleep(3); snap(step); return true }
+        }
         print("LOST \(step): 못 찾음 \(words)"); snap(step + "-none"); return false
     }
     func testWidgetOnLockScreen() {
@@ -31,8 +36,7 @@ final class LockWidgetTests: XCTestCase {
         XCUIDevice.shared.perform(lock); sleep(2); XCUIDevice.shared.perform(lock); sleep(2)
         board.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.45)).press(forDuration: 2.5); sleep(3); snap("lw-1-hold")
         XCTAssertTrue(tap("사용자화", "Customize", step: "lw-2-customize"))
-        _ = tap("잠금 화면", "잠금화면", "Lock Screen", step: "lw-3-lock")
-        XCTAssertTrue(tap("위젯 추가", "Add Widget", "widget", step: "lw-4-gallery"))
+        XCTAssertTrue(tap("grouped-widgets-reticle-view", step: "lw-4-gallery"))
         for _ in 0..<5 where find(["NOAH NOTE"]) == nil { (poster.state != .notRunning ? poster : board).swipeUp(); sleep(1) }
         XCTAssertTrue(tap("NOAH NOTE", step: "lw-5-app"))
         XCTAssertTrue(tap("알바", "저녁", "오답 다시 보기", "단어장", "노아의 오늘", step: "lw-6-added"))
