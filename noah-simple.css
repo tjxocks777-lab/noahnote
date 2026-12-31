@@ -292,3 +292,13 @@ html[data-theme=dark] #ni-home .ni-tile[for=scan-cam]{--w:#5a382a}html[data-them
 .s-switch[aria-checked=true]:after{background:var(--s-ink);transform:translateX(22px)}
 .s-switch:focus-visible{outline:2px solid var(--s-ink);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.s-switch:after{transition:none}}
+/* 내 기록이 안전한지 (v20261231-E) */
+#s-safe{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:74px;padding:10px 0;border-bottom:1px solid var(--s-line);color:var(--s-ink)}
+:is(#s-safe,#s-only) b{display:block;font:650 18px/1.4 var(--na-body,var(--font-body));word-break:keep-all}
+:is(#s-safe,#s-only) small{display:block;margin-top:1px;color:var(--s-soft);font-size:14px;line-height:1.45;word-break:keep-all}
+:is(#s-safe,#s-only) .s-chip{min-height:44px;padding:0 14px;font:600 16px/1.3 var(--na-body,var(--font-body));white-space:nowrap}
+#s-safe:not([data-k=ok]) .s-chip{--c:var(--s-yel)!important;color:#23211e!important}
+#s-only{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;margin:0 0 20px;padding:14px 16px;border-radius:6px;background:var(--card);box-shadow:inset 0 0 0 1px var(--s-line);color:var(--s-ink)}
+#s-only b{font-size:16px}
+#s-only .x{grid-column:2;min-height:44px;padding:0 8px;border:0;background:none;color:var(--s-soft);font:500 14px/1.3 var(--na-body,var(--font-body));text-decoration:underline;text-underline-offset:4px}
+#s-only span{grid-row:1/3}#s-only[data-k=late] span{grid-row:1}

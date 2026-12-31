@@ -3,6 +3,7 @@ import { readSyncBody } from './sync.js';
 import { MONTHLY_WON } from '../_lib/ai-cost.js';
 import { accountTables, accountOp } from '../_lib/account-ledger.js';
 import { openKeep } from '../_lib/account-keep.js';
+import { crashRow, crashTables, crashAdd, crashList } from '../_lib/crash.js';
 const json=(status,obj)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 const secretFormat=/^[a-f0-9]{64}$/;
 const bytes=new TextEncoder();
@@ -68,7 +69,13 @@ export async function onRequest({request,env}){
   const url=new URL(request.url);
   if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return json(403,{error:'origin'});
   const op=url.searchParams.get('op');
-  if(!['status','list','create','revoke','feedback','feedback-clear','feedback-list','id-list','id-code'].includes(op))return json(400,{error:'op'});
+  if(!['status','list','create','revoke','feedback','feedback-clear','feedback-list','crash','id-list','id-code'].includes(op))return json(400,{error:'op'});
+  if(op==='crash'){   // 로그인도 이용권도 없이 받는다. 칸마다 꼴이 정해져 있어 글을 실어 보낼 수 없다
+    const b=await readSyncBody(request,1024,3000);if(b.status)return json(b.status,{error:'body'});
+    let row=null;try{row=crashRow(JSON.parse(b.text));}catch{}
+    if(!row)return json(400,{error:'crash_format'});
+    try{const r=await ledger(env,'crash',row);return json(r.status,r.body);}catch{return json(503,{error:'usage_unavailable'});}
+  }
   if(op==='status'||op==='feedback'||op==='feedback-clear'){
     const token=request.headers.get('x-beta-token')||'';
     if(!secretFormat.test(token))return json(401,{error:'beta_access'});
@@ -121,7 +128,7 @@ export class AIQuotaLedger{
     this.sql.exec('CREATE TABLE IF NOT EXISTS ai_cost_hold (hold TEXT PRIMARY KEY,month TEXT NOT NULL,amount INTEGER NOT NULL,created INTEGER NOT NULL)');
     // 노아와 말하기: 날마다, 달마다 답한 횟수와 목소리로 바꾼 글자 수 (v20261230-P)
     this.sql.exec('CREATE TABLE IF NOT EXISTS noah_use (id TEXT NOT NULL,period TEXT NOT NULL,turns INTEGER NOT NULL,chars INTEGER NOT NULL,PRIMARY KEY(id,period))');
-    accountTables(this.sql);
+    accountTables(this.sql);crashTables(this.sql);
   }
   one(query,...args){return this.sql.exec(query,...args).toArray()[0];}
   count(id,period){return this.one('SELECT calls,credits FROM quota WHERE id=? AND period=?',id,period)||{calls:0,credits:0};}
@@ -132,6 +139,7 @@ export class AIQuotaLedger{
     const op=new URL(req.url).pathname.slice(1),now=Date.now(),day=dayKey(now),month=day.slice(0,7);
     return this.storage.transactionSync(()=>{
       if(op.startsWith('account-'))return json(...accountOp(this.sql,op.slice(8),p,now));
+      if(op==='crash')return json(...crashAdd(this.sql,p,day,now));
       if(op==='noah'){
         const ok=n=>Number.isSafeInteger(n)&&n>=0;
         if(![p.turns,p.chars,p.turnsEach,p.turnsAll,p.charsEach,p.charsAll,p.charsMonth].every(ok)||p.turns+p.chars<1)return json(400,{error:'noah'});
@@ -189,7 +197,7 @@ export class AIQuotaLedger{
       }
       if(op==='feedback-list'){
         const reports=this.sql.exec('SELECT receipt,created,category,message,build FROM beta_feedback ORDER BY created DESC LIMIT 200').toArray();
-        return json(200,{reports});
+        return json(200,{reports,crashes:crashList(this.sql)});
       }
       // 아이디를 지울 때 그 이용권으로 보낸 의견도 지운다. 기간이 끝난 이용권으로도 지울 수 있다 (v20261231-D)
       if(op==='feedback-clear'){this.sql.exec('DELETE FROM beta_feedback WHERE id=?',p.id);return json(200,{ok:true});}

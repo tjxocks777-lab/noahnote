@@ -202,6 +202,40 @@ function settings(){
   nf.before(b);mark();document.addEventListener('noah-sfx',mark);b.onclick=e=>{const x=e.target.closest('button');if(!x)return;if(x===sw)NoahSfx.on(NoahSfx.level()==='off');else NoahSfx.set(x.dataset.v);NoahSfx.play('page');};}
  const g=$('#s-gear');if(g)p.classList.contains('active')?g.setAttribute('aria-current','page'):g.removeAttribute('aria-current');
 }
+/* 내 기록이 안전한지 (v20261231-E): 설정 맨 위에는 늘, 복습 화면에는 기기에만 있거나 하루 넘게 못 올렸을 때만 보인다 */
+/* 오랜만에 열면 밀린 저장이 먼저 돌 시간을 준다. 연 지 1분이 지나도 그대로일 때만 '못 올렸다'고 한다 */
+let awake=Date.now();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake=Date.now();setTimeout(safe,61e3);}});setTimeout(safe,61e3);
+function safeState(){
+ if(typeof syncHostOk!=='function'||!syncHostOk()||typeof dataReady==='undefined'||!dataReady)return null;
+ const id=window.NoahId?.name(),at=Number(lsGet(SYNC_AT))||0,d=new Date(at),ago=Date.now()-at;
+ if(!syncEnabled())return {k:'local',t:'이 기기에만 저장돼요',s:'아이디를 만들면 기기를 바꿔도 이어져요',b:'아이디 만들기'};
+ const behind=at&&ago>864e5&&lsGet(SYNC_DIRTY_KEY)==='1';
+ if(behind&&Date.now()-awake<=6e4)return {k:'ok',t:'밀린 공부를 저장하고 있어요',s:'잠깐 앱을 열어 두세요',b:'지금 저장'};
+ if(behind)return {k:'late',t:'하루 넘게 저장하지 못했어요',s:'인터넷에 연결한 뒤 눌러 주세요',b:'지금 저장'};
+ const day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ return {k:'ok',t:!at?'첫 저장을 기다리고 있어요':ago<6e4?'방금 저장했어요':whenText(day)+' '+d.toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})+'에 저장했어요',s:id?id+' 님의 공책에 안전하게 있어요':'서버에도 안전하게 있어요',b:'지금 저장'};
+}
+let saving=false;
+async function safeGo(){
+ if(safeState()?.k==='local')return window.NoahId?.open(true);
+ if(saving)return;saving=true;safe();try{await syncRun(true);}finally{saving=false;safe();}
+}
+function safePaint(b,s){
+ for(const [q,v] of [['b',s.t],['small',s.s],['.s-chip',saving?'저장하고 있어요':s.b]]){const e=$(q,b);if(e.textContent!==v)e.textContent=v;}
+ if(b.dataset.k!==s.k)b.dataset.k=s.k;
+}
+function safe(){
+ const s=safeState(),p=$('#panel-settings'),h=$('#rv-home');let a=$('#s-safe'),r=$('#s-only');
+ if(!s){a?.remove();r?.remove();return;}
+ if(p&&!a){a=el('<section id="s-safe">'+tag('data',4)+'<span><b></b><small></small></span><button type="button" class="s-chip"></button></section>');($('.na-appearance',p)||p.firstElementChild).before(a);$('button',a).onclick=safeGo;}
+ if(a)safePaint(a,s);
+ if(s.k==='late')window.NoahReport?.('sync',{name:'Late'});
+ const cards=Object.values(allSubjects||{}).some(x=>x?.questions?.length||x?.notes?.length),show=s.k==='late'||s.k==='local'&&cards&&!loginHintLater();
+ if(!show){r?.remove();return;}
+ if(!r&&$('#s-ways')){r=el('<section id="s-only"><span><b></b><small></small></span><button type="button" class="s-chip"></button><button type="button" class="x">나중에</button></section>');$('#s-ways').before(r);$('.s-chip',r).onclick=safeGo;$('.x',r).onclick=()=>{loginHintLater(true);safe();};}
+ if(r){safePaint(r,s);$('.x',r).hidden=s.k==='late';}
+}
 /* 책장: 공책이 있으면 '이전 공책 찾기'를 아래 한 줄에 모으고, 처음 온 사람에게는 '쓰던 공책 불러오기'와 초대 링크를 그 자리에 그대로 보인다 */
 function shelf(){
  const b=$('#nn-books'),r=$('#rescue'),row=$('#na-invite'),foot=$('#picker-add-row');if(!b||!r||!foot)return;
@@ -210,7 +244,7 @@ function shelf(){
  if(first&&b.contains(r)){foot.before(r);if(row)r.before(row);}else if(!first&&!b.contains(r)){b.append(r);if(row)foot.before(row);}
  const me=$('#na-id'),next=first?row||r:b;if(me&&me.nextElementSibling!==next)next.before(me);   // '로그인'은 접힌 곳에 넣지 않는다 (v20261229-C)
 }
-let q=0;function run(){q=0;ob.disconnect();for(const f of [head,review,screens,diary,input,settings,shelf])try{f();}catch(e){console.error('simple',f.name,e);}ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-view','aria-current']});}
+let q=0;function run(){q=0;ob.disconnect();for(const f of [head,review,screens,diary,input,settings,safe,shelf])try{f();}catch(e){console.error('simple',f.name,e);}ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-view','aria-current']});}
 const ob=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(run);});
 document.addEventListener('click',e=>{if(e.target.closest('#na-tabs,.sd-nav [data-sd],.sd-pagehead'))shown='';},true);
 run();
