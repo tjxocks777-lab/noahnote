@@ -157,7 +157,7 @@ private struct Rows: View {
     var body: some View {
         GeometryReader { g in
             // 하루가 아침부터 다 들어가게, 일정이 많으면 줄 간격을 조금 좁힌다
-            let h = g.size.height + 3, n = max(1, Int(h / 22)), list = day?.rows(n, at: now) ?? [], step = min(26, max(22, h / CGFloat(max(1, list.count))))
+            let h = g.size.height + 3, n = max(1, Int(h / 20)), list = day?.rows(n, at: now) ?? [], step = min(26, max(20, h / CGFloat(max(1, list.count))))
             VStack(alignment: .leading, spacing: 3) {
                 if list.isEmpty {
                     Text(day == nil ? "앱을 열면 오늘 일정이 나와요" : "아직 적은 일정이 없어요").font(.system(size: 14, weight: .medium)).foregroundStyle(ink)
