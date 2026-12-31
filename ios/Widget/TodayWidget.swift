@@ -52,7 +52,7 @@ struct TodayView: View {
         case .accessoryRectangular: strip
         case .systemMedium:
             HStack(spacing: 0) {
-                Link(destination: to("word")) { Word(lead: talk.lead, say: talk.say, foot: foot, pose: talk.pose) }.frame(maxWidth: 158)
+                Link(destination: to("word")) { Word(lead: talk.lead, say: talk.say, foot: foot, pose: talk.pose) }.frame(maxWidth: 148)
                 Link(destination: to("plan", book: day?.plans.first?.book)) { Todo(day: day) }.frame(maxWidth: .infinity)
             }.containerBackground(paper, for: .widget).environment(\.colorScheme, .light)
         default:
@@ -88,6 +88,9 @@ struct TodayView: View {
     }
 }
 
+/// 낱말 가운데('9' 와 '개')에서 줄이 바뀌지 않게, 띄어쓰기로만 나뉘도록 글자 사이를 붙인다
+private func whole(_ t: String) -> String { t.split(separator: " ").map { $0.map(String.init).joined(separator: "\u{2060}") }.joined(separator: " ") }
+
 /// 노아의 말. 첫 화면의 노란 테이프와 같은 색, 같은 말이다.
 private struct Word: View {
     let lead: String, say: String, foot: String, pose: String
@@ -97,7 +100,7 @@ private struct Word: View {
             Image("noah-" + (["base", "hi", "write", "think", "star"].contains(pose) ? pose : "base")).resizable().scaledToFit().frame(width: 82, height: 82).padding(.trailing, 6).padding(.bottom, 6)
             VStack(alignment: .leading, spacing: 0) {
                 if !lead.isEmpty { Text(lead).font(.system(size: 12, weight: .medium)).foregroundStyle(olive).lineLimit(1).minimumScaleFactor(0.8) }
-                Text(say).font(.system(size: 17, weight: .bold)).foregroundStyle(ink).lineSpacing(2).lineLimit(3).minimumScaleFactor(0.75).padding(.top, 3)
+                Text(whole(say)).accessibilityLabel(say).font(.system(size: 17, weight: .bold)).foregroundStyle(ink).lineSpacing(2).lineLimit(3).minimumScaleFactor(0.75).padding(.top, 3)
                 Spacer(minLength: 0)
                 if !foot.isEmpty { Text(foot).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 62, alignment: .leading) }
             }.padding(15).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -123,15 +126,22 @@ private struct Todo: View {
             ForEach(Array(plans.prefix(3).enumerated()), id: \.offset) { _, p in
                 HStack(spacing: 7) {
                     mark(p).frame(width: 14, height: 14)
-                    Text(p.title).font(.system(size: 14, weight: .medium)).foregroundStyle(p.done ? soft : ink).lineLimit(1)
-                    Spacer(minLength: 2)
-                    if !p.time.isEmpty { Text(p.time).font(.system(size: 12)).monospacedDigit().foregroundStyle(soft).fixedSize() }
+                    // 좁은 폰에서는 시각을 빼고 할 일 이름을 다 보여 준다
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 4) {
+                            name(p).fixedSize()
+                            Spacer(minLength: 2)
+                            if !p.time.isEmpty { Text(p.time).font(.system(size: 12)).monospacedDigit().foregroundStyle(soft).fixedSize() }
+                        }
+                        name(p).frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }.frame(height: 25)
             }
             Spacer(minLength: 0)
-            if let d = day, d.minutes > 0 { Text("오늘 \(d.studied) 공부했어요").font(.system(size: 12)).foregroundStyle(soft).lineLimit(1) }
+            if let d = day, d.minutes > 0 { Text("오늘 \(d.studied) 공부").font(.system(size: 12)).foregroundStyle(soft).lineLimit(1) }
         }.padding(.vertical, 15).padding(.horizontal, 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(paper)
     }
+    private func name(_ p: NoahDay.Plan) -> some View { Text(p.title).font(.system(size: 14, weight: .medium)).foregroundStyle(p.done ? soft : ink).lineLimit(1) }
     @ViewBuilder private func mark(_ p: NoahDay.Plan) -> some View {
         if !p.todo { Circle().fill(line).frame(width: 7, height: 7) }
         else {

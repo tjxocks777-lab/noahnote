@@ -47,7 +47,7 @@ final class HomeWidgetTests: XCTestCase {
         sleep(4); snap("app")
         XCUIDevice.shared.press(.home); sleep(4)   // 앱이 깔린 쪽으로 돌아온다. 한 번 더 넘기면 앱 보관함이다
         addWidget(wide: true); addWidget(wide: false)
-        if button("완료", "Done").exists { button("완료", "Done").tap() }
+        XCUIDevice.shared.press(.home)   // 편집을 끝낸다
         sleep(6); snap("home")
         // 위젯에 앱이 넘긴 말이 그대로 있어야 한다
         let word = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '9개부터 봐요'")).firstMatch
