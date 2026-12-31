@@ -34,7 +34,11 @@ final class LockWidgetTests: XCTestCase {
         let lock = NSSelectorFromString("pressLockButton")
         XCUIDevice.shared.press(.home); sleep(1)
         XCUIDevice.shared.perform(lock); sleep(2); XCUIDevice.shared.perform(lock); sleep(2)
-        board.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.45)).press(forDuration: 2.5); sleep(3); snap("lw-1-hold")
+        // 작은 아이폰은 첫 길게 누르기를 놓칠 때가 있어, 카드에 닿지 않는 자리를 다시 누른다
+        for y in [0.45, 0.4, 0.35] {
+            board.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: y)).press(forDuration: 2.5); sleep(3); snap("lw-1-hold")
+            if find(["사용자화", "Customize"]) != nil { break }
+        }
         XCTAssertTrue(tap("사용자화", "Customize", step: "lw-2-customize"))
         XCTAssertTrue(tap("grouped-widgets-reticle-view", step: "lw-4-gallery"))
         for _ in 0..<5 where find(["NOAH NOTE"]) == nil { (poster.state != .notRunning ? poster : board).swipeUp(); sleep(1) }
