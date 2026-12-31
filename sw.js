@@ -1,11 +1,11 @@
 /* NOAH NOTE 서비스워커 — 앱 껍데기를 저장해 두어 오프라인에서도 열리게 함 */
-const BUILD = '20261231-INT292-IOS-WIDGET';
+const BUILD = '20261231-INT293-IOS-WIDGET';
 // Every release must use its own cache: never stage new files into the active release.
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png','icon-maskable-512.png','noah-friends.js','noah-friends.css','noah-listen.js','noah-listen.css','noah-listen.png','noah-tools.css','ark.css','ark-core.js','ark.js','ark-harbor.css','ark-harbor-core.js','ark-harbor.js','noah-pro-core.js','noah-exam-safe.js','noah-pdf-quick.js','noah-ocr-review.js','noah-variant-core.js','noah-planner-core.js','noah-tutor-evidence.js','noah-review-priority.js','noah-pro.js','noah-pro.css','noah-white.css','noah-studio.css','noah-studio-core.js','noah-studio.js','noah-studio-backup.js','noah-pdf-session.js','noah-learning-records.js','noah-xlsx.js','noah-viewport.css','noah-viewport.js','ark-chart.webp','ark-ocean.webp','noah-atelier.css','noah-atelier.js','noah-cover.css','noah-cover.js','noah-cover-art.js','noah-kind.css','noah-kind.js','noah-simple.css','noah-word.js','noah-simple.js','noah-paper.css','noah-motion.css','noah-rule.css','noah-paper.js','noah-paper-grid.webp','noah-paper-ten.webp','noah-paper-ring.webp','noah-face.webp','noah-sfx.js','noah-sfx-page1.mp3','noah-sfx-page2.mp3','noah-sfx-card.mp3','noah-sfx-pen.mp3','noah-sfx-drop.mp3','noah-sfx-paste.mp3','noah-sfx-ok.mp3','noah-sfx-no.mp3','noah-sfx-bell.mp3','pdf-engine-5.6.205.mjs','pdf-resources-5.6.205-0.mjs','pdf-resources-5.6.205-1.mjs','pdf-resources-5.6.205-2.mjs','pdf-resources-5.6.205-3.mjs','pdf-resources-5.6.205-4.mjs','pdf-resources-5.6.205.mjs','pdf-worker-5.6.205.mjs','openjpeg_nowasm_fallback.js','CGATS001Compat-v2-micro.icc'];
 // RELEASE_HASHES_BEGIN
 const RELEASE_HASHES = Object.freeze({
-  "./": "7a14ad0c2a40431d869b7ec8f63b30e57e7e2465966e1e24b69326903b88826f",
-  "index.html": "7a14ad0c2a40431d869b7ec8f63b30e57e7e2465966e1e24b69326903b88826f",
+  "./": "e7a876637df7f214507d1b983206321fb70ed53091a6aa5c40e4691b31dd7c3e",
+  "index.html": "e7a876637df7f214507d1b983206321fb70ed53091a6aa5c40e4691b31dd7c3e",
   "manifest.webmanifest": "decfa788b657374509322742b026a1518c096a9e726b26fd73ac1142d8ce156e",
   "icon-192.png": "8b4040592b3c3ac3bde0d2f9bfeb8f2259da207d55a67e57d1900d2da958a54e",
   "icon-512.png": "a75bd8e9c04866cb78c481d5a9166c6b4740e1db74ecea52348d673b01cd25ca",
@@ -53,12 +53,12 @@ const RELEASE_HASHES = Object.freeze({
   "noah-kind.css": "551473e8c43e2ee9c99467cf605b107991ff48e694ee08af3434253d945daa61",
   "noah-kind.js": "920784e8842795e43edc520921517ab18b865e9d8013a9745d0c5d6ec122832d",
   "noah-simple.css": "2719fc7c47b30fd4b459a5753111c338728aee90455f04f66365ce87338150e5",
-  "noah-word.js": "9624efd63e5ca818de9d8144b1c182cbf8597ea15fd7a74f28ee61b406d211c1",
+  "noah-word.js": "feda6ec310a3fbf5a8b76ba6f1b3609678514f9b16857201eb76b1acced893da",
   "noah-simple.js": "3e2c8c310e6b2f90e6a5b57e94f460732fe8e0ac4874dda3673663c6a4a0984c",
   "noah-paper.css": "7d3a2670d88521ade8c6eb30070a224987c19f60ade6328359f8a5eac2f1d515",
   "noah-motion.css": "c20fca1a43d1076d520b31607f1d6c6356dd4d00ed9a965f1f720e4a3ee4b9f1",
   "noah-rule.css": "72ffcf42f1fe0b724cd8032014da291d8d86e88cf0810e8aa001112e0d74167f",
-  "noah-paper.js": "265b4332dadd17ceb5adbd87f8f280a09af23f9425906c12a5c276442aab1163",
+  "noah-paper.js": "2119a05ee3d0edff1547d789617ce6f079d53c5d40c758f6a72cfaaade4b938f",
   "noah-paper-grid.webp": "bbac056a2a51ee089fbee7998ca8f21f141fa7d0d03a157f749be3345273100e",
   "noah-paper-ten.webp": "a9bc7ec48b9c9e3855e963a3c0ed7afab6ca2e1ec8a993855ef080a9ecf896b4",
   "noah-paper-ring.webp": "cb0ad077d94b4e70e7d13977a6b0e1c1d183c658f8e67d83af9c666ca1c6487d",
@@ -84,7 +84,7 @@ const RELEASE_HASHES = Object.freeze({
   "openjpeg_nowasm_fallback.js": "07c3c3361827308741bc31c561b59e705ebb4d1e8efb84e4d24884e230dbb894",
   "CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
 });
-const RELEASE_ID = "47a2fbb0e6bcc693"
+const RELEASE_ID = "58a2a41a2b79d953"
 // RELEASE_HASHES_END
 const VER = 'noah-note-ark-' + BUILD.toLowerCase() + '-' + RELEASE_ID + '-cache';
 // Do not activate a partial shell or erase the last working offline cache.

@@ -1,9 +1,13 @@
 import Foundation
 
-/// 홈 위젯에 보이는 하루 (v20261231-H). 웹(noah-word.js 의 dayCard)이 앞으로 7일 치를 만들어 넘긴다.
+/// 홈 위젯에 보이는 하루 (v20261231-J). 웹(noah-word.js 의 dayCard)이 앞으로 7일 치를 만들어 넘긴다.
 struct NoahDay: Codable, Hashable {
     struct Exam: Codable, Hashable { var name: String; var n: Int }
-    struct Plan: Codable, Hashable { var book: String; var title: String; var time: String; var done: Bool; var todo: Bool }
+    /// 일지의 한 줄. a 와 b 는 자정부터 센 분이고, 시각을 안 정했으면 비어 있다.
+    struct Plan: Codable, Hashable {
+        var book: String, title: String, a: Int?, b: Int?, pen: String, routine: Bool, check: Bool, done: Bool
+        var clock: String { a.map { String(format: "%02d:%02d", $0 / 60, $0 % 60) } ?? "" }
+    }
     var day: String
     var lead: String, say: String, book: String, pose: String, go: Bool
     var exam: Exam?
@@ -26,6 +30,20 @@ struct NoahDay: Codable, Hashable {
         let p = day.split(separator: "-").compactMap { Int($0) }; guard p.count == 3 else { return nil }
         return Calendar(identifier: .gregorian).date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
     }
+    /// 줄이 모자라면 지나간 일정부터 밀어 올린다. 다 들어가면 늘 아침부터 보인다.
+    func rows(_ n: Int, at now: Int) -> [Plan] {
+        guard plans.count > n else { return plans }
+        let first = plans.firstIndex { ($0.b ?? 1441) > now } ?? 0
+        return Array(plans[min(first, plans.count - n)...].prefix(n))
+    }
+    private func show(_ f: String) -> String {
+        guard let d = starts else { return "" }
+        let x = DateFormatter(); x.calendar = Calendar(identifier: .gregorian); x.locale = Locale(identifier: "ko_KR"); x.dateFormat = f
+        return x.string(from: d)
+    }
+    var number: String { show("d") }
+    var weekday: String { show("EEEE") }
+    var date: String { show("M월 d일 EEEE") }
     var dday: String? { exam.map { $0.n == 0 ? "D-DAY" : "D-\($0.n)" } }
     var studied: String {
         let h = minutes / 60, m = minutes % 60

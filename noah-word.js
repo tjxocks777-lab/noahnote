@@ -85,19 +85,18 @@ function draw(){
  n.firstChild.onclick=()=>start(w);
  stand(n.querySelector('.noah-face'),w.pose);
 }
-/* ── 아이폰 앱의 홈 위젯 (v20261231-H) ──
+/* ── 아이폰 앱의 홈 위젯 (v20261231-J) ──
    앱스토어용 앱(ios 폴더) 안에서 열렸을 때만 앞으로 7일 치를 앱에 넘긴다. 앱을 열지 않고 날이 바뀌어도 그날의 말과 할 일이 나온다. */
-const WEEK=7,PLANS=4,whole=n=>n===currentSubject&&data?data:allSubjects[n]||{},list=x=>Array.isArray(x)?x:[],cut=(x,n)=>String(x??'').slice(0,n);
+const WEEK=7,PLANS=30,whole=n=>n===currentSubject&&data?data:allSubjects[n]||{},list=x=>Array.isArray(x)?x:[];
+/* 그날 일지에 보이는 줄 그대로(고정루틴, 할 일, 공부한 것)를 아침부터 시각 순서로. 공책마다 같은 루틴이 있으면 한 번만 넣는다 (v20261231-J) */
 function plansOn(day){
- return Object.keys(allSubjects).flatMap(book=>{
-  const v=whole(book).studyDiary?.['day:'+day]||{},events=list(v.events).filter(e=>e&&!e.routineSkip&&!e.routineId),tasks=list(v.tasks).filter(t=>t?.title),time=x=>/^\d\d:\d\d$/.test(x?.time||'')?x.time:'';
-  return [...tasks.map(t=>({book,title:cut(String(t.title).split(' · ').filter((x,i)=>i||x!==book).join(' ')||book,40),time:time(events.find(e=>e.title===t.title)),done:!!t.done,todo:true})),
-   ...events.filter(e=>e.title&&!tasks.some(t=>t.title===e.title)).map(e=>({book,title:cut(e.title,40),time:time(e),done:false,todo:false}))];
- }).sort((a,b)=>a.done-b.done||(a.time||'99').localeCompare(b.time||'99'));
+ const seen=new Set(),min=n=>Number.isFinite(n)?Math.round(n):null;
+ return Object.keys(allSubjects).flatMap(book=>peek(book,()=>list(globalThis.NoahPaper?.items(day)).map(x=>({book,title:(x.title.startsWith(book+' ')?x.title.slice(book.length+1):x.title).slice(0,40),a:min(x.a),b:min(x.b),pen:x.pen,routine:!!x.rt,check:!!x.id,done:!!x.ok}))))
+  .filter(x=>{const k=x.title+'|'+x.a+'|'+x.b;return !(x.routine&&(seen.has(k)||!seen.add(k)));}).sort((x,y)=>(x.a??1e4)-(y.a??1e4)||y.routine-x.routine);
 }
 function dayCard(i){
  const day=addDays(todayStr(),i),names=Object.keys(allSubjects),until=n=>{const x=whole(n).goal?.examDate;return /^\d{4}-\d{2}-\d{2}$/.test(x||'')&&x>=day?Math.round((Date.parse(x)-Date.parse(day))/864e5):null;};
- const exam=names.map(n=>({name:n,n:until(n)})).filter(x=>x.n!==null).sort((a,b)=>a.n-b.n)[0]||null,plans=plansOn(day),todo=plans.filter(p=>p.todo);
+ const exam=names.map(n=>({name:n,n:until(n)})).filter(x=>x.n!==null).sort((a,b)=>a.n-b.n)[0]||null,plans=plansOn(day),todo=plans.filter(p=>p.check);
  const out={day,exam,plans:plans.slice(0,PLANS),done:todo.filter(p=>p.done).length,todo:todo.length,minutes:0};
  if(!i){
   const w=word();for(const n of names)for(const r of Object.values(whole(n).arkFocus||{}))if(r?.day===day)out.minutes+=Number(r.minutes)||0;out.minutes=Math.round(out.minutes);

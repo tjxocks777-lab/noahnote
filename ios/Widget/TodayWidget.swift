@@ -1,13 +1,13 @@
 import SwiftUI
 import WidgetKit
 
-/// 홈 위젯 (v20261231-H): 작은 것은 노아의 오늘 한마디, 넓은 것은 오늘 할 일까지, 잠금화면은 한 줄과 남은 날.
+/// 홈 위젯 (v20261231-J): 작은 것은 노아의 오늘 한마디, 넓은 것과 큰 것은 오늘 일지의 일정을 아침부터, 잠금화면은 한 줄과 남은 날.
 struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: NoahDay.kind, provider: TodayProvider()) { TodayView(day: $0.day, state: $0.state) }
+        StaticConfiguration(kind: NoahDay.kind, provider: TodayProvider()) { TodayView(day: $0.day, state: $0.state, now: $0.minute) }
             .configurationDisplayName("노아의 오늘")
-            .description("오늘 먼저 할 것과 할 일을 보여 줘요.")
-            .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+            .description("오늘 일정과 먼저 할 것을 보여 줘요.")
+            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
             .contentMarginsDisabled()
     }
 }
@@ -15,24 +15,30 @@ struct TodayWidget: Widget {
 struct TodayEntry: TimelineEntry {
     enum State { case ready, empty, old }
     var date: Date, day: NoahDay?, state: State
+    var minute: Int { let c = Calendar(identifier: .gregorian).dateComponents([.hour, .minute], from: date); return (c.hour ?? 0) * 60 + (c.minute ?? 0) }
 }
 
 struct TodayProvider: TimelineProvider {
     /// 위젯을 고르는 화면에서 보이는 예시
     static let sample = NoahDay(day: "", lead: "오늘은 이것부터.", say: "복습할 단어 12개부터 봐요", book: "토익", pose: "base", go: true, exam: .init(name: "토익", n: 12),
-                                plans: [.init(book: "토익", title: "단어 60개 외우기", time: "19:00", done: false, todo: true), .init(book: "토익", title: "RC 모의고사", time: "20:30", done: false, todo: true), .init(book: "토익", title: "LC 파트 2", time: "", done: true, todo: true)],
-                                done: 1, todo: 3, minutes: 80)
+                                plans: [row("아침 운동", 420, 460, "#dccff5", routine: true), row("LC 파트 2", 540, 600, "#b2ccf1", done: true), row("단어 60개 외우기", 780, 840, "#f8dd90"), row("RC 모의고사", 930, 990, "#b2ccf1"), row("오답 다시 보기", 1200, 1260, "#ccbef0")],
+                                done: 1, todo: 4, minutes: 80)
+    private static func row(_ t: String, _ a: Int, _ b: Int, _ pen: String, routine: Bool = false, done: Bool = false) -> NoahDay.Plan { .init(book: "토익", title: t, a: a, b: b, pen: pen, routine: routine, check: !routine, done: done) }
     func placeholder(in c: Context) -> TodayEntry { .init(date: .now, day: Self.sample, state: .ready) }
     func getSnapshot(in c: Context, completion: @escaping (TodayEntry) -> Void) {
         completion(c.isPreview && NoahDay.all().isEmpty ? placeholder(in: c) : entries().first!)
     }
     func getTimeline(in c: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) { completion(.init(entries: entries(), policy: .never)) }
 
-    /// 자정마다 그날 것으로 바뀐다. 적어 둔 날이 다 지나면 앱을 열어 달라고 한다.
+    /// 자정마다 그날 것으로 바뀌고, 오늘과 내일은 일정이 시작하고 끝날 때마다 지금 할 줄이 바뀐다. 적어 둔 날이 다 지나면 앱을 열어 달라고 한다.
     private func entries() -> [TodayEntry] {
         let now = Date(), cal = Calendar(identifier: .gregorian), today = cal.startOfDay(for: now), all = NoahDay.all()
         if all.isEmpty { return [.init(date: now, day: nil, state: .empty)] }
-        var out = all.compactMap { d in d.starts.flatMap { $0 >= today ? TodayEntry(date: max($0, now), day: d, state: .ready) : nil } }
+        var out = all.flatMap { d -> [TodayEntry] in
+            guard let at = d.starts, at >= today, let days = cal.dateComponents([.day], from: today, to: at).day else { return [] }
+            let marks = days < 2 ? Set(d.plans.flatMap { [$0.a, $0.b] }.compactMap { $0 }.filter { $0 < 1440 }).sorted().compactMap { cal.date(byAdding: .minute, value: $0, to: at) }.filter { $0 > now } : []
+            return ([max(at, now)] + marks).map { TodayEntry(date: $0, day: d, state: .ready) }
+        }
         if let last = all.last?.starts, let end = cal.date(byAdding: .day, value: 1, to: last) { out.append(.init(date: max(end, now), day: nil, state: .old)) }
         return out.isEmpty ? [.init(date: now, day: nil, state: .old)] : out
     }
@@ -40,10 +46,9 @@ struct TodayProvider: TimelineProvider {
 
 private let yellow = Color(red: 1, green: 0.875, blue: 0.522)
 private let olive = Color(red: 0.361, green: 0.322, blue: 0.188)
-private let line = Color(red: 0.902, green: 0.886, blue: 0.851)
 
 struct TodayView: View {
-    let day: NoahDay?, state: TodayEntry.State
+    let day: NoahDay?, state: TodayEntry.State, now: Int
     @Environment(\.widgetFamily) private var family
     var body: some View {
         switch family {
@@ -52,8 +57,23 @@ struct TodayView: View {
         case .accessoryRectangular: strip
         case .systemMedium:
             HStack(spacing: 0) {
-                Link(destination: to("word")) { Word(lead: talk.lead, say: talk.say, foot: foot, pose: talk.pose) }.frame(maxWidth: 148)
-                Link(destination: to("plan", book: day?.plans.first?.book)) { Todo(day: day) }.frame(maxWidth: .infinity)
+                Page(day: day, state: state).frame(width: 92)
+                Rows(day: day, now: now).padding(.vertical, 13).padding(.horizontal, 12)
+            }.widgetURL(to("plan", book: day?.plans.first { !$0.routine }?.book)).containerBackground(paper, for: .widget).environment(\.colorScheme, .light)
+        case .systemLarge:
+            VStack(spacing: 0) {
+                Link(destination: to("word")) { Word(lead: talk.lead, say: talk.say, foot: "", pose: talk.pose) }.frame(height: 92)
+                Link(destination: to("plan", book: day?.plans.first { !$0.routine }?.book)) {
+                    VStack(spacing: 6) {
+                        HStack(spacing: 8) {
+                            Text(day?.date ?? "오늘 일정").font(.system(size: 16, weight: .bold)).foregroundStyle(ink)
+                            if let d = day?.dday { Text(d).font(.system(size: 12, weight: .bold)).foregroundStyle(ink).padding(.horizontal, 6).padding(.vertical, 2).background(yellow) }
+                            Spacer(minLength: 4)
+                            if let d = day, d.minutes > 0 { Text("\(d.studied) 공부").font(.system(size: 12)).foregroundStyle(soft) }
+                        }
+                        Rows(day: day, now: now)
+                    }.padding(.top, 11).padding(.bottom, 13).padding(.horizontal, 16)
+                }
             }.containerBackground(paper, for: .widget).environment(\.colorScheme, .light)
         default:
             Word(lead: talk.lead, say: talk.say, foot: foot, pose: talk.pose).widgetURL(to("word"))
@@ -99,7 +119,8 @@ private struct Word: View {
             yellow
             // 작은 폰에서도 모자가 글에 닿지 않게 위젯 높이에 맞춘다
             GeometryReader { g in
-                Image("noah-" + (["base", "hi", "write", "think", "star"].contains(pose) ? pose : "base")).resizable().scaledToFit().frame(width: g.size.height * 0.44, height: g.size.height * 0.44)
+                let side = g.size.height < 100 ? g.size.height * 0.86 : g.size.height * 0.44
+                Image("noah-" + (["base", "hi", "write", "think", "star"].contains(pose) ? pose : "base")).resizable().scaledToFit().frame(width: side, height: side)
                     .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -112,45 +133,58 @@ private struct Word: View {
     }
 }
 
-/// 오늘 할 일 세 줄과 공부한 시간
-private struct Todo: View {
-    let day: NoahDay?
-    private var plans: [NoahDay.Plan] { day?.plans ?? [] }
+/// 넓은 위젯의 왼쪽: 일지처럼 큰 날짜와 시험까지 남은 날
+private struct Page: View {
+    let day: NoahDay?, state: TodayEntry.State
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("오늘 할 일").font(.system(size: 12, weight: .medium)).foregroundStyle(soft)
-                Spacer(minLength: 4)
-                if let d = day, d.todo > 0 { Text("\(d.done)/\(d.todo)").font(.system(size: 12, weight: .bold)).foregroundStyle(ink) }
-            }.padding(.bottom, 4)
-            if plans.isEmpty {
-                Text("아직 적은 할 일이 없어요").font(.system(size: 14)).foregroundStyle(ink).padding(.top, 6)
-                Text("눌러서 계획 세우기").font(.system(size: 12)).foregroundStyle(soft).padding(.top, 3)
-            }
-            ForEach(Array(plans.prefix(3).enumerated()), id: \.offset) { _, p in
-                HStack(spacing: 7) {
-                    mark(p).frame(width: 14, height: 14)
-                    // 좁은 폰에서는 시각을 빼고 할 일 이름을 다 보여 준다
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 4) {
-                            name(p).fixedSize()
-                            Spacer(minLength: 2)
-                            if !p.time.isEmpty { Text(p.time).font(.system(size: 12)).monospacedDigit().foregroundStyle(soft).fixedSize() }
-                        }
-                        name(p).frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }.frame(height: 25)
-            }
-            Spacer(minLength: 0)
-            if let d = day, d.minutes > 0 { Text("오늘 \(d.studied) 공부").font(.system(size: 12)).foregroundStyle(soft).lineLimit(1) }
-        }.padding(.vertical, 15).padding(.horizontal, 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(paper)
-    }
-    private func name(_ p: NoahDay.Plan) -> some View { Text(p.title).font(.system(size: 14, weight: .medium)).foregroundStyle(p.done ? soft : ink).lineLimit(1) }
-    @ViewBuilder private func mark(_ p: NoahDay.Plan) -> some View {
-        if !p.todo { Circle().fill(line).frame(width: 7, height: 7) }
-        else {
-            RoundedRectangle(cornerRadius: 3).fill(p.done ? yellow : .clear).overlay(RoundedRectangle(cornerRadius: 3).stroke(ink.opacity(p.done ? 0.35 : 0.8), lineWidth: 1.3))
-                .overlay { if p.done { Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy)).foregroundStyle(ink) } }
+        ZStack(alignment: .bottomTrailing) {
+            yellow
+            Image("noah-" + (day.map { $0.pose == "base" ? "write" : $0.pose } ?? "hi")).resizable().scaledToFit().frame(width: 60, height: 60).padding(6)
+            VStack(alignment: .leading, spacing: 0) {
+                if let d = day {
+                    Text(d.number).font(.system(size: 34, weight: .regular, design: .serif)).foregroundStyle(ink)
+                    Text(d.weekday).font(.system(size: 12, weight: .medium)).foregroundStyle(olive)
+                    if let x = d.dday { Text(x).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).padding(.top, 3) }
+                }
+            }.padding(.top, 11).padding(.leading, 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+    }
+}
+
+/// 일지의 줄: 왼쪽에 시각, 오른쪽에 가로로 칠한 형광펜과 이름, 끝에 체크칸
+private struct Rows: View {
+    let day: NoahDay?, now: Int
+    var body: some View {
+        GeometryReader { g in
+            let n = max(1, Int((g.size.height + 3) / 26)), list = day?.rows(n, at: now) ?? []
+            VStack(alignment: .leading, spacing: 3) {
+                if list.isEmpty {
+                    Text(day == nil ? "앱을 열면 오늘 일정이 나와요" : "아직 적은 일정이 없어요").font(.system(size: 14, weight: .medium)).foregroundStyle(ink)
+                    if day != nil { Text("눌러서 계획 세우기").font(.system(size: 12)).foregroundStyle(soft) }
+                }
+                ForEach(Array(list.enumerated()), id: \.offset) { _, p in row(p).frame(height: 23) }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+    private func row(_ p: NoahDay.Plan) -> some View {
+        let on = !p.done && (p.a ?? 1441) <= now && now < (p.b ?? 0)
+        return HStack(spacing: 6) {
+            Text(p.clock).font(.system(size: 12, weight: on ? .bold : .regular)).monospacedDigit().foregroundStyle(on ? ink : soft).frame(width: 34, alignment: .leading)
+            HStack(spacing: 4) {
+                Text(p.title).font(.system(size: 14, weight: on ? .bold : .medium)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                if p.check || p.done { box(p.done) }
+            }.padding(.leading, 7).padding(.trailing, 5).frame(maxHeight: .infinity)
+                // 일지처럼 계획은 연하게, 다 한 일은 같은 색을 조금 더 진하게
+                .background(pen(p.pen).opacity(p.done ? 0.95 : p.routine ? 0.6 : 0.42))
+        }
+    }
+    private func box(_ done: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 2).stroke(ink.opacity(done ? 0 : 0.55), lineWidth: 1.2).frame(width: 13, height: 13)
+            .overlay { if done { Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(ink) } }
+    }
+    private func pen(_ s: String) -> Color {
+        guard s.count == 7, let v = Int(s.dropFirst(), radix: 16) else { return yellow }
+        return Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
     }
 }

@@ -1,6 +1,6 @@
 import XCTest
 
-/// 앱을 한 번 열었다 닫은 뒤, 홈 화면에 위젯을 직접 붙이고 눌러 본다 (v20261231-H). 노아노트는 ios/Try/serve.py 가 띄운 것을 연다.
+/// 앱을 한 번 열었다 닫은 뒤, 홈 화면에 위젯을 직접 붙이고 눌러 본다 (v20261231-J). 노아노트는 ios/Try/serve.py 가 띄운 것을 연다.
 final class HomeWidgetTests: XCTestCase {
     private let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     private func snap(_ name: String) {
@@ -21,7 +21,7 @@ final class HomeWidgetTests: XCTestCase {
         XCTAssertTrue(b.waitForExistence(timeout: wait), seen(ko))
         b.tap()
     }
-    private func addWidget(wide: Bool) {
+    private func addWidget(_ page: Int) {
         if !button("완료", "Done").exists {
             board.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
         }
@@ -36,8 +36,8 @@ final class HomeWidgetTests: XCTestCase {
         let found = { (kinds: String) in self.board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'NOAH NOTE' AND elementType IN " + kinds)).allElementsBoundByIndex.last { $0.isHittable && $0.frame.minY > search.frame.maxY } }
         let hit = found("{9, 75}") ?? found("{1, 48}")
         XCTAssertNotNil(hit, seen("고르는 화면")); hit?.tap(); sleep(3)
-        if wide { board.swipeLeft(); sleep(2) }
-        snap(wide ? "pick-wide" : "pick-small")
+        for _ in 0..<page { board.swipeLeft(); sleep(2) }
+        snap("pick-\(page)")
         let adds = board.buttons.matching(NSPredicate(format: "label CONTAINS '위젯 추가' OR label CONTAINS 'Add Widget'")).allElementsBoundByIndex.filter { $0.isHittable }
         XCTAssertFalse(adds.isEmpty, seen("고르는 화면")); adds.last?.tap(); sleep(3)
     }
@@ -46,12 +46,13 @@ final class HomeWidgetTests: XCTestCase {
         XCTAssertTrue(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '부터 봐요'")).firstMatch.waitForExistence(timeout: 90), seen("앱"))
         sleep(4); snap("app")
         XCUIDevice.shared.press(.home); sleep(4)   // 앱이 깔린 쪽으로 돌아온다. 한 번 더 넘기면 앱 보관함이다
-        addWidget(wide: true); addWidget(wide: false)
-        XCUIDevice.shared.press(.home)   // 편집을 끝낸다
-        sleep(6); snap("home")
+        addWidget(1); XCUIDevice.shared.press(.home); sleep(6); snap("home-wide")
+        addWidget(2); XCUIDevice.shared.press(.home); sleep(6); snap("home-large")
         // 위젯에 앱이 넘긴 말이 그대로 있어야 한다
         let word = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '9개부터 봐요'")).firstMatch
         XCTAssertTrue(word.waitForExistence(timeout: 30), seen("위젯"))
+        // 넓은 위젯에는 고정루틴부터 아침 순서로 나온다
+        XCTAssertTrue(board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '아침 운동'")).firstMatch.exists, seen("위젯"))
         word.tap(); sleep(6); snap("tap-word")
         XCTAssertTrue(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'adjacent'")).firstMatch.waitForExistence(timeout: 20), seen("앱"))
     }
