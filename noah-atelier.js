@@ -1869,13 +1869,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;late
    'late' 는 공책만 편다. 시간이 지난 계획을 묻는 창이 스스로 뜬다. 무언가 쓰던 중이면 화면을 바꾸지 않는다. */
 function bannerOpen(href,fresh=false){
  let u;try{u=new URL(href,location.href);}catch(_){return;}
- const k=u.searchParams.get('quick'),book=u.searchParams.get('book');if(!['timer','late','review'].includes(k)||(fresh&&k==='review'))return;
+ const k=u.searchParams.get('quick'),book=u.searchParams.get('book');if(!['timer','late','review','word','plan'].includes(k)||(fresh&&['review','word','plan'].includes(k)))return;
  const seen=id=>!!document.getElementById(id)?.getClientRects().length;
  if(TM.busy||unsavedBooks.size||document.querySelector('dialog[open],#confirm-modal.show')||['aipanel','note-editor','mm-editor','cam-view','ds-view','tut'].some(seen))return;
+ /* 아이폰 홈 위젯: 노아의 말을 누르면 그대로 시작하고, 할 일을 누르면 일지를 편다. 공부하던 중이면 그대로 둔다 (v20261231-F) */
+ if(k==='word'||k==='plan'){if(timing||(CS&&seen('app-shell')))return;if(k==='word'){window.NoahWord?.start();return;}}
  if(book&&Object.hasOwn(allSubjects,book)&&(currentSubject!==book||!seen('app-shell')))selectSubject(book);
  if(!currentSubject||!seen('app-shell'))return;
  if(k==='review'){if(!timing)window.ArkHarbor?.dispatch('mission');}
  else if(k==='timer'&&!timing)window.Ark.focus();
+ else if(k==='plan')document.querySelector('#na-tabs [data-na-tab=journal]')?.click();
 }
 navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='noah-open'&&dataReady)bannerOpen(e.data.url);});
 {const u=new URL(location.href),k=u.searchParams.get('quick');if(k==='timer'||k==='late'){const href=u.href;u.searchParams.delete('quick');u.searchParams.delete('book');history.replaceState(null,'',u);

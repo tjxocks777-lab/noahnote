@@ -1,6 +1,7 @@
 import ActivityKit
 import SwiftUI
 import WebKit
+import WidgetKit
 
 struct WebScreen: UIViewRepresentable {
     let web: WebHost
@@ -8,12 +9,18 @@ struct WebScreen: UIViewRepresentable {
     func updateUIView(_ v: WKWebView, context: Context) {}
 }
 
-/// 노아노트 화면은 웹 그대로 쓰고, 웹이 못 하는 잠금화면 타이머만 여기서 맡는다 (v20261225-AG)
+/// 노아노트 화면은 웹 그대로 쓰고, 웹이 못 하는 잠금화면 타이머와 홈 위젯만 여기서 맡는다 (v20261231-F)
 @MainActor
 final class WebHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
-    static let home = URL(string: "https://noahnote.tjxocks777-6a1.workers.dev/")!
+    static let home: URL = {
+        #if DEBUG
+        // 시험할 때는 맥에서 띄운 노아노트를 연다
+        if let s = UserDefaults.standard.string(forKey: "noahHome"), let u = URL(string: s) { return u }
+        #endif
+        return URL(string: "https://noahnote.tjxocks777-6a1.workers.dev/")!
+    }()
     let view: WKWebView
-    private var wantsTimer = false, loaded = false, handing = false
+    private var wanted: String?, loaded = false, handing = false
 
     override init() {
         let c = WKWebViewConfiguration()
@@ -22,6 +29,7 @@ final class WebHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavig
         view = WKWebView(frame: .zero, configuration: c)
         super.init()
         c.userContentController.add(self, name: "noahTimer")
+        c.userContentController.add(self, name: "noahToday")
         view.navigationDelegate = self
         view.uiDelegate = self
         view.scrollView.contentInsetAdjustmentBehavior = .never
@@ -36,7 +44,14 @@ final class WebHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavig
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.host == Self.home.host, let d = m.body as? [String: Any] else { return }
-        Task { await show(d) }
+        if m.name == "noahToday" { keepToday(d) } else { Task { await show(d) } }
+    }
+
+    /// 홈 위젯이 읽을 7일 치를 적어 두고, 달라졌을 때만 위젯을 다시 그리게 한다
+    private func keepToday(_ d: [String: Any]) {
+        guard let days = d["days"], JSONSerialization.isValidJSONObject(days), let json = try? JSONSerialization.data(withJSONObject: days, options: .sortedKeys),
+              (try? JSONDecoder().decode([NoahDay].self, from: json)) != nil else { return }
+        if NoahDay.keep(json) { WidgetCenter.shared.reloadTimelines(ofKind: NoahDay.kind) }
     }
 
     private func show(_ d: [String: Any]) async {
@@ -68,15 +83,27 @@ final class WebHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavig
         }
     }
 
-    func openTimer() {
-        guard loaded else { wantsTimer = true; return }
-        view.evaluateJavaScript("window.NoahDiary?.open?.('./?quick=timer')")
+    /// 잠금화면 타이머(timer), 위젯의 노아의 말(word), 위젯의 할 일(plan)을 눌러 들어왔을 때
+    func open(_ url: URL) {
+        guard let to = url.host, ["timer", "word", "plan"].contains(to) else { return }
+        var u = URLComponents(); u.path = "./"
+        u.queryItems = [.init(name: "quick", value: to)] + (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).filter { $0.name == "book" }
+        wanted = u.string; go()
+    }
+    /// 웹이 기록을 다 읽기 전에는 열리지 않으므로, 준비될 때까지 잠깐씩 다시 해 본다
+    private func go(_ left: Int = 40) {
+        guard loaded, let to = wanted, let json = try? JSONEncoder().encode(to), let arg = String(data: json, encoding: .utf8) else { return }
+        view.evaluateJavaScript("typeof dataReady!=='undefined'&&dataReady&&!!window.NoahDiary?.open&&(NoahDiary.open(\(arg)),true)") { [weak self] ok, _ in
+            guard let self, self.wanted == to else { return }
+            if ok as? Bool == true || left <= 0 { self.wanted = nil }
+            else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.go(left - 1) } }
+        }
     }
 
     func webView(_ v: WKWebView, didFinish n: WKNavigation!) {
         loaded = true
         handOver()
-        if wantsTimer { wantsTimer = false; openTimer() }
+        go()
     }
 
     /// 노아노트 밖의 주소와 단축어는 사파리나 그 앱에 맡긴다

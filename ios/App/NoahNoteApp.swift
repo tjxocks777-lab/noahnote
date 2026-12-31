@@ -7,7 +7,7 @@ struct NoahNoteApp: App {
     var body: some Scene {
         WindowGroup {
             WebScreen(web: web).ignoresSafeArea()
-                .onOpenURL { if $0.host == "timer" { web.openTimer() } }
+                .onOpenURL { web.open($0) }
                 .onChange(of: phase) { _, now in if now == .active { web.handOver() } }
         }
     }

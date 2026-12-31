@@ -3,14 +3,14 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct NoahWidgets: WidgetBundle { var body: some Widget { StudyTimerWidget() } }
+struct NoahWidgets: WidgetBundle { var body: some Widget { TodayWidget(); StudyTimerWidget() } }
 
-private let ink = Color(red: 0.137, green: 0.129, blue: 0.114)
-private let soft = Color(red: 0.46, green: 0.42, blue: 0.36)
-private let butter = Color(red: 1, green: 0.867, blue: 0.51)
-private let deep = Color(red: 0.984, green: 0.816, blue: 0.373)
-private let pink = Color(red: 0.969, green: 0.812, blue: 0.827)
-private let paper = Color(red: 1, green: 0.98, blue: 0.941)
+let ink = Color(red: 0.137, green: 0.129, blue: 0.114)
+let soft = Color(red: 0.46, green: 0.42, blue: 0.36)
+let butter = Color(red: 1, green: 0.867, blue: 0.51)
+let deep = Color(red: 0.984, green: 0.816, blue: 0.373)
+let pink = Color(red: 0.969, green: 0.812, blue: 0.827)
+let paper = Color(red: 1, green: 0.98, blue: 0.941)
 
 struct StudyTimerWidget: Widget {
     var body: some WidgetConfiguration {

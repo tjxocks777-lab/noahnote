@@ -1,0 +1,47 @@
+import XCTest
+
+/// 앱을 한 번 열었다 닫은 뒤, 홈 화면에 위젯을 직접 붙이고 눌러 본다 (v20261231-F). 노아노트는 ios/Try/serve.py 가 띄운 것을 연다.
+final class HomeWidgetTests: XCTestCase {
+    private let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private func snap(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
+    }
+    private func button(_ ko: String, _ en: String) -> XCUIElement {
+        board.descendants(matching: .any).matching(NSPredicate(format: "(label CONTAINS %@ OR label CONTAINS %@) AND elementType IN {9, 75, 48}", ko, en)).firstMatch
+    }
+    private func tap(_ ko: String, _ en: String, wait: TimeInterval = 15) {
+        let b = button(ko, en)
+        XCTAssertTrue(b.waitForExistence(timeout: wait), "\(ko) 없음\n" + board.debugDescription)
+        b.tap()
+    }
+    private func addWidget(wide: Bool) {
+        if !button("완료", "Done").exists {
+            board.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
+        }
+        if button("편집", "Edit").waitForExistence(timeout: 8) { button("편집", "Edit").tap() }
+        tap("위젯 추가", "Add Widget"); sleep(3)
+        let search = board.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 20), board.debugDescription)
+        search.tap(); sleep(1); search.typeText("NOAH"); sleep(4); snap("gallery")
+        let hit = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'NOAH NOTE' AND elementType IN {9, 75}")).allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(hit, board.debugDescription); hit?.tap(); sleep(3)
+        if wide { board.swipeLeft(); sleep(2) }
+        snap(wide ? "pick-wide" : "pick-small")
+        let adds = board.buttons.matching(NSPredicate(format: "label CONTAINS '위젯 추가' OR label CONTAINS 'Add Widget'")).allElementsBoundByIndex.filter { $0.isHittable }
+        XCTAssertFalse(adds.isEmpty, board.debugDescription); adds.last?.tap(); sleep(3)
+    }
+    func testWidgetsOnHomeScreen() {
+        let app = XCUIApplication(); app.launchArguments = ["-noahHome", "http://127.0.0.1:8788/"]; app.launch()
+        XCTAssertTrue(app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS '부터 봐요'")).firstMatch.waitForExistence(timeout: 90), app.debugDescription)
+        sleep(4); snap("app")
+        XCUIDevice.shared.press(.home); sleep(2); board.swipeLeft(); sleep(2)
+        addWidget(wide: true); addWidget(wide: false)
+        if button("완료", "Done").exists { button("완료", "Done").tap() }
+        sleep(6); snap("home")
+        // 위젯에 앱이 넘긴 말이 그대로 있어야 한다
+        let word = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '9개부터 봐요'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 30), board.debugDescription)
+        word.tap(); sleep(6); snap("tap-word")
+        XCTAssertTrue(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'adjacent'")).firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+    }
+}
