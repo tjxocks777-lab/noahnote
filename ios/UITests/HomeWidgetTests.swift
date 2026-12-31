@@ -10,7 +10,7 @@ final class HomeWidgetTests: XCTestCase {
     /// 못 찾았을 때 화면에 있던 이름들을 남긴다
     private func seen(_ what: String) -> String {
         snap("lost")
-        let names = board.descendants(matching: .any).matching(NSPredicate(format: "label != '' AND elementType IN {9, 48, 75, 49, 45, 54}")).allElementsBoundByIndex.prefix(80).map { "\($0.elementType.rawValue):\($0.label)" }
+        let names = board.debugDescription.split(separator: "\n").compactMap { l in l.range(of: "label: ").map { String(l[$0.upperBound...].prefix(60)) } }.prefix(90)
         print("LOST \(what): " + names.joined(separator: " | ").replacingOccurrences(of: "\n", with: " ")); return what
     }
     private func button(_ ko: String, _ en: String) -> XCUIElement {

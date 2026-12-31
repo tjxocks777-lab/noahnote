@@ -62,7 +62,7 @@ struct TodayView: View {
             }.widgetURL(to("plan", book: day?.plans.first { !$0.routine }?.book)).containerBackground(paper, for: .widget).environment(\.colorScheme, .light)
         case .systemLarge:
             VStack(spacing: 0) {
-                Link(destination: to("word")) { Word(lead: talk.lead, say: talk.say, foot: "", pose: talk.pose) }.frame(height: 92)
+                Link(destination: to("word")) { Word(lead: talk.lead, say: talk.say, foot: "", pose: talk.pose) }.frame(height: 76)
                 Link(destination: to("plan", book: day?.plans.first { !$0.routine }?.book)) {
                     VStack(spacing: 6) {
                         HStack(spacing: 8) {
@@ -156,20 +156,21 @@ private struct Rows: View {
     let day: NoahDay?, now: Int
     var body: some View {
         GeometryReader { g in
-            let n = max(1, Int((g.size.height + 3) / 26)), list = day?.rows(n, at: now) ?? []
+            // 하루가 아침부터 다 들어가게, 일정이 많으면 줄 간격을 조금 좁힌다
+            let h = g.size.height + 3, n = max(1, Int(h / 22)), list = day?.rows(n, at: now) ?? [], step = min(26, max(22, h / CGFloat(max(1, list.count))))
             VStack(alignment: .leading, spacing: 3) {
                 if list.isEmpty {
                     Text(day == nil ? "앱을 열면 오늘 일정이 나와요" : "아직 적은 일정이 없어요").font(.system(size: 14, weight: .medium)).foregroundStyle(ink)
                     if day != nil { Text("눌러서 계획 세우기").font(.system(size: 12)).foregroundStyle(soft) }
                 }
-                ForEach(Array(list.enumerated()), id: \.offset) { _, p in row(p).frame(height: 23) }
+                ForEach(Array(list.enumerated()), id: \.offset) { _, p in row(p).frame(height: step - 3) }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
     private func row(_ p: NoahDay.Plan) -> some View {
         let on = !p.done && (p.a ?? 1441) <= now && now < (p.b ?? 0)
         return HStack(spacing: 6) {
-            Text(p.clock).font(.system(size: 12, weight: on ? .bold : .regular)).monospacedDigit().foregroundStyle(on ? ink : soft).frame(width: 34, alignment: .leading)
+            Text(p.clock).font(.system(size: 12, weight: on ? .bold : .regular)).monospacedDigit().foregroundStyle(on ? ink : soft).fixedSize().frame(width: 37, alignment: .leading)
             HStack(spacing: 4) {
                 Text(p.title).font(.system(size: 14, weight: on ? .bold : .medium)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
