@@ -8,7 +8,7 @@ struct NoahNoteApp: App {
         WindowGroup {
             WebScreen(web: web).ignoresSafeArea()
                 .onOpenURL { web.open($0) }
-                .onChange(of: phase) { _, now in if now == .active { web.handOver() } }
+                .onChange(of: phase) { _, now in if now == .active { web.handOver(); Task { await DaySchedule.refresh() } } }
         }
     }
 }

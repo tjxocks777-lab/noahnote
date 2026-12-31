@@ -57,7 +57,7 @@ struct ToggleTimer: LiveActivityIntent {
         let kind = s.pausedAt == nil ? "pause" : "resume"
         if kind == "pause" { s.pause(at: now) } else { s.resume(at: now) }
         TimerPresses.add(.init(timer: timer, kind: kind, at: now.timeIntervalSince1970 * 1000))
-        await a.update(.init(state: s, staleDate: s.staleDate))
+        await a.update(.init(state: s, staleDate: s.staleDate, relevanceScore: 100))
         return .result()
     }
 }

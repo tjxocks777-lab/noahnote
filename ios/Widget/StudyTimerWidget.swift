@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct NoahWidgets: WidgetBundle { var body: some Widget { TodayWidget(); StudyTimerWidget() } }
+struct NoahWidgets: WidgetBundle { var body: some Widget { TodayWidget(); StudyTimerWidget(); DayCardWidget() } }
 
 let ink = Color(red: 0.137, green: 0.129, blue: 0.114)
 let soft = Color(red: 0.46, green: 0.42, blue: 0.36)

@@ -1,3 +1,4 @@
+import ActivityKit
 import SwiftUI
 import WidgetKit
 
@@ -175,13 +176,16 @@ private struct Rows: View {
                     Text(day == nil ? "앱을 열면 오늘 일정이 나와요" : "아직 적은 일정이 없어요").font(.system(size: 14, weight: .medium)).foregroundStyle(ink)
                     if day != nil { Text("눌러서 계획 세우기").font(.system(size: 12)).foregroundStyle(soft) }
                 }
-                ForEach(Array(list.enumerated()), id: \.offset) { _, p in row(p).frame(height: step - 3) }
+                ForEach(Array(list.enumerated()), id: \.offset) { _, p in PlanRow(p: p, on: !p.done && (p.a ?? 1441) <= now && now < (p.b ?? 0)).frame(height: step - 3) }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
-    private func row(_ p: NoahDay.Plan) -> some View {
-        let on = !p.done && (p.a ?? 1441) <= now && now < (p.b ?? 0)
-        return HStack(spacing: 6) {
+}
+
+struct PlanRow: View {
+    let p: NoahDay.Plan, on: Bool
+    var body: some View {
+        HStack(spacing: 6) {
             Text(p.clock).font(.system(size: 12, weight: on ? .bold : .regular)).monospacedDigit().foregroundStyle(on ? ink : soft).fixedSize().frame(width: 37, alignment: .leading)
             HStack(spacing: 4) {
                 Text(p.title).font(.system(size: 14, weight: on ? .bold : .medium)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
@@ -199,5 +203,49 @@ private struct Rows: View {
     private func pen(_ s: String) -> Color {
         guard s.count == 7, let v = Int(s.dropFirst(), radix: 16) else { return yellow }
         return Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
+    }
+}
+
+/// 잠금화면의 오늘 일정 카드. 다섯 개까지는 한 칸에, 더 많으면 두 칸으로 나눠 하루를 다 보여 준다.
+struct DayCardWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: DaySchedule.self) { c in
+            DayCard(s: c.state, old: c.isStale).activityBackgroundTint(paper).activitySystemActionForegroundColor(ink).widgetURL(URL(string: "noahnote://plan"))
+        } dynamicIsland: { c in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(Array(c.state.plans.filter { !$0.done }.prefix(3).enumerated()), id: \.offset) { _, p in
+                            HStack(spacing: 8) { Text(p.clock).monospacedDigit().foregroundStyle(butter); Text(p.title).lineLimit(1) }.font(.system(size: 14, weight: .medium))
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } compactLeading: { Image(systemName: "book.fill").foregroundStyle(butter)
+            } compactTrailing: { Text("오늘 일정").font(.system(size: 12, weight: .semibold)).foregroundStyle(butter)
+            } minimal: { Image(systemName: "book.fill").foregroundStyle(butter) }
+            .widgetURL(URL(string: "noahnote://plan")).keylineTint(butter)
+        }
+    }
+}
+
+struct DayCard: View {
+    let s: DaySchedule.ContentState, old: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 7) {
+                Text(s.date).font(.system(size: 14, weight: .bold))
+                if let d = s.dday { Text(d).font(.system(size: 12, weight: .bold)).padding(.horizontal, 5).padding(.vertical, 1).background(yellow) }
+                Spacer(minLength: 4)
+                Text(old ? "앱을 열면 오늘 일정으로 바뀌어요" : s.more > 0 ? "\(s.more)개 더 있어요" : s.studied.map { $0 + " 공부" } ?? "").font(.system(size: 12)).foregroundStyle(soft).lineLimit(1)
+            }
+            let two = s.plans.count > 5, half = two ? (s.plans.count + 1) / 2 : s.plans.count
+            HStack(alignment: .top, spacing: 10) {
+                column(s.plans.prefix(half))
+                if two { column(s.plans.dropFirst(half)) }
+            }
+        }.foregroundStyle(ink).padding(.horizontal, 14).padding(.vertical, 11).environment(\.colorScheme, .light)
+    }
+    private func column(_ l: ArraySlice<NoahDay.Plan>) -> some View {
+        VStack(spacing: 3) { ForEach(Array(l.enumerated()), id: \.offset) { _, p in PlanRow(p: p, on: false).frame(height: 20) } }.frame(maxWidth: .infinity)
     }
 }

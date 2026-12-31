@@ -45,6 +45,14 @@ final class HomeWidgetTests: XCTestCase {
         let app = XCUIApplication(); app.launchArguments = ["-noahHome", "http://127.0.0.1:8788/"]; app.launch()
         XCTAssertTrue(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '부터 봐요'")).firstMatch.waitForExistence(timeout: 90), seen("앱"))
         sleep(4); snap("app")
+        // 앱을 열었으면 잠금화면에 오늘 일정 카드가 떠 있어야 한다
+        let lock = NSSelectorFromString("pressLockButton")
+        XCUIDevice.shared.perform(lock); sleep(2); XCUIDevice.shared.perform(lock); sleep(4)
+        let allow = board.buttons.matching(NSPredicate(format: "label IN {'허용', 'Allow'}")).firstMatch
+        if allow.waitForExistence(timeout: 15) { snap("day-ask"); allow.tap(); sleep(2) }
+        snap("day-card")
+        XCTAssertTrue(board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '아침 운동'")).firstMatch.exists, seen("일정 카드"))
+        app.activate(); sleep(3)
         XCUIDevice.shared.press(.home); sleep(4)   // 앱이 깔린 쪽으로 돌아온다. 한 번 더 넘기면 앱 보관함이다
         addWidget(1); XCUIDevice.shared.press(.home); sleep(6); snap("home-wide")
         addWidget(2); XCUIDevice.shared.press(.home); sleep(6); snap("home-large")

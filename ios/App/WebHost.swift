@@ -52,6 +52,7 @@ final class WebHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavig
         guard let days = d["days"], JSONSerialization.isValidJSONObject(days), let json = try? JSONSerialization.data(withJSONObject: days, options: .sortedKeys),
               (try? JSONDecoder().decode([NoahDay].self, from: json)) != nil else { return }
         if NoahDay.keep(json) { WidgetCenter.shared.reloadTimelines(ofKind: NoahDay.kind) }
+        Task { await DaySchedule.refresh() }
     }
 
     private func show(_ d: [String: Any]) async {
@@ -63,7 +64,7 @@ final class WebHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavig
         }
         let s = StudyTimer.ContentState(title: String(title.prefix(80)), start: Date(timeIntervalSince1970: start / 1000), goal: goal,
                                         pausedAt: (d["pausedAt"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }, open: d["open"] as? Bool ?? false)
-        let content = ActivityContent(state: s, staleDate: s.staleDate)
+        let content = ActivityContent(state: s, staleDate: s.staleDate, relevanceScore: 100)   // 일정 카드보다 앞에
         for a in Activity<StudyTimer>.activities where a.attributes.id != id { await a.end(nil, dismissalPolicy: .immediate) }
         if let a = Activity<StudyTimer>.activities.first(where: { $0.attributes.id == id && ($0.activityState == .active || $0.activityState == .stale) }) { await a.update(content) }
         else if ActivityAuthorizationInfo().areActivitiesEnabled { _ = try? Activity.request(attributes: StudyTimer(id: id), content: content) }
