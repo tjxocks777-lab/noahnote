@@ -1,19 +1,19 @@
 import { DurableObject } from 'cloudflare:workers';
 // 이어 듣기 시험판. 쓰는 앱(noahnote)과 저장 공간, 동기화, 비밀 키를 함께 쓰지 않는다. 앱 파일은 정해진 커밋에서 처음 한 번만 받아 둔다.
 // 노아의 목소리는 말하기 시험판(noahnote-try-db3233cda5, 묶음 VOICE)에 부탁해 만들고, 한 번 만든 소리는 여기에 담아 두고 다시 쓴다.
-const C='__SHA__',SRC=c=>['https://cdn.jsdelivr.net/gh/tjxocks777-lab/noahnote@'+c+'/','https://raw.githubusercontent.com/tjxocks777-lab/noahnote/'+c+'/'];
+const C='__SHA__',D='__DRAFT_SHA__',at=n=>ADD.has(n)?D:C,SRC=c=>['https://cdn.jsdelivr.net/gh/tjxocks777-lab/noahnote@'+c+'/','https://raw.githubusercontent.com/tjxocks777-lab/noahnote/'+c+'/'];
 const NAME=/^[\w-][\w.-]*\.(js|mjs|css|png|jpg|webp|icc|webmanifest|html|mp3)$/,ADD=new Set(['seed.js','listen.js','listen.css','noah-listen.jpg','clips.json']),DAY_CHARS=6000;
 const TYPE={js:'text/javascript; charset=utf-8',mjs:'application/javascript',css:'text/css; charset=utf-8',png:'image/png',jpg:'image/jpeg',webp:'image/webp',icc:'application/octet-stream',webmanifest:'application/manifest+json',html:'text/html; charset=utf-8',mp3:'audio/mpeg'};
 export class Files extends DurableObject{
   constructor(c,e){super(c,e);this.sql=c.storage.sql;this.busy=new Map();
     this.sql.exec('CREATE TABLE IF NOT EXISTS f(n TEXT,i INTEGER,b BLOB,PRIMARY KEY(n,i))');this.sql.exec('CREATE TABLE IF NOT EXISTS say(k TEXT PRIMARY KEY,b BLOB)');this.sql.exec('CREATE TABLE IF NOT EXISTS used(d TEXT PRIMARY KEY,n INTEGER)');}
   async file(n){
-    let p=this.sql.exec('SELECT b FROM f WHERE n=? ORDER BY i',C+'/'+n).toArray().map(x=>x.b);
+    let p=this.sql.exec('SELECT b FROM f WHERE n=? ORDER BY i',at(n)+'/'+n).toArray().map(x=>x.b);
     if(!p.length){
-      const src=SRC(C);let g;for(let k=0;k<6;k++){g=await fetch(src[k%2]+(ADD.has(n)?'drafts/listen/':'')+n);if(g.ok)break;await new Promise(r=>setTimeout(r,250*(k+1)));}
+      const src=SRC(at(n));let g;for(let k=0;k<6;k++){g=await fetch(src[k%2]+(ADD.has(n)?'drafts/listen/':'')+n);if(g.ok)break;await new Promise(r=>setTimeout(r,250*(k+1)));}
       if(!g.ok)return {status:g.status===404?404:502};
       const a=await g.arrayBuffer();for(let i=0;i*1e6<a.byteLength;i++)p.push(a.slice(i*1e6,(i+1)*1e6));
-      this.ctx.storage.transactionSync(()=>p.forEach((b,i)=>this.sql.exec('INSERT OR REPLACE INTO f VALUES(?,?,?)',C+'/'+n,i,b)));
+      this.ctx.storage.transactionSync(()=>p.forEach((b,i)=>this.sql.exec('INSERT OR REPLACE INTO f VALUES(?,?,?)',at(n)+'/'+n,i,b)));
     }
     return {status:200,body:await new Blob(p).arrayBuffer()};
   }
@@ -48,7 +48,7 @@ export default{
     if(p.startsWith('/api'))return J({error:'시험판에서는 쓸 수 없어요.'},503);
     const key=p.slice(1)||'index.html';if(!NAME.test(key)||key==='sw.js')return new Response(null,{status:404});
     const f=await box.file(key);if(f.status!==200)return new Response(null,{status:f.status});
-    const h={'Content-Type':TYPE[key.split('.').pop()],'Cache-Control':'no-cache','X-Robots-Tag':'noindex','X-Files':C.slice(0,7)};
+    const h={'Content-Type':TYPE[key.split('.').pop()],'Cache-Control':'no-cache','X-Robots-Tag':'noindex','X-Files':at(key).slice(0,7)};
     if(key==='index.html'){const t=new TextDecoder().decode(f.body),i=t.lastIndexOf('</body>');return new Response(t.slice(0,i)+'<link rel="stylesheet" href="listen.css"><script src="listen.js"></script><script src="seed.js"></script>'+t.slice(i),{headers:h});}
     return new Response(f.body,{headers:h});
   }
