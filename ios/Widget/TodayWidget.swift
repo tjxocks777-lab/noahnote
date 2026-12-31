@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// 홈 위젯 (v20261231-J): 작은 것은 노아의 오늘 한마디, 넓은 것과 큰 것은 오늘 일지의 일정을 아침부터, 잠금화면은 한 줄과 남은 날.
+/// 홈 위젯 (v20261231-J): 작은 것은 노아의 오늘 한마디, 넓은 것과 큰 것은 오늘 일지의 일정을 아침부터, 잠금화면은 지금 일정과 다음 일정.
 struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: NoahDay.kind, provider: TodayProvider()) { TodayView(day: $0.day, state: $0.state, now: $0.minute) }
@@ -52,7 +52,7 @@ struct TodayView: View {
     @Environment(\.widgetFamily) private var family
     var body: some View {
         switch family {
-        case .accessoryInline: Text(day.map { [$0.dday, $0.say].compactMap { $0 }.joined(separator: " · ") } ?? talk.say)
+        case .accessoryInline: Text(next.first.map { ($0.clock + " " + $0.title).trimmingCharacters(in: .whitespaces) } ?? talk.say)
         case .accessoryCircular: circle
         case .accessoryRectangular: strip
         case .systemMedium:
@@ -100,11 +100,23 @@ struct TodayView: View {
             } else { Image(systemName: "book.fill").font(.system(size: 20)) }
         }.widgetURL(to("word")).containerBackground(.clear, for: .widget)
     }
+    private var next: [NoahDay.Plan] { day?.ahead(3, at: now) ?? [] }
     private var strip: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text([day?.dday, day?.book].compactMap { $0?.isEmpty == false ? $0 : nil }.first.map { "노아노트 · " + $0 } ?? "노아노트").font(.system(size: 12)).opacity(0.75).lineLimit(1)
-            Text(talk.say).font(.system(size: 16, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
-        }.frame(maxWidth: .infinity, alignment: .leading).widgetURL(to("word")).containerBackground(.clear, for: .widget)
+        VStack(alignment: .leading, spacing: 2) {
+            if next.isEmpty {
+                Text("노아노트").font(.system(size: 12)).opacity(0.75)
+                Text(talk.say).font(.system(size: 16, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
+            }
+            ForEach(Array(next.enumerated()), id: \.offset) { i, p in
+                let on = (p.a ?? 1441) <= now
+                HStack(spacing: 5) {
+                    // 지금 하는 일정에는 막대를 세우고, 다음 일정은 조금 옅게 둔다
+                    RoundedRectangle(cornerRadius: 1).frame(width: 2.5, height: 15).opacity(on ? 1 : 0.35)
+                    if !p.clock.isEmpty { Text(p.clock).monospacedDigit().fixedSize() }
+                    Text(p.title).lineLimit(1)
+                }.font(.system(size: 15, weight: i == 0 ? .bold : .medium)).opacity(i == 0 ? 1 : 0.8)
+            }
+        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).widgetURL(to(next.isEmpty ? "word" : "plan", book: next.first { !$0.routine }?.book)).containerBackground(.clear, for: .widget)
     }
 }
 

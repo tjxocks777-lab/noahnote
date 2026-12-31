@@ -36,6 +36,11 @@ struct NoahDay: Codable, Hashable {
         let first = plans.firstIndex { ($0.b ?? 1441) > now } ?? 0
         return Array(plans[min(first, plans.count - n)...].prefix(n))
     }
+    /// 잠금화면에 보일 줄: 지금 하는 것과 다음 것들. 시각이 있는 것이 다 지나면 남은 할 일을 보인다.
+    func ahead(_ n: Int, at now: Int) -> [Plan] {
+        let timed = plans.filter { !$0.done && $0.a != nil && ($0.b ?? 0) > now }
+        return Array((timed.isEmpty ? plans.filter { $0.check && !$0.done && $0.a == nil } : timed).prefix(n))
+    }
     private func show(_ f: String) -> String {
         guard let d = starts else { return "" }
         let x = DateFormatter(); x.calendar = Calendar(identifier: .gregorian); x.locale = Locale(identifier: "ko_KR"); x.dateFormat = f

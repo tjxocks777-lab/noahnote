@@ -31,7 +31,7 @@ jobs:
           xcodebuild test -project NoahNote.xcodeproj -scheme NoahNote -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -testLanguage ko -testRegion KR CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO | tee "$RUNNER_TEMP/build.log" | grep -vE "^\s*(cd|export|builtin-)" | tail -150
       - name: What was lost
         if: failure()
-        run: grep -E 'error:|^LOST ' "$RUNNER_TEMP/build.log" | cut -c1-4000 | head -20
+        run: grep -E 'error:|^LOST ' "$RUNNER_TEMP/build.log" | cut -c1-6000 | head -40
       - name: Button metadata
         if: always()
         run: |
