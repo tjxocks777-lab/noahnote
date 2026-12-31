@@ -43,7 +43,7 @@ export default{
       if(q.headers.get('origin')!==u.origin||Number(q.headers.get('content-length')||0)>120000)return J({error:'시험 화면에서만 써요.'},403);
       const b=await q.json().catch(()=>null),items=b?.items;
       if(!Array.isArray(items)||!items.length||items.length>400||items.some(x=>typeof x?.text!=='string'||!x.text||x.text.length>200||!['ko','en'].includes(x.lang)))return J({error:'읽을 수 없는 글이에요.'},400);
-      return new Response((await box.listen(items.map(x=>({text:x.text,lang:x.lang})))).pack,{headers:{'Content-Type':'application/octet-stream','Cache-Control':'no-store'}});
+      return new Response((await box.listen(items.map(x=>({text:x.text,lang:x.lang})),b.peek===true?0:8)).pack,{headers:{'Content-Type':'application/octet-stream','Cache-Control':'no-store'}});
     }
     if(p.startsWith('/api'))return J({error:'시험판에서는 쓸 수 없어요.'},503);
     const key=p.slice(1)||'index.html';if(!NAME.test(key)||key==='sw.js')return new Response(null,{status:404});

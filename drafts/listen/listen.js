@@ -2,7 +2,7 @@
    복습할 것을 노아가 이어서 읽어 준다. 낱말, 떠올릴 틈, 뜻, 예문, 해석 순서.
    아이폰은 화면이 꺼진 동안 다음 소리를 새로 틀지 못하는 일이 있어서(WebKit 261554) 조각 소리를 하나의 긴 mp3 로 이어 붙여 한 번만 튼다.
    어느 때에 무엇을 읽는지는 프레임 수로 안다. 듣기는 복습 기록과 간격을 바꾸지 않는다. */
-const LISTEN_MAX=60,LISTEN_SPEEDS=[1,1.2,.8];
+const LISTEN_MAX=60,LISTEN_SPEEDS=[1.2,1.4,1.6,1];
 /* ── 순수 함수: 읽을 글과 소리 이어 붙이기 ── */
 function listenText(t){return String(t||'').replace(/\*\*/g,'').replace(/[~〜～]/g,'무엇').replace(/\s*[;；/]\s*/g,', ').replace(/[()[\]{}<>"“”*_#→]/g,' ').replace(/\s+/g,' ').replace(/\s+([,.?!])/g,'$1').trim().slice(0,200);}
 function listenLang(t){return /[가-힣]/.test(t)?'ko':'en';}
@@ -13,10 +13,10 @@ function listenCard(q){
 }
 /* 한 낱말을 읽는 순서. gap 은 읽고 난 뒤 쉬는 초 */
 function listenSteps(c,full){
-  const s=[{part:'word',clip:c.word,gap:0},{part:'think',gap:1.8},{part:'mean',clip:c.mean,gap:.7}];
-  if(full&&c.ex){s.push({part:'ex',clip:c.ex,gap:c.ko?.5:0});if(c.ko)s.push({part:'ko',clip:c.ko,gap:0});}
+  const s=[{part:'word',clip:c.word,gap:0},{part:'think',gap:1.2},{part:'mean',clip:c.mean,gap:.35}];
+  if(full&&c.ex){s.push({part:'ex',clip:c.ex,gap:c.ko?.3:0});if(c.ko)s.push({part:'ko',clip:c.ko,gap:0});}
   else s.push({part:'again',clip:c.word,gap:0});
-  s.push({part:'rest',gap:1.2});return s;
+  s.push({part:'rest',gap:.6});return s;
 }
 const LISTEN_FRAME=1152/44100;
 /* ElevenLabs 의 mp3(44.1kHz, 64kbps, 한 채널)를 프레임으로 나눈다. 길이를 잘못 알리는 머리표(ID3, Info)는 뺀다 */
@@ -38,7 +38,7 @@ function listenQuiet(sec,st){
 /* → {blob, marks:[{t,i,part}], total}. 소리가 하나도 없는 낱말은 건너뛴다 */
 function listenJoin(cards,full,sounds){
   const bits=[],marks=[],st={},starts=[];let n=0;const add=fs=>{for(const f of fs)bits.push(f);n+=fs.length;};
-  add(listenQuiet(.3,st));
+  add(listenQuiet(.1,st));
   cards.forEach((c,i)=>{
     if(!sounds.get(c.word.lang+'|'+c.word.text)||!sounds.get(c.mean.lang+'|'+c.mean.text))return;
     starts[i]=n*LISTEN_FRAME;
@@ -51,17 +51,29 @@ function listenJoin(cards,full,sounds){
 }
 /* ── 소리 받기: 만들어 둔 것은 한 번에 받고, 없는 것은 서버가 조금씩 만든다 ── */
 const listenSounds=new Map();
+async function listenPack(left,peek=false){   // → 아직 소리가 없는 것
+  const r=await fetch('/api/listen',{method:'POST',headers:{...scanHeaders(),'Content-Type':'application/json'},body:JSON.stringify({items:left.map(x=>x[1]),peek})});
+  if(!r.ok)throw Error('listen '+r.status);
+  const u=new Uint8Array(await r.arrayBuffer()),v=new DataView(u.buffer),next=[];let at=0;
+  for(const x of left){const n=v.getUint32(at,true);at+=4;const f=n?listenFrames(u.subarray(at,at+n)):[];at+=n;if(f.length)listenSounds.set(x[0],f);else next.push(x);}
+  return next;
+}
 async function listenLoad(cards,full,step,live){
+  if(listenWarming)await listenWarming;
   const need=new Map();for(const c of cards)for(const s of listenSteps(c,full))if(s.clip&&s.clip.text){const k=s.clip.lang+'|'+s.clip.text;if(!listenSounds.has(k))need.set(k,s.clip);}
   let left=[...need],stuck=0;
   while(left.length&&live()){
-    const r=await fetch('/api/listen',{method:'POST',headers:{...scanHeaders(),'Content-Type':'application/json'},body:JSON.stringify({items:left.map(x=>x[1])})});
-    if(!r.ok)throw Error('listen '+r.status);
-    const u=new Uint8Array(await r.arrayBuffer()),v=new DataView(u.buffer),next=[];let at=0;
-    for(const x of left){const n=v.getUint32(at,true);at+=4;const f=n?listenFrames(u.subarray(at,at+n)):[];at+=n;if(f.length)listenSounds.set(x[0],f);else next.push(x);}
+    const next=await listenPack(left);
     stuck=next.length===left.length?stuck+1:0;left=next;step?.(need.size-left.length,need.size);
     if(stuck>3)break;if(left.length)await new Promise(ok=>setTimeout(ok,stuck?2500:200));
   }
+}
+/* 복습 첫 화면이 뜨면 이미 만들어 둔 소리만 미리 받아, 누르면 바로 시작한다. 새로 만들지는 않는다 */
+let listenWarming=null;
+function listenWarm(list){
+  const clips=new Map();for(const q of list){const c=listenCard(q);for(const s of listenSteps(c,listenMemo.full!==false))if(s.clip?.text){const k=s.clip.lang+'|'+s.clip.text;if(!listenSounds.has(k))clips.set(k,s.clip);}}
+  if(!clips.size||listenWarming)return;
+  listenWarming=listenPack([...clips],true).catch(()=>{}).finally(()=>{listenWarming=null;});
 }
 /* ── 무엇을 들을지 ── */
 function listenLists(){
@@ -83,7 +95,7 @@ function listenOpen(){
   kpFonts();sayVoice.stop();
   const owner=data,book=currentSubject,d=document.createElement('dialog');d.id='listen-room';d.className='kp say-room';d.setAttribute('aria-label','노아와 이어 듣기');d.style.setProperty('--f0',KP_FILES[0]);document.body.append(d);
   let pick=lists[0],cards=[],track=null,url='',turn=0,at=-1,part='',ended=false,wish=true,missed=0;
-  const full=()=>listenMemo.full!==false,speed=()=>LISTEN_SPEEDS.includes(listenMemo.speed)?listenMemo.speed:1,$=s=>d.querySelector(s);
+  const full=()=>listenMemo.full!==false,speed=()=>LISTEN_SPEEDS.includes(listenMemo.rate)?listenMemo.rate:LISTEN_SPEEDS[0],$=s=>d.querySelector(s);
   const snd=new Audio();snd.setAttribute('playsinline','');snd.preload='auto';
   /* 누른 순간에 한 번 틀어 두어야 소리를 다 받은 뒤 저절로 시작된다 */
   snd.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';snd.play().catch(()=>{});
@@ -167,7 +179,7 @@ function listenOpen(){
     else if(k==='prev')hop(-1);else if(k==='next')hop(1);
     else if(k==='again')again();
     else if(k==='retry'){wish=true;snd.play().catch(()=>{});load(null);}
-    else if(k==='speed'){listenMemo.speed=LISTEN_SPEEDS[(LISTEN_SPEEDS.indexOf(speed())+1)%LISTEN_SPEEDS.length];listenKeep();snd.playbackRate=speed();buttons();if(track&&!ended){tick();place();}}
+    else if(k==='speed'){listenMemo.rate=LISTEN_SPEEDS[(LISTEN_SPEEDS.indexOf(speed())+1)%LISTEN_SPEEDS.length];listenKeep();snd.playbackRate=speed();buttons();if(track&&!ended){tick();place();}}
     else if(k==='full'){const id=cards[at]?.q.id,was=on();listenMemo.full=!full();listenKeep();wish=was||ended;if(was)snd.play().catch(()=>{});load(ended?null:id);}
     else if(k==='flash'){const l=cards.map(c=>c.q);d.close();flOpen(l,'');}
   };
@@ -181,6 +193,6 @@ function listenOpen(){
   const grid=document.querySelector('#s-ways>div');if(!grid||typeof dataReady==='undefined'||!dataReady)return setTimeout(strip,150);
   const b=document.createElement('button');b.type='button';b.id='ls-start';b.innerHTML='<i class="noah-face" style="--at:1" aria-hidden="true"></i><span><b>노아와 이어 듣기</b><small></small></span>'+SAY_EAR;
   b.onclick=listenOpen;grid.before(b);
-  const name=()=>{const l=currentSubject?listenLists()[0]:null;b.hidden=!l;if(l)b.querySelector('small').textContent=l.name+' '+l.list.length+'개를 읽어 줘요';};
+  const name=()=>{const l=currentSubject?listenLists()[0]:null;b.hidden=!l;if(l)b.querySelector('small').textContent=l.name+' '+l.list.length+'개를 읽어 줘요';if(l&&document.getElementById('panel-review').classList.contains('active'))listenWarm(l.list);};
   const old=renderReviewHome;renderReviewHome=function(){const r=old.apply(this,arguments);name();return r;};name();
 })();
