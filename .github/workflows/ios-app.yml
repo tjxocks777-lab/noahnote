@@ -24,8 +24,14 @@ jobs:
           set -o pipefail
           python3 Try/serve.py & sleep 2; curl -fsS http://127.0.0.1:8788/ | grep -c seed.js
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
-          xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID"
+          xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" > /dev/null
+          # 홈 화면과 잠금화면도 한국어로 보이게 언어를 바꾸고 다시 켠다
+          xcrun simctl spawn "$ID" defaults write "Apple Global Domain" AppleLanguages -array ko-KR; xcrun simctl spawn "$ID" defaults write "Apple Global Domain" AppleLocale ko_KR
+          xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" > /dev/null
           xcodebuild test -project NoahNote.xcodeproj -scheme NoahNote -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -testLanguage ko -testRegion KR CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO | tee "$RUNNER_TEMP/build.log" | grep -vE "^\s*(cd|export|builtin-)" | tail -150
+      - name: What was lost
+        if: failure()
+        run: grep -E 'error:|^LOST ' "$RUNNER_TEMP/build.log" | cut -c1-4000 | head -20
       - name: Button metadata
         if: always()
         run: |
