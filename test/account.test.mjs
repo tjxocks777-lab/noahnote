@@ -110,3 +110,12 @@ test('이미 만든 아이디는 로그인된 기기가 열쇠를 맡긴 뒤부�
   a.env.BETA_ADMIN_KEY='another-admin-key-123456';assert.equal((await a.id('find',{name:'noah',code})).error,'no_keep','비밀값이 다르면 열리지 않는다');
   await a.id('delete',{name:'noah',proof:P,sync:'c'.repeat(64)});assert.equal(a.db.prepare('SELECT COUNT(*) n FROM account_rescue').get().n,0);
 });
+test('아이디를 지울 때 내 이용권으로 보낸 의견만 지워지고, 기간이 끝난 이용권으로도 지울 수 있다 (v20261231-D)',async()=>{
+  const a=app(),admin={'x-beta-admin':'fixture-admin-only-123456'},tokens=[];
+  for(const label of ['가','나']){const r=await a.beta('create',{label,credits:100,daily:5,days:7},admin);assert.equal(r.status,200);tokens.push(r.token||String(r.url||r.link).match(/[a-f0-9]{64}/)[0]);}
+  const say={category:'ai',message:'좋아요',build:'20261230-INT269-CLEAN',consent:true},count=()=>a.db.prepare('SELECT COUNT(*) n FROM beta_feedback').get().n;
+  for(const t of tokens)assert.equal((await a.beta('feedback',say,{'x-beta-token':t})).status,200);
+  assert.equal((await a.beta('feedback-clear',{},{'x-beta-token':'x'})).status,401);assert.equal(count(),2);
+  a.db.exec('UPDATE tester SET expires=1');
+  assert.equal((await a.beta('feedback-clear',{},{'x-beta-token':tokens[0]})).status,200);assert.equal(count(),1);
+});

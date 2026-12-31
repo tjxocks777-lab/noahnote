@@ -3499,7 +3499,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261231-INT287-DAYRING</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261231-INT288-CLEAN</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -18010,6 +18010,7 @@ const Voyage=(()=>{
      if(!response.ok){definite=[400,403,413,429].includes(response.status);const err=Error('서버 연결 또는 백업 권한을 확인하세요. (HTTP '+response.status+')');err.definite=definite;throw err;}
      if(op==='read')return bytes;
      const j=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+     if(op==='erase'){if(j?.ok!==true&&j?.more!==true)throw Error('지웠는지 확인하지 못했어요. 다시 눌러 주세요.');return j;}
      if(op==='register'){if(j?.ok!==true)throw Error('계정 응답을 확인하지 못했어요.');return {...j,versions:[]};}
      if(!vaultVersions(j?.versions)||op==='save'&&(!j.versions.length||j.version!==j.versions[0]))throw Error('백업 저장 버전을 확인하지 못했어요.');
      return j;
@@ -18234,7 +18235,7 @@ const Voyage=(()=>{
      };return;
    }
    const a=account,empty=!Object.keys(allSubjects).length;
-   modal('공책 백업','<div class="v-card"><b>내 계정 번호</b><p class="f-code">'+esc(a.id)+'</p>'+btn('f-id-copy','번호 복사')+(empty?'<p>'+ (a.versions.length?'기존 백업을 복원하거나 새 공책을 만들 수 있어요.':'로그인 완료! 아직 백업한 공책이 없어요. 첫 공책을 만들고 학습을 시작하세요.')+'</p>'+btn('f-start-notebook','첫 공책 만들기','dark'):'')+'<p>계정 번호와 비밀번호가 모두 필요해요. 로그인은 이 페이지를 닫거나 새로고침할 때까지 유지돼요.</p><label class="v-check"><input type="checkbox" id="f-auto" '+(a.auto?'checked':'')+'> 이 기기의 모든 공책 자동 백업</label><p>켜면 로그인 중 변경한 자료를 첨부와 함께 암호화해 저장해요. 최대 16MB, 정상 확인 시 최근 14개 버전을 보관해요. 확인이 불확실하면 이전 버전도 유지해요. 복원은 직접 선택해요.</p>'+btn('f-save','지금 전체 백업','dark')+'<p id="f-msg" role="status">'+esc(a.status||'')+'</p></div><h3>이전 버전</h3><div id="f-versions" class="v-card"></div>'+btn('f-logout','로그아웃'));
+   modal('공책 백업','<div class="v-card"><b>내 계정 번호</b><p class="f-code">'+esc(a.id)+'</p>'+btn('f-id-copy','번호 복사')+(empty?'<p>'+ (a.versions.length?'기존 백업을 복원하거나 새 공책을 만들 수 있어요.':'로그인 완료! 아직 백업한 공책이 없어요. 첫 공책을 만들고 학습을 시작하세요.')+'</p>'+btn('f-start-notebook','첫 공책 만들기','dark'):'')+'<p>계정 번호와 비밀번호가 모두 필요해요. 로그인은 이 페이지를 닫거나 새로고침할 때까지 유지돼요.</p><label class="v-check"><input type="checkbox" id="f-auto" '+(a.auto?'checked':'')+'> 이 기기의 모든 공책 자동 백업</label><p>켜면 로그인 중 변경한 자료를 첨부와 함께 암호화해 저장해요. 최대 16MB, 정상 확인 시 최근 14개 버전을 보관해요. 확인이 불확실하면 이전 버전도 유지해요. 복원은 직접 선택해요.</p>'+btn('f-save','지금 전체 백업','dark')+'<p id="f-msg" role="status">'+esc(a.status||'')+'</p></div><h3>이전 버전</h3><div id="f-versions" class="v-card"></div>'+btn('f-logout','로그아웃')+btn('f-vault-drop','계정 번호와 백업 지우기'));
    drawVersions();
    if(empty){
      el('f-start-notebook').onclick=startNotebookFromAccount;
@@ -18243,6 +18244,17 @@ const Voyage=(()=>{
    }
    el('f-id-copy').onclick=()=>copyTextF(a.id,'계정 번호를 복사했어요');
    el('f-logout').onclick=()=>{clearTimeout(autoTimer);autoTimer=0;account=null;dirty=0;accountStatus('');close();};
+   el('f-vault-drop').onclick=()=>showConfirmModal('계정 번호와 서버에 있는 백업을 모두 지울까요? 되돌릴 수 없어요. 이 기기의 공책은 그대로 남아요.',async()=>{
+     if(a!==account)return;
+     if(busy){showToast('백업하는 중이에요. 잠시 뒤 다시 눌러 주세요');return;}
+     clearTimeout(autoTimer);autoTimer=0;a.auto=false;busy=true;accountStatus('백업을 지우고 있어요…');
+     try{
+       while((await vault(a,'erase',null,null,()=>a===account)).more);
+       try{lsSet(vaultReceiptKey(a),null);}catch(_){}
+       if(lsGet('nn-vault-id')===a.id)lsSet('nn-vault-id',null);
+       account=null;dirty=0;accountStatus('');close();showToast('계정 번호와 백업을 지웠어요');
+     }catch(e){if(a===account)accountStatus(e.message);}finally{busy=false;}
+   },null,'지우기','취소');
    el('f-auto').onchange=e=>{let pending=true;try{pending=!!vaultReceipt(a);}catch(_){}if(a.uncertainSave||pending){e.target.checked=false;a.auto=false;accountStatus('다시 로그인해 이전 백업 버전을 확인하세요.');return;}a.auto=e.target.checked;if(a.auto){dirty++;backup(true);}else{clearTimeout(autoTimer);autoTimer=0;accountStatus('자동 백업 꺼짐');}};
    el('f-save').onclick=()=>backup();
  }
@@ -18439,6 +18451,21 @@ const Voyage=(()=>{
    idWrite(null);idSyncPass(null);window.NoahFriends?.forget();try{localStorage.removeItem(BETA_KEY);}catch(_){}
    betaCarry();void betaRefresh();syncStatus(t);showToast(t);idPaint();close();renderSubjectList();
  }
+ /* 아이디를 지울 때 이 기기가 서버에 맡긴 다른 정보도 지운다 (v20261231-D). 이미 없는 것(404)은 지운 것으로 친다.
+    하나라도 못 지우면 멈춰서 아이디가 남고, 다시 누르면 남은 것부터 이어서 지운다. */
+ async function idForget(beta){
+   const drop=async(url,body,headers={})=>{
+     let r;try{r=await fetch(url,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});}catch(_){}
+     if(!r||!r.ok&&r.status!==404)throw Error('서버에 남은 정보를 다 지우지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+   };
+   const g=grpGet(),push=lsGet(PUSH_ID_KEY);
+   if(g){await drop('/api/group',{action:'leave',code:g.code,id:g.id});grpSet(null);}
+   if(push){
+     window.NoahDiary?.alarmDrop();lsSet(PUSH_HOUR_KEY,null);
+     await drop('/api/push',{action:'off',id:push});await drop('/api/alarm',{action:'off',id:push});lsSet(PUSH_ID_KEY,null);
+   }
+   if(beta)await drop('/api/beta?op=feedback-clear',{},{'x-beta-token':beta});
+ }
  function idHome(a){
    const on=lsGet(SYNC_PASS_KEY);
    modal('내 아이디','<div class="v-card id-card"><h2>'+esc(a.name)+' 님</h2><p>'+(on?esc(lsGet(SYNC_META)||'공책을 고치면 자동으로 저장돼요.'):'공책 동기화가 꺼져 있어요.')+'</p><p>'+(betaToken()?'AI 이용권이 연결돼 있어요.':'AI 이용권이 없어요. 설정의 AI 이용권에 테스터 코드를 넣어 주세요.')+'</p>'+btn('f-id-sync','지금 공책 맞추기','pri')+'<p role="status" id="f-id-msg"></p></div>'
@@ -18468,13 +18495,14 @@ const Voyage=(()=>{
      if(syncBusy||restoreBusy){showToast('공책을 맞추는 중이에요. 잠시 뒤 다시 눌러 주세요');return;}
      idLeave('로그아웃했어요');
    });
-   el('f-id-drop').onclick=()=>showConfirmModal('아이디를 지울까요? 서버에 저장된 '+a.name+' 님의 공책과 사진이 모두 지워지고 되돌릴 수 없어요. 친구와 같이 공부하는 모임에서도 나가요. 이 기기의 공책은 그대로 남아요. 다른 기기에도 로그인되어 있으면 거기서 먼저 로그아웃해 주세요. 그대로 두면 그 기기가 공책을 다시 올려요.',async()=>{
+   el('f-id-drop').onclick=()=>showConfirmModal('아이디를 지울까요? 서버에 저장된 '+a.name+' 님의 공책, 사진, 보낸 의견이 모두 지워지고 되돌릴 수 없어요. 친구 모임과 그룹에서 나가고 이 기기의 알림도 꺼져요. 이 기기의 공책은 그대로 남아요.'+(lsGet('nn-vault-id')?' 예전 계정 번호의 백업은 \'예전 계정 번호로 백업 열기\'에서 따로 지워 주세요.':'')+' 다른 기기에도 로그인되어 있으면 거기서 먼저 로그아웃해 주세요. 그대로 두면 그 기기가 공책을 다시 올려요.',async()=>{
      if(syncBusy||restoreBusy){showToast('공책을 맞추는 중이에요. 잠시 뒤 다시 눌러 주세요');return;}
      syncBusy=true;say('아이디를 지우고 있어요…');   // 지우는 동안 이 기기가 공책을 다시 올리지 않게 한다
      try{
        const now=await idCall('login',{name:a.name,proof:a.proof}),inner=await idOpen(a,now.box);
        await window.NoahFriends?.quit(inner.mates);
        const sync=hex(await crypto.subtle.digest('SHA-256',enc.encode('noah-note:'+inner.sync)));
+       await idForget(inner.beta);
        while((await idCall('delete',{name:a.name,proof:a.proof,sync})).more);
        idLeave('아이디를 지웠어요');
      }catch(err){say(err.message);}finally{syncBusy=false;}

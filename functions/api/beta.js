@@ -68,8 +68,8 @@ export async function onRequest({request,env}){
   const url=new URL(request.url);
   if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return json(403,{error:'origin'});
   const op=url.searchParams.get('op');
-  if(!['status','list','create','revoke','feedback','feedback-list','id-list','id-code'].includes(op))return json(400,{error:'op'});
-  if(op==='status'||op==='feedback'){
+  if(!['status','list','create','revoke','feedback','feedback-clear','feedback-list','id-list','id-code'].includes(op))return json(400,{error:'op'});
+  if(op==='status'||op==='feedback'||op==='feedback-clear'){
     const token=request.headers.get('x-beta-token')||'';
     if(!secretFormat.test(token))return json(401,{error:'beta_access'});
     let data={};
@@ -191,6 +191,8 @@ export class AIQuotaLedger{
         const reports=this.sql.exec('SELECT receipt,created,category,message,build FROM beta_feedback ORDER BY created DESC LIMIT 200').toArray();
         return json(200,{reports});
       }
+      // 아이디를 지울 때 그 이용권으로 보낸 의견도 지운다. 기간이 끝난 이용권으로도 지울 수 있다 (v20261231-D)
+      if(op==='feedback-clear'){this.sql.exec('DELETE FROM beta_feedback WHERE id=?',p.id);return json(200,{ok:true});}
       if(op==='feedback'){
         if(!this.live(p.id,now))return json(403,{error:'beta_expired'});
         if((this.one('SELECT COUNT(*) AS n FROM beta_feedback WHERE id=? AND day=?',p.id,day)?.n||0)>=3||(this.one('SELECT COUNT(*) AS n FROM beta_feedback')?.n||0)>=10000)return json(429,{error:'feedback_limit',message:'피드백 전송 한도에 도달했어요.'});
