@@ -25,12 +25,16 @@ final class HomeWidgetTests: XCTestCase {
         if !button("완료", "Done").exists {
             board.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
         }
-        if button("편집", "Edit").waitForExistence(timeout: 8) { button("편집", "Edit").tap() }
-        tap("위젯 추가", "Add Widget"); sleep(3)
+        // 아이콘을 눌렀으면 '홈 화면 편집', 빈 곳이면 '편집' 이 나온다
+        for _ in 0..<4 where !button("위젯 추가", "Add Widget").exists {
+            if button("편집", "Edit").waitForExistence(timeout: 8) { button("편집", "Edit").tap(); sleep(2) }
+        }
+        snap("edit"); tap("위젯 추가", "Add Widget"); sleep(3)
         let search = board.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 20), seen("고르는 화면"))
         search.tap(); sleep(1); search.typeText("NOAH"); sleep(4); snap("gallery")
-        let hit = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'NOAH NOTE' AND elementType IN {9, 75}")).allElementsBoundByIndex.last { $0.isHittable }
+        let found = { (kinds: String) in self.board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'NOAH NOTE' AND elementType IN " + kinds)).allElementsBoundByIndex.last { $0.isHittable && $0.frame.minY > search.frame.maxY } }
+        let hit = found("{9, 75}") ?? found("{1, 48}")
         XCTAssertNotNil(hit, seen("고르는 화면")); hit?.tap(); sleep(3)
         if wide { board.swipeLeft(); sleep(2) }
         snap(wide ? "pick-wide" : "pick-small")
@@ -39,7 +43,7 @@ final class HomeWidgetTests: XCTestCase {
     }
     func testWidgetsOnHomeScreen() {
         let app = XCUIApplication(); app.launchArguments = ["-noahHome", "http://127.0.0.1:8788/"]; app.launch()
-        XCTAssertTrue(app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS '부터 봐요'")).firstMatch.waitForExistence(timeout: 90), app.debugDescription)
+        XCTAssertTrue(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '부터 봐요'")).firstMatch.waitForExistence(timeout: 90), seen("앱"))
         sleep(4); snap("app")
         XCUIDevice.shared.press(.home); sleep(2); board.swipeLeft(); sleep(2)
         addWidget(wide: true); addWidget(wide: false)
@@ -49,6 +53,6 @@ final class HomeWidgetTests: XCTestCase {
         let word = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '9개부터 봐요'")).firstMatch
         XCTAssertTrue(word.waitForExistence(timeout: 30), seen("위젯"))
         word.tap(); sleep(6); snap("tap-word")
-        XCTAssertTrue(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'adjacent'")).firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'adjacent'")).firstMatch.waitForExistence(timeout: 20), seen("앱"))
     }
 }
