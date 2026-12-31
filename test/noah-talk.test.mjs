@@ -77,7 +77,7 @@ test('따라 말하기: 받아 적기만 하고 대화 횟수와 따로 센다',
   assert.equal(s.ran.length, 1); assert.doesNotMatch(JSON.stringify(s.ran[0][1]), /학생이/);
   assert.equal(s.db.prepare('SELECT COUNT(*) n FROM ai_cost_hold').get().n, 0);
   assert.equal((await onTalk({ request: post(talk('', ECHO), H), ...s })).status, 400);
-  s.db.prepare("UPDATE noah_use SET turns=? WHERE id='echo:owner'").run(NOAH_ECHO.each);
+  s.db.prepare("UPDATE noah_use SET turns=? WHERE id='echo:global'").run(NOAH_ECHO.all);   // 주인에게는 한 사람 한도가 없다 (v20270101-A)
   const full = await onTalk({ request: post(talk(WAV, ECHO), H), ...s }); assert.equal(full.status, 429); assert.match((await full.json()).message, /따라 말하기/); assert.equal(s.ran.length, 1);
 });
 test('배운 낱말의 소리는 한 번만 만들고, 다시 들을 때는 글자 수를 세지 않는다', async () => {

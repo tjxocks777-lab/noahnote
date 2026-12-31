@@ -36,7 +36,7 @@ test('한 번에 12개까지만 만들고, 만든 소리는 다시 만들지도 
 }));
 test('한도가 차면 있는 소리만 주고 멈추라고 알린다', () => eleven(async sent => {
   const s = setup(); await onListen({ request: ask(words(1)), ...s }); await s.all();
-  s.db.prepare("UPDATE noah_use SET chars=? WHERE id='owner'").run(NOAH_CHARS.each);
+  s.db.prepare("UPDATE noah_use SET chars=? WHERE id='global'").run(NOAH_CHARS.all);   // 주인에게는 한 사람 한도가 없다 (v20270101-A)
   const r = await onListen({ request: ask(words(2)), ...s }); assert.equal(r.headers.get('x-noah-stop'), 'limit'); assert.deepEqual(await open(r), ['mp3:word10', '']); assert.equal(sent.length, 1);
 }));
 test('ElevenLabs 가 몇 개를 못 주면 그것만 비워 둔다', () => eleven(async () => {

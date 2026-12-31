@@ -1,6 +1,6 @@
 // 아이디·비밀번호 로그인 (v20261229-C). 거절할 요청은 장부를 부르기 전에 막는다. KV 는 아이디를 지울 때만 만진다.
 import { readSyncBody } from './sync.js';
-import { ledger, hash, randomCode, rescueHash } from './beta.js';
+import { devFor, ledger, hash, randomCode, rescueHash } from './beta.js';
 import { canKeep, isKeep, sealKeep, openKeep } from '../_lib/account-keep.js';
 import { j, store, mapLimit } from '../_lib/kv.js';
 const NAME=/^[\p{L}\p{N}_.-]{2,20}$/u, HEX=/^[a-f0-9]{64}$/, BOX=/^[A-Za-z0-9+/]{40,2000}={0,2}$/;
@@ -38,6 +38,7 @@ export async function onRequest({request,env}){
       const keep=await openKeep(env,b.name,r.body.keep);
       return keep?j({keep,rev:r.body.rev}):j({error:'no_keep',message:'이 아이디는 되찾을 정보가 아직 없어요. 로그인된 기기가 있으면 거기서 앱을 한 번 열어 주세요.'},409);
     }
-    return j(r.body,r.status);
+    const dev=r.status===200&&op==='login'?await devFor(env,b.name):'';   // 비밀번호가 맞은 개발자 아이디에만 (v20270101-A)
+    return j(dev?{...r.body,dev}:r.body,r.status);
   }catch{return j({error:'unavailable',message:'로그인 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'},503);}
 }

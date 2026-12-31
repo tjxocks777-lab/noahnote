@@ -8,7 +8,7 @@
 //   2) SCAN_MAX_BYTES — 본문 크기 상한(기본 6MB). 호출 1번의 최대 비용에 천장을 씌운다.
 //   3) SCAN_DAILY_LIMIT — 하루 횟수(기본 30). 여기서 처음 KV 를 쓴다.
 // 그리고 장부(AI_LEDGER)가 있으면 제공자를 부를 때마다 한 달 비용 울타리(_lib/ai-cost.js)를 지난다 (v20261226-A).
-import { reserveAI, scanCreditCost, settleAI, reserveAlternativeAI, holdCost, settleCost } from './beta.js';
+import { isDev, reserveAI, scanCreditCost, settleAI, reserveAlternativeAI, holdCost, settleCost } from './beta.js';
 import { MONTHLY_WON, worstCost, actualCost } from '../_lib/ai-cost.js';
 import { store } from '../_lib/kv.js';
 import { readSyncBody } from './sync.js';
@@ -38,7 +38,7 @@ function givenCode(request) {
   if (hex.length > 2048 || !/^(?:[a-f0-9]{2})+$/.test(hex)) return '';
   try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(hex.match(/../g), v => parseInt(v, 16))).trim(); } catch (_) { return ''; }
 }
-export const owns = (request, env) => { const code = String(env.SCAN_CODE ?? '').trim(); return !!code && sameSecret(givenCode(request), code); };   // 관리자인지. 노아(noah.js)도 같은 코드를 쓴다
+export const owns = async (request, env) => { const code = String(env.SCAN_CODE ?? '').trim(); return !!code && sameSecret(givenCode(request), code) || await isDev(env, request.headers.get('x-beta-token')); };   // 관리자나 개발자 아이디(v20270101-A)인지. 노아(noah.js)도 같은 코드를 쓴다
 const SCAN_CODE_HELP = {
   unset: '서버에 스캔 접근 코드(SCAN_CODE)가 아직 없어요. Cloudflare 설정에 먼저 넣어 주세요.',
   missing: '이 기기에 AI 이용권이 없어요. 테스터는 설정 > AI 이용권에 받은 초대 링크를 붙여넣고, 관리자는 스캔 접근 코드를 넣어 주세요.',
@@ -230,8 +230,9 @@ export async function onRequest({ request, env }) {
   const code = String(env.SCAN_CODE ?? '').trim();   // 붙여넣다 섞인 앞뒤 공백·줄바꿈은 무시한다
   const given = givenCode(request);
   const token=request.headers.get('x-beta-token')||'';
-  const owner=!!code&&sameSecret(given,code);
+  const owner=await owns(request,env);
   const beta=!!env.AI_LEDGER&&!!token&&!owner;
+  const same=beta||owner&&!(code&&sameSecret(given,code));   // 개발자 아이디는 테스터와 같은 모델로 읽는다 (v20270101-A)
   if ((code||env.AI_LEDGER) && !owner && !beta) {
     const reason = !code ? 'unset' : given ? 'wrong' : 'missing';
     return J(401, { error: 'scan_code_invalid', reason, message: SCAN_CODE_HELP[reason] });
@@ -247,9 +248,9 @@ export async function onRequest({ request, env }) {
   const gKey = env.GEMINI_API_KEY, aKey = env.ANTHROPIC_API_KEY;
   // 소리는 Gemini 만 듣는다. 어떤 모델을 골랐든 Claude 로 보내지 않는다 (v20261225-AG)
   const spoken = b.messages.some(m => Array.isArray(m.content) && m.content.some(p => p.type === 'audio'));
-  const want = beta || spoken ? GEMINI[1] : (CLAUDE.includes(b.model) || GEMINI.includes(b.model)) ? b.model : FALLBACK;
+  const want = same || spoken ? GEMINI[1] : (CLAUDE.includes(b.model) || GEMINI.includes(b.model)) ? b.model : FALLBACK;
   // Missing provider configuration must not consume the user's quota.
-  if (beta || spoken ? !gKey : GEMINI.includes(want) ? !gKey && !aKey : !aKey) return J(500, {error:spoken?'GEMINI_API_KEY가 설정되어 있지 않습니다.':'AI 제공자 키가 설정되어 있지 않습니다.'});
+  if (same || spoken ? !gKey : GEMINI.includes(want) ? !gKey && !aKey : !aKey) return J(500, {error:spoken?'GEMINI_API_KEY가 설정되어 있지 않습니다.':'AI 제공자 키가 설정되어 있지 않습니다.'});
 
   // 3) 하루 횟수 — 여기서 처음 KV 를 쓴다
   const limit = parseInt(env.SCAN_DAILY_LIMIT, 10) || DEFAULT_DAILY_LIMIT;
