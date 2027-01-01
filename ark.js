@@ -418,6 +418,14 @@
    if(study!==was||r.done)safeStorage.set(STUDY_KEY,{run:study,done:studyDone});
    if(studyDone.length&&!document.hidden)void studySave();
  }
+ /* 오늘 모든 공책에서 공부한 분 (v20270101-B). 아직 적지 않은, 지금 하고 있는 공부까지 센다 */
+ function studyToday(){
+   const t=day(),all=books();let n=0;
+   for(const b of Object.values(all))for(const r of Object.values(b?.arkFocus||{}))if(r?.day===t&&Number(r.minutes)>0)n+=Number(r.minutes);
+   for(const x of [...studyDone,study])if(x?.day===t&&!Object.hasOwn(all[x.subject]?.arkFocus||{},x.id))n+=C.studyMinutes(x);
+   if(activeTimer)n+=Math.floor(C.elapsed(activeTimer,Date.now())/60000);
+   return Math.round(n);
+ }
  async function studySave(){
    if(studySaving||timerSaving||syncUiBusy())return;studySaving=true;const put=[];
    try{
@@ -468,7 +476,7 @@
    content().querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>{const x=cards[+b.dataset.visit];show('친구의 방주','<div class="ark-ship-card">'+Voyage.vessel([1,5,10,20,30,50,75,100].filter(n=>x.level>=n).length-1,x)+'<h2>'+E(x.name)+'</h2><small>Lv.'+x.level+' · 공유 카드</small></div>'+card('<h3>선실 장식</h3>'+x.cabin.map(([k,val])=>'<p>'+E(C.rooms(100).find(r=>r.id===k)?.name||'장식')+' · '+E(val||'기본 장식')+'</p>').join('')+btn('ark-remove-card','방문 목록에서 제거')),port);click('ark-remove-card',()=>{safeStorage.set(CARD_KEY,getCards().filter(v=>v.id!==x.id));port();});});
  }
  // Integrate without replacing the existing tab, recovery, review or sync event listeners.
- window.Ark={timer:{get:()=>activeTimer,left:()=>activeTimer?C.remaining(activeTimer,Date.now()):0,text:clock,start:timerStart,study:studyStep,pause:timerPause,resume:timerResume,more:timerMore,shot:timerShot,discard:timerDiscard,finish:timerFinish,max:MAX_FOCUS/60000},refresh:queueRefresh,tools,overview,graph,lab,focus,ship,port,dispatch};
+ window.Ark={timer:{get:()=>activeTimer,left:()=>activeTimer?C.remaining(activeTimer,Date.now()):0,text:clock,today:studyToday,start:timerStart,study:studyStep,pause:timerPause,resume:timerResume,more:timerMore,shot:timerShot,discard:timerDiscard,finish:timerFinish,max:MAX_FOCUS/60000},refresh:queueRefresh,tools,overview,graph,lab,focus,ship,port,dispatch};
  for(const id of ['nn-tools-picker','nn-tools-settings'])click(id,tools);
  const chip=document.createElement('button');chip.type='button';chip.id='ark-focus-chip';chip.onclick=()=>focus();document.body.append(chip);
  const ob=new MutationObserver(queueRefresh);

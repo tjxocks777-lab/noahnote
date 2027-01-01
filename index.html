@@ -1693,6 +1693,20 @@ html[data-theme="dark"] #memo-list.mn-binder [data-mn-color="5"]{--mn-tab:#39445
 @media(prefers-reduced-motion:reduce){.mn-page{animation:none}}
 </style>
 <style>
+/* 공부를 끝낸 화면 (v20270101-B) */
+#course[data-phase=done]{--ne:#f5cdbb;background:var(--ne)}html[data-theme=dark] #course[data-phase=done]{--ne:color-mix(in srgb,#f5cdbb 30%,var(--paper))}
+#course[data-phase=done] #cs-steps{display:none}#course[data-phase=done] #cs-body{display:flex;flex-direction:column;padding:0}#course[data-phase=done] #cs-foot{background:var(--card)}
+.ne{display:flex;flex-direction:column;flex:1 0 auto}.ne .noah-face.big{flex:none;width:min(56vw,27vh);margin:0 auto -4px}
+.ne-sheet{display:flex;flex-direction:column;flex:1 0 auto;padding:26px 24px 20px;border-radius:28px 28px 0 0;background:var(--card);color:var(--ink);overflow-wrap:anywhere}
+.ne-sheet h2{margin:0;font:800 28px/1.3 var(--font-body);letter-spacing:-.045em;word-break:keep-all}.ne-sub{margin:8px 0 0;font-size:16px;line-height:1.55;color:var(--ink-soft);word-break:keep-all}.ne-sub:empty{display:none}
+.ne-rows{margin:20px 0 0;border-top:1px solid var(--line)}.ne-rows div{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:16px}.ne-rows dt{color:var(--ink-soft)}.ne-rows dd{margin:0;font-weight:700}
+.ne-h{margin:24px 0 8px;font-size:16px}.ne .wt-miss{margin:0;border-radius:0!important;background:none}.ne .wt-miss div{padding-inline:0}
+.ne-next{margin-top:20px}.ne-next button{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:12px 18px;border:0;background:#dbe8cf;color:#23211e;clip-path:var(--s-shape);text-align:left;cursor:pointer}.ne-next span{flex:1;min-width:0}.ne-next small{display:block;font-size:14px}.ne-next b{display:block;margin-top:2px;font-size:18px}
+.ne .wt-acts{padding-top:24px}#wt-view .ne .rv-start.sec:before{background:var(--s-dab)}#wt-stage:has(.ne){display:flex;flex-direction:column;max-width:none;padding:0}#wt-view:has(.ne) .wt-bar{visibility:hidden}
+#fl-end .noah-face.big{width:min(56vw,27vh);margin:0 auto 4px}
+@media(max-height:700px){.ne .noah-face.big,#fl-end .noah-face.big{width:min(40vw,20vh)}.ne-sheet{padding-top:20px}}
+</style>
+<style>
 .nn-art .finish{height:224px;position:relative;display:grid;place-items:center;isolation:isolate}
 .nn-art .finish .book{width:124px;height:155px;position:relative;transform:rotate(-9deg) skewY(2deg);background:#ffdc47;border-radius:4px 13px 13px 4px;border:2px solid var(--ink);box-shadow:1px 5px 0 #fff,1px 7px 0 var(--ink),3px 11px 0 #ced1d9;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;z-index:2}
 .nn-art .book:before{content:'';position:absolute;left:11px;border-right:1px solid var(--ink);width:10px;height:100%;left:0;background:#f3bc18}
@@ -1777,15 +1791,6 @@ html[data-theme="dark"] #memo-list.mn-binder [data-mn-color="5"]{--mn-tab:#39445
 .nn-art .star{animation:nn-badge .45s .44s both}
 @keyframes nn-close{from{transform:perspective(700px) rotateY(-88deg)}to{transform:perspective(700px) rotateY(0)}}
 @keyframes nn-badge{0%{scale:.1;opacity:0}70%{scale:1.15;opacity:1}100%{scale:1;opacity:1}}
-.nn-end{text-align:center;overflow-wrap:anywhere}
-.nn-end h2{font-size:clamp(23px,7.2vw,30px);margin:8px 0}
-.nn-end p{margin:6px 0 24px;font-size:16px;color:var(--ink-soft)}
-.nn-total{background:var(--card);border-radius:21px;padding:20px;margin-bottom:18px}
-.nn-total div{display:flex;justify-content:space-between;font-size:16px;color:var(--ink-soft)}
-.nn-total div+div{margin-top:11px}
-.nn-total div:first-child{color:var(--ink);font-weight:700;font-size:18px;padding-bottom:16px;margin-bottom:15px;border-bottom:1px solid var(--line)}
-.nn-total b{color:var(--ink)}
-.nn-due{font:600 16px/1.75 var(--font-body);margin:0 0 17px}
 @media(max-width:355px){#cs-steps{gap:4px}#cs-home{padding-inline:14px}#cs-preview{font-size:18px}#cs-foot .rv-start{font-size:14px}}
 @media(max-height:650px){.nn-study .cs-term{padding:12px 0}.nn-art .finish{height:190px;transform:scale(.8)}#cs-foot .rv-start{height:46px}#cs-steps{padding-bottom:5px}}
 @media(prefers-reduced-motion:reduce){.nn-art *,.nn-mask,.nn-mark,.nn-beam,#read-fill,.nn-study .cs-answer,.fl-ans.on .fl-def,.cs-opt.good:after,#review-area .choice-btn.correct:after{animation:none!important;transition:none!important}.nn-study .cs-answer:after{display:none}}
@@ -3534,7 +3539,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20270101-INT292-DEVPASS</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20270101-INT293-FINISH</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -3898,7 +3903,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
     <div class="fl-term" id="fl-term"></div><button type="button" id="fl-ear" class="fl-ear" aria-label="노아의 발음 듣기" hidden></button>
     <button type="button" id="nn-flip" class="nn-mask"><span>눌러서 뜻 보기</span></button><div class="fl-ans" id="fl-ans"><div class="fl-def" id="fl-def"></div><div class="fl-cat" id="fl-cat"></div></div>
   </div>
-  <div class="fl-stage" id="fl-end" role="status"><h2>다 봤어요!</h2><p id="fl-end-n"></p><button type="button" id="fl-again-star"></button><button type="button" id="fl-again">한 번 더 보기</button><button type="button" id="fl-done">끝내기</button></div>
+  <div class="fl-stage" id="fl-end" role="status"><i class="noah-face big" aria-hidden="true" style="--at:4"></i><h2>다 봤어요!</h2><p id="fl-end-n"></p><button type="button" id="fl-again-star"></button><button type="button" id="fl-again">한 번 더 보기</button><button type="button" id="fl-done">끝내기</button></div>
   <div id="fl-panel">
     <div class="fl-size-row"><label><span>글씨 크기</span><b id="fl-z-v">100%</b></label>
     <input type="range" id="fl-z-r" min="0.7" max="1.6" step="0.1" value="1" aria-label="글씨 크기"></div>
@@ -8280,7 +8285,7 @@ function buildMemoRowHtml(q,i){
   const [statusCls, statusText] = statusOf(q), {pos,html} = wlParts(q,wlEar);
   return `<div class="memo-row wl ${statusCls}${html?' has-more':''}" data-id="${q.id}">
     <input type="checkbox" class="memo-sel-cb" data-id="${q.id}" aria-label="선택">
-    <div class="memo-click-area"><span class="wl-n" aria-hidden="true">${Number.isInteger(i)?i+1:''}</span><span class="memo-term${/\S{13}/.test(q.question)?' long more':/\S{12}/.test(q.question)?' long':''}"><b>${escapeHtml(q.question)}</b>${wlEar(q.question,q.question+' 발음 듣기')}</span><span class="memo-def">${pos?`<small class="wl-pos">${escapeHtml(pos)}</small>`:''}${escapeHtml(q.answer)}</span></div>
+    <div class="memo-click-area"><span class="wl-n" aria-hidden="true">${Number.isInteger(i)?i+1:''}</span><span class="memo-term${/\S{13}/.test(q.question)?' long more':/\S{10}/.test(q.question)?' long':''}"><b>${escapeHtml(q.question)}</b>${wlEar(q.question,q.question+' 발음 듣기')}</span><span class="memo-def">${pos?`<small class="wl-pos">${escapeHtml(pos)}</small>`:''}${escapeHtml(q.answer)}</span></div>
     <button class="memo-fav-btn ${q.favorite ? 'active' : ''}" data-id="${q.id}" title="즐겨찾기" aria-label="즐겨찾기" aria-pressed="${!!q.favorite}">${q.favorite ? '★' : '☆'}</button>
     <div class="wl-more"><div class="wl-text">${html}</div>
       <div class="memo-meta-row"><span class="hit-sr">${statusText}</span>${q.src==='ai'?'<span class="ni-ai">AI</span>':''}
@@ -9060,29 +9065,36 @@ function nnWord(q,solution){
   const other=csPrefs().adaptive&&nnOther(q,csIndex);
   if(other)solution.insertAdjacentHTML('beforeend','<details class="nn-compare"><summary>함께 비교하기　·　'+escapeHtml(other.question)+'</summary><p>'+escapeHtml(other.answer)+'</p>'+expHtml(other)+'</details>');
 }
+/* ---------- 공부를 끝낸 화면 (v20270101-B) ----------
+   누적 학습, 단어시험, 단어게임, 플래시가 같은 모양으로 끝난다. 노아가 결과를 말하고, 오늘 공부한 시간과 다음에 할 것 하나를 보여 준다. */
+function endToday(){try{const m=window.Ark?.timer?.today?.()||0;return m<1?'':m<60?m+'분':Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':'');}catch(_){return '';}}
+function endHtml({pose='star',title,sub='',subId='',rows=[],more='',acts=''}){
+  const time=endToday(),all=[...rows,...(time?[['오늘 공부한 시간',time]]:[])];
+  return '<section class="ne"><i class="noah-face big" aria-hidden="true" style="--at:'+NOAH_POSE.indexOf(pose)+'" data-pose="'+pose+'"></i><div class="ne-sheet"><h2>'+title+'</h2><p class="ne-sub"'+(subId?' id="'+subId+'" role="status"':'')+'>'+sub+'</p>'
+    +(all.length?'<dl class="ne-rows">'+all.map(r=>'<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>').join('')+'</dl>':'')+more+'<div class="ne-next" hidden></div>'+acts+'</div></section>';
+}
+const endMiss=(name,list)=>list.length?'<h3 class="ne-h">'+name+'</h3><div class="wt-miss">'+list.map(([a,b])=>'<div><b>'+escapeHtml(a)+'</b><span>'+escapeHtml(b)+'</span></div>').join('')+'</div>':'';
+function endLive(box,close){   // 노아를 움직이고, close 가 있으면 다음에 할 것 하나를 붙인다
+  const face=box.querySelector('.ne .noah-face');if(face)window.NoahWord?.stand(face,face.dataset.pose);
+  const el=box.querySelector('.ne-next');if(!el||!close)return;
+  let w=null;try{w=window.NoahWord?.word();}catch(_){}
+  if(!w?.task||!w.go)return;
+  const t=w.task;el.hidden=false;
+  el.innerHTML='<button type="button"><span><small>다음은 이것부터'+(t.name===currentSubject?'':' · '+escapeHtml(t.name))+'</small><b>'+escapeHtml(t.say[0])+'</b></span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
+  el.firstChild.onclick=()=>{if(close()!==false)NoahWord.go(w);};
+}
 function nnFinish(c,body,due){
   const items=c.batch.map(id=>csIndex.get(id)).filter(Boolean);
   const graded=items.filter(q=>courseLast(q,c.date)===c.date);
   const fixed=graded.filter(q=>q.retryOkOn===c.date&&q.lastWrong===c.date);
-  const first=graded.filter(q=>q.lastWrong!==c.date);
-  const tomorrow=items.filter(q=>q.nextReviewDate===addDays(c.date,1));
-  const terms=tomorrow.filter(q=>q.type==='memo'&&q.question.length<24).slice(0,3);
-  body.innerHTML=`<div class="nn-end"><div class="nn-art" aria-hidden="true"><div class="finish">
-<div class="book"><div class="inside">✓</div><div class="front"><svg width="66" viewBox="0 0 84 52" fill="none" stroke="#171819" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 27L77 18 62 41H23Z" fill="white"/><path d="M18 25L40 4 55 22M7 27l34 6 36-15M41 33 40 4" fill="none"/><path d="M27 48h30"/></svg><div class="ink">NOAH NOTE</div></div></div><div class="pass">✓</div></div>
-</div>
-  <h2>오늘의 한 장을 마쳤어요</h2><p>${fixed.length?'헷갈린 '+fixed.length+'개도 다시 풀어 맞혔어요.':'남은 오답이 없어요.'}</p>
-  <div class="nn-total"><div>이번에 공부한 항목<b>${items.length}개</b></div>
-  <div>첫 시도에 정답<b>${first.length}개</b></div>
-  <div>다시 풀어 정답<b>${fixed.length}개</b></div></div>
-  <div class="nn-due">${due?'내일 다시 볼 항목 · '+due+'개':'다음 복습 일정에 맞춰 다시 만나요.'}
-  ${terms.length?'<br><span class="nn-mark">'+terms.map(q=>escapeHtml(q.question)).join(' · ')+'</span>':''}</div></div>`;
-  const finish=body.querySelector('.finish');
-  for(let i=0;i<13;i++){
-    const s=document.createElement('span'),a=i*Math.PI*2/13,r=105+i%3*11;
-    s.className='star';s.textContent=i%4===0?'✦':'●';
-    s.style.cssText='transform:translate(-50%,-50%) translate('+Math.cos(a)*r+'px,'+Math.sin(a)*r*.82+'px);font-size:'+(i%4===0?26:7)+'px;color:'+(i%3?'#ffbf00':'var(--ink)');
-    finish.appendChild(s);
-  }
+  const first=graded.filter(q=>q.lastWrong!==c.date),n=items.length;
+  const terms=items.filter(q=>q.nextReviewDate===addDays(c.date,1)&&q.type==='memo'&&q.question.length<24).slice(0,3);
+  body.innerHTML=endHtml({
+    title:fixed.length?'헷갈린 '+fixed.length+'개도 다시 맞혔어요':first.length===n&&n>1?n+'개를 한 번에 다 맞혔어요':n+'개를 공부했어요',
+    sub:due?due+'개는 내일 다시 만나요.'+(terms.length?'<br><span class="nn-mark">'+terms.map(q=>escapeHtml(q.question)).join(' · ')+'</span>':''):'다음 복습 날에 다시 만나요.',
+    rows:fixed.length||first.length!==n?[['이번에 공부한 것',n+'개'],['한 번에 맞힌 것',first.length+'개']]:[]
+  });
+  body.scrollTop=0;
 }
 
 function coachExam(){return data.goal?.auto?daysToExam():null;}
@@ -9348,7 +9360,9 @@ function csRender(){
     const plan=csPlan(),remaining=plan.old.length+plan.fresh.length;
     const due=c.batch.filter(id=>{const q=csIndex.get(id);return q&&q.nextReviewDate===addDays(c.date,1);}).length;
     nnFinish(c,body,due);
-    if(csPrefs().adaptive)coachResult(c,body);
+    if(csPrefs().adaptive)coachResult(c,body.querySelector('.ne-sheet'));
+    const open=!csBlock||csBlock.back==='마치기';   // 일지 시계에서 시작한 공부는 시계로 돌아간다
+    endLive(body,open&&(csBlock||!remaining)?()=>{if(csWriting||!csCurrent())return false;csExit();}:null);
     if(csBlock){csButton(csBlock.back||'시계로 돌아가기',csExit);return;}
     csButton('마치기',csExit,!!remaining);
     if(remaining)csButton('다음 묶음 · '+Math.min(remaining,effDailyLimit())+'개',()=>{CS=null;csOpen();});
@@ -13917,13 +13931,6 @@ function selectSubject(name){
   applySavedNoteView();
 
   startSession();
-  try{
-    const last = localStorage.getItem('noah-note-last-backup');
-    const n = data.questions.length + data.notes.length;
-    if(n>=20 && (!last || (new Date(todayStr())-new Date(last))/864e5 >= 7)){
-      setTimeout(()=>showToast('설정에서 백업 파일을 저장해 두면 데이터가 날아가도 복구할 수 있어요'), 600);
-    }
-  }catch(_){}
   renderCatSummary();
   renderSettingsPanel();
   populateCategoryOptions();
@@ -15165,9 +15172,11 @@ function miniEnd(){
   gameSave();
   const miss=[...g.miss],s=$id('wt-stage');
   s.scrollTop=0;
-  s.innerHTML='<section class="pair-wrap"><div class="wt-res"><span class="pair-tag">'+(g.lives?'연습 완료':'하트를 모두 썼어요')+'</span><div class="wt-score">'+(g.i-miss.length)+' / '+g.i+'</div><div class="wt-sub">'+(g.mode==='memory'?'처음에 찾은 짝 · 총 '+g.tries+'번 시도':g.mode==='spell'?'힌트 없이 한 번에 맞힌 단어':'맞힌 단어')+'</div></div>'+
-    (miss.length?'<h3>다시 볼 단어</h3><div class="wt-miss">'+miss.map(q=>'<div><b>'+escapeHtml(q.question)+'</b><span>'+escapeHtml(wtMeaning(q))+'</span></div>').join('')+'</div>':'')+
-    '<div class="wt-acts"><button class="rv-start" id="mini-again">한 번 더</button><button class="rv-start sec" id="mini-end">끝내기</button></div></section>';
+  const hit=g.i-miss.length,what=g.mode==='memory'?'쌍':'개',how=g.mode==='memory'?'한 번에 찾았어요':g.mode==='spell'?'힌트 없이 맞혔어요':'맞혔어요';
+  s.innerHTML=endHtml({pose:miss.length||!g.lives?'write':'star',title:miss.length?g.i+what+' 중 '+hit+what+'를 '+how:g.i+what+'를 '+(g.mode==='rain'?'다 ':'모두 ')+how,
+    sub:[g.lives?'':'하트를 모두 썼어요.',miss.length?'헷갈린 단어는 내일 복습에 적어 뒀어요.':''].filter(Boolean).join(' '),rows:g.mode==='memory'?[['뒤집어 본 횟수',g.tries+'번']]:[],
+    more:endMiss('다시 볼 단어',miss.map(q=>[q.question,wtMeaning(q)])),acts:'<div class="wt-acts"><button class="rv-start" id="mini-again" type="button">한 번 더</button><button class="rv-start sec" id="mini-end" type="button">끝내기</button></div>'}).replaceAll('쌍를','쌍을');
+  endLive(s,wtClose);
   $id('mini-again').onclick=()=>miniStart(g.mode,g.cards);
   $id('mini-end').onclick=wtClose;
 }
@@ -15497,13 +15506,10 @@ function pairFinish(){
   }
   gameSave();
   const miss=[...p.miss],stage=$id('wt-stage'),n=p.cards.length;
-  stage.innerHTML=`<section class="pair-wrap">
-    <div class="wt-res"><span class="pair-tag">첫 시도 정답</span><div class="wt-score">${n-miss.length} / ${n}</div>
-    <div class="wt-sub">걸린 시간 ${pairTime()} · 최고 ${p.best}연속</div></div>
-    ${miss.length?'<h3>헷갈린 단어</h3><div class="wt-miss">'+miss.map(q=>'<div><b>'+escapeHtml(q.question)+'</b><span>'+escapeHtml(wtMeaning(q))+'</span></div>').join('')+'</div>':''}
-    <div class="wt-acts">${miss.length?'<button class="rv-start" id="pair-retry">틀린 짝만 다시</button>':''}
-      <button class="rv-start ${miss.length?'sec':''}" id="pair-replay">한 번 더</button><button class="rv-start sec" id="pair-end">끝내기</button></div>
-  </section>`;
+  stage.innerHTML=endHtml({pose:miss.length?'write':'star',title:miss.length?`${n}쌍 중 ${n-miss.length}쌍을 한 번에 찾았어요`:`${n}쌍을 한 번에 다 찾았어요`,sub:miss.length?'헷갈린 단어는 내일 복습에 적어 뒀어요':'',
+    rows:[['걸린 시간',pairTime()],['가장 길게 이어 맞힘',p.best+'번']],more:endMiss('헷갈린 단어',miss.map(q=>[q.question,wtMeaning(q)])),
+    acts:`<div class="wt-acts">${miss.length?'<button class="rv-start" id="pair-retry" type="button">틀린 짝만 다시</button>':''}<button class="rv-start ${miss.length?'sec':''}" id="pair-replay" type="button">한 번 더</button><button class="rv-start sec" id="pair-end" type="button">끝내기</button></div>`});
+  endLive(stage,wtClose);
   stage.scrollTop=0;
   if(miss.length)$id('pair-retry').onclick=()=>pairOpen(miss,true);
   $id('pair-replay').onclick=()=>pairOpen(p.source);
@@ -15518,16 +15524,16 @@ function wtRender(){
     const miss = WT.miss;
     $id('wt-count').textContent = '';
     $id('wt-bar-fill').style.width = '100%';
-    st.innerHTML = `<div class="wt-res"><div class="wt-score">${WT.ok} / ${n}</div><div class="wt-sub" id="wt-saved" role="status">${miss.length ? `틀린 단어 ${miss.length}개` : '모두 맞혔어요'}</div></div>`
-      + (miss.length ? `<div class="wt-miss">${miss.map(m=>`<div><b>${escapeHtml(m.q.question)}</b><span>${escapeHtml(m.right)}</span></div>`).join('')}</div>` : '')
-      + `<div class="wt-acts">${miss.length ? '<button class="rv-start sec" id="wt-again" type="button">틀린 것만 다시</button>' : ''}<button class="rv-start" id="wt-end" type="button">끝내기</button></div>`;
+    st.innerHTML = endHtml({pose:miss.length?'write':'star', title:miss.length?`${n}개 중 ${WT.ok}개를 맞혔어요`:n>1?`${n}개를 다 맞혔어요`:'맞혔어요', subId:'wt-saved', sub:miss.length?`틀린 단어 ${miss.length}개`:'',
+      more:endMiss('틀린 단어', miss.map(m=>[m.q.question, m.right])),
+      acts:`<div class="wt-acts">${miss.length ? '<button class="rv-start" id="wt-again" type="button">틀린 것만 다시</button>' : ''}<button class="rv-start${miss.length?' sec':''}" id="wt-end" type="button">끝내기</button></div>`});
     const ag = $id('wt-again'); if(ag) ag.addEventListener('click', ()=>wtOpen(miss.map(m=>m.q), true, true));
     $id('wt-end').addEventListener('click', wtClose);
-    const sub = $id('wt-saved');
+    const sub = $id('wt-saved'); endLive(st); st.scrollTop = 0;
     void (async function save(){
       const ok = await wtCommit();
       if(!sub.isConnected) return;
-      if(ok){ if(miss.length) sub.textContent = `틀린 단어 ${miss.length}개는 내일 복습에 나와요`; return; }
+      if(ok){ if(miss.length) sub.textContent = `틀린 ${miss.length}개는 내일 복습에 적어 뒀어요`; if(WT.i >= WT.qs.length) endLive(st, wtClose); return; }
       sub.innerHTML = '시험 기록을 저장하지 못했어요 <button type="button" class="mini-soft">다시 저장</button>';
       sub.querySelector('button').onclick = save;
     })();
@@ -15614,9 +15620,9 @@ async function flStar(){
 function flEnd(){
   clearTimeout(FL.t); FL.end = true; flPanel(false);
   const n = FL.list.length, stars = FL.list.filter(q=>q.favorite).length, b = flEl('fl-again-star');
-  flEl('fl-end-n').textContent = `카드 ${n}장을 모두 봤어요.` + (stars ? ` 별표는 ${stars}장이에요.` : '');
+  flEl('fl-end-n').textContent = `카드 ${n}장을 모두 봤어요.` + (stars ? ` 별표는 ${stars}장이에요.` : '') + (endToday() ? ` 오늘 ${endToday()} 공부했어요.` : '');
   b.hidden = !stars || stars === n; b.textContent = `별표한 ${stars}장만 다시 보기`;
-  flEl('fl-view').classList.add('end');
+  flEl('fl-view').classList.add('end'); window.NoahWord?.stand(flEl('fl-end').querySelector('.noah-face'), 'star');
   const f = flEl('fl-bar-fill'); f.style.transition = 'none'; f.style.width = '100%';
   flWake(false);
 }

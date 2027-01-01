@@ -87,6 +87,6 @@ function draw(){
 }
 const show=()=>{try{draw();}catch(e){console.error('noah-word',e);}},seen=()=>!!$id('subject-picker').getClientRects().length;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seen())show();});   // 날이 바뀌어 돌아와도 말이 맞게
-window.NoahWord={draw:show,word};
+window.NoahWord={draw:show,word,go:start,stand};
 if(seen())show();
 })();
