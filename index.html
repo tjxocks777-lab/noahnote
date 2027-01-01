@@ -18422,7 +18422,7 @@ const Voyage=(()=>{
    modal(create?'아이디 만들기':'로그인','<div class="v-card id-card"><p class="id-lead">'+(create?'아이디 하나로 폰과 PC의 공책이 자동으로 맞춰져요.':'공책과 AI 이용권이 그대로 따라와요.')+'</p><form id="f-id-form">'
      +'<label>아이디<input id="f-id-name" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" required placeholder="'+(create?'한글, 영어, 숫자 2~20자':'')+'"></label>'
      +'<label>비밀번호<input id="f-id-pass" name="password" type="password" autocomplete="'+(create?'new-password':'current-password')+'" minlength="8" maxlength="200" required placeholder="'+(create?'8자 이상':'')+'"></label>'
-     +(create&&need?'<label>테스터 코드 <small>있으면 넣어 주세요. AI를 쓸 수 있어요</small><input id="f-id-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: AB2C-3DEF"></label>':'')
+     +(create&&need?'<label>테스터 코드 <small>없으면 비워 두세요</small><input id="f-id-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: AB2C-3DEF"></label>':'')
      +'<label class="v-check"><input type="checkbox" id="f-id-show"> 비밀번호 보기</label>'
      +'<button id="f-id-go" class="v-btn pri">'+(create?'만들고 시작하기':'로그인')+'</button></form><p role="status" id="f-id-msg"></p>'
      +(create?'<p class="id-note">비밀번호를 잊으면 초대를 보내 준 사람에게 확인 코드를 받아 새로 정할 수 있어요.</p>':'')+btn('f-id-swap',create?'이미 아이디가 있어요':'처음이에요, 아이디 만들기')+'</div>'
