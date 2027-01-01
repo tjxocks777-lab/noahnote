@@ -119,3 +119,24 @@ test('아이디를 지울 때 내 이용권으로 보낸 의견만 지워지고,
   a.db.exec('UPDATE tester SET expires=1');
   assert.equal((await a.beta('feedback-clear',{},{'x-beta-token':tokens[0]})).status,200);assert.equal(count(),1);
 });
+test('개발자 아이디는 비밀번호가 맞을 때만 열쇠를 받고, 그 열쇠는 이용권 없이 듣는다 (v20270101-A)',async()=>{
+  const a=app();a.env.SCAN_CODE='fixture-code';a.env.GEMINI_API_KEY='k';
+  for(const name of ['dev','other'])await a.id('signup',{name,proof:P,box:BOX});
+  assert.equal((await a.id('login',{name:'dev',proof:P})).dev,undefined,'DEV_IDS 가 없으면 아무도 개발자가 아니다');
+  a.env.DEV_IDS=' Dev , someone';
+  assert.equal((await a.id('login',{name:'other',proof:P})).dev,undefined);
+  assert.equal((await a.id('login',{name:'dev',proof:Q})).dev,undefined);
+  const {dev}=await a.id('login',{name:'dev',proof:P});assert.match(dev,/^[a-f0-9]{64}$/);
+  assert.deepEqual(await a.beta('status',{},{'x-beta-token':dev}),{status:200,dev:true});
+  assert.equal((await a.beta('list',{},{'x-beta-token':dev})).status,403,'관리자 기능은 열리지 않는다');
+  const old=globalThis.fetch;let calls=0;globalThis.fetch=async u=>{calls++;assert.match(String(u),/gemini-3\.5-flash-lite/,'테스터와 같은 모델');return new Response(JSON.stringify({candidates:[{content:{parts:[{text:'{}'}]},finishReason:'STOP'}],usageMetadata:{promptTokenCount:10,candidatesTokenCount:2}}),{headers:{'content-type':'application/json'}});};
+  const scan=async token=>{const body=JSON.stringify({model:'gemini-3.1-flash-lite',messages:[{role:'user',content:'x'}]});return worker.fetch(new Request(O+'/api/scan',{method:'POST',headers:{origin:O,'content-length':String(body.length),'x-beta-token':token},body}),a.env,{});};
+  try{
+    for(let i=0;i<25;i++)assert.equal((await scan(dev)).status,200,'개인 하루 횟수에 걸리지 않는다');
+    assert.ok(a.db.prepare('SELECT spent FROM ai_cost').get().spent>0,'한 달 비용에는 적힌다');
+    assert.equal((await scan('e'.repeat(64))).status,403);
+    a.db.exec('UPDATE ai_cost SET spent=30000000');assert.equal((await scan(dev)).status,429,'한 달 비용 울타리는 그대로 막는다');
+    a.db.exec('UPDATE ai_cost SET spent=0');a.env.DEV_IDS='';const n=calls;
+    assert.equal((await scan(dev)).status,403,'목록에서 빼면 바로 안 듣는다');assert.equal(calls,n);
+  }finally{globalThis.fetch=old;}
+});

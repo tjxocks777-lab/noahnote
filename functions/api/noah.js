@@ -20,7 +20,7 @@ const enc = new TextEncoder();
 // 누구인지: 관리자(접근 코드)나 테스터(초대). 아니면 null
 async function who(request, env) {
   if (!env.AI_LEDGER) return null;
-  if (owns(request, env)) return { id: 'owner', owner: true };
+  if (await owns(request, env)) return { id: 'owner', owner: true };
   const token = request.headers.get('x-beta-token') || '';
   return /^[a-f0-9]{64}$/.test(token) ? { id: await hash(token), owner: false } : null;
 }
