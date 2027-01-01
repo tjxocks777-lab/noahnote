@@ -2,7 +2,7 @@
 import { readSyncBody } from './sync.js';
 import { MONTHLY_WON } from '../_lib/ai-cost.js';
 import { accountTables, accountOp } from '../_lib/account-ledger.js';
-import { openKeep } from '../_lib/account-keep.js';
+import { openKeep, canKeep } from '../_lib/account-keep.js';
 import { crashRow, crashTables, crashAdd, crashList } from '../_lib/crash.js';
 const json=(status,obj)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 const secretFormat=/^[a-f0-9]{64}$/;
@@ -14,6 +14,17 @@ const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toSt
 const CODE='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const codeToken=code=>hash('noah-code:'+code);
 export function randomCode(n=8){let s='';while(s.length<n)for(const v of crypto.getRandomValues(new Uint8Array(16)))if(v<248&&s.length<n)s+=CODE[v%31];return s;}
+/* 개발자 아이디 (v20270101-A): Cloudflare Secret DEV_IDS 에 적힌 아이디(쉼표로 여럿)로 로그인하면 이용권 없이 AI 를 쓴다.
+   열쇠는 서버 비밀값으로만 계산되고 비밀번호가 맞을 때만 내준다. 만료와 개인 한도가 없지만 모두의 한도와 한 달 비용 울타리는 그대로 지난다.
+   DEV_IDS 에서 아이디를 빼면 그 열쇠는 바로 안 듣는다. 아이디는 저장소에 적지 않는다. */
+const devIds=env=>canKeep(env)?String(env.DEV_IDS??'').split(',').map(x=>x.normalize('NFKC').trim().toLowerCase()).filter(Boolean):[];
+const devToken=(env,name)=>hash('noah-dev:'+name+':'+env.BETA_ADMIN_KEY);
+export async function devFor(env,name){return devIds(env).includes(name)?devToken(env,name):'';}
+export async function isDev(env,token){
+  if(!secretFormat.test(token||''))return false;
+  for(const name of devIds(env))if(await devToken(env,name)===token)return true;
+  return false;
+}
 export const rescueHash=(name,code)=>hash('noah-rescue:'+name+':'+code);
 const limit=(x,d,maximum=1000000)=>x===undefined||x===''?d:Number.isSafeInteger(Number(x))&&Number(x)>0&&Number(x)<=maximum?Number(x):0;
 const feedbackCategories=new Set(['onboarding','ai','sync','mobile','other']);
@@ -79,6 +90,7 @@ export async function onRequest({request,env}){
   if(op==='status'||op==='feedback'||op==='feedback-clear'){
     const token=request.headers.get('x-beta-token')||'';
     if(!secretFormat.test(token))return json(401,{error:'beta_access'});
+    if(op==='status'&&await isDev(env,token))return json(200,{dev:true});
     let data={};
     if(op==='feedback'){
       const b=await readSyncBody(request,4096,5000);if(b.status)return json(b.status,{error:'body'});
@@ -145,7 +157,7 @@ export class AIQuotaLedger{
         if(![p.turns,p.chars,p.turnsEach,p.turnsAll,p.charsEach,p.charsAll,p.charsMonth].every(ok)||p.turns+p.chars<1)return json(400,{error:'noah'});
         if(!p.owner&&!this.live(p.id,now))return json(403,{error:'beta_expired',message:'초대 기간이 끝났거나 이용 권한이 해제됐어요.'});
         const kind=p.kind==='echo'?'echo:':'',world=kind+'global',use=(id,period)=>this.one('SELECT turns,chars FROM noah_use WHERE id=? AND period=?',id,period)||{turns:0,chars:0},id=kind+(p.owner?'owner':p.id),mine=use(id,day),all=use(world,day),whole=use(world,month);
-        if(p.turns&&mine.turns+p.turns>p.turnsEach||p.chars&&mine.chars+p.chars>p.charsEach)return json(429,{error:'noah_each'});
+        if(!p.owner&&(p.turns&&mine.turns+p.turns>p.turnsEach||p.chars&&mine.chars+p.chars>p.charsEach))return json(429,{error:'noah_each'});
         if(p.turns&&all.turns+p.turns>p.turnsAll||p.chars&&(all.chars+p.chars>p.charsAll||whole.chars+p.chars>p.charsMonth))return json(429,{error:'noah_all'});
         for(const [who,period] of [[id,day],[world,day],[world,month]])this.sql.exec('INSERT INTO noah_use(id,period,turns,chars) VALUES(?,?,?,?) ON CONFLICT(id,period) DO UPDATE SET turns=turns+excluded.turns,chars=chars+excluded.chars',who,period,p.turns,p.chars);
         return json(200,{turns:mine.turns+p.turns,chars:mine.chars+p.chars});

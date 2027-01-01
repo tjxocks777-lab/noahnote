@@ -3534,7 +3534,7 @@ html[data-kind] :is(#memo-list,#favorite-list){--wl-line:var(--mn-edge);--wl-cov
       <p style="font-size:12px;color:var(--pencil);line-height:1.6;margin:10px 0 0;">아이폰은 사파리에서 <b>홈 화면에 추가</b>한 앱으로 열었을 때만 알림이 와요 (iOS 16.4 이상). 위젯은 웹앱에서 지원되지 않아요. 대신 앱 아이콘에 오늘 복습할 개수가 숫자로 표시돼요(지원 기기).</p>
     </div>
 
-    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20261231-INT294-IOS-WIDGET</span></p>
+    <p id="v-state" role="status"></p><p style="font-size:12px;color:var(--ink-soft);text-align:center;margin:20px 0 8px;">앱 버전 <span id="app-ver">20270101-INT295-IOS-WIDGET</span></p>
 
     <div class="settings-block" id="scanmodel-block">
       <h3>스캔 정확도 / 비용</h3>
@@ -6693,7 +6693,7 @@ function kpSay(cards){
   const terms=()=>card().terms?'<ul class="say-terms">'+card().terms.map(t=>'<li>'+escapeHtml(t)+'</li>').join('')+'</ul>':'';
   const tall=v=>Math.round(4+Math.min(1,v*1.6)*76)+'px';
   const bars=()=>'<div class="say-wave" aria-hidden="true">'+Array.from({length:BARS},(_,i)=>'<i'+(wave[i]!==undefined?' class="on" style="height:'+tall(wave[i])+'"':'')+'></i>').join('')+'</div>';
-  const cost=()=>betaToken()&&!scanCode()?'한 번에 AI 이용량 '+(6+Math.ceil(new TextEncoder().encode(sayPrompt(card())).length/4000))+'을 써요. ':'';   // functions/api/beta.js 의 scanCreditCost 와 같은 셈
+  const cost=()=>betaMeter()?'한 번에 AI 이용량 '+(6+Math.ceil(new TextEncoder().encode(sayPrompt(card())).length/4000))+'을 써요. ':'';   // functions/api/beta.js 의 scanCreditCost 와 같은 셈
   function ask(message=''){
     if(!live()){d.close();return;}
     result=null;sending=null;probe=null;
@@ -6882,7 +6882,7 @@ function sayRoom(label,part,onClose){   // 가득 찬 화면 하나와 그 안�
   d.onclose=()=>{R.quiet();keys();sayVoice.stop();document.removeEventListener('visibilitychange',away);d.remove();onClose?.();};
   return R;
 }
-const sayCost=(prompt,out,sound)=>betaToken()&&!scanCode()?'한 번에 AI 이용량 '+(1+Math.ceil(new TextEncoder().encode(prompt).length/4000)+(sound?4:0)+Math.ceil(out/2000))+'을 써요.':'';   // functions/api/beta.js 의 scanCreditCost 와 같은 셈
+const sayCost=(prompt,out,sound)=>betaMeter()?'한 번에 AI 이용량 '+(1+Math.ceil(new TextEncoder().encode(prompt).length/4000)+(sound?4:0)+Math.ceil(out/2000))+'을 써요.':'';   // functions/api/beta.js 의 scanCreditCost 와 같은 셈
 function sayFail(R,e,wait,again,back){   // 답을 못 받았을 때: 말한 것을 버리지 않고 다시 보낼 수 있게 한다
   const box=R.d.querySelector('.say-mid')||R.d.querySelector('.kp-sheet');
   box.innerHTML='<b>아직 확인하지 못했어요</b><small>'+escapeHtml(e instanceof SyntaxError?'AI 답변을 읽지 못했어요. 다시 보내 주세요.':scanErrText(e))+'</small>';
@@ -7330,7 +7330,7 @@ function kpFill(W=kpFillNotes()){   // W: 무엇에 채우는지(요점 또는 �
   const page=(title,lead,body,label)=>{d.innerHTML='<div class="kp-page"><div class="kp-bar"><span>'+W.name+'</span><button type="button" class="kp-x" data-kp-x aria-label="닫기">×</button></div><h2 tabindex="-1">'+title+'</h2><p class="kp-lead">'+lead+'</p><div class="kp-fills">'+body+'</div><div class="kp-foot"><p role="status"></p><button type="button" class="kp-btn main" data-kp-do>'+label+'</button></div></div>';d.scrollTop=0;d.querySelector('h2').focus({preventScroll:true});sync();};
   function sync(){
     const go=d.querySelector('[data-kp-do]'),n=on().length;go.disabled=busy||!n;
-    if(!made&&!busy){const list=on().map(i=>notes[i]),cost=kpFillCost(list,W);go.textContent=n?n+W.unit+' 만들기':word?'단어를 골라 주세요':'요점을 골라 주세요';say(!n?'':betaToken()&&!scanCode()?'AI 이용량 '+cost+'을 써요':'AI를 '+Math.ceil(n/W.per)+'번 불러요');}
+    if(!made&&!busy){const list=on().map(i=>notes[i]),cost=kpFillCost(list,W);go.textContent=n?n+W.unit+' 만들기':word?'단어를 골라 주세요':'요점을 골라 주세요';say(!n?'':betaMeter()?'AI 이용량 '+cost+'을 써요':'AI를 '+Math.ceil(n/W.per)+'번 불러요');}
   }
   function close(){if(busy){say('만드는 중이에요. 잠시만 기다려 주세요.');return;}if(made&&!leave){leave=true;say('아직 저장하지 않았어요. 한 번 더 누르면 닫혀요.');return;}d.close();}
   d.onclose=()=>{d.remove();if(data===owner)(word?renderMemoList:renderNotesListView)();};
@@ -10791,6 +10791,10 @@ function inAppName(){
 }
 const BETA_JOIN_HELP={code:'없는 코드거나 기간이 끝났어요. 받은 코드를 다시 확인해 주세요',net:'코드를 확인하지 못했어요. 인터넷을 확인하고 다시 해 주세요',bad:'초대 링크가 끝까지 복사되지 않았어요. 받은 메시지에서 링크를 통째로 복사해 주세요',blocked:'이 화면에서는 저장이 안 돼요','':'받은 초대 링크나 여덟 글자 코드를 넣어 주세요'};
 function betaToken(){try{return localStorage.getItem(BETA_KEY)||'';}catch{return '';}}
+/* 개발자 아이디로 로그인한 기기 (v20270101-A). 서버가 확인해 준 열쇠와 지금 열쇠가 같을 때만 참. 만료와 개인 한도가 없어 이용량을 말하지 않는다 */
+const BETA_DEV='noah-note-beta-dev';
+function betaDev(){try{return !!betaToken()&&localStorage.getItem(BETA_DEV)===betaToken();}catch{return false;}}
+function betaMeter(){return !!betaToken()&&!scanCode()&&!betaDev();}
 async function betaRequest(op,body,admin=false,token=betaToken()){
  const h={'Content-Type':'application/json'};
  if(admin){
@@ -10801,7 +10805,7 @@ async function betaRequest(op,body,admin=false,token=betaToken()){
  const r=await fetch('/api/beta?op='+op,{method:'POST',headers:h,body:JSON.stringify(body||{})});
  const d=await r.json();if(!r.ok)throw Object.assign(Error(d.message||(r.status===403?'권한을 확인해 주세요.':'이용량을 확인할 수 없어요.')),{status:r.status});return d;
 }
-function betaDisplay(d){document.getElementById('beta-status').textContent='이번 달 크레딧 '+d.used+'/'+d.limit+' (남은 '+Math.max(0,d.limit-d.used)+') · 오늘 '+d.today+'/'+d.daily+'회 · 만료 '+new Date(d.expires).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'});}
+function betaDisplay(d){const dev=d.dev===true;try{if(dev)localStorage.setItem(BETA_DEV,betaToken());else localStorage.removeItem(BETA_DEV);}catch(_){}document.getElementById('beta-feedback').hidden=dev;document.getElementById('beta-move').hidden=dev;if(dev){document.getElementById('beta-status').textContent='개발자 아이디라서 이용권 없이 AI를 모두 쓸 수 있어요.';return;}document.getElementById('beta-status').textContent='이번 달 크레딧 '+d.used+'/'+d.limit+' (남은 '+Math.max(0,d.limit-d.used)+') · 오늘 '+d.today+'/'+d.daily+'회 · 만료 '+new Date(d.expires).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'});}
 async function betaRefresh(){const e=document.getElementById('beta-status'),on=!!betaToken();document.getElementById('beta-leave').hidden=!on;document.getElementById('beta-feedback').hidden=!on;document.getElementById('beta-join').hidden=on;document.getElementById('beta-move').hidden=!on;if(!on){e.textContent='받은 초대 링크나 테스터 코드를 넣으면 AI를 쓸 수 있어요.';return;}try{betaDisplay(await betaRequest('status'));}catch(err){e.textContent=err.message;if(err.status===403)window.NoahId?.renew();}}
 function betaAdminMessage(t){document.getElementById('beta-admin-status').textContent=t;}
 async function betaList(){try{
@@ -18349,13 +18353,15 @@ const Voyage=(()=>{
    if(!r.ok)throw Object.assign(Error(d.message||'지금은 처리하지 못했어요. 잠시 뒤 다시 해 주세요.'),{status:r.status,data:d});
    return d;
  }
+ // 개발자 아이디면 서버가 로그인할 때 열쇠를 준다. 전에 쓰던 이용권이 있어도 이것으로 바꾼다 (v20270101-A)
+ function idDev(a,d){if(!/^[a-f0-9]{64}$/.test(d?.dev||'')||idRead()?.proof!==a.proof)return false;if(betaToken()!==d.dev)betaUse(d.dev);return true;}
  const idSpare=o=>o.sync.length<=400?{keep:{sync:o.sync,beta:o.beta||''}}:{};
  // 전에 만든 아이디도 비밀번호를 되찾을 수 있게, 로그인된 기기가 일주일에 한 번 열쇠를 다시 맡긴다
  async function idKeep(force){
-   const a=idRead();if(!a||!force&&Date.now()-(a.kept||0)<7*86400000)return;
-   try{const now=await idCall('login',{name:a.name,proof:a.proof});await idCall('keep',{name:a.name,proof:a.proof,rev:now.rev,...idSpare(await idOpen(a,now.box))});}
+   const a=idRead();if(!a||!force&&a.dev&&Date.now()-(a.kept||0)<7*86400000)return;   // dev: 개발자 아이디인지 물어본 적이 있는 기기. 없으면 일주일을 기다리지 않는다 (v20270101-A)
+   try{const now=await idCall('login',{name:a.name,proof:a.proof});idDev(a,now);await idCall('keep',{name:a.name,proof:a.proof,rev:now.rev,...idSpare(await idOpen(a,now.box))});}
    catch(e){if(force)throw e;if(!e.status||e.status>=500)return;}   // 연결 문제면 다음에 다시 한다
-   const b=idRead();if(b?.proof===a.proof)idWrite({...b,kept:Date.now()});
+   const b=idRead();if(b?.proof===a.proof)idWrite({...b,kept:Date.now(),dev:1});
  }
  // 상자를 고친다. 그 사이 다른 기기가 먼저 고쳤으면 그 내용 위에 다시 얹는다
  async function idSave(change){
@@ -18380,7 +18386,7 @@ const Voyage=(()=>{
  let idRenewed=false;
  async function idRenew(){
    const a=idRead(),old=betaToken();if(!a||idRenewed)return;idRenewed=true;
-   try{const o=await idOpen(a,(await idCall('login',{name:a.name,proof:a.proof})).box);if(o.beta&&o.beta!==old&&betaToken()===old&&idRead()?.proof===a.proof){idWrite({...a,beta:o.beta});betaUse(o.beta);}}catch(_){}
+   try{const now=await idCall('login',{name:a.name,proof:a.proof});if(idDev(a,now))return;const o=await idOpen(a,now.box);if(o.beta&&o.beta!==old&&betaToken()===old&&idRead()?.proof===a.proof){idWrite({...a,beta:o.beta});betaUse(o.beta);}}catch(_){}
  }
  // 설정의 '켜기'와 같은 순서로 동기화 암호를 바꾼다. 암호가 그대로면 기준본을 지우지 않는다
  function idSyncPass(pw){
@@ -18416,7 +18422,7 @@ const Voyage=(()=>{
    modal(create?'아이디 만들기':'로그인','<div class="v-card id-card"><p class="id-lead">'+(create?'아이디 하나로 폰과 PC의 공책이 자동으로 맞춰져요.':'공책과 AI 이용권이 그대로 따라와요.')+'</p><form id="f-id-form">'
      +'<label>아이디<input id="f-id-name" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" required placeholder="'+(create?'한글, 영어, 숫자 2~20자':'')+'"></label>'
      +'<label>비밀번호<input id="f-id-pass" name="password" type="password" autocomplete="'+(create?'new-password':'current-password')+'" minlength="8" maxlength="200" required placeholder="'+(create?'8자 이상':'')+'"></label>'
-     +(create&&need?'<label>테스터 코드 <small>있으면 넣어 주세요. AI를 쓸 수 있어요</small><input id="f-id-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: AB2C-3DEF"></label>':'')
+     +(create&&need?'<label>테스터 코드 <small>없으면 비워 두세요</small><input id="f-id-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: AB2C-3DEF"></label>':'')
      +'<label class="v-check"><input type="checkbox" id="f-id-show"> 비밀번호 보기</label>'
      +'<button id="f-id-go" class="v-btn pri">'+(create?'만들고 시작하기':'로그인')+'</button></form><p role="status" id="f-id-msg"></p>'
      +(create?'<p class="id-note">비밀번호를 잊으면 초대를 보내 준 사람에게 확인 코드를 받아 새로 정할 수 있어요.</p>':'')+btn('f-id-swap',create?'이미 아이디가 있어요':'처음이에요, 아이디 만들기')+'</div>'
@@ -18436,12 +18442,12 @@ const Voyage=(()=>{
        let beta=betaToken();
        if(code){const r=await betaRead(code);if(!r.token)throw Error(BETA_JOIN_HELP[r.why]+'.');beta=r.token;}
        const keys=await idKeys(name,pass);if(!alive())return;
-       let inner;
+       let inner,dev=null;
        if(create){
          const want={sync:lsGet(SYNC_PASS_KEY)||hex(crypto.getRandomValues(new Uint8Array(32))),beta};
          const d=await idCall('signup',{name,proof:keys.proof,box:await idSeal(keys,want),...idSpare(want)});
          inner=d.again?await idOpen(keys,d.box):want;
-       }else inner=await idOpen(keys,(await idCall('login',{name,proof:keys.proof})).box);
+       }else{const now=await idCall('login',{name,proof:keys.proof});inner=await idOpen(keys,now.box);dev=now;}
        if(!alive())return;
        if(code)inner={...inner,beta};
        // 이 기기에 다른 공책이 있고 아이디에도 공책이 있으면, 섞기 전에 묻는다
@@ -18451,6 +18457,7 @@ const Voyage=(()=>{
        }
        if(!alive())return;
        await idDone(keys,inner,create);
+       idDev(keys,dev);
      }catch(err){say(err.name==='OperationError'?'아이디 정보를 읽지 못했어요. 비밀번호를 다시 확인해 주세요.':err.message);}
      finally{go.disabled=false;}
    };
@@ -18523,7 +18530,7 @@ const Voyage=(()=>{
  }
  function idHome(a){
    const on=lsGet(SYNC_PASS_KEY);
-   modal('내 아이디','<div class="v-card id-card"><h2>'+esc(a.name)+' 님</h2><p>'+(on?esc(lsGet(SYNC_META)||'공책을 고치면 자동으로 저장돼요.'):'공책 동기화가 꺼져 있어요.')+'</p><p>'+(betaToken()?'AI 이용권이 연결돼 있어요.':'AI 이용권이 없어요. 설정의 AI 이용권에 테스터 코드를 넣어 주세요.')+'</p>'+btn('f-id-sync','지금 공책 맞추기','pri')+'<p role="status" id="f-id-msg"></p></div>'
+   modal('내 아이디','<div class="v-card id-card"><h2>'+esc(a.name)+' 님</h2><p>'+(on?esc(lsGet(SYNC_META)||'공책을 고치면 자동으로 저장돼요.'):'공책 동기화가 꺼져 있어요.')+'</p><p>'+(betaDev()?'개발자 아이디라서 이용권 없이 AI를 모두 쓸 수 있어요.':betaToken()?'AI 이용권이 연결돼 있어요.':'AI 이용권이 없어요. 설정의 AI 이용권에 테스터 코드를 넣어 주세요.')+'</p>'+btn('f-id-sync','지금 공책 맞추기','pri')+'<p role="status" id="f-id-msg"></p></div>'
      +'<details class="v-card id-card"><summary>비밀번호 바꾸기</summary><form id="f-id-form"><input name="username" autocomplete="username" value="'+attr(a.name)+'" hidden><label>새 비밀번호<input id="f-id-pass" type="password" autocomplete="new-password" minlength="8" maxlength="200" placeholder="8자 이상"></label><button class="v-btn" id="f-id-go">바꾸기</button></form></details>'
      +'<details class="v-card id-card id-own"><summary>복구 코드 만들기</summary><p>비밀번호를 잊었을 때 혼자서 새로 정할 수 있는 코드예요. 새로 만들면 전에 만든 코드는 못 써요.</p><p id="f-id-own-out" role="status"></p><button class="v-btn" id="f-id-own" type="button">복구 코드 만들기</button></details>'
      +btn('f-id-old','예전 계정 번호로 백업 열기')+btn('f-id-out','로그아웃')+btn('f-id-drop','아이디 지우기'));
@@ -18565,7 +18572,7 @@ const Voyage=(()=>{
  }
  window.NoahId={open:(create=false)=>account?accountView():idView(create===true),name:()=>idRead()?.name||'',carry:()=>void idCarry(),renew:()=>void idRenew(),mates:idMates};
  for(const b of document.querySelectorAll('.f-account'))b.onclick=()=>window.NoahId.open();
- idPaint();void idCarry().then(()=>idKeep());
+ idPaint();void idCarry().then(()=>betaToken()?idKeep():idRenew());
 
  function teacher(q,back){
    if(!q)return;
