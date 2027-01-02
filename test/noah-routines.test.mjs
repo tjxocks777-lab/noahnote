@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+globalThis.NoahPlannerCore=createRequire(import.meta.url)('../noah-planner-core.js');
 const src=readFileSync(new URL('../noah-atelier.js',import.meta.url),'utf8');
 const head=src.slice(src.indexOf('const modes='),src.indexOf('function draftFor'));
 const rt=src.slice(src.indexOf('const routineKinds='),src.indexOf('function routineStyle('));
@@ -17,7 +19,7 @@ test('custom weekday selection and direct placement are distinct',()=>{const a=a
 
 /* 하루 계획: 루틴을 뺀 빈 시간, 칠한 시간 적기, 다음 날 (v20261225-O) */
 const block=src.split('/* Study diary —')[1],code=block.slice(block.indexOf('const modes='),block.indexOf('function decorateHtml'));
-const planner=(data,today=day,now='00:00')=>{class Now extends Date{constructor(...a){a.length?super(...a):super(today+'T'+now+':00');}}return new Function('data','todayStr','Date','updateStatus',code+';selected="'+today+'";owner=data;return {planSlots,planGaps,planRoom,planStretch,planFit,planApply,planAgain,effectiveEvents,record,planJobList,penOf,flush(){for(const [k,x] of drafts)data.studyDiary[k]=clone(x.value);drafts.clear();}};')(data,()=>today,Now,()=>{});};
+const planner=(data,today=day,now='00:00')=>{class Now extends Date{constructor(...a){a.length?super(...a):super(today+'T'+now+':00');}}return new Function('data','todayStr','Date','updateStatus',code+';selected="'+today+'";owner=data;return {planSlots,planGaps,planRoom,planStretch,planFit,planApply,planAgain,effectiveEvents,instance,record,planJobList,penOf,flush(){for(const [k,x] of drafts)data.studyDiary[k]=clone(x.value);drafts.clear();}};')(data,()=>today,Now,()=>{});};
 const sleep={id:'z',title:'잠',time:'23:00',duration:450,repeat:'none',sleep:true,since:day};
 test('sleep only trims the day, and routines and past minutes are not free',()=>{
  const a=planner(fixture([],[r,sleep]),day,'07:25'),s=a.planSlots(day);
@@ -72,4 +74,20 @@ test('no ready-made blocks, blocks timed before stay, and a chosen colour is use
  data.studyDiary['pref:jobs']={mins:{'문제 풀기':25},events:[{id:'j',title:'수학 숙제',duration:40,color:'#a9dce0'},{id:'bad'},null]};a=planner(data);
  assert.deepEqual(a.planJobList().map(j=>j.title),['수학 숙제']);assert.equal(a.penOf('수학 숙제'),'#a9dce0');assert.equal(a.penOf('수학 숙제 2'),'#a9dce0');
  data.studyDiary['pref:jobs'].events=[];assert.deepEqual(planner(data).planJobList(),[]);
+});
+
+/* 공휴일 (v20270102-B) */
+test('routines rest on public holidays, the free time opens up, and one day can still be added by hand',()=>{
+ const daily={...r,id:'meal',title:'저녁',time:'18:00',duration:60,repeat:'daily'},data=fixture([],[r,daily,sleep]);
+ const titles=(a,d)=>a.effectiveEvents(d).map(e=>e.title);let a=planner(data,'2027-02-05');
+ assert.deepEqual(titles(a,'2027-02-05'),['출근','저녁']);for(const d of ['2027-02-06','2027-02-08','2027-02-09','2027-05-13','2027-07-19'])assert.deepEqual(titles(a,d),[],d);assert.deepEqual(titles(a,'2027-02-10'),['출근','저녁']);
+ const s=a.planSlots('2027-02-09');assert.equal(s.why(600),'');assert.match(s.why(1400),/잠/);
+ data.studyDiary['day:2027-02-09']={events:[a.instance(r,'2027-02-09')]};a=planner(data,'2027-02-05');assert.deepEqual(titles(a,'2027-02-09'),['출근']);
+});
+test('substitute holidays follow the rule: a weekday right after, never for New Year or Memorial Day',()=>{
+ const {holiday}=globalThis.NoahPlannerCore,wd=d=>new Date(d+'T00:00').getDay(),next=d=>{const x=new Date(d+'T00:00Z');x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10);};
+ let n={};for(let d='2027-01-01';d<'2029-01-01';d=next(d)){const h=holiday(d);if(!h)continue;n[d.slice(0,4)]=(n[d.slice(0,4)]||0)+1;
+  if(h==='대체공휴일')assert.ok(wd(d)>0&&wd(d)<6,d);
+  else if((wd(d)===0||(wd(d)===6&&!/연휴/.test(h)))&&!/새해|현충일/.test(h)){let x=next(d);while(holiday(x)&&holiday(x)!=='대체공휴일'||[0,6].includes(wd(x)))x=next(x);assert.equal(holiday(x),'대체공휴일',d);}}
+ assert.deepEqual(n,{2027:24,2028:18});assert.equal(holiday('2027-02-10'),'');
 });
