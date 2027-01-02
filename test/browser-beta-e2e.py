@@ -2,6 +2,7 @@
 The upstream AI alone is simulated. No production data or API calls."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import quiet_noah
 import os, shutil, subprocess, time, json, urllib.request, secrets
 root=Path(__file__).resolve().parents[1]
 base='http://127.0.0.1:8788'
@@ -34,7 +35,7 @@ try:
             page.goto(invite['link'])
             page.wait_for_function('dataReady===true')
             page.locator('#na-create').wait_for()
-            assert page.locator('#app-ver').text_content()=='20270101-INT292-DEVPASS'
+            assert page.locator('#app-ver').text_content()=='20270102-INT293-NOAHVISIT'
             if width==375:
                 assert page.evaluate("navigator.serviceWorker.controller.scriptURL.endsWith('/__legacy-sw.js')")
 

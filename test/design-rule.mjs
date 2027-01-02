@@ -4,7 +4,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 export const SIZES=[12,14,16,18,22,28],RADIUS=6;
-export const FILES=['index.html','noah-atelier.css','noah-simple.css','noah-tools.css','noah-studio.css','noah-pro.css','noah-viewport.css','noah-rule.css','noah-atelier.js','noah-simple.js','noah-studio.js','noah-pro.js'];
+export const FILES=['index.html','noah-atelier.css','noah-simple.css','noah-tools.css','noah-studio.css','noah-pro.css','noah-viewport.css','noah-rule.css','noah-visit.css','noah-atelier.js','noah-simple.js','noah-studio.js','noah-pro.js'];
 const ART=/#pg|#pg-shelf|\.dp-|#dp-|\.sd-|\.dw-|\.pp-|na-cover|\.nc-|#nc-|\.na-book|\.na-mini|na-spine|\.nf-p|\.nf-mini|#nf-view|\.ark|#ark|\.v-boat|\.voy|\.tm-|\.stk-|@page|\bcanvas\b/;
 export const size=n=>n<10||n>33?n:n<13?12:n<15?14:n<17?16:n<20?18:n<25?22:28;
 export const radius=n=>n<4||n>20?n:RADIUS;
