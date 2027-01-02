@@ -1,6 +1,7 @@
 """Real PDF page decoding and scan upload using local assets; no AI charge or user data."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import quiet_noah
 import os, shutil, subprocess, time, json, urllib.request, secrets, base64, tempfile
 root=Path(__file__).resolve().parents[1]
 base='http://127.0.0.1:8788'

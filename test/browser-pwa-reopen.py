@@ -1,6 +1,7 @@
 """Real Chromium service worker test; all writes and quotas are disposable fixtures."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import quiet_noah
 import os, shutil, subprocess, time, json, urllib.request, secrets, re
 root=Path(__file__).resolve().parents[1]
 base='http://127.0.0.1:8788'

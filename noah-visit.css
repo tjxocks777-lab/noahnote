@@ -1,0 +1,24 @@
+/* 노아가 말을 걸어 주기 (v20270102-A): 캐릭터가 크게 서고, 색인 탭에 이름이 적힌 말풍선과 큰 단추 하나가 나온다 */
+#nv{--sky:#cfdcbd;--say:#fffefb;position:fixed;inset:0;z-index:250;display:flex;flex-direction:column;overflow:hidden;background:var(--sky);color:#23211e;font-family:var(--font-body);animation:nv-in .22s ease-out}
+.nv-who{flex:1;min-height:0;position:relative;container-type:size;margin-top:calc(20px + env(safe-area-inset-top,0px))}
+.nv-who>*{--w:calc(min(96cqw,100cqh/(1 - var(--sink)),460px)*var(--zoom));position:absolute;left:50%;bottom:calc(var(--w)*var(--sink)*-1);width:var(--w)!important;height:var(--w)!important;margin:0 0 0 calc(var(--w)/-2)!important;object-fit:contain;animation:nv-up .5s cubic-bezier(.2,1.25,.4,1) backwards}
+.nv-who.hop img{animation:nv-hop .42s cubic-bezier(.3,1.4,.5,1)}
+.nv-desk{position:relative;z-index:1;width:100%;max-width:520px;margin:0 auto;padding:0 20px calc(10px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.nv-say{position:relative;min-height:112px;padding:20px 20px 18px;border-radius:6px;background:var(--say);box-sizing:border-box;box-shadow:0 2px 10px #3a342429;animation:nv-pop .3s .12s cubic-bezier(.2,1.1,.4,1) backwards}
+.nv-name{position:absolute;left:14px;bottom:100%;padding:7px 16px 5px;border-radius:9px 9px 0 0;background:#3f5a3c;color:#fffefb;font-size:16px;font-weight:700;line-height:1.3}
+.nv-line{margin:0;font-size:18px;font-weight:600;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+.nv-line i{font-style:normal;opacity:0}.nv-line i.on{opacity:1}.nv-line .w{white-space:nowrap}
+.nv-line mark{padding:0 2px;margin:0 -2px;color:inherit;background:linear-gradient(transparent 56%,#ffdf85 56% 94%,transparent 94%) 0/0 100% no-repeat;transition:background-size .45s .1s;-webkit-box-decoration-break:clone;box-decoration-break:clone}.nv-line mark.on{background-size:100% 100%}
+.nv-read{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+#nv .nv-go{--c:#ffdf85!important;display:flex;width:100%;margin-top:14px;color:#23211e!important;cursor:pointer}
+.nv-skip{display:block;min-height:44px;margin:4px auto 0;padding:0 16px;border:0;background:none;color:#44503c;font:500 16px/1.2 var(--font-body);cursor:pointer}.nv-skip[hidden]{display:block;visibility:hidden}
+#nv .nv-say{outline:0}#nv button:focus-visible{outline:2.5px solid #23211e;outline-offset:3px}
+/* 공부하던 화면 위에 반만 */
+#nv.half{background:#23211e80;justify-content:flex-end}#nv.half .nv-who{z-index:0;flex:0 1 min(66vw,36vh);margin-bottom:-52px}#nv.half .nv-who>*{--w:calc(100cqh/(1 - var(--sink))*.94)}#nv.half .nv-desk{position:static;z-index:auto;max-width:none;background:var(--sky)}#nv.half .nv-desk>*{max-width:480px;margin-inline:auto}
+#nv.half .nv-say{box-shadow:none;z-index:1}#nv.half .nv-name{bottom:auto;top:0;left:20px;transform:translateY(-100%)}#nv.half .nv-desk{padding-top:52px}
+#nv.bye{opacity:0;transition:opacity .2s;pointer-events:none}
+html:is([data-theme=dark],[data-tone=black]) #nv{--sky:#36422f;--say:#25241f}html:is([data-theme=dark],[data-tone=black]) .nv-say{color:#f3efe4}html:is([data-theme=dark],[data-tone=black]) .nv-skip{color:#dbe3cf}html:is([data-theme=dark],[data-tone=black]) .nv-name{background:#8fa881;color:#1f2a1b}
+html:is([data-theme=dark],[data-tone=black]) .nv-line mark{background-image:linear-gradient(transparent 56%,#d8bc6c66 56% 94%,transparent 94%)}
+@keyframes nv-in{from{opacity:0}}@keyframes nv-up{from{transform:translateY(60%)}}@keyframes nv-pop{from{opacity:0;transform:translateY(14px)}}@keyframes nv-hop{40%{transform:translateY(-5%) scale(1.02,1.03)}}
+@media(max-height:600px){.nv-say{min-height:96px;padding:16px 18px 14px}.nv-line{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#nv,#nv *{animation:none!important;transition:none!important}}
