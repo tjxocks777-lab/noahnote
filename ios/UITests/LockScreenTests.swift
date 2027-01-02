@@ -15,7 +15,7 @@ final class LockScreenTests: XCTestCase {
         let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         // 처음 뜬 타이머에는 '허용할까요?'가 붙고, 답하기 전에는 배너의 버튼이 듣지 않는다. 배너보다 늦게 붙어서 기다린다.
         let allow = board.buttons.matching(NSPredicate(format: "label IN {'허용', 'Allow'}")).firstMatch
-        if allow.waitForExistence(timeout: 15) { allow.tap(); sleep(2); snap("lock-allowed") }
+        if allow.waitForExistence(timeout: 60) { for _ in 0..<15 where !allow.isHittable { sleep(1) }; allow.tap(); sleep(2); snap("lock-allowed") }
         let pause = board.buttons["잠깐 멈춤"]
         let resume = board.buttons["이어서 하기"]
         // 막 설치한 앱은 폰이 버튼 정보를 등록한 뒤에야 버튼이 듣는다. 느린 시뮬레이터에서는 몇 분이 걸려서, 될 때까지 다시 눌러 본다.

@@ -49,9 +49,14 @@ final class HomeWidgetTests: XCTestCase {
         let lock = NSSelectorFromString("pressLockButton")
         XCUIDevice.shared.perform(lock); sleep(2); XCUIDevice.shared.perform(lock); sleep(4)
         let allow = board.buttons.matching(NSPredicate(format: "label IN {'허용', 'Allow'}")).firstMatch
-        if allow.waitForExistence(timeout: 15) { snap("day-ask"); allow.tap(); sleep(2) }
+        // 막 설치한 뒤 느린 시뮬레이터에서는 첫 카드가 뜨는 데 오래 걸린다. 그사이 화면이 꺼질 수 있어 다시 켠다
+        let card = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '아침 운동'")).firstMatch
+        for _ in 0..<6 where !card.exists && !allow.exists {
+            if !card.waitForExistence(timeout: 15), !allow.exists { XCUIDevice.shared.perform(lock); sleep(2); XCUIDevice.shared.perform(lock); sleep(2) }
+        }
+        if allow.waitForExistence(timeout: 15) { sleep(2); snap("day-ask"); if allow.isHittable { allow.tap(); sleep(2) } }
         snap("day-card")
-        XCTAssertTrue(board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '아침 운동'")).firstMatch.exists, seen("일정 카드"))
+        XCTAssertTrue(card.exists, seen("일정 카드"))
         app.activate(); sleep(3)
         XCUIDevice.shared.press(.home); sleep(4)   // 앱이 깔린 쪽으로 돌아온다. 한 번 더 넘기면 앱 보관함이다
         addWidget(1); XCUIDevice.shared.press(.home); sleep(6); snap("home-wide")
