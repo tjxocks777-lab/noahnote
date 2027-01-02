@@ -1,0 +1,64 @@
+# 아이폰 앱 확인 (v20261231-J): 개발자 서명 없이(임시 서명) 시뮬레이터에서 빌드하고 잠금화면 타이머와 홈 위젯을 찍는다. 앱스토어에는 아무것도 올리지 않는다.
+name: iOS app check
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios-app.yml']
+permissions:
+  contents: read
+jobs:
+  simulator:
+    # 맥 자리가 없으면 15분 뒤 취소된다. 두 종류에 걸어 먼저 나는 자리에서 확인한다
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, xcode: '' }, { os: macos-15, xcode: /Applications/Xcode_26.3.app }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.xcode
+        run: sudo xcode-select -s '${{ matrix.xcode }}'
+      - run: brew install xcodegen
+      - run: xcodegen
+        working-directory: ios
+      - name: Build and photograph the lock screen and home widgets
+        working-directory: ios
+        run: |
+          set -o pipefail
+          python3 Try/serve.py & sleep 2; curl -fsS http://127.0.0.1:8788/ | grep -c seed.js
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" > /dev/null
+          # 홈 화면과 잠금화면도 한국어로 보이게 언어를 바꾸고 다시 켠다
+          xcrun simctl spawn "$ID" defaults write "Apple Global Domain" AppleLanguages -array ko-KR; xcrun simctl spawn "$ID" defaults write "Apple Global Domain" AppleLocale ko_KR
+          xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" > /dev/null
+          xcodebuild test -project NoahNote.xcodeproj -scheme NoahNote -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -testLanguage ko -testRegion KR CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO | tee "$RUNNER_TEMP/build.log" | grep -vE "^\s*(cd|export|builtin-)" | tail -150
+      - name: What was lost
+        if: failure()
+        run: grep -E 'error:|^LOST ' "$RUNNER_TEMP/build.log" | cut -c1-6000 | head -40
+      - name: Button metadata
+        if: always()
+        run: |
+          grep -iE 'appintentsmetadataprocessor.*(warning|error|extracted|skipped)' "$RUNNER_TEMP/build.log" || true
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-iphonesimulator/NoahNote.app' | head -1)
+          for d in "$APP" "$APP/PlugIns/NoahTimerWidget.appex"; do echo "$d"; grep -c ToggleTimer "$d/Metadata.appintents/extract.actionsdata"; done
+      - name: Button log
+        if: failure()
+        run: xcrun simctl spawn booted log show --last 15m --style compact --predicate 'eventMessage CONTAINS "ToggleTimer" OR (eventMessage CONTAINS "app.noahnote" AND (subsystem CONTAINS "appintents" OR subsystem CONTAINS "ActivityKit" OR subsystem CONTAINS "chrono"))' | grep -vE 'keepalive|tasksession|taskservice' | cut -c1-400 | tail -120
+      - if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots"
+      # 사진 묶음을 내려받을 수 없는 곳에서도 볼 수 있게, 작게 줄여 기록에 글자로 남긴다
+      - name: Photos in the log
+        if: always()
+        run: |
+          python3 - "$RUNNER_TEMP/shots" <<'PY'
+          import base64, json, subprocess, sys
+          root = sys.argv[1]
+          for t in json.load(open(root + '/manifest.json')):
+              for a in t['attachments']:
+                  f, n = a['exportedFileName'], a.get('suggestedHumanReadableName', '').split('_')[0]
+                  if not f.endswith('.png'): continue
+                  out = root + '/small.jpg'
+                  subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '70', '--resampleWidth', '780', root + '/' + f, '--out', out], check=True, stdout=subprocess.DEVNULL)
+                  d = base64.b64encode(open(out, 'rb').read()).decode()
+                  for i in range(0, len(d), 4000): print('PHOTO', n, d[i:i + 4000])
+          PY
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'lock-screen-${{ matrix.os }}', path: '${{ runner.temp }}/shots' }

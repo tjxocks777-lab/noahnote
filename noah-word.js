@@ -85,8 +85,37 @@ function draw(){
  n.firstChild.onclick=()=>start(w);
  stand(n.querySelector('.noah-face'),w.pose);
 }
-const show=()=>{try{draw();}catch(e){console.error('noah-word',e);}},seen=()=>!!$id('subject-picker').getClientRects().length;
+/* ── 아이폰 앱의 홈 위젯 (v20261231-J) ──
+   앱스토어용 앱(ios 폴더) 안에서 열렸을 때만 앞으로 7일 치를 앱에 넘긴다. 앱을 열지 않고 날이 바뀌어도 그날의 말과 할 일이 나온다. */
+const WEEK=7,PLANS=30,whole=n=>n===currentSubject&&data?data:allSubjects[n]||{},list=x=>Array.isArray(x)?x:[];
+/* 그날 일지에 보이는 줄 그대로(고정루틴, 할 일, 공부한 것)를 아침부터 시각 순서로. 공책마다 같은 루틴이 있으면 한 번만 넣는다 (v20261231-J) */
+function plansOn(day){
+ const seen=new Set(),min=n=>Number.isFinite(n)?Math.round(n):null;
+ return Object.keys(allSubjects).flatMap(book=>peek(book,()=>list(globalThis.NoahPaper?.items(day)).map(x=>({book,title:(x.title.startsWith(book+' ')?x.title.slice(book.length+1):x.title).slice(0,40),a:min(x.a),b:min(x.b),pen:x.pen,routine:!!x.rt,check:!!x.id,done:!!x.ok}))))
+  .filter(x=>{const k=x.title+'|'+x.a+'|'+x.b;return !(x.routine&&(seen.has(k)||!seen.add(k)));}).sort((x,y)=>(x.a??1e4)-(y.a??1e4)||y.routine-x.routine);
+}
+function dayCard(i){
+ const day=addDays(todayStr(),i),names=Object.keys(allSubjects),until=n=>{const x=whole(n).goal?.examDate;return /^\d{4}-\d{2}-\d{2}$/.test(x||'')&&x>=day?Math.round((Date.parse(x)-Date.parse(day))/864e5):null;};
+ const exam=names.map(n=>({name:n,n:until(n)})).filter(x=>x.n!==null).sort((a,b)=>a.n-b.n)[0]||null,plans=plansOn(day),todo=plans.filter(p=>p.check);
+ const out={day,exam,plans:plans.slice(0,PLANS),done:todo.filter(p=>p.done).length,todo:todo.length,minutes:0};
+ if(!i){
+  const w=word();for(const n of names)for(const r of Object.values(whole(n).arkFocus||{}))if(r?.day===day)out.minutes+=Number(r.minutes)||0;out.minutes=Math.round(out.minutes);
+  return {...out,lead:w.lead,say:w.say.join(''),book:!w.rest&&w.task&&names.length>1?w.task.name:'',pose:w.pose,go:!!w.go};
+ }
+ /* 내일부터는 그날까지 날짜가 되는 복습만 미리 센다 */
+ const near=n=>{const d=until(n);return d!==null&&d<=14?d:99;},due=n=>list(whole(n).questions).filter(q=>q?.nextReviewDate&&q.nextReviewDate<=day),book=names.sort((a,b)=>near(a)-near(b)||(b===lastSubject)-(a===lastSubject)||a.localeCompare(b,'ko')).find(n=>due(n).length),qs=book?due(book).slice(0,MANY):[],d=book?until(book):null;
+ return qs.length?{...out,lead:d===0?'오늘이 시험이에요.':d===1?'내일이 시험이에요.':d!==null&&d<=14?'시험이 '+d+'일 남았어요.':'오늘은 이것부터.',say:'복습할 '+noun(qs)+' '+qs.length+'개부터 봐요',book:names.length>1?book:'',pose:'base',go:true}
+  :{...out,lead:'',say:'오늘은 복습이 없어요',book:'',pose:'star',go:false};
+}
+const week=()=>Object.keys(allSubjects).length?Array.from({length:WEEK},(_,i)=>dayCard(i)):[];
+let sent='';
+function phoneToday(){
+ const post=window.webkit?.messageHandlers?.noahToday;if(!post||typeof dataReady==='undefined'||!dataReady||storageBlocked||loadFailed)return;
+ try{const days=week(),s=JSON.stringify(days);if(s!==sent){post.postMessage({days});sent=s;}}catch(e){console.error('noah-today',e);}
+}
+if(window.webkit?.messageHandlers?.noahToday){document.addEventListener('visibilitychange',phoneToday);setInterval(()=>{if(!document.hidden)phoneToday();},20000);}
+const show=()=>{try{draw();}catch(e){console.error('noah-word',e);}phoneToday();},seen=()=>!!$id('subject-picker').getClientRects().length;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seen())show();});   // 날이 바뀌어 돌아와도 말이 맞게
-window.NoahWord={draw:show,word};
+window.NoahWord={draw:show,word,week,start:()=>{const w=word();if(w?.go)start(w);}};
 if(seen())show();
 })();

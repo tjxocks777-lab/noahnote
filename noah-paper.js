@@ -129,7 +129,7 @@ const DRAW={grid,ten,ring};
 const known=k=>k==='off'||KINDS.some(x=>x[0]===k);
 let kind=(()=>{try{const k=localStorage.getItem('nn-paper');return known(k)?k:'grid';}catch(_){return'grid';}})(),shown='',was=null,host=null,mon1='';
 /* 고른 속지가 있으면 일지는 늘 기본 배치(A)로 그려진다. 속지가 그 단추를 대신 누르기 때문이다 */
-window.NoahPaper={get on(){return kind!=='off';}};
+window.NoahPaper={get on(){return kind!=='off';},items};
 const bind=()=>kind==='ten'?'<div class="wire" aria-hidden="true"></div>':kind==='ring'?'<div class="rings" aria-hidden="true">'+'<i></i>'.repeat(3)+'<b></b>'+'<i></i>'.repeat(3)+'</div>':'<div class="gut" aria-hidden="true"></div>';
 function paint(){
  if(!host||!host.isConnected)return;const drawn=new Map($$('#pg img[data-card][src]',host).map(i=>[i.dataset.card+i.dataset.kind,i.src]));$('#pg',host)?.remove();$('.pg-old',host)?.remove();$('#pg-tray',host)?.remove();
