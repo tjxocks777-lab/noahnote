@@ -1,7 +1,7 @@
 /* 시뮬레이터 시험용 예시 공책. 앱에는 들어가지 않는다 (v20261231-J) */
 (()=>{const go=()=>{
  if(typeof dataReady==='undefined'||!dataReady||!window.NoahWord||typeof NoahReviewPriority==='undefined')return setTimeout(go,80);
- for(const k of ['noah-note-tut-practice','noah-note-tut-done','nn-plan-intro-seen'])localStorage.setItem(k,'1');localStorage.setItem('noah-note-sync-hint','off');localStorage.setItem('noah-note-last-backup',todayStr());
+ for(const k of ['noah-note-tut-practice','noah-note-tut-done','nn-plan-intro-seen'])localStorage.setItem(k,'1');localStorage.setItem('noah-note-sync-hint','off');localStorage.setItem('noah-note-visit','off');localStorage.setItem('noah-note-last-backup',todayStr());
  if(!allSubjects['토익']){
   const t=todayStr(),y=addDays(t,-1),s=emptySubjectData(),h=emptySubjectData();
   'adjacent 인접한|allocate 할당하다|amend 수정하다|anticipate 예상하다|appoint 임명하다|assess 평가하다|attire 복장|audit 감사|authorize 허가하다|banquet 연회|bid 입찰|brochure 안내 책자|bulk 대량|candidate 후보자|certify 증명하다|clarify 명확하게 하다'.split('|').forEach((x,i)=>{const k=x.indexOf(' ');

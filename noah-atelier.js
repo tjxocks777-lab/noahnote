@@ -1873,9 +1873,10 @@ function bannerOpen(href,fresh=false){
  const seen=id=>!!document.getElementById(id)?.getClientRects().length;
  if(TM.busy||unsavedBooks.size||document.querySelector('dialog[open],#confirm-modal.show')||['aipanel','note-editor','mm-editor','cam-view','ds-view','tut'].some(seen))return;
  /* 아이폰 홈 위젯: 노아의 말을 누르면 그대로 시작하고, 할 일을 누르면 일지를 편다. 공부하던 중이면 그대로 둔다 (v20261231-H) */
- if(k==='word'||k==='plan'){if(timing||(CS&&seen('app-shell')))return;if(k==='word'){window.NoahWord?.start();return;}}
+ if(k==='word'||k==='plan'){if(timing||(CS&&seen('app-shell')))return;if(k==='word'){if(Object.keys(allSubjects).length)window.NoahVisit?.close();window.NoahWord?.start();return;}}
  if(book&&Object.hasOwn(allSubjects,book)&&(currentSubject!==book||!seen('app-shell')))selectSubject(book);
  if(!currentSubject||!seen('app-shell'))return;
+ window.NoahVisit?.close();   // 아침 인사가 연 화면을 가리지 않게 (v20270102-B)
  if(k==='review'){if(!timing)window.ArkHarbor?.dispatch('mission');}
  else if(k==='timer'&&!timing)window.Ark.focus();
  else if(k==='plan')document.querySelector('#na-tabs [data-na-tab=journal]')?.click();

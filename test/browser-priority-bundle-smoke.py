@@ -2,6 +2,7 @@
 import os, shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import quiet_noah
 root=Path(__file__).resolve().parents[1]
 src=(root/'index.html').read_text()
 errors=src[src.index(' function errorsView('):src.index(' function practice(',src.index(' function errorsView('))]
